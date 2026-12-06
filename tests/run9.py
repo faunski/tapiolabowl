@@ -106,7 +106,7 @@ with sync_playwright() as p:
     lm = [m for m in store(page, 'matches').values() if m.get('kind') == 'league']
     assert len(lm) == 3 and {m['date'] for m in lm} == {'2027-01-10', '2027-01-17', '2027-01-24'}, lm
     t = text(page); assert 'League started' in t and 'Seeds (drawn at random)' in t
-    seeds_shown = page.eval_on_selector_all('ol.seeds li', 'ls=>ls.map(l=>l.innerText.trim())'); assert seeds_shown == [{'reds': 'Reds', 'blues': 'Blues', 'greens': 'Greens'}[x] for x in lg['seeds']], seeds_shown
+    seeds_shown = page.eval_on_selector_all('ol.seeds li .tlink span', 'ls=>ls.map(l=>l.innerText.trim())'); assert seeds_shown == [{'reds': 'Reds', 'blues': 'Blues', 'greens': 'Greens'}[x] for x in lg['seeds']], seeds_shown
     page.screenshot(path=OUT + '/league-started.png', full_page=True)
     # settings save keeps the start
     page.click('[data-act=editLeague]'); page.wait_for_timeout(150); submit(page)

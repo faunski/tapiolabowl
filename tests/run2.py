@@ -123,20 +123,20 @@ with sync_playwright() as p:
     result(add_match('Charlie', 'Alpha'), 1, 0)
     result(add_match('Bravo', 'Delta'), 5, 0)
     go(page, 'standings'); r = rows(page)
-    order = [x[1].split('\n')[0] for x in r]
+    order = page.eval_on_selector_all('#app tbody tr td .tlink span', 'es=>es.map(e=>e.innerText.trim())')   # team names (beside their logos)
     # pts: A5 B5+1bonus(5 TDs>=3)=6, C5, D0 -> with bonus B leads alone
     assert order[0] == 'Bravo', (order, r)
     assert 'incl. +1 bonus' in text(page)
     # turn bonus off -> tie A,B,C on 5; h2h: A beat B (5), C beat A (5), B 0 -> A,C tied h2h -> tdd C(+1) > A(0)
     go(page, 'league'); page.click('[data-act=editLeague]'); page.wait_for_timeout(100); fill(page, {'bTd': 0}); submit(page)
-    go(page, 'standings'); order = [x[1].split('\n')[0] for x in rows(page)]
+    go(page, 'standings'); order = page.eval_on_selector_all('#app tbody tr td .tlink span', 'es=>es.map(e=>e.innerText.trim())')
     assert order == ['Charlie', 'Alpha', 'Bravo', 'Delta'], order
     go(page, 'league'); page.click('[data-act=editLeague]'); page.wait_for_timeout(100); fill(page, {'tb0': 'tdd', 'tb1': 'none'}); submit(page)
-    go(page, 'standings'); order = [x[1].split('\n')[0] for x in rows(page)]
+    go(page, 'standings'); order = page.eval_on_selector_all('#app tbody tr td .tlink span', 'es=>es.map(e=>e.innerText.trim())')
     assert order == ['Bravo', 'Charlie', 'Alpha', 'Delta'], order
     # concession: Delta concedes to Charlie while leading 2-0 -> Delta L with -1, Charlie W
     mid = add_match('Delta', 'Charlie', 2); result(mid, 2, 0, 'home')
-    go(page, 'standings'); r = {x[1].split('\n')[0]: x for x in rows(page)}
+    go(page, 'standings'); r = {[l for l in x[1].split('\n') if len(l) > 2][0]: x for x in rows(page)}
     assert r['Delta'][-2] == '-1' and r['Charlie'][-2] == '10' and r['Charlie'][3] == '2', r
     go(page, 'match-' + mid); assert 'Delta conceded' in text(page)
 

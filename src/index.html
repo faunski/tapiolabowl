@@ -140,7 +140,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .scroll{overflow-x:auto}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--sec,#fff);background:var(--pri,#888);vertical-align:-2px;box-shadow:0 0 0 1px var(--line)}
-.tlink{display:inline-flex;gap:8px;align-items:center;text-decoration:none;font-weight:600}
+.tlink{display:inline-flex;gap:8px;align-items:center;text-decoration:none;font-weight:600}.tlink .crest{flex:none}.crest{user-select:none;-webkit-user-select:none}@media(max-width:600px){td .tlink{min-width:170px}}.tl2{display:flex;align-items:center;gap:5px}.tl2 .crest{flex:none}
 .tlink:hover span{text-decoration:underline}
 .pill{display:inline-block;font:700 12px/1 Barlow,sans-serif;padding:4px 7px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .pill.red{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
@@ -688,7 +688,7 @@ function logoForm(tid){
 function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%10000)/10000}}
 /* ---------- small renderers ---------- */
 const dot=t=>`<span class="dot" style="--pri:${col(t?.c1,'#777777')};--sec:${col(t?.c2,'#ffffff')}"></span>`;
-const tl=id=>{const t=T(id);return t?`<a class="tlink" href="#team-${esc(id)}">${dot(t)}<span>${esc(t.name)}</span></a>`:'<span class="mute">Deleted team</span>'};
+const tl=(id,sz=22)=>{const t=T(id);return t?`<a class="tlink" href="#team-${esc(id)}">${crest(t,sz)}<span>${esc(t.name)}</span></a>`:'<span class="mute">Deleted team</span>'};
 const plink=id=>{const p=P(id);return p?`<a href="#player-${esc(id)}">${esc(p.name||'Unnamed')}</a>`:'<span class="mute">Removed player</span>'};
 const tgt=v=>v==null?'–':v+'+';
 const formChips=f=>`<span class="form" aria-label="Last results">${f.slice(-5).map(r=>`<b class="f${r}">${r}</b>`).join('')}</span>`;
@@ -717,7 +717,7 @@ function leaders(key,n){
 }
 function leaderList(key,title,n){
   const L=leaders(key,n);
-  return `<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:28px">${i+1}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute">${esc(tname(p.teamId))}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">Nothing recorded yet.</p>'}</div>`;
+  return `<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:28px">${i+1}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute tl2">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">Nothing recorded yet.</p>'}</div>`;
 }
 
 /* ---------- views ---------- */
@@ -1139,7 +1139,7 @@ function teamForm(t){
   ${fld('Coach','coach',t.coach??(n?(memberOf(S.me.id)?.name||''):''),'maxlength="60"')}${isAdm()?fld('Division / group (optional)','division',t.division,'maxlength="40" placeholder="e.g. North"'):''}
   ${isAdm()?sel('Coach account (can edit this team)','ownerId',[['','Nobody (admins only)'],...[...S.data.members.entries()].filter(([id])=>roleOf(id)==='coach'||roleOf(id)==='admin').map(([id,m])=>[id,m.name||'Unnamed'])],t.ownerId??(n?S.me.id||'':''),'full'):''}
   ${fld('Primary colour','c1',col(t.c1,'#1b5a35'),'type="color"')}${fld('Secondary colour','c2',col(t.c2,'#f2f6f0'),'type="color"')}
-  <label class="f" id="rrBox">Re-roll cost (k)<input name="rerollCost" type="number" min="10" max="150" step="10" inputmode="numeric" value="${esc(num(t.rerollCost)||50)}"><span class="tiny mute" id="rrNote"></span></label>
+  <label class="f" id="rrBox">Re-roll cost (k)<input name="rerollCost" type="number" min="10" max="150" step="10" inputmode="numeric" value="${esc(num(t.rerollCost)||50)}"></label><p class="tiny mute full" id="rrNote" style="margin:-6px 0 0"></p>
   ${n?fld('Starting treasury (k)','start',1000,'type="number" min="0" max="2000" step="5" inputmode="numeric"'):''}
   ${n?fld('Dedicated fans (1 is free; extras 10k each, up to 6)','fans',1,'type="number" min="1" max="6" inputmode="numeric"'):isAdm()?fld('Dedicated fans (commissioner correction)','fans',int0(t.fans)||1,'type="number" min="1" max="7" inputmode="numeric"'):''}
   ${n?'<p class="tiny mute full" id="buyCost" style="margin:0"></p>':''}
@@ -1566,8 +1566,8 @@ function swissForm(){
   const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&!m.archived).map(m=>int0(m.round)))+1;
   openDlg('Swiss pairing: round '+nextR,`<p class="small">Teams are paired by their current standings, top against next-best, avoiding rematches where possible.</p>
   ${rematch?'<p class="note warn small">Every possible pairing includes a rematch, so teams are paired straight down the table.</p>':''}
-  <ol class="small">${pairs.map(([a,b])=>`<li>${esc(tname(a))} v ${esc(tname(b))}${met.has(a+'|'+b)?' <span class="pill red">Rematch</span>':''}</li>`).join('')}</ol>
-  ${bye?`<p class="small">Bye this round: <b>${esc(tname(bye))}</b> (no match is created; award points by hand if your league gives them).</p>`:''}
+  <ol class="small">${pairs.map(([a,b])=>`<li><span class="tl2" style="display:inline-flex">${crest(T(a),18)}${esc(tname(a))} v ${crest(T(b),18)}${esc(tname(b))}</span>${met.has(a+'|'+b)?' <span class="pill red">Rematch</span>':''}</li>`).join('')}</ol>
+  ${bye?`<p class="small">Bye this round: ${crest(T(bye),18)} <b>${esc(tname(bye))}</b> (no match is created; award points by hand if your league gives them).</p>`:''}
   <div class="fields">${fld('Round number','round',nextR,'type="number" min="1" inputmode="numeric"')}${fld('Date (optional)','date','','type="date"')}</div>`,{submit:'Create these fixtures',handler:async g=>{
     const round=Math.max(1,int0(g('round'))),date=isDate(g('date'))?g('date'):'',t0=Date.now();let i=0;
     for(const [a,b] of pairs){await put('matches',uid(),{kind:'league',round,date,home:a,away:b,status:'scheduled',createdAt:t0+i});i++}
@@ -1960,7 +1960,7 @@ function vProfile(){
   ${SA?`<p class="small mute" style="margin-top:6px">Signed in as ${esc(window.__auth.email||'')} · <a href="#" data-act="authOut">Sign out</a></p>`:''}
   ${r==='pending'?'<div class="note sec small">Your sign-up is waiting for the commissioner or an admin to approve it. Until then you can view everything but not change anything.</div>':''}
   ${r==='removed'?'<div class="note warn sec small">Your sign-up wasn’t approved, so you can view the league but not change it. Talk to the commissioner if this is a mistake.</div>':''}
-  <div class="grid g2 sec"><section><h3 style="margin-bottom:10px">Your teams</h3>${mine.length?`<div class="round">${mine.map(t=>`<a class="fx" style="grid-template-columns:1fr auto" href="#team-${esc(t.id)}"><span class="row">${dot(t)}<b>${esc(t.name)}</b><span class="mute small">${esc(t.race||'')}</span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`).join('')}</div>`:`<div class="empty">No teams linked to you yet.${isCoach()?' Create one on the Teams tab, or ask an admin to link an existing one.':''}</div>`}</section>
+  <div class="grid g2 sec"><section><h3 style="margin-bottom:10px">Your teams</h3>${mine.length?`<div class="round">${mine.map(t=>`<a class="fx" style="grid-template-columns:1fr auto" href="#team-${esc(t.id)}"><span class="row">${crest(t,26)}<b>${esc(t.name)}</b><span class="mute small">${esc(t.race||'')}</span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`).join('')}</div>`:`<div class="empty">No teams linked to you yet.${isCoach()?' Create one on the Teams tab, or ask an admin to link an existing one.':''}</div>`}</section>
   <section><h3 style="margin-bottom:10px">Your team lists</h3>${lists.length?`<div class="round">${lists.map(L=>`<a class="fx" style="grid-template-columns:1fr auto" href="#list-${esc(L.id)}"><b>${esc(L.name||'Untitled')}</b><span class="pill">${esc(RULESETS[L.rules]?.short||'')}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section></div>
   ${m?`<section class="card sec danger"><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}${S.me.owner?' You stay the commissioner, because that comes from '+(SA?'the owner email in the site settings':'owning this page')+'.':''}</p><button class="btn dng" data-act="delAccount">Delete my account…</button></section>`:''}`;
 }
@@ -2053,7 +2053,7 @@ function searchDlg(){
     const words=v.split(/\s+/),hit=txt=>words.every(w=>txt.includes(w));
     const tms=[...S.data.teams.values()].filter(t=>hit(norm(`${t.name} ${t.race} ${t.coach}`))).slice(0,5);
     const pls=[...S.data.players.values()].filter(p=>hit(norm(`${p.name} ${p.pos} ${tname(p.teamId)} #${p.num}`))).sort((a,b)=>(pActive(b)?1:0)-(pActive(a)?1:0)||String(a.name).localeCompare(String(b.name))).slice(0,12);
-    res.innerHTML=tms.length+pls.length?[...tms.map(t=>`<a href="#team-${esc(t.id)}"><b>${esc(t.name)}</b><span>Team · ${esc(t.race||'')}</span></a>`),...pls.map(p=>`<a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b><span>${esc(p.pos||'')} · ${esc(tname(p.teamId))}${pActive(p)?'':' · '+esc(pDead(p)?'dead':p.status||'')}</span></a>`)].join(''):'<p class="small mute">Nothing found.</p>'};
+    res.innerHTML=tms.length+pls.length?[...tms.map(t=>`<a href="#team-${esc(t.id)}"><b class="tl2">${crest(t,22)}${esc(t.name)}</b><span>Team · ${esc(t.race||'')}</span></a>`),...pls.map(p=>`<a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b><span>${esc(p.pos||'')} · ${esc(tname(p.teamId))}${pActive(p)?'':' · '+esc(pDead(p)?'dead':p.status||'')}</span></a>`)].join(''):'<p class="small mute">Nothing found.</p>'};
   q.addEventListener('input',run);q.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDlg();return}if(e.key==='Enter'){e.preventDefault();const a=res.querySelector('a');if(a)location.hash=a.getAttribute('href')}});run();
 }
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!dlg.open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.activeElement?.isContentEditable){e.preventDefault();searchDlg()}});
@@ -2362,7 +2362,7 @@ function vPre(id){
   const card=s=>{const X=I[s],d3=int0(P['d3'+s.toUpperCase()]),ff=d3?d3+X.df:null,pl=P['pl'+s.toUpperCase()];
     const role=I.fav===s?'fav':I.dog===s?'dog':'eq';
     const indL=(X.t.inducements||[]);
-    return `<section class="card"><div class="row between"><h3>${tl(X.tid)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
+    return `<section class="card"><div class="row between"><h3>${tl(X.tid,28)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
     <div class="hero" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))"><div class="tile"><div class="v">${fmtK(X.ctv)}</div><div class="k">Current team value${X.jm?' incl. journeymen':''}</div></div><div class="tile"><div class="v">${X.avail.length}</div><div class="k">Players available</div></div><div class="tile"><div class="v">${fmtK(X.$m.treasury)}</div><div class="k">${COIN}Treasury</div></div></div>
     ${X.jm?`<p class="note small" style="margin-top:12px">Needs <b>${X.jm} journeym${X.jm===1?'an':'en'}</b> to reach 11 players${X.jp?` (${esc(X.jp.n)}, ${X.jp.cost}k each, with Loner (4+))`:''}. They count towards current team value.</p>`:''}
     <h4 style="margin:16px 0 6px">Fans</h4>
@@ -2381,7 +2381,7 @@ function vPre(id){
     <div class="plgrid">${X.act.map(p=>{const mng=pst(p.id).mng;return `<label class="c small"><input type="checkbox" data-prepl="${s}" value="${esc(p.id)}"${pl.includes(p.id)?' checked':''}${dis}> #${esc(p.num??'')} ${esc(p.name)}${mng?' <span class="pill red">MNG</span>':''}</label>`}).join('')||'<p class="mute small">No players on the roster.</p>'}</div>
     </section>`};
   return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
-  <div class="row between"><h2>Pre-game: ${esc(tname(m.home))} v ${esc(tname(m.away))}</h2><span class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></div>
+  <div class="row between"><h2 class="crh">Pre-game: ${crest(T(m.home),30)}${esc(tname(m.home))} v ${crest(T(m.away),30)}${esc(tname(m.away))}</h2><span class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></div>
   ${m.status==='played'?'<div class="note sec small">This match already has a result.</div>':''}
   ${I.fav?`<p class="small sec" style="margin-top:12px"><b>${esc(I[I.fav].t.name)}</b> are the favourites by ${fmtK(I.diff)}.</p>`:'<p class="small sec" style="margin-top:12px">Both teams have the same current team value.</p>'}
   <div class="card sec wxcard">${wxIcon(P.weather,56)}<div style="flex:1;min-width:220px"><b>Weather</b><div class="row" style="margin-top:6px"><select id="pre-wxsel" data-pre="wxSel" style="width:auto"${dis}><option value="">Not set</option>${WXT.map(w=>`<option${w.n===P.weather?' selected':''}>${w.n}</option>`).join('')}<option value="__other"${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?' selected':''}>Something else…</option></select>${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?`<input id="pre-weather" data-pre="weather" value="${esc(P.weather)}" placeholder="Type the weather" style="max-width:240px"${dis}>`:''}${ed?`<button class="btn sm" data-act="preWx" data-id="${esc(id)}">Roll 2D6</button>`:''}${P.wxRoll?`<span class="small mute">Rolled ${esc(P.wxRoll)}</span>`:''}</div></div></div>
@@ -2421,7 +2421,7 @@ function vLive(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist. <a class="btn sm" href="#fixtures">Back to fixtures</a></div>`;
   const L=m.live||{},on=!!L.on,ed=canMatch(m)&&on,list=evList(),tot=evTotals(list),feed=list.filter(e=>e.t!=='lore');
   if(!on&&!list.length)return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><div class="empty">This match isn't being played live right now.${canMatch(m)&&m.status!=='played'?` <a href="#pre-${esc(id)}">Start the pre-game</a>.`:''}</div>`;
-  const side=s=>{const tid=tidOf(m,s),t=T(tid);return `<section class="card lv"><div class="row between"><h3>${tl(tid)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
+  const side=s=>{const tid=tidOf(m,s),t=T(tid);return `<section class="card lv"><div class="row between"><h3>${tl(tid,28)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
     <div class="turn${L.active===s?' on':''}"><span>${L.active===s?'<b class="tnow">Their turn</b> · ':''}Turn <b>${int0(L['turn'+s.toUpperCase()])}</b> / 8</span>${ed&&L.active===s?`<span class="row" style="gap:6px"><button class="btn sm" data-act="turnBack" data-id="${esc(id)}" title="Go back to the previous turn" aria-label="Previous turn">↶</button><button class="btn sm pri" data-act="endTurn" data-id="${esc(id)}">End turn</button></span>`:''}</div>
     ${ed?`<div class="evb">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['int','Interception'],['ttm','Throw team-mate'],['inj','Own injury']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>`:''}
     <p class="tiny mute" style="margin:8px 0 0">${t?`${roster(tid).filter(pActive).length} on the roster`:''}</p></section>`};
@@ -2646,7 +2646,7 @@ function postCalc(m,D){
 }
 function vPost(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist.</div>`;
-  if(m.post&&m.post.done){const p=m.post;return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Post-game: done</h2><div class="card sec small">${['h','a'].map(s=>`<p><b>${esc(tname(tidOf(m,s)))}</b>: winnings ${fmtK(s==='h'?m.winH:m.winA)}${p.fans?.[s]?`, dedicated fans ${sign(p.fans[s])}`:''}${p.em?.[s]?`, ${esc(EMN[p.em[s].out]||'')}${p.em[s].loss?` (−${fmtK(p.em[s].loss)})`:''}`:''}.</p>`).join('')}<p class="mute">Recorded ${esc(new Date(p.at).toLocaleString())}. Change anything else by hand on the team pages.</p></div>`}
+  if(m.post&&m.post.done){const p=m.post;return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Post-game: done</h2><div class="card sec small">${['h','a'].map(s=>`<p class="tl2" style="flex-wrap:wrap">${crest(T(tidOf(m,s)),22)}<b>${esc(tname(tidOf(m,s)))}</b>: winnings ${fmtK(s==='h'?m.winH:m.winA)}${p.fans?.[s]?`, dedicated fans ${sign(p.fans[s])}`:''}${p.em?.[s]?`, ${esc(EMN[p.em[s].out]||'')}${p.em[s].loss?` (−${fmtK(p.em[s].loss)})`:''}`:''}.</p>`).join('')}<p class="mute">Recorded ${esc(new Date(p.at).toLocaleString())}. Change anything else by hand on the team pages.</p></div>`}
   if(!EV.ready&&!(m.status==='played'))return '<p class="mute">Loading the match…</p>';
   const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),ed=canMatch(m),dis=ed?'':' disabled',src=D.src;
   const num_=(k,v,a='')=>`<input id="po-${k}" type="number" min="0" data-po="${k}" value="${esc(v)}" style="max-width:110px"${dis}${a}>`;
@@ -2688,11 +2688,11 @@ function vPost(id){
   <section class="card sec"><h3>2. Winnings</h3><div class="tgrid tgw"><span></span><span class="tgh">Fan factor (dedicated fans + D3)</span>
    ${['h','a'].map(s=>`<span class="tgn">${crest(T(tidOf(m,s)),26)}${team(s)}</span>${rollSel('ff'+s.toUpperCase(),'ff')}`).join('')}</div>
    ${O.pen?'':`<div class="row" style="margin-top:8px">${['h','a'].map(s=>`<label class="c small"><input type="checkbox" data-po="stall${s.toUpperCase()}"${D['stall'+s.toUpperCase()]?' checked':''}${dis}> A ${team(s)} player was Stalling</label>`).join('')}</div>`}
-   <table style="margin-top:8px"><tbody>${['h','a'].map(s=>`<tr><td>${team(s)}</td><td class="small mute">${esc(O.win[s].f)}</td><td class="n"><b>${fmtK(O.win[s].k)}</b></td></tr>`).join('')}</tbody></table>
+   <table style="margin-top:8px"><tbody>${['h','a'].map(s=>`<tr><td><span class="tl2">${crest(T(tidOf(m,s)),22)}${team(s)}</span></td><td class="small mute">${esc(O.win[s].f)}</td><td class="n"><b>${fmtK(O.win[s].k)}</b></td></tr>`).join('')}</tbody></table>
    ${!int0(D.ffH)||!int0(D.ffA)?'<p class="small err" style="margin:8px 0 0">Roll both fan factors (dedicated fans + D3; usually done in the pre-game).</p>':''}</section>
-  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3>3. MVP: ${team(s)}</h3>${mvpBlock(s)}</section>`).join('')}</div>
-  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3>4. Dedicated fans: ${team(s)}</h3>${fanBlock(s)}</section>`).join('')}</div>
-  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3>5. Expensive mistakes: ${team(s)}</h3>${emBlock(s)}</section>`).join('')}</div>
+  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3 class="crh">3. MVP: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${mvpBlock(s)}</section>`).join('')}</div>
+  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3 class="crh">4. Dedicated fans: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${fanBlock(s)}</section>`).join('')}</div>
+  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3 class="crh">5. Expensive mistakes: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${emBlock(s)}</section>`).join('')}</div>
   <section class="card sec"><h3>6. After saving</h3><p class="small">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()?' (re-rolls cost double now)':''}, hire any journeymen you want to keep, and temporarily retire players if needed.</p>${adv('h')}${adv('a')}
    <label class="c small"><input type="checkbox" data-po="clearInd"${D.clearInd?' checked':''}${dis}> Clear both teams' inducements (they last one game)</label></section>
   ${ed?`<section class="card sec"><h3>7. Match story <span class="mute small" style="font-weight:500">(optional)</span></h3>
