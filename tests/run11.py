@@ -1,0 +1,135 @@
+# Rule limits for coaches: team creation, hiring, advancements, treasury, fans, inducements.
+import os as _os
+REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
+CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json
+from playwright.sync_api import sync_playwright
+PAGE = 'file://' + REPO + '/build/claude/index.html'
+errors = []
+def fill(page, values):
+    for name, val in values.items():
+        loc = page.locator(f'#dlgForm [name="{name}"]'); t = loc.get_attribute('type'); tag = loc.evaluate('e=>e.tagName')
+        if t == 'checkbox':
+            if bool(val) != loc.is_checked(): loc.click()
+        elif tag == 'SELECT': loc.select_option(val)
+        else: loc.fill(str(val))
+def submit(page): page.click('#dsub'); page.wait_for_timeout(300)
+def dlg(page): return page.evaluate('document.getElementById("dlg").open')
+def text(page): return page.inner_text('#app')
+def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
+def as_user(page, uid, owner, h='home'):
+    st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
+    page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
+    page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
+def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
+def treasury(page, tid): return sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid)
+def tiles(page): return page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
+    ctx.add_init_script(path=REPO + '/tests/mock.js')
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
+    page.goto(PAGE); as_user(page, 'own', True)
+    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
+    put(page, 'members/u2', {'name': 'Coach Two', 'createdAt': 2}); put(page, 'roles/u2', {'role': 'coach'})
+    put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1'})
+    as_user(page, 'u2', False, 'teams')
+
+    # ---------- creating a team: nothing to buy but fans; fixed roster values; limits
+    page.click('[data-act=addTeam]'); page.wait_for_timeout(150)
+    for k in ['rerolls', 'assistants', 'cheerleaders', 'apothecary', 'payStaff']: assert page.locator(f'#dlgForm [name={k}]').count() == 0, k
+    fill(page, {'name': 'Grots', 'raceKey': 'orc'})
+    assert page.input_value('#dlgForm [name=rerollCost]') == '60' and page.locator('#dlgForm [name=rerollCost]').get_attribute('readonly') is not None
+    assert page.locator('#dlgForm [name=brutes]').is_disabled()
+    page.evaluate("document.querySelector('#dlgForm [name=rerollCost]').value='5'")      # tampering is ignored
+    fill(page, {'start': 9000, 'fans': 9}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    tid = [k for k, v in store(page, 'teams').items() if v['name'] == 'Grots'][0]; t = store(page, 'teams')[tid]
+    assert t['rerollCost'] == 60 and t['fans'] == 6 and t['rerolls'] == 0 and t['ownerId'] == 'u2', t
+    assert treasury(page, tid) == 2000 - 50, treasury(page, tid)   # clamped to 2000k, 5 extra fans
+
+    # ---------- fans while building: 10k each, refundable; max 6
+    page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(200); assert 'most you can buy' in page.inner_text('#toast')
+    page.click('[data-act=staff][data-k=fans][data-d="-1"]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
+    assert store(page, 'teams')[tid]['fans'] == 5 and treasury(page, tid) == 2000 - 40
+
+    # ---------- hiring: roster profile only, limits are hard for coaches
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
+    opts = page.eval_on_selector_all('#dlgForm [name=posKey] option', 'os=>os.map(o=>o.value)'); assert '' not in opts, opts
+    fill(page, {'posKey': 'Troll', 'name': 'Big T'})
+    assert page.locator('#dlgForm [name=ma]').get_attribute('readonly') is not None and page.locator('#dlgForm [name=sppAdj]').count() == 0
+    page.evaluate("for(const [k,v] of [['ma','12'],['st','9'],['cost','5'],['skills','Block, Dodge']])document.querySelector('#dlgForm [name='+k+']').value=v")
+    submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    pl = store(page, 'players'); bt = [v for v in pl.values() if v['name'] == 'Big T'][0]
+    assert bt['ma'] == 4 and bt['st'] == 5 and bt['cost'] == 115 and 'Block' not in bt['skills'] and bt['num'] == 1, bt
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150); fill(page, {'posKey': 'Troll', 'name': 'Second Troll'}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and 'at most 1 Troll' in page.inner_text('#dmsg') and 'again' not in page.inner_text('#dmsg'); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and len(store(page, 'players')) == 1                   # pressing again doesn't help a coach
+    fill(page, {'posKey': 'Orc Lineman', 'num': 1}); submit(page); page.wait_for_timeout(200); assert dlg(page) and 'Number 1 is already taken' in page.inner_text('#dmsg')
+    fill(page, {'num': 2}); submit(page); page.wait_for_timeout(300); assert not dlg(page)
+    # not enough money
+    put(page, 'ledger/spend', {'teamId': tid, 'amount': -1800, 'note': 'test', 'date': '2026-12-01', 'at': 5})
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150); fill(page, {'posKey': 'Orc Blitzer', 'name': 'Pricey', 'num': 3}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and 'treasury has' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
+    page.evaluate("window.claude.use('db').then(db=>db.doc('ledger/spend').delete())"); page.wait_for_timeout(200)
+    # a hired player's position is fixed for coaches
+    pid = [k for k, v in store(page, 'players').items() if v['name'] == 'Big T'][0]
+    go(page, 'player-' + pid); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=posKey]').is_disabled(); submit(page); page.wait_for_timeout(250); assert not dlg(page), page.inner_text('#dmsg')
+    assert store(page, 'players')[pid]['posKey'] == 'Troll'
+
+    # ---------- advancements
+    put(page, 'players/' + pid, {**store(page, 'players')[pid], 'sppAdj': 0, 'ev': [{'k': 'td', 'n': 20, 'date': '2026-12-01', 'at': 1}, {'k': 'mvp', 'n': 20, 'date': '2026-12-01', 'at': 2}]})
+    go(page, 'player-' + pid); page.click('[data-act=addAdv]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=spp]').get_attribute('readonly') is not None
+    fill(page, {'track': 'cp', 'skill': 'Dodge'}); submit(page); page.wait_for_timeout(200)      # Troll primary is S
+    assert dlg(page) and "isn't primary" in page.inner_text('#dmsg'), page.inner_text('#dmsg')
+    fill(page, {'skill': 'Made Up Skill'}); submit(page); page.wait_for_timeout(200); assert "isn't a skill on the Third Season skill list" in page.inner_text('#dmsg')
+    fill(page, {'skill': 'Mighty Blow'}); submit(page); page.wait_for_timeout(200); assert 'already has Mighty Blow' in page.inner_text('#dmsg')
+    fill(page, {'skill': 'Guard'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    a = store(page, 'players')[pid]['adv'][0]; assert a['vt'] == 'pe' and a['spp'] == 6 and a['value'] == 30, a   # Guard is elite
+    for _ in range(2):
+        page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'vt': 'ma'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'vt': 'ma'}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and 'improved twice' in page.inner_text('#dmsg'); fill(page, {'track': 'rc', 'vt': 'av'}); submit(page); page.wait_for_timeout(300)
+    assert not dlg(page), page.inner_text('#dmsg')
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'vt': 'av'}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and 'already at its best (11+)' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
+    put(page, 'players/' + pid, {**store(page, 'players')[pid], 'ev': []}); go(page, 'player-' + pid)
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'cs', 'vt': 's', 'skill': 'Block'}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and 'costs' in page.inner_text('#dmsg') and 'only has' in page.inner_text('#dmsg'), page.inner_text('#dmsg')   # not enough SPP, no override
+    submit(page); page.wait_for_timeout(200); assert dlg(page); page.click('#dlgForm [data-close]')
+
+    # ---------- treasury entries: coaches can only record spending
+    go(page, 'games-' + tid); tr0 = treasury(page, tid)
+    page.click('[data-act=addLedger]'); page.wait_for_timeout(150); fill(page, {'amount': 500, 'note': 'Free money'}); submit(page); page.wait_for_timeout(300)
+    assert treasury(page, tid) == tr0 - 500
+
+    # ---------- inducements: listed ones have a fixed price
+    go(page, 'team-' + tid); page.click('[data-act=buyInd]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=cost]').get_attribute('readonly') is not None
+    page.evaluate("document.querySelector('#dlgForm [name=cost]').value='0'"); submit(page); page.wait_for_timeout(300)
+    ind = store(page, 'teams')[tid]['inducements'][0]; assert ind['cost'] > 0, ind
+
+    # ---------- after the start: fans locked for coaches, team roster locked
+    put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': True}); go(page, 'team-' + tid)
+    assert page.locator('[data-act=staff][data-k=fans]').count() == 0
+    page.click('[data-act=editTeam]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=raceKey]').is_disabled() and page.locator('#dlgForm [name=fans]').count() == 0; page.click('#dlgForm [data-close]')
+
+    # ---------- the commissioner can still override
+    as_user(page, 'own', True, 'team-' + tid)
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
+    assert '' in page.eval_on_selector_all('#dlgForm [name=posKey] option', 'os=>os.map(o=>o.value)')
+    fill(page, {'posKey': 'Troll', 'name': 'Commish Troll', 'num': 9, 'pay': False}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and 'press Save again' in page.inner_text('#dmsg'); submit(page); page.wait_for_timeout(300); assert not dlg(page)
+    page.screenshot(path=OUT + '/limits.png', full_page=True)
+    b.close()
+print('ERRORS', errors)

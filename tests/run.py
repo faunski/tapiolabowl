@@ -65,8 +65,9 @@ with sync_playwright() as p:
     names = ['Reikland Reavers', 'Skavenblight Scramblers', 'Athelorn Avengers', 'Grudgebearers', 'Bad Moon Brawlers']
     for i, n in enumerate(names):
         page.click('[data-act=addTeam]'); page.wait_for_timeout(100)
-        fill_dialog(page, {'name': n, 'raceKey': ['human', 'skaven', 'wood-elf', 'dwarf', 'orc'][i], 'coach': 'Coach ' + str(i), 'rerolls': 2, 'rerollCost': 50, 'brutes': i == 4, 'payStaff': i == 2, 'fans': 3 if i == 2 else 1})
-        if i == 2: assert 'Costs 120k (2 re-rolls 100k, extra fans 20k), leaving 880k' in page.inner_text('#buyCost'), page.inner_text('#buyCost')
+        fill_dialog(page, {'name': n, 'raceKey': ['human', 'skaven', 'wood-elf', 'dwarf', 'orc'][i], 'coach': 'Coach ' + str(i), 'fans': 3 if i == 2 else 1})
+        assert page.locator('#dlgForm [name=rerolls]').count() == 0 and page.locator('#dlgForm [name=rerollCost]').get_attribute('readonly') is not None
+        if i == 2: assert 'Extra fans cost 20k, leaving 980k' in page.inner_text('#buyCost'), page.inner_text('#buyCost')
         submit(page)
         assert not dlg_open(page), page.inner_text('#dmsg')
         page.goto(PAGE + '#teams'); page.wait_for_timeout(150)
@@ -74,14 +75,20 @@ with sync_playwright() as p:
     assert len(teams) == 5
     tid = {v['name']: k for k, v in teams.items()}
     led = store(page, 'ledger')
-    assert len(led) == 6 and sorted(v['amount'] for v in led.values()) == [-120, 1000, 1000, 1000, 1000, 1000], led
-    assert [v for v in led.values() if v['amount'] == -120][0]['teamId'] == tid['Athelorn Avengers']
+    assert len(led) == 6 and sorted(v['amount'] for v in led.values()) == [-20, 1000, 1000, 1000, 1000, 1000], led
+    assert [v for v in led.values() if v['amount'] == -20][0]['teamId'] == tid['Athelorn Avengers']
+    assert teams[tid['Reikland Reavers']]['rerollCost'] == 50 and teams[tid['Bad Moon Brawlers']]['rerollCost'] == 60
+    # re-rolls are bought on the team page (normal price while building)
+    for tm in ['Reikland Reavers', 'Bad Moon Brawlers']:
+        page.goto(PAGE + '#team-' + tid[tm]); page.wait_for_timeout(200)
+        for _ in range(2): page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(300)
+    assert store(page, 'teams')[tid['Reikland Reavers']]['rerolls'] == 2
 
     # players for Reavers and Orcs
     def hire(team, pdata, pay=True):
         page.goto(PAGE + '#team-' + tid[team]); page.wait_for_timeout(150)
         page.click('[data-act=addPlayer]'); page.wait_for_timeout(100)
-        fill_dialog(page, {**pdata, 'pay': pay})
+        fill_dialog(page, {'posKey': '', **pdata, 'pay': pay})   # commissioner: custom players allowed
         submit(page)
         assert not dlg_open(page), page.inner_text('#dmsg')
     hire('Reikland Reavers', {'name': 'Griff', 'pos': 'Blitzer', 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block'})
@@ -93,8 +100,8 @@ with sync_playwright() as p:
     assert pl[pid['Grak']]['pa'] is None
     page.goto(PAGE + '#team-' + tid['Reikland Reavers']); page.wait_for_timeout(200)
     t = text(page)
-    # TV = 85+80+50 + 2*50 = 315 ; treasury 1000-215 = 785
-    assert '315k' in t and '785k' in t, t[:1500]
+    # TV = 85+80+50 + 2*50 = 315 ; treasury 1000-100-215 = 685
+    assert '315k' in t and '685k' in t, t[:1500]
 
     # schedule
     page.goto(PAGE + '#fixtures'); page.wait_for_timeout(150)
@@ -152,7 +159,7 @@ with sync_playwright() as p:
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(150)
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
     assert page.input_value('#dlgForm [name=spp]') == '3'
-    fill_dialog(page, {'skill': 'Dodge'})
+    fill_dialog(page, {'skill': 'Tackle'})
     submit(page); assert not dlg_open(page), page.inner_text('#dmsg')
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
     fill_dialog(page, {'track': 'rc', 'vt': 'st'})

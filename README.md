@@ -26,7 +26,7 @@ Netlify runs `python3 build.py` and publishes `site/` on every push to `main` (s
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run10.py
+cd tests && python3 run.py       # main suite; also run2.py … run11.py
 ```
 
 Every test ends by printing `ERRORS [...]`; an empty list means it passed. In `run.py` the one `invalid_argument` line is expected, because that test checks a refused write on purpose. Set `CHROME=/path/to/chrome` if Chrome isn't at `/usr/bin/google-chrome`.

@@ -136,9 +136,21 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/live-mobile.png', full_page=True)
     page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'live-m1')
 
-    # ---------- post-game
-    page.click('[data-act=endLive]'); page.wait_for_timeout(300)
-    assert '#post-m1' in page.url
+    # ---------- shared phases: a second viewer on the pre-game page is moved to the live page
+    go(page, 'pre-m1'); page.wait_for_timeout(300); assert '#live-m1' in page.url and 'kicked off' in page.inner_text('#toast')
+    # ---------- post-game: ending the match moves everyone and locks logging
+    page.click('[data-act=endLive]'); page.wait_for_timeout(150); assert 'Logging stops for everyone' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(300)
+    assert '#post-m1' in page.url and store(page, 'matches')['m1']['phase'] == 'post' and not store(page, 'matches')['m1']['live']['on']
+    go(page, 'live-m1'); page.wait_for_timeout(300); assert '#post-m1' in page.url, page.url        # can't go back to logging
+    go(page, 'pre-m1'); page.wait_for_timeout(300); assert '#post-m1' in page.url
+    assert page.locator('[data-act=ev]').count() == 0
+    # someone presses "Back to the live match": everyone goes back to live
+    page.click('[data-act=backToLive]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(300)
+    assert '#live-m1' in page.url and store(page, 'matches')['m1']['phase'] == 'live' and store(page, 'matches')['m1']['live']['on']
+    # another coach ends it on their device: this page follows to the post-game
+    page.evaluate("window.claude.use('db').then(db=>db.doc('matches/m1').update({phase:'post',live:{on:false}}))"); page.wait_for_timeout(400)
+    assert '#post-m1' in page.url and 'The game has ended' in page.inner_text('#toast'), page.url
+    assert page.locator('[data-act=backToLive]').count() == 1
     assert page.input_value('#po-hs') == '1' and page.input_value('#po-as') == '0' and page.input_value('#po-acas') == '2'
     ffh = d3h + 2
     t = text(page); win_h = (ffh + 5) / 2 + 1 + 1; win_a = (ffh + 5) / 2 + 0 + 1
@@ -213,7 +225,7 @@ with sync_playwright() as p:
     go(page, 'pre-m2'); page.select_option('#pre-d3h', '1'); page.wait_for_timeout(60); page.select_option('#pre-d3a', '1'); page.wait_for_timeout(60)
     page.click('[data-act=startLive]'); page.wait_for_timeout(300)
     log('td', 'h', {'pid': 'b0'}); log('td', 'h', {'pid': 'b1'}); log('td', 'h', {'pid': 'b2'}); log('td', 'a', {'pid': 'r0'})
-    page.click('[data-act=endLive]'); page.wait_for_timeout(300)
+    page.click('[data-act=endLive]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(300)
     page.select_option('#po-conc', 'away'); page.wait_for_timeout(120)
     assert page.input_value('#po-hs') == '3' and page.input_value('#po-as') == '0'
     t = text(page); assert 'two MVPs' in t and 'conceded, so no MVP' in t and 'Conceded: no winnings' in t
