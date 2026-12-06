@@ -85,6 +85,15 @@ with sync_playwright() as p:
         page.screenshot(path=OUT + f'/side-390-{theme}-closed.png')
         page.click('#myBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-390-{theme}.png')
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    # team overview shows the roster table, with gained skills coloured
+    for theme in ['light', 'dark']:
+        page.evaluate(f'document.documentElement.dataset.theme="{theme}"')
+        page.set_viewport_size({'width': 1280, 'height': 900}); page.goto(PAGE + '#team-reds'); page.wait_for_timeout(400)
+        assert page.locator('#app table .sk-p').count() >= 2 and page.locator('#app table .sk-s').count() == 1 and 'Player cards' in page.inner_text('#app')
+        page.screenshot(path=OUT + f'/overview-{theme}.png', full_page=True)
+        page.set_viewport_size({'width': 390, 'height': 800}); page.goto(PAGE + '#home'); page.goto(PAGE + '#team-reds'); page.wait_for_timeout(400)
+        assert page.evaluate('document.documentElement.scrollWidth') <= 391
+        page.screenshot(path=OUT + f'/overview-390-{theme}.png', full_page=True)
     # a visitor (not signed in) gets no sidebar
     as_user(page, '', False, 'home'); page.wait_for_timeout(200)
     assert page.locator('#myBtn').count() == 0 and not page.locator('#side').is_visible()

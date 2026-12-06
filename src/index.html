@@ -50,6 +50,7 @@ nav.tabs a .pill{margin-left:6px}
 @media(max-width:1260px){.top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}nav.tabs a{padding:12px 10px}}
 @media(max-width:480px){.chip .nm{display:none}.chip{padding:4px}}
 main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
+#app .sk-add{font-style:italic}#app .sk-p{color:light-dark(#1f5fbf,#8ab6ff)}#app .sk-s{color:light-dark(#1d7a45,#5fd497)}
 .mybtn{gap:6px}.mybtn svg{flex:none}@media(max-width:480px){.mybtn .nm{display:none}.mybtn{padding:0 10px}}
 .side{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(320px,86vw);overflow-y:auto;background:var(--card);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.3);padding:14px 14px 28px;transform:translateX(-105%);transition:transform .22s ease;visibility:hidden}
 .side.open{transform:none;visibility:visible}
@@ -183,7 +184,7 @@ tbody tr:hover{background:var(--soft)}
 .teamhead .sub{color:var(--mute)}
 .stp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.stp:last-child{border-bottom:0}
 .stp .val{font:700 20px/1 "Saira Condensed",sans-serif;min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
-.stp .ctl{display:flex;align-items:center;gap:6px}
+.stp .ctl{display:flex;align-items:center;gap:6px;flex:none}.stp>div:first-child{flex:1 1 auto}@media(max-width:480px){.stp .val{min-width:28px}}
 .stp .btn.sm{min-width:36px;justify-content:center}
 .tcard{display:block;text-decoration:none;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
 .tcard .band{height:6px;background:linear-gradient(90deg,var(--pri) 70%,var(--sec) 70%)}
@@ -699,7 +700,7 @@ function rosterTable(list,tid){
   return `<div class="scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th class="n">SPP</th><th class="n">Value</th><th>Status</th></tr></thead><tbody>${list.map(p=>{const s=pStats(p),x=pst(p.id),free=pSppFree(p);
   const ch=k=>s[k]!==s.base[k]?' style="color:var(--red);font-weight:700"':'';
   const flags=[pDead(p)?'<span class="pill red">Dead</span>':'',x.mng&&!pDead(p)?'<span class="pill red">Misses next game</span>':'',x.ni?`<span class="pill">NI ×${x.ni}</span>`:'',p.status==='retired'?'<span class="pill">Retired</span>':'',p.status==='released'?'<span class="pill">Released</span>':'',free<0?'<span class="pill red">SPP overspent</span>':''].filter(Boolean).join(' ');
-  return `<tr><td class="n">${esc(p.num??'')}</td><td><a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a></td><td>${esc(p.pos||'')}</td><td class="n"${ch('ma')}>${s.ma}</td><td class="n"${ch('st')}>${s.st}</td><td class="n"${ch('ag')}>${tgt(s.ag)}</td><td class="n"${ch('pa')}>${tgt(s.pa)}</td><td class="n"${ch('av')}>${s.av}+</td><td class="skills">${esc(pSkills(p).join(', '))}</td><td class="n" title="Unspent / earned">${free} <span class="mute tiny">/ ${x.spp+num(p.sppAdj)}</span></td><td class="n">${fmtK(pValue(p))}</td><td>${flags||'<span class="pill grn">Ready</span>'}</td></tr>`}).join('')}</tbody></table></div>`;
+  return `<tr><td class="n">${esc(p.num??'')}</td><td><a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a></td><td>${esc(p.pos||'')}</td><td class="n"${ch('ma')}>${s.ma}</td><td class="n"${ch('st')}>${s.st}</td><td class="n"${ch('ag')}>${tgt(s.ag)}</td><td class="n"${ch('pa')}>${tgt(s.pa)}</td><td class="n"${ch('av')}>${s.av}+</td><td class="skills">${skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]))||'<span class="mute">–</span>'}</td><td class="n" title="Unspent / earned">${free} <span class="mute tiny">/ ${x.spp+num(p.sppAdj)}</span></td><td class="n">${fmtK(pValue(p))}</td><td>${flags||'<span class="pill grn">Ready</span>'}</td></tr>`}).join('')}</tbody></table></div>`;
   void c;void tid;
 }
 let rosterMode=(()=>{try{return localStorage.getItem('bb.rosterMode')==='table'?'table':'cards'}catch{return 'cards'}})();
@@ -767,9 +768,9 @@ function vTeam(id,tab='team'){
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">Matches</h2>${ms.length?`<div class="round">${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
   <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports. Add purchases and other income with “Treasury entry”.</p></section></div>`;
   return top+`<div class="hero sec"><div class="tile"><div class="v">${fmtK($m.tv)}</div><div class="k">Team value</div></div><div class="tile"><div class="v">${fmtK($m.ctv)}</div><div class="k">Current team value</div></div><div class="tile"><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div><div class="tile"><div class="v">${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span></div><div class="k">Players available or injured</div></div><div class="tile"><div class="v">${int0(t.fans)||1}</div><div class="k">Dedicated fans</div></div></div>
+  <section class="sec"><div class="row between" style="margin-bottom:12px"><h2>Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span></h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
   <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to team value. Current team value leaves out players who miss the next game.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${TEAMS[t.raceKey]?` Special rules: ${esc(TEAMS[t.raceKey].rules||'none')}. League: ${esc(TEAMS[t.raceKey].leagues)}.${TEAMS[t.raceKey].apo?'':' This team can’t hire an apothecary.'}`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
-  <p class="sec"><a class="btn" href="#roster-${esc(id)}">See the full roster (${act.length} player${act.length===1?'':'s'}) →</a></p>
   ${t.notes?`<div class="sec card"><h3>Notes</h3><p class="pre">${esc(t.notes)}</p></div>`:''}`;
 }
 function vPlayer(id){
@@ -955,27 +956,28 @@ function teamForm(t){
   ${fld('Coach','coach',t.coach??(n?(memberOf(S.me.id)?.name||''):''),'maxlength="60"')}${isAdm()?fld('Division / group (optional)','division',t.division,'maxlength="40" placeholder="e.g. North"'):''}
   ${isAdm()?sel('Coach account (can edit this team)','ownerId',[['','Nobody (admins only)'],...[...S.data.members.entries()].filter(([id])=>roleOf(id)==='coach'||roleOf(id)==='admin').map(([id,m])=>[id,m.name||'Unnamed'])],t.ownerId??(n?S.me.id||'':''),'full'):''}
   ${fld('Primary colour','c1',col(t.c1,'#1b5a35'),'type="color"')}${fld('Secondary colour','c2',col(t.c2,'#f2f6f0'),'type="color"')}
-  ${fld('Team re-rolls','rerolls',int0(t.rerolls),'type="number" min="0" max="8" inputmode="numeric"')}${fld('Re-roll cost (k)','rerollCost',num(t.rerollCost),'type="number" min="0" step="5" inputmode="numeric"')}
-  ${fld('Assistant coaches','assistants',int0(t.assistants),'type="number" min="0" max="20" inputmode="numeric"')}${fld('Cheerleaders','cheerleaders',int0(t.cheerleaders),'type="number" min="0" max="20" inputmode="numeric"')}
+  ${n?fld('Team re-rolls','rerolls',int0(t.rerolls),'type="number" min="0" max="8" inputmode="numeric"'):''}${fld('Re-roll cost (k)','rerollCost',num(t.rerollCost),'type="number" min="0" step="5" inputmode="numeric"')}
+  ${n?fld('Assistant coaches','assistants',int0(t.assistants),'type="number" min="0" max="6" inputmode="numeric"')+fld('Cheerleaders','cheerleaders',int0(t.cheerleaders),'type="number" min="0" max="6" inputmode="numeric"'):`<p class="tiny mute full" style="margin:0">Re-rolls, assistant coaches, cheerleaders and the apothecary are bought and removed on the team page, which takes the money from the treasury (or gives it back) automatically.</p>`}
   ${n?fld('Dedicated fans (1 is free; extras 10k each, up to 6)','fans',1,'type="number" min="1" max="6" inputmode="numeric"'):fld('Dedicated fans','fans',int0(t.fans)||1,'type="number" min="1" max="7" inputmode="numeric"')}
   ${n?fld('Starting treasury (k)','start',1000,'type="number" step="5" inputmode="numeric"'):''}
   ${n?`<div class="full">${chk('Pay for re-rolls, sideline staff and extra fans from the starting treasury','payStaff',true)}<p class="tiny mute" id="buyCost" style="margin:4px 0 0"></p></div>`:''}
-  <div class="full">${chk(n?'Apothecary':'Apothecary (ticking this here costs nothing; to buy one, use the switch on the team page)','apothecary',t.apothecary)}${chk('Brawlin’ Brutes team (uses the Brutes touchdown and casualty SPP from the league settings)','brutes',t.brutes)}${!n?chk('Retired from the league','retired',t.retired):''}</div>
+  <div class="full">${n?chk('Apothecary','apothecary',t.apothecary):''}${chk('Brawlin’ Brutes team (uses the Brutes touchdown and casualty SPP from the league settings)','brutes',t.brutes)}${!n?chk('Retired from the league','retired',t.retired):''}</div>
   <label class="f full">Notes<textarea name="notes" maxlength="4000">${esc(t.notes||'')}</textarea></label></div>
   <p class="tiny mute">Enter re-roll cost at the roster's base price. Team value counts each re-roll at this price.</p>`,{handler:async(g,fd)=>{
     const name=g('name');if(!name)bad('Give the team a name.');
     const rk=TEAMS[g('raceKey')]?g('raceKey'):'';if(!rk&&!g('race'))bad('Choose a roster or type the race name.');
-    const o={...(n?{}:strip(t)),name,raceKey:rk,race:rk?TEAMS[rk].n:g('race'),coach:g('coach'),c1:col(g('c1'),'#1b5a35'),c2:col(g('c2'),'#f2f6f0'),rerolls:int0(g('rerolls')),rerollCost:Math.max(0,num(g('rerollCost'))),assistants:int0(g('assistants')),cheerleaders:int0(g('cheerleaders')),fans:Math.min(n?6:7,Math.max(1,int0(g('fans'))||1)),apothecary:fd.has('apothecary'),brutes:fd.has('brutes'),notes:g('notes'),updatedAt:Date.now()};
+    const o={...(n?{}:strip(T(t.id)||t)),name,raceKey:rk,race:rk?TEAMS[rk].n:g('race'),coach:g('coach'),c1:col(g('c1'),'#1b5a35'),c2:col(g('c2'),'#f2f6f0'),rerollCost:Math.max(0,num(g('rerollCost'))),...(n?{rerolls:Math.min(8,int0(g('rerolls'))),assistants:Math.min(6,int0(g('assistants'))),cheerleaders:Math.min(6,int0(g('cheerleaders'))),apothecary:fd.has('apothecary')}:{}),fans:Math.min(n?6:7,Math.max(1,int0(g('fans'))||1)),brutes:fd.has('brutes'),notes:g('notes'),updatedAt:Date.now()};
     if(!n)o.retired=fd.has('retired');
     if(isAdm()){o.division=g('division');o.ownerId=g('ownerId')}else if(n)o.ownerId=S.me.id;
-    const id=n?uid():t.id;if(n){o.createdAt=Date.now();o.retired=false}
+    const id=n?uid():t.id;if(n){o.createdAt=Date.now();o.retired=false;const paid=fd.has('payStaff'),st=cfg().staff,f=(c,v)=>Array(c).fill(paid?num(v):0);
+      o.staffPaid={rerolls:f(o.rerolls,o.rerollCost),assistants:f(o.assistants,st.asst),cheerleaders:f(o.cheerleaders,st.cheer),apothecary:f(o.apothecary?1:0,st.apo)}}
     await put('teams',id,o);
     if(n&&num(g('start'))){await put('ledger',uid(),{teamId:id,amount:num(g('start')),note:'Starting treasury',date:today(),at:Date.now()+0})}
     if(n&&fd.has('payStaff')){const b=buyCost(o);if(b.total)await put('ledger',uid(),{teamId:id,amount:-b.total,note:'Team creation: '+b.parts.join(', '),date:today(),at:Date.now()+1})}
     if(n)location.hash='#team-'+id;toast(n?'Team added.':'Team saved.');
   }});
   const syncRace=first=>{const k=dform.raceKey.value,r=TEAMS[k];$('#raceOther').style.display=r?'none':'';
-    if(r){if(!first||n){dform.rerollCost.value=r.rr;dform.brutes.checked=hasRule(r,"Brawlin' Brutes")}dform.apothecary.disabled=!r.apo;if(!r.apo)dform.apothecary.checked=false}else dform.apothecary.disabled=false};
+    if(r){if(!first||n){dform.rerollCost.value=r.rr;dform.brutes.checked=hasRule(r,"Brawlin' Brutes")}if(dform.apothecary){dform.apothecary.disabled=!r.apo;if(!r.apo)dform.apothecary.checked=false}}else if(dform.apothecary)dform.apothecary.disabled=false};
   dform.raceKey.addEventListener('change',()=>syncRace(false));syncRace(true);
   if(n){const upd=()=>{const b=buyCost({rerolls:int0(dform.rerolls.value),rerollCost:num(dform.rerollCost.value),assistants:int0(dform.assistants.value),cheerleaders:int0(dform.cheerleaders.value),apothecary:dform.apothecary.checked,fans:int0(dform.fans.value)||1});
       const left=num(dform.start.value)-b.total;$('#buyCost').textContent=b.total?`Costs ${fmtK(b.total)} (${b.parts.join(', ')}), leaving ${fmtK(left)} to hire players.`:'Nothing to pay yet.'};
@@ -1422,6 +1424,7 @@ function listText(L){
 }
 const safeName=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'roster').slice(0,80);
 /* Skills for the printed sheets: starting skills plain; skills gained later in italics, blue for primary and green for secondary. */
+const SK_LEGEND_APP='Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary, <i class="sk-s">green</i> = secondary.';
 const SK_LEGEND='Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary skill, <i class="sk-s">green</i> = secondary skill.';
 function skCell(base,extra){
   const e=esc,b=String(base||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>e(x));
@@ -1608,11 +1611,11 @@ function staffPrice(t,k){const c=cfg();return k==='rerolls'?num(t.rerollCost)*2:
 function staffCard(t){
   const ed=canTeam(t.id),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
   const apo=v('apothecary'),apoOk=!(RT&&!RT.apo);
-  const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, charged to the treasury when hired`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
+  const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired, given back if removed`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
   const row=(k,sub)=>`<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=(STAFF[k].min||0)?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=STAFF[k].max||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`;
   return `<section class="card"><h3 style="margin-bottom:4px">Re-rolls &amp; sideline staff</h3>
-  ${row('rerolls',`${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${apoRow}${row('fans','Changes after games; no cost')}
-  <p class="tiny mute" style="margin:8px 0 0">${ed?'Adding staff asks whether to pay from the treasury. Re-rolls bought after the team is created usually cost double, so that price is filled in; change it if your league differs.':''}</p></section>`;
+  ${row('rerolls',`${fmtK(staffPrice(t,'rerolls'))} to buy now · ${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${apoRow}${row('fans','Changes after games; no cost')}
+  <p class="tiny mute" style="margin:8px 0 0">${ed?'Buying takes the price from the treasury straight away; removing gives back what was paid. Re-rolls bought after the team is created cost double.':''}</p></section>`;
 }
 function indCard(t){
   const ed=canTeam(t.id),L=t.inducements||[],tot=L.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0);
@@ -1621,34 +1624,50 @@ function indCard(t){
   <p class="tiny mute" style="margin:8px 0 0">Inducements last for one game. Removing one doesn't refund the treasury; add a treasury entry if you need to.</p></section>`;
 }
 async function saveTeam(t,patch,ledger){
-  const cur=T(t.id)||t;await put('teams',t.id,{...strip(cur),...patch,updatedAt:Date.now()});
-  if(ledger&&num(ledger.amount))await put('ledger',uid(),{teamId:t.id,amount:num(ledger.amount),note:ledger.note,date:today(),at:Date.now()});
+  const cur=T(t.id)||t,o={...strip(cur),...patch,updatedAt:Date.now()};await put('teams',t.id,o);
+  S.data.teams.set(t.id,{...o,id:t.id});ver++;   // local copy, so a quick second click sees the new numbers
+  if(ledger&&num(ledger.amount)){const lid=uid(),e={teamId:t.id,amount:num(ledger.amount),note:ledger.note,date:today(),at:Date.now()};await put('ledger',lid,e);S.data.ledger.set(lid,{...e,id:lid});ver++}
+  schedule();
 }
-function apoToggle(tid){
-  const t=T(tid);if(!t)return;const RT=TEAMS[t.raceKey];
-  if(t.apothecary)return confirmDlg('Let the apothecary go','Remove the apothecary from the team? Nothing is refunded.','Remove').then(ok=>{if(!ok)return;closeDlg();return saveTeam(t,{apothecary:false}).then(()=>toast('Apothecary removed.'))}).catch(e=>{closeDlg();fail(e)});
-  if(RT&&!RT.apo)return toast(`${RT.n} teams can't hire an apothecary.`);
-  const price=staffPrice(t,'apothecary'),tr=teamMoney(t).treasury,short=price>tr;
-  openDlg('Hire an apothecary',`<p>Hire an apothecary for <b>${fmtK(price)}</b>? It's paid from the treasury, which has ${fmtK(tr)}.</p>${short?`<p class="note warn small">There isn't enough in the treasury. Add the money first with “Treasury entry”, or ask an admin.</p>`:''}`,{submit:short?'':'Hire for '+fmtK(price),handler:async()=>{
-    if(price>teamMoney(T(tid)).treasury)bad('Not enough in the treasury.');
-    await saveTeam(T(tid),{apothecary:true},{amount:-price,note:'Hired an apothecary'});toast('Apothecary hired: '+fmtK(price)+' paid.')}});
+/* Re-rolls and sideline staff: buying takes the price from the treasury and removing gives back what was paid.
+   staffPaid keeps what was paid for each item (newest last); items from before this was recorded refund at the base price. */
+const staffBusy=new Set();
+const staffNoun=k=>({rerolls:'team re-roll',assistants:'assistant coach',cheerleaders:'cheerleader',apothecary:'apothecary'})[k],aN=k=>(/^[aeiou]/.test(staffNoun(k))?'an ':'a ')+staffNoun(k);
+const paidList=(t,k)=>{const v=(t.staffPaid||{})[k];return Array.isArray(v)?v.map(num):[]};
+const staffRefund=(t,k)=>{const L=paidList(t,k);return L.length?L[L.length-1]:k==='rerolls'?num(t.rerollCost):staffPrice(t,k)};
+const staffCount=(t,k)=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]);
+async function staffBuy(tid,k){
+  if(staffBusy.has(tid))return;staffBusy.add(tid);
+  try{
+    const t=T(tid),def=STAFF[k],RT=TEAMS[t?.raceKey];if(!t||!def)return;
+    const cur=staffCount(t,k);if(cur>=def.max)return toast(`${def.n}: ${def.max} is the most a team can have.`);
+    if(k==='apothecary'&&RT&&!RT.apo)return toast(`${RT.n} teams can't hire an apothecary.`);
+    const price=staffPrice(t,k),tr=teamMoney(t).treasury;
+    if(price>tr)return toast(`Not enough in the treasury: ${aN(k)} costs ${fmtK(price)} and there's ${fmtK(tr)}.`);
+    await saveTeam(t,{[k]:k==='apothecary'?true:cur+1,staffPaid:{...(t.staffPaid||{}),[k]:[...paidList(t,k),price]}},{amount:-price,note:k==='apothecary'?'Hired an apothecary':'Bought '+aN(k)});
+    toast(`${k==='apothecary'?'Apothecary hired':'Bought '+aN(k)}: ${fmtK(price)} paid. Treasury now ${fmtK(tr-price)}.`);
+  }catch(e){fail(e)}finally{staffBusy.delete(tid)}
 }
+async function staffRemove(tid,k){
+  const t0=T(tid),def=STAFF[k];if(!t0||!def||staffBusy.has(tid))return;
+  const refund=staffRefund(t0,k),noun=staffNoun(k);
+  const ok=await confirmDlg(k==='apothecary'?'Let the apothecary go':'Remove '+aN(k),`Remove ${k==='apothecary'?'the apothecary':'one '+noun}? ${refund?fmtK(refund)+' goes back to the treasury.':'Nothing was paid for it, so nothing goes back to the treasury.'}`,'Remove');
+  closeDlg();if(!ok)return;
+  if(staffBusy.has(tid))return;staffBusy.add(tid);
+  try{
+    const t=T(tid),cur=staffCount(t,k);if(cur<=(def.min||0))return;
+    const back=staffRefund(t,k);
+    await saveTeam(t,{[k]:k==='apothecary'?false:cur-1,staffPaid:{...(t.staffPaid||{}),[k]:paidList(t,k).slice(0,-1)}},back?{amount:back,note:k==='apothecary'?'Apothecary left (refund)':'Removed '+aN(k)+' (refund)'}:null);
+    toast(`${k==='apothecary'?'Apothecary removed':'Removed '+aN(k)}.${back?' '+fmtK(back)+' back in the treasury.':''}`);
+  }catch(e){fail(e)}finally{staffBusy.delete(tid)}
+}
+function apoToggle(tid){const t=T(tid);if(!t)return;return t.apothecary?staffRemove(tid,'apothecary'):staffBuy(tid,'apothecary')}
 function staffAct(tid,el){
-  const t=T(tid),k=el.dataset.k,d=int0(el.dataset.d)?1:-1,def=STAFF[k];if(!t||!def)return;
-  const cur=k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),next=cur+(el.dataset.d==='-1'?-1:1);
+  const t=T(tid),k=el.dataset.k,def=STAFF[k];if(!t||!def)return;
+  const up=el.dataset.d!=='-1',next=staffCount(t,k)+(up?1:-1);
   if(next<(def.min||0)||next>def.max)return;
-  const val=k==='apothecary'?next===1:next;
   if(k==='fans')return saveTeam(t,{fans:next}).then(()=>toast('Dedicated fans: '+next)).catch(fail);
-  if(el.dataset.d==='-1'){
-    const msg=k==='rerolls'?'Team re-rolls normally can’t be removed once bought. Remove one anyway (for example to fix a mistake)? Nothing is refunded.':`Remove one from ${def.n.toLowerCase()}? Nothing is refunded.`;
-    return confirmDlg('Remove '+def.n.toLowerCase(),msg,'Remove').then(ok=>{if(!ok)return;closeDlg();return saveTeam(t,{[k]:val}).then(()=>toast('Updated.'))}).catch(e=>{closeDlg();fail(e)});
-  }
-  if(k==='apothecary')return apoToggle(tid);
-  const price=staffPrice(t,k),tr=teamMoney(t).treasury;
-  openDlg(k==='apothecary'?'Hire an apothecary':'Add '+def.n.toLowerCase().replace(/s$/,''),`<div class="fields">${fld('Price (k)','price',price,'type="number" min="0" step="5" inputmode="numeric"')}<div class="full">${chk(`Pay from the treasury (${fmtK(tr)} available)`,'pay',true)}</div></div>`,{submit:'Add',handler:async(g,fd)=>{
-    const pr=Math.max(0,num(g('price')));if(fd.has('pay')&&pr>tr&&!staffAct.ok){staffAct.ok=true;dmsg(`<p class="err">That's more than the ${fmtK(tr)} in the treasury. Press Add again to go ahead anyway.</p>`);return false}
-    staffAct.ok=false;await saveTeam(t,{[k]:val},fd.has('pay')?{amount:-pr,note:k==='apothecary'?'Hired an apothecary':'Bought: '+def.n.toLowerCase().replace(/s$/,'')}:null);toast('Added.')}});
-  staffAct.ok=false;
+  return up?staffBuy(tid,k):staffRemove(tid,k);
 }
 function indForm(tid,ctx){
   const t=T(tid),RT=TEAMS[t.raceKey],tt=RT||{rules:'',leagues:''},tr=teamMoney(t).treasury;

@@ -81,19 +81,45 @@ with sync_playwright() as p:
     assert page.locator('#app [data-act=addPlayer]').count() == 1 and page.locator('#app [data-act=delTeam]').count() == 0
     page.click('[data-act=addPlayer]'); page.wait_for_timeout(100); fill(page, {'name': 'Rex'}); submit(page)
     assert not dlg(page), page.inner_text('#dmsg')
-    page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(100)
-    assert page.input_value('#dlgForm [name=price]') == '100'
-    submit(page); t = store(page, 'teams')[tid['Reds']]; assert t['rerolls'] == 1, t
+    tre = lambda: sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'])
+    tr0 = tre(); rr0 = int(store(page, 'teams')[tid['Reds']].get('rerolls') or 0)
+    page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
+    assert not dlg(page), 'buying a re-roll should not ask anything'
+    t = store(page, 'teams')[tid['Reds']]; assert t['rerolls'] == rr0 + 1 and t['staffPaid']['rerolls'][-1] == 100, t
+    assert tre() == tr0 - 100, (tre(), tr0)
     led = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds']]
-    assert any(e['amount'] == -100 for e in led) and any(e['amount'] == -50 for e in led), led
-    page.click('[data-act=apoToggle]'); page.wait_for_timeout(100)
-    assert page.locator('#dlgForm [name=price]').count() == 0 and 'Hire an apothecary for 50k' in page.inner_text('#dlgForm')
-    submit(page); assert store(page, 'teams')[tid['Reds']]['apothecary'] is True
+    assert any(e['amount'] == -100 and e['note'] == 'Bought a team re-roll' for e in led) and any(e['amount'] == -50 for e in led), led
+    # fast double and triple clicks: every assistant coach bought is paid for exactly once
+    for _ in range(3): page.click('[data-act=staff][data-k=assistants][data-d="1"]', delay=0)
+    page.wait_for_timeout(400)
+    page.click('[data-act=staff][data-k=assistants][data-d="1"]'); page.wait_for_timeout(300)
+    nA = store(page, 'teams')[tid['Reds']]['assistants']
+    paidA = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'] and e['note'] == 'Bought an assistant coach']
+    assert nA >= 2 and len(paidA) == nA and all(e['amount'] == -10 for e in paidA), (nA, paidA)
+    tr1 = tre()
+    page.click('[data-act=staff][data-k=assistants][data-d="-1"]'); page.wait_for_timeout(150)
+    assert '10k goes back to the treasury' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(150)
+    assert store(page, 'teams')[tid['Reds']]['assistants'] == nA - 1 and tre() == tr1 + 10
+    page.click('[data-act=apoToggle]'); page.wait_for_timeout(250)
+    assert not dlg(page) and store(page, 'teams')[tid['Reds']]['apothecary'] is True
     led = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'] and e['note'] == 'Hired an apothecary']; assert len(led) == 1 and led[0]['amount'] == -50, led
     assert page.get_attribute('[data-act=apoToggle]', 'aria-checked') == 'true'
-    page.click('[data-act=apoToggle]'); page.wait_for_timeout(100); assert 'Nothing is refunded' in page.inner_text('#dlgForm'); submit(page)
+    page.click('[data-act=apoToggle]'); page.wait_for_timeout(100); assert '50k goes back to the treasury' in page.inner_text('#dlgForm'); submit(page)
     assert store(page, 'teams')[tid['Reds']]['apothecary'] is False and page.get_attribute('[data-act=apoToggle]', 'aria-checked') == 'false'
-    page.click('[data-act=apoToggle]'); page.wait_for_timeout(100); submit(page); assert store(page, 'teams')[tid['Reds']]['apothecary'] is True
+    assert any(e['amount'] == 50 and 'refund' in e['note'] for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'])
+    page.click('[data-act=apoToggle]'); page.wait_for_timeout(250); assert store(page, 'teams')[tid['Reds']]['apothecary'] is True
+    # not enough money: refused, nothing changes
+    put_n = len(store(page, 'ledger'))
+    page.evaluate("([id])=>window.claude.use('db').then(db=>db.doc('ledger/poor').set({teamId:id,amount:-5000,note:'test',date:'2026-12-01',at:1}))", [tid['Reds']]); page.wait_for_timeout(200)
+    rr1 = store(page, 'teams')[tid['Reds']]['rerolls']
+    page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
+    assert store(page, 'teams')[tid['Reds']]['rerolls'] == rr1 and 'Not enough in the treasury' in page.inner_text('#toast')
+    page.evaluate("()=>window.claude.use('db').then(db=>db.doc('ledger/poor').delete())"); page.wait_for_timeout(200)
+    # edit form no longer has staff counts, and saving it keeps them
+    page.click('[data-act=editTeam]'); page.wait_for_timeout(100)
+    assert page.locator('#dlgForm [name=rerolls]').count() == 0 and page.locator('#dlgForm [name=apothecary]').count() == 0
+    before = store(page, 'teams')[tid['Reds']]; submit(page); after = store(page, 'teams')[tid['Reds']]
+    assert all(after.get(k) == before.get(k) for k in ['rerolls', 'assistants', 'cheerleaders', 'apothecary', 'staffPaid']), (before, after)
     # treasury consolidation
     page.goto(PAGE + '#games-' + tid['Reds']); page.wait_for_timeout(200)
     tr0 = page.inner_text('#app h2:has-text("Treasury") span'); n0 = page.locator('#app table.ledger tbody tr').count(); assert n0 >= 4, n0
@@ -109,7 +135,7 @@ with sync_playwright() as p:
     page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(150)
     assert store(page, 'teams')[tid['Reds']]['fans'] == 2
     page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(100)
-    assert "can’t be removed" in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
+    assert '100k goes back to the treasury' in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
     page.click('[data-act=buyInd]'); page.wait_for_timeout(100)
     fill(page, {'k': 'bribes'}); page.wait_for_timeout(50)
     assert page.input_value('#dlgForm [name=cost]') == '100'  # Human: no Bribery and Corruption
