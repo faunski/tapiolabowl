@@ -28,7 +28,8 @@ service cloud.firestore {
     // Game data: any approved coach (results and post-game touch both teams).
     match /teams/{id}   { allow read: if true; allow write: if isCoach(); }
     match /players/{id} { allow read: if true; allow write: if isCoach(); }
-    match /ledger/{id}  { allow read: if true; allow write: if isCoach(); }
+    // Treasury entries: coaches add them; only the owner and admins can change or remove one.
+    match /ledger/{id}  { allow read: if true; allow create: if isCoach(); allow update, delete: if isAdmin(); }
     match /matches/{id} {
       allow read: if true; allow write: if isCoach();
       match /events/{eid} { allow read: if true; allow write: if isCoach(); }

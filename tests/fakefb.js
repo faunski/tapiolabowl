@@ -21,7 +21,8 @@ function allowed(path, oldD, newD) { // newD null => delete
   const isCoach = isAdmin || (!!u && role(uid) === 'coach');
   const c = seg[0];
   if (['league', 'brackets'].includes(c)) return isAdmin;
-  if (['teams', 'players', 'ledger', 'matches'].includes(c)) return isCoach;
+  if (c === 'ledger') return oldD ? isAdmin : isCoach;
+  if (['teams', 'players', 'matches'].includes(c)) return isCoach;
   if (c === 'news') { if (!newD) return isAdmin || (isCoach && oldD?.by === uid); if (!oldD) return isCoach && newD.by === uid; return isAdmin || (isCoach && oldD.by === uid && newD.by === uid); }
   if (c === 'pics') { if (!newD) return isAdmin || (isCoach && oldD?.by === uid); if (oldD) return false; return isCoach && newD.by === uid && typeof newD.data === 'string' && newD.data.length < 900000; }
   if (c === 'log') { if (!newD) return isAdmin; if (oldD) return false; return isCoach && newD.by === uid; }

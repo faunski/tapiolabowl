@@ -4,7 +4,7 @@ Read `README.md` first for the layout. These are the working rules.
 
 ## The workflow the commissioner expects
 1. Make the change in `src/` (or `firebase/`, `assets/`).
-2. `python3 build.py`, then run the tests in `tests/` (`run.py` … `run11.py`, e.g. several in parallel). Each must end with `ERRORS []`; in `run.py` the single `{code: invalid_argument, message: denied}` line is expected. Add or update tests for anything new.
+2. `python3 build.py`, then run the tests in `tests/` (`run.py` … `run12.py`, e.g. several in parallel). Each must end with `ERRORS []`; in `run.py` the single `{code: invalid_argument, message: denied}` line is expected. Add or update tests for anything new.
 3. Look at screenshots (`tests/out/`) for visual changes: light, dark and a 390 px phone width.
 4. Commit to `main` locally, but **don't push until the commissioner says so**. Every push to `main` is a Netlify production deploy, which costs 15 Netlify credits (free plan: 300 a month). Batch changes and push when asked. Netlify then builds and publishes https://tapiolabowl.netlify.app (site id `b30c9680-5fb1-43ba-8032-555389c6cb46`); check the deploy through the Netlify connector if it's available.
 5. If `firebase/firestore.rules` changed, tell the commissioner to paste it into Firebase console → Firestore → Rules → Publish, and update the rules copy in `tests/fakefb.js` to match.
