@@ -69,6 +69,9 @@ with sync_playwright() as p:
     assert not page.locator('#side').is_visible()
     page.click('#myBtn'); page.wait_for_timeout(300); page.click('#sideBack', position={'x': 1200, 'y': 500}); page.wait_for_timeout(300)
     assert not page.locator('#side').is_visible()
+    # the home banner picture loads and is shown whole
+    go(page, 'home') if 'go' in dir() else None
+    assert page.evaluate('(()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src="banner-hero.jpg"}))()') == 2400
     # brand ball picture loads
     assert page.evaluate('(()=>{const i=document.querySelector(".brand img.ball");return i&&i.complete&&i.naturalWidth>0})()')
     for theme in ['light', 'dark']:

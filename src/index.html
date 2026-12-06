@@ -325,12 +325,12 @@ body{background-image:none}
  linear-gradient(var(--wash),var(--wash)),
  linear-gradient(180deg,transparent 0,transparent calc(var(--ih) - 30vh),var(--bg) calc(var(--ih) - 2px)),
  var(--art) center var(--ay,0%)/var(--iw) auto no-repeat,var(--bg)}
-.herowrap.logo{--bh:clamp(150px,21vw,270px);--hw:calc(var(--bh) * 1.421);min-height:0;background:url(banner-tapiola.jpg) 70% 42%/cover no-repeat,#17130f;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.28)}
-.hb{position:relative;height:var(--bh)}
+.herowrap.logo{min-height:0;background:#1d1410;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.hb{position:relative;aspect-ratio:2400/694;background:url(banner-hero.jpg) center/cover no-repeat}   /* the whole banner, title in the middle */
 .herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:12px 16px 12px;margin-top:-14px;background:linear-gradient(180deg,transparent,rgba(14,11,8,.6) 22px,rgba(14,11,8,.72));color:#f1ece3;font-size:15px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7);position:relative}
 .herobar .heronext{margin:0;align-self:center}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:600px){.herowrap.logo{--bh:clamp(150px,44vw,190px);background:linear-gradient(180deg,transparent 52%,#17130f 66%),url(banner-tapiola.jpg) 72% 0/auto 68% no-repeat,#17130f}.herobar{font-size:14px;margin-top:0}}
+@media(max-width:600px){.hb{aspect-ratio:auto;height:clamp(130px,40vw,190px)}.herobar{font-size:14px}}   /* phones: a bit taller, trimming the sides so the title stays readable */
 .th{display:flex;gap:18px;align-items:center}.crest{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .big.night{position:relative;overflow:hidden;background:#0c1724;color:#f4f1e8;border-color:#26323f}
 .big.night{background:linear-gradient(rgba(10,8,6,.6),rgba(10,8,6,.78)),url(banner-tapiola.jpg) 4% 30%/max(220%,620px) auto no-repeat,#17130f;border-color:transparent}.big.night .wx{color:#efe9df;background:rgba(255,255,255,.12)}.big.night>*{position:relative}.big.night .meta{color:#dfe5ea}.big.night .sc{background:rgba(6,12,18,.82);box-shadow:0 0 0 2px rgba(255,255,255,.15)}
