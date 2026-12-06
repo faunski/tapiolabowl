@@ -1,0 +1,255 @@
+import os as _os
+REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
+CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json
+from playwright.sync_api import sync_playwright
+PAGE = 'file://' + REPO + '/build/claude/index.html'
+errors = []
+
+def fill(page, values):
+    for name, val in values.items():
+        loc = page.locator(f'#dlgForm [name="{name}"]')
+        t = loc.get_attribute('type'); tag = loc.evaluate('e=>e.tagName')
+        if t == 'checkbox':
+            if bool(val) != loc.is_checked(): loc.click()
+        elif tag == 'SELECT': loc.select_option(val)
+        else: loc.fill(str(val))
+
+def submit(page, n=1):
+    for _ in range(n):
+        page.click('#dsub'); page.wait_for_timeout(250)
+
+def dlg_open(page): return page.evaluate('document.getElementById("dlg").open')
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k.split('/')[1]: v for k, v in d.items() if k.startswith(col + '/')}
+def text(page): return page.inner_text('#app')
+def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(200)
+def star(page, i, name, cost):
+    page.fill(f'#l-stn-{i}', name); page.dispatch_event(f'#l-stn-{i}', 'change'); page.wait_for_timeout(120)
+    page.fill(f'#l-stc-{i}', str(cost)); page.dispatch_event(f'#l-stc-{i}', 'change'); page.wait_for_timeout(120)
+def rows(page, sel='#app tbody tr'):
+    return page.eval_on_selector_all(sel, 'rs=>rs.map(r=>[...r.cells].map(c=>c.innerText.trim()))')
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
+    ctx.add_init_script(path=REPO + '/tests/mock.js')
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
+    page.goto(PAGE); page.reload(); page.wait_for_timeout(400)
+
+    # ---------- settings: preset + tie-breakers
+    go(page, 'league'); page.click('[data-act=editLeague]'); page.wait_for_timeout(100)
+    page.select_option('#dlgForm [name=preset]', 't520'); page.wait_for_timeout(50)
+    assert page.input_value('#dlgForm [name=ptsW]') == '5' and page.input_value('#dlgForm [name=ptsD]') == '2'
+    fill(page, {'name': 'Test League', 'tb0': 'h2h', 'tb1': 'tdd', 'tb2': 'none', 'tb3': 'none', 'ptsConc': -1, 'bTd': 1, 'bTdN': 3})
+    submit(page); assert not dlg_open(page), page.inner_text('#dmsg')
+    lg = store(page, 'league')['main']
+    assert lg['ptsW'] == 5 and lg['tb'] == ['h2h', 'tdd'] and lg['ptsConc'] == -1 and lg['bTd'] == 1, lg
+    # duplicate tie-breaker refused
+    page.click('[data-act=editLeague]'); page.wait_for_timeout(100); fill(page, {'tb0': 'tdd', 'tb1': 'tdd'}); submit(page)
+    assert dlg_open(page) and 'only be used once' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
+
+    # ---------- teams with rosters
+    def add_team(name, key, div=''):
+        go(page, 'teams'); page.click('[data-act=addTeam]'); page.wait_for_timeout(100)
+        fill(page, {'name': name, 'raceKey': key, 'division': div}); submit(page)
+        assert not dlg_open(page), page.inner_text('#dmsg')
+    add_team('Alpha', 'human'); add_team('Bravo', 'chaos-chosen'); add_team('Charlie', 'orc'); add_team('Delta', 'necromantic-horror')
+    tm = store(page, 'teams'); tid = {v['name']: k for k, v in tm.items()}
+    assert tm[tid['Alpha']]['rerollCost'] == 50 and tm[tid['Bravo']]['rerollCost'] == 50 and tm[tid['Charlie']]['rerollCost'] == 60 and tm[tid['Charlie']]['brutes'] is True
+    assert tm[tid['Delta']]['apothecary'] is False and tm[tid['Delta']]['race'] == 'Necromantic Horror'
+    # hire by position
+    def hire(team, pos, name, again=False):
+        go(page, 'team-' + tid[team]); page.click('[data-act=addPlayer]'); page.wait_for_timeout(100)
+        page.select_option('#dlgForm [name=posKey]', pos); page.wait_for_timeout(50)
+        fill(page, {'name': name}); submit(page)
+        if again:
+            assert dlg_open(page), 'expected warning'
+            msg = page.inner_text('#dmsg'); submit(page); return msg
+        assert not dlg_open(page), page.inner_text('#dmsg')
+    hire('Alpha', 'Human Blitzer', 'B1'); hire('Alpha', 'Human Blitzer', 'B2')
+    msg = hire('Alpha', 'Human Blitzer', 'B3', again=True); assert 'at most 2' in msg, msg
+    pl = store(page, 'players'); b1 = next(v for v in pl.values() if v['name'] == 'B1')
+    assert b1['ma'] == 7 and b1['skills'] == 'Block, Tackle' and b1['cost'] == 85 and b1['pri'] == 'GS' and b1['sec'] == 'AD' and b1['posKey'] == 'Human Blitzer', b1
+    hire('Bravo', 'Minotaur', 'Mino'); msg = hire('Bravo', 'Ogre', 'Og', again=True); assert '1 Big Guy' in msg, msg
+    # advancement skill picker
+    go(page, 'player-' + next(k for k, v in store(page, 'players').items() if v['name'] == 'B1'))
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
+    opts = page.eval_on_selector_all('#dlgForm [name=pick] option', 'os=>os.map(o=>o.value)')
+    assert 'P|Guard' in opts and 'S|Dodge' in opts and not any(o.endswith('|Block') for o in opts) and not any(o.startswith('S|Pass') for o in opts), opts[:12]
+    page.select_option('#dlgForm [name=pick]', 'S|Dodge'); page.wait_for_timeout(50)
+    assert page.input_value('#dlgForm [name=vt]') == 'se' and page.input_value('#dlgForm [name=track]') == 'cs' and page.input_value('#dlgForm [name=value]') == '50' and page.input_value('#dlgForm [name=spp]') == '10'
+    page.click('#dlgForm [data-close]')
+
+    # ---------- h2h standings scenario: A,B,C,D (Alpha..Delta)
+    def add_match(h, a, rnd=1):
+        go(page, 'fixtures'); page.click('[data-act=addMatch]'); page.wait_for_timeout(100)
+        fill(page, {'round': rnd, 'home': tid[h], 'away': tid[a]}); submit(page)
+        assert not dlg_open(page), page.inner_text('#dmsg')
+        return page.url.split('#match-')[1]
+    def result(mid, hs, as_, conc=''):
+        go(page, 'match-' + mid); page.click('[data-act=report]'); page.wait_for_timeout(120)
+        # untick all played boxes so player TDs don't trigger warnings
+        for cb in page.locator('#dlgForm input[name^="pl_"]').all():
+            if cb.is_checked(): cb.click()
+        fill(page, {'hs': hs, 'as': as_, 'conc': conc}); submit(page)
+        if dlg_open(page) and 'Press' in page.inner_text('#dmsg'): submit(page)
+        assert not dlg_open(page), page.inner_text('#dmsg')
+    result(add_match('Alpha', 'Bravo'), 1, 0)
+    result(add_match('Charlie', 'Alpha'), 1, 0)
+    result(add_match('Bravo', 'Delta'), 5, 0)
+    go(page, 'standings'); r = rows(page)
+    order = [x[1].split('\n')[0] for x in r]
+    # pts: A5 B5+1bonus(5 TDs>=3)=6, C5, D0 -> with bonus B leads alone
+    assert order[0] == 'Bravo', (order, r)
+    assert 'incl. +1 bonus' in text(page)
+    # turn bonus off -> tie A,B,C on 5; h2h: A beat B (5), C beat A (5), B 0 -> A,C tied h2h -> tdd C(+1) > A(0)
+    go(page, 'league'); page.click('[data-act=editLeague]'); page.wait_for_timeout(100); fill(page, {'bTd': 0}); submit(page)
+    go(page, 'standings'); order = [x[1].split('\n')[0] for x in rows(page)]
+    assert order == ['Charlie', 'Alpha', 'Bravo', 'Delta'], order
+    go(page, 'league'); page.click('[data-act=editLeague]'); page.wait_for_timeout(100); fill(page, {'tb0': 'tdd', 'tb1': 'none'}); submit(page)
+    go(page, 'standings'); order = [x[1].split('\n')[0] for x in rows(page)]
+    assert order == ['Bravo', 'Charlie', 'Alpha', 'Delta'], order
+    # concession: Delta concedes to Charlie while leading 2-0 -> Delta L with -1, Charlie W
+    mid = add_match('Delta', 'Charlie', 2); result(mid, 2, 0, 'home')
+    go(page, 'standings'); r = {x[1].split('\n')[0]: x for x in rows(page)}
+    assert r['Delta'][-2] == '-1' and r['Charlie'][-2] == '10' and r['Charlie'][3] == '2', r
+    go(page, 'match-' + mid); assert 'Delta conceded' in text(page)
+
+    # ---------- divisions + round robin per division
+    for nm, dv in [('Alpha', 'North'), ('Bravo', 'North'), ('Charlie', 'South'), ('Delta', 'South')]:
+        go(page, 'team-' + tid[nm]); page.click('[data-act=editTeam]'); page.wait_for_timeout(100); fill(page, {'division': dv}); submit(page)
+    go(page, 'standings'); t = text(page); assert 'North' in t and 'South' in t
+    assert len(page.locator('#app table').all()) == 2
+    before = len(store(page, 'matches'))
+    go(page, 'fixtures'); page.click('[data-act=genSched]'); page.wait_for_timeout(100)
+    assert page.locator('#dlgForm [name=div]').is_checked()
+    submit(page); page.wait_for_timeout(300)
+    new = [m for k, m in store(page, 'matches').items()][before:]
+    ms = store(page, 'matches'); added = [m for m in ms.values() if m.get('round') == 3]
+    assert len(added) == 2 and all({T for T in (m['home'], m['away'])} in ({tid['Alpha'], tid['Bravo']}, {tid['Charlie'], tid['Delta']}) for m in added), added
+
+    # ---------- Swiss
+    go(page, 'fixtures'); page.click('[data-act=swiss]'); page.wait_for_timeout(100)
+    t = page.inner_text('#dlgForm'); assert 'Swiss pairing: round 4' in t, t
+    submit(page); page.wait_for_timeout(200)
+    r4 = [m for m in store(page, 'matches').values() if m.get('round') == 4]
+    assert len(r4) == 2, r4
+
+    # ---------- team list builder: EuroBowl Human
+    go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)
+    fill(page, {'name': 'Euro Humans', 'rules': 'eb26', 'race': 'human'})
+    assert 'tier 3' in page.inner_text('#tierHint')
+    submit(page); page.wait_for_timeout(200); assert '#list-' in page.url
+    lid = page.url.split('#list-')[1]
+    def addpos(i, n=1):
+        for _ in range(n): page.click(f'[data-act=lAdd][data-i="{i}"]'); page.wait_for_timeout(60)
+    addpos(0, 11)  # Human Lineman x11 = 550
+    page.fill('#l-rr', '3'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(80)
+    def setsk(i, slot, v):
+        page.select_option(f'#l-s{slot}-{i}', v); page.wait_for_timeout(80)
+    setsk(0, 0, 'Block')             # primary elite 30
+    setsk(1, 0, 'Dodge')             # secondary elite 50
+    setsk(2, 0, 'Wrestle'); setsk(2, 1, 'Tackle')  # stack 50
+    t = text(page)
+    assert '700/1080k' in t.replace('\n', '').replace(' ', '') or '700' in t, t[:600]
+    page.wait_for_timeout(1300)
+    L = store(page, 'lists')[lid]
+    assert len(L['players']) == 11 and L['rr'] == 3 and L['players'][2]['skills'] == ['Wrestle', 'Tackle'], L
+    assert 'Legal' in text(page), [x for x in text(page).split('\n') if 'fix' in x.lower()][:5]
+    # numbers check via meters
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText)')
+    assert v[0].replace('\n', '') == '700/1080k' and v[1].replace('\n', '') == '130/190k', v
+    # 4 secondaries -> error; stack with secondary -> error
+    setsk(3, 0, 'Catch'); setsk(4, 0, 'Sidestep'); setsk(5, 0, 'Sprint')
+    t = text(page); assert '4 players have a Secondary advancement' in t, t[:800]
+    setsk(5, 0, ''); setsk(6, 0, 'Fend'); setsk(6, 1, 'Pro')
+    assert '2 players have a Stack' not in text(page)
+    # flowing funds all to team budget -> skill budget 130 < spend
+    page.fill('#l-ff', '30'); page.dispatch_event('#l-ff', 'change'); page.wait_for_timeout(80)
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    assert v[0] == '700/1110k' and v[1].endswith('/160k'), v
+    assert 'Over the skill budget' in text(page)
+    page.fill('#l-ff', '0'); page.dispatch_event('#l-ff', 'change'); page.wait_for_timeout(80)
+    # stars not allowed tier 3
+    assert page.locator('[data-act=lStar]').count() == 0 and 'Tiers 1–4 can’t take Star Players' in text(page)
+    # print
+    page.click('[data-act=lPrint]'); page.wait_for_timeout(200)
+    sv = page.evaluate('window.__saved')
+    assert sv and sv[-1]['filename'] == 'Euro Humans roster.html' and 'Euro Humans' in sv[-1]['data'] and 'Human Lineman' in sv[-1]['data'] and 'EuroBowl 2026' in sv[-1]['data'], sv[-1]['filename']
+    open(OUT + '/sheet.html', 'w').write(sv[-1]['data'])
+    # switch ruleset to World Cup -> Human 1100 / 52 SPP, 1 stack
+    page.select_option('#l-rules', 'wc27'); page.wait_for_timeout(120)
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    # skills: p0 Block 6+2=8; p1 Dodge sec 10+2=12; p2 Wrestle6+Tackle8=14; p3 Catch sec 10; p4 Sidestep sec10; p6 Fend6+Pro8=14 -> 68
+    assert v[0] == '700/1100k' and v[1] == '68/52 SPP', v
+    t = text(page); assert '2 players have two skills: this team may stack on 1 player' in t, t[:900]
+
+    # ---------- WC Black Orc with stars & tax
+    go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)
+    fill(page, {'name': 'WC Orcs', 'rules': 'wc27', 'race': 'black-orc'}); submit(page); page.wait_for_timeout(200)
+    lid2 = page.url.split('#list-')[1]
+    addpos(0, 5); addpos(1, 6)   # 5 bruisers 225 + 6 black orcs 540 = 765
+    page.click('[data-act=lStar]'); page.wait_for_timeout(80)
+    star(page, 0, 'Some Star', 150)
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    assert v[0] == '915/1180k' and v[1] == '18/72 SPP', v
+    page.fill('#l-stc-0', '200'); page.dispatch_event('#l-stc-0', 'change'); page.wait_for_timeout(100)
+    assert page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')[1] == '24/72 SPP'
+    page.fill('#l-stc-0', '300'); page.dispatch_event('#l-stc-0', 'change'); page.wait_for_timeout(100)
+    assert page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')[1] == '32/72 SPP'
+    setsk(5, 0, 'Guard'); setsk(5, 1, 'Mighty Blow'); setsk(6, 0, 'Stand Firm'); setsk(6, 1, 'Juggernaut')
+    t = text(page); assert 'may stack on 1 player (each Star Player uses one)' in t, t[:900]
+    # big guy / position max
+    addpos(2); assert 'Trained Troll' in text(page)
+    assert page.locator('[data-act=lAdd][data-i="2"]').is_disabled()
+    # inducement: bribes cheaper with Bribery and Corruption
+    assert 'Bribes (50k, 0-3)' in text(page)
+
+    # ---------- EB Ogre stars + Snotling insignificant
+    go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)
+    fill(page, {'name': 'Gut', 'rules': 'eb26', 'race': 'ogre'}); submit(page); page.wait_for_timeout(200)
+    addpos(0, 6); addpos(1, 5)
+    page.click('[data-act=lStar]'); page.wait_for_timeout(60); page.click('[data-act=lStar]'); page.wait_for_timeout(60)
+    star(page, 0, 'Akhorne the Squirrel', 80)
+    star(page, 1, 'Grak & Crumbleberry', 250)
+    page.select_option('#l-stk-1', 'leg'); page.wait_for_timeout(80)
+    t = text(page); assert "A Legend can't be taken alongside a Veteran" in t, t[:900]
+    page.select_option('#l-stk-1', 'vet'); page.wait_for_timeout(80)
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    assert v[1] == '80/320k', v  # 2 veterans x 40k
+    page.fill('#l-stn-1', 'Griff Oberwald'); page.dispatch_event('#l-stn-1', 'change'); page.wait_for_timeout(80)
+    assert 'Griff Oberwald is banned' in text(page)
+    go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)
+    fill(page, {'name': 'Snots', 'rules': 'eb26', 'race': 'snotling'}); submit(page); page.wait_for_timeout(200)
+    addpos(0, 7); addpos(1, 2); addpos(2, 2)
+    assert 'More players with the Insignificant trait' in text(page)
+    addpos(3, 2); addpos(4, 1)
+    assert 'More players with the Insignificant trait' not in text(page)
+
+    for h in ['home', 'standings', 'fixtures', 'teams', 'playoffs', 'leaders', 'lists', 'league', 'list-' + lid, 'list-' + lid2, 'team-' + tid['Alpha']]:
+        go(page, h); assert 'Something went wrong' not in text(page), h
+    go(page, 'team-' + tid['Alpha']); page.click('[data-act=teamPrint]'); page.wait_for_timeout(150)
+    assert page.evaluate('window.__saved')[-1]['filename'] == 'Alpha roster.html'
+    open(OUT + '/teamsheet.html', 'w').write(page.evaluate('window.__saved')[-1]['data'])
+    for theme in ['light', 'dark']:
+        page.evaluate(f'document.documentElement.dataset.theme="{theme}"')
+        go(page, 'list-' + lid); page.screenshot(path=OUT + f'/b-{theme}.png', full_page=True)
+    go(page, 'standings'); page.screenshot(path=OUT + '/b-standings.png', full_page=True)
+    # viewer mode after a refused write
+    page.evaluate('window.__denyWrites=true'); go(page, 'list-' + lid)
+    page.fill('#l-name', 'Changed'); page.wait_for_timeout(1500)
+    assert page.locator('#l-name').is_disabled() and page.locator('[data-act=lPrint]').count() == 1 and page.locator('[data-act=lAdd]').first.is_disabled()
+    n0 = len(page.evaluate('window.__saved')); page.click('[data-act=lPrint]'); page.wait_for_timeout(150)
+    assert len(page.evaluate('window.__saved')) == n0 + 1
+    page.set_viewport_size({'width': 380, 'height': 800})
+    for h in ['list-' + lid, 'lists', 'standings']:
+        go(page, h); sw = page.evaluate('document.documentElement.scrollWidth'); assert sw <= 381, (h, sw)
+        page.screenshot(path=OUT + f'/bm-{h[:5]}.png', full_page=True)
+    b.close()
+print('ERRORS', errors)

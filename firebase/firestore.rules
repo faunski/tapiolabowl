@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// Security rules for the league site. Paste this whole file into
+// Firebase console > Firestore Database > Rules, then press Publish.
+// Change the one email address below to the commissioner's (lower case).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ownerEmail() { return 'jaantila.samuel@hotmail.com'; }
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == ownerEmail();
+    }
+    function roleDoc(uid) { return /databases/$(database)/documents/roles/$(uid); }
+    function myRole() { return exists(roleDoc(request.auth.uid)) ? get(roleDoc(request.auth.uid)).data.role : 'none'; }
+    function isAdmin() { return isOwner() || (signedIn() && myRole() == 'admin'); }
+    function isCoach() { return isAdmin() || (signedIn() && myRole() == 'coach'); }
+
+    // Everyone, signed in or not, can follow the league.
+    // League settings and playoff brackets: owner and admins only.
+    match /league/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /brackets/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // Game data: any approved coach (results and post-game touch both teams).
+    match /teams/{id}   { allow read: if true; allow write: if isCoach(); }
+    match /players/{id} { allow read: if true; allow write: if isCoach(); }
+    match /ledger/{id}  { allow read: if true; allow write: if isCoach(); }
+    match /matches/{id} {
+      allow read: if true; allow write: if isCoach();
+      match /events/{eid} { allow read: if true; allow write: if isCoach(); }
+    }
+
+    // One-off team lists: each coach edits their own; admins edit any.
+    match /lists/{id} {
+      allow read: if true;
+      allow create: if isCoach() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAdmin()
+        || (isCoach() && resource.data.ownerId == request.auth.uid
+            && request.resource.data.ownerId == request.auth.uid);
+      allow delete: if isAdmin() || (isCoach() && resource.data.ownerId == request.auth.uid);
+    }
+
+    // Coach profiles: everyone signs up themselves (and can delete their own);
+    // nobody else can mark themselves as the commissioner.
+    match /members/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner()
+        || (signedIn() && request.auth.uid == uid && request.resource.data.get('owner', false) != true);
+      allow delete: if isOwner() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // Approvals and promotions. Admins can approve or decline coaches;
+    // only the commissioner can make or remove admins.
+    match /roles/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner()
+        || (isAdmin() && request.auth.uid != uid
+            && request.resource.data.role in ['coach', 'removed']
+            && !(exists(roleDoc(uid)) && get(roleDoc(uid)).data.role == 'admin'));
+      // the commissioner can delete any; anyone can delete their own when deleting their account
+      allow delete: if isOwner() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // Anything else is closed.
+    match /{path=**} { allow read, write: if false; }
+  }
+}
