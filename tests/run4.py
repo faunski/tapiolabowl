@@ -141,7 +141,10 @@ with sync_playwright() as p:
     # ---------- shared phases: a second viewer on the pre-game page is moved to the live page
     go(page, 'pre-m1'); page.wait_for_timeout(300); assert '#live-m1' in page.url and 'kicked off' in page.inner_text('#toast')
     # ---------- post-game: ending the match moves everyone and locks logging
-    page.click('[data-act=endLive]'); page.wait_for_timeout(150); assert 'Logging stops for everyone' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(300)
+    assert page.locator('[data-act=endLive]').count() == 0 and page.locator('[data-act=forfeit]').count() == 1   # can't end before the 16 turns are played
+    page.evaluate("window.claude.use('db').then(db=>db.doc('matches/m1').update({live:{half:2,turnH:8,turnA:8,active:''}}))"); page.wait_for_timeout(250)
+    assert page.locator('[data-act=forfeit]').count() == 0 and 'Full time' in text(page)
+    page.click('.row [data-act=endLive]'); page.wait_for_timeout(150); assert 'Logging stops for everyone' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(300)
     assert '#post-m1' in page.url and store(page, 'matches')['m1']['phase'] == 'post' and not store(page, 'matches')['m1']['live']['on']
     go(page, 'live-m1'); page.wait_for_timeout(300); assert '#post-m1' in page.url, page.url        # can't go back to logging
     go(page, 'pre-m1'); page.wait_for_timeout(300); assert '#post-m1' in page.url
@@ -235,8 +238,10 @@ with sync_playwright() as p:
     go(page, 'pre-m2'); page.select_option('#pre-d3h', '1'); page.wait_for_timeout(60); page.select_option('#pre-d3a', '1'); page.wait_for_timeout(60)
     page.click('[data-act=startLive]'); page.wait_for_timeout(300)
     log('td', 'h', {'pid': 'b0'}); log('td', 'h', {'pid': 'b1'}); log('td', 'h', {'pid': 'b2'}); log('td', 'a', {'pid': 'r0'})
-    page.click('[data-act=endLive]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(300)
-    page.select_option('#po-conc', 'away'); page.wait_for_timeout(120)
+    page.click('[data-act=forfeit]'); page.wait_for_timeout(150); submit(page); assert dlg(page) and 'Choose the team' in page.inner_text('#dmsg')
+    page.check('#dlgForm [name=who][value=a]'); submit(page); page.wait_for_timeout(300)
+    assert '#post-m2' in page.url and store(page, 'matches')['m2']['forfeit'] == 'away' and page.input_value('#po-conc') == 'away'
+    assert any(e['t'] == 'forfeit' and e['team'] == 'a' for e in store(page, 'matches/m2/events').values())
     assert page.input_value('#po-hs') == '3' and page.input_value('#po-as') == '0'
     t = text(page); assert 'two MVPs' in t and 'conceded, so no MVP' in t and 'Conceded: no winnings' in t
     # blues fan factor 2+1=3, reds 3+1=4 -> attendance 7, (7+3)x10 = 100k
