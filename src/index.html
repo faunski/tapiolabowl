@@ -50,6 +50,7 @@ nav.tabs a .pill{margin-left:6px}
 @media(max-width:1260px){.top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}nav.tabs a{padding:12px 10px}}
 @media(max-width:480px){.chip .nm{display:none}.chip{padding:4px}}
 main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
+ol.seeds{margin:0;padding-left:26px;columns:2 200px}ol.seeds li{padding:2px 0}
 #app .sk-add{font-style:italic}#app .sk-p{color:light-dark(#1f5fbf,#8ab6ff)}#app .sk-s{color:light-dark(#1d7a45,#5fd497)}
 .mybtn{gap:6px}.mybtn svg{flex:none}@media(max-width:480px){.mybtn .nm{display:none}.mybtn{padding:0 10px}}
 .side{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(320px,86vw);overflow-y:auto;background:var(--card);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.3);padding:14px 14px 28px;transform:translateX(-105%);transition:transform .22s ease;visibility:hidden}
@@ -344,6 +345,9 @@ const writer=isCoach,adminUI=isAdm;
 const ROLEN={admin:'Admin',coach:'Coach',pending:'Waiting for approval',removed:'Not approved',none:'Not signed up'};
 const mName=id=>memberOf(id)?.name||'Unknown coach';
 const lg=()=>S.data.league.get('main')||{};
+const started=()=>lg().started===true;   // league officially started: teams locked in
+const sppOf=(c,k,brute)=>k==='td'?(brute?c.spp.bruteTd:c.spp.td):k==='cas'?(brute?c.spp.bruteCas:c.spp.cas):num(c.spp[k]);
+const EVN={td:'Touchdown',cas:'Casualty caused',cp:'Completion',int:'Interception',ttm:'Team-mate throw',land:'Safe landing',mvp:'MVP award'};
 function cfg(){const l=lg(),o={...DEF,...l};for(const k of ['spp','adv','val','staff'])o[k]={...DEF[k],...(l[k]||{})};return o}
 const T=id=>S.data.teams.get(id);
 const P=id=>S.data.players.get(id);
@@ -406,6 +410,15 @@ function derive(){
         if(c.bTd&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
     }
   }
+  const gpT={};for(const m of played){gpT[m.home]=(gpT[m.home]||0)+1;gpT[m.away]=(gpT[m.away]||0)+1}
+  for(const p of S.data.players.values()){   // events and injuries added by hand on the player page
+    const brute=!!T(p.teamId)?.brutes;
+    for(const e of Array.isArray(p.ev)?p.ev:[]){if(!STATKEYS.includes(e.k))continue;const n=Math.max(1,int0(e.n)),x=pS(p.id);x[e.k]+=n;x.spp+=n*sppOf(c,e.k,brute)}
+    for(const j of Array.isArray(p.inj)?p.inj:[]){if(!INJ[j.kind])continue;const x=pS(p.id);x.inj.push({kind:j.kind,date:j.date||'',note:j.note||'',manual:true});
+      if(j.kind==='si')x.ni++;if(j.kind==='dead')x.dead=true;
+      if(j.kind.startsWith('li-')){const st=j.kind.slice(3);x.mod[st]+=(st==='ag'||st==='pa')?1:-1}
+      if(MNG_KINDS.has(j.kind)&&j.mng!==false&&int0(j.gp)===(gpT[p.teamId]||0))x.mng=true}
+  }
   for(const [pid,x] of Object.entries(ps)){const p=P(pid);if(!p)continue;const lm=last[p.teamId];if(lm&&(lm.injuries||[]).some(j=>j.pid===pid&&MNG_KINDS.has(j.kind)))x.mng=true}
   for(const x of Object.values(ts))x.pts=x.base+x.bonus;
   const lms=played.filter(m=>kindOf(m)==='league');
@@ -419,7 +432,7 @@ function derive(){
   const divs=[...new Set(eligible.map(x=>(T(x.id).division||'').trim()))];
   const groups=divs.length>1||(divs.length===1&&divs[0])?divs.sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b)).map(n=>({name:n||'No division',rows:sortRows(eligible.filter(x=>(T(x.id).division||'').trim()===n).map(x=>({...x})))})):[{name:'',rows:table}];
   const ledgerSum={};for(const e of S.data.ledger.values())ledgerSum[e.teamId]=(ledgerSum[e.teamId]||0)+num(e.amount);
-  D={c,ms,played,ps,ts,table,groups,ledgerSum,last};dVer=ver;return D;
+  D={c,ms,played,ps,ts,table,groups,ledgerSum,last,gpT};dVer=ver;return D;
 }
 const pst=id=>derive().ps[id]||{gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false};
 function pDead(p){return pst(p.id).dead||p.status==='dead'}
@@ -691,8 +704,8 @@ let showRetired=false;
 function vTeams(){
   const d=derive(),all=[...S.data.teams.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const teams=all.filter(t=>showRetired||!t.retired),nRet=all.filter(t=>t.retired).length;
-  return `<div class="row between"><h2>Teams</h2><div class="row">${nRet?`<button class="btn sm" data-act="toggleRetired">${showRetired?'Hide':'Show'} ${nRet} retired</button>`:''}${writer()?'<button class="btn pri" data-act="addTeam">Add team</button>':''}</div></div>
-  <div class="grid g3 sec">${teams.length?teams.map(t=>{const x=d.ts[t.id],$m=teamMoney(t);return `<a class="tcard" href="#team-${esc(t.id)}" style="--pri:${col(t.c1,'#777777')};--sec:${col(t.c2,'#ffffff')}"><div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px">${crest(t,40)}<div><h3>${esc(t.name)}</h3><div class="mute small">${esc(t.race||'Race not set')}${t.coach?' · Coach '+esc(t.coach):''}</div></div></div><div class="row small" style="margin-top:10px"><span class="pill">${x.w}-${x.d}-${x.l} league</span><span class="pill">TV ${fmtK($m.tv)}</span><span class="pill">${$m.count} players</span>${t.retired?'<span class="pill red">Retired</span>':''}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No teams yet.${writer()?' Press “Add team” to create the first one.':''}</div>`}</div>`;
+  return `<div class="row between"><h2>Teams</h2><div class="row">${nRet?`<button class="btn sm" data-act="toggleRetired">${showRetired?'Hide':'Show'} ${nRet} retired</button>`:''}${(started()?adminUI():writer())?'<button class="btn pri" data-act="addTeam">Add team</button>':''}</div></div>
+  <div class="grid g3 sec">${teams.length?teams.map(t=>{const x=d.ts[t.id],$m=teamMoney(t);return `<a class="tcard" href="#team-${esc(t.id)}" style="--pri:${col(t.c1,'#777777')};--sec:${col(t.c2,'#ffffff')}"><div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px">${crest(t,40)}<div><h3>${esc(t.name)}</h3><div class="mute small">${esc(t.race||'Race not set')}${t.coach?' · Coach '+esc(t.coach):''}</div></div></div><div class="row small" style="margin-top:10px"><span class="pill">${x.w}-${x.d}-${x.l} league</span><span class="pill">TV ${fmtK($m.tv)}</span><span class="pill">${$m.count} players</span>${seedOf(t.id)?`<span class="pill">Seed ${seedOf(t.id)}</span>`:''}${t.retired?'<span class="pill red">Retired</span>':''}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No teams yet.${writer()?' Press “Add team” to create the first one.':''}</div>`}</div>`;
 }
 function rosterTable(list,tid){
   const c=cfg();
@@ -768,10 +781,54 @@ function vTeam(id,tab='team'){
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">Matches</h2>${ms.length?`<div class="round">${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
   <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports. Add purchases and other income with “Treasury entry”.</p></section></div>`;
   return top+`<div class="hero sec"><div class="tile"><div class="v">${fmtK($m.tv)}</div><div class="k">Team value</div></div><div class="tile"><div class="v">${fmtK($m.ctv)}</div><div class="k">Current team value</div></div><div class="tile"><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div><div class="tile"><div class="v">${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span></div><div class="k">Players available or injured</div></div><div class="tile"><div class="v">${int0(t.fans)||1}</div><div class="k">Dedicated fans</div></div></div>
+  ${!started()&&canTeam(id)?`<p class="note small sec">Team building: until the commissioner starts the league, firing a player gives their hire price back to the treasury and re-rolls cost their normal price.</p>`:''}
   <section class="sec"><div class="row between" style="margin-bottom:12px"><h2>Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span></h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
   <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to team value. Current team value leaves out players who miss the next game.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${TEAMS[t.raceKey]?` Special rules: ${esc(TEAMS[t.raceKey].rules||'none')}. League: ${esc(TEAMS[t.raceKey].leagues)}.${TEAMS[t.raceKey].apo?'':' This team can’t hire an apothecary.'}`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
   ${t.notes?`<div class="sec card"><h3>Notes</h3><p class="pre">${esc(t.notes)}</p></div>`:''}`;
+}
+const paidFor=p=>p.paid!=null?num(p.paid):num(p.cost);
+const pUsed=id=>[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
+async function firePlayer(id){
+  const p=P(id);if(!p)return;const pre=!started(),back=pre?paidFor(p):0,used=pUsed(id),nm=p.name||'this player';
+  const txt=pre?`Fire ${nm}? The league hasn't started yet, so ${back?'the hire price of '+fmtK(back)+' goes back to the treasury':'nothing was paid, so nothing goes back'}${used?' and the player is marked Released.':' and the player is taken off the roster.'}`
+    :`Fire ${nm}? The league has started, so no money comes back. The player is marked Released and stays in the records.`;
+  const ok=await confirmDlg('Fire '+nm,txt,'Fire');closeDlg();if(!ok)return;
+  try{
+    if(pre&&!used)await del('players',id);else await put('players',id,{...strip(P(id)),status:'released',...(back?{refunded:back}:{}),updatedAt:Date.now()});
+    if(back)await put('ledger',uid(),{teamId:p.teamId,amount:back,note:'Refund: fired '+nm,date:today(),at:Date.now()});
+    location.hash='#team-'+p.teamId;toast(`${nm} fired.${back?' '+fmtK(back)+' back in the treasury.':''}`);
+  }catch(e){fail(e)}
+}
+function careerForm(id){
+  const p=P(id);if(!p)return;const c=cfg(),brute=!!T(p.teamId)?.brutes;
+  openDlg('Add career event',`<p class="small">For things that happened outside a match report on this site (for example a game played before the site, or a missed entry). SPP are added using the league's settings.</p><div class="fields">
+  ${sel('Event','k',STATKEYS.map(k=>[k,`${EVN[k]} (${sppOf(c,k,brute)} SPP)`]),'td','full')}${fld('How many','n',1,'type="number" min="1" max="20" inputmode="numeric"')}${fld('Date','date',today(),'type="date"')}
+  ${fld('Note (optional)','note','','maxlength="200" placeholder="e.g. Round 2 vs Blues"','full')}</div><p class="small" id="evSpp" style="margin:8px 0 0"></p>`,{submit:'Add',handler:async g=>{
+    const k=g('k'),n=Math.min(20,Math.max(1,int0(g('n'))));if(!STATKEYS.includes(k))bad('Pick an event.');
+    const cur=P(id);await put('players',id,{...strip(cur),ev:[...(Array.isArray(cur.ev)?cur.ev:[]),{k,n,date:isDate(g('date'))?g('date'):today(),note:g('note'),at:Date.now()}],updatedAt:Date.now()});
+    toast(`Added: ${n} × ${EVN[k].toLowerCase()}, +${n*sppOf(c,k,brute)} SPP.`)}});
+  const upd=()=>{const k=dform.k.value,n=Math.max(1,int0(dform.n.value));$('#evSpp').innerHTML=`${esc(p.name||'The player')} gets <b>+${n*sppOf(c,k,brute)} SPP</b>.${brute&&(k==='td'||k==='cas')?' (Brawlin’ Brutes values.)':''}`};
+  dform.k.addEventListener('change',upd);dform.n.addEventListener('input',upd);upd();
+}
+function injForm(id){
+  const p=P(id);if(!p)return;
+  openDlg('Add injury',`<p class="small">For injuries that aren't on a match report here. Lasting injuries lower the characteristic straight away; a Serious Injury adds a niggling injury.</p><div class="fields">
+  ${sel('Injury','kind',Object.entries(INJ),'bh','full')}${fld('Date','date',today(),'type="date"')}
+  <div class="full" id="injMng">${chk('Misses the next game','mng',true)}</div>${fld('Note (optional)','note','','maxlength="200" placeholder="e.g. Crowd push, round 3"','full')}</div>`,{submit:'Add injury',handler:async(g,fd)=>{
+    const kind=g('kind');if(!INJ[kind])bad('Pick an injury.');
+    if(kind==='dead'&&!injForm.ok){injForm.ok=true;dmsg('<p class="err">This marks the player as dead and takes them off the roster. Press Add injury again to confirm.</p>');return false}
+    injForm.ok=false;const cur=P(id),gp=derive().gpT[cur.teamId]||0;
+    await put('players',id,{...strip(cur),inj:[...(Array.isArray(cur.inj)?cur.inj:[]),{kind,date:isDate(g('date'))?g('date'):today(),note:g('note'),mng:MNG_KINDS.has(kind)&&fd.has('mng'),gp,at:Date.now()}],updatedAt:Date.now()});
+    toast('Injury added: '+INJ[kind]+'.')}});
+  injForm.ok=false;
+  const upd=()=>{const k=dform.kind.value;$('#injMng').hidden=!MNG_KINDS.has(k);dform.mng.checked=MNG_KINDS.has(k);injForm.ok=false;dmsg('')};dform.kind.addEventListener('change',upd);upd();
+}
+async function delHandAdded(id,key,i){
+  const p=P(id),L=Array.isArray(p?.[key])?p[key]:[],x=L[i];if(!x)return;
+  const what=key==='ev'?`${int0(x.n)||1} × ${EVN[x.k]||'event'}`:INJ[x.kind]||'injury';
+  if(!await confirmDlg(key==='ev'?'Remove career event':'Remove injury',`Remove “${what}” from ${p.name}?${key==='ev'?' The SPP it gave are taken away again.':' Its effects are undone.'}`,'Remove'))return;
+  try{const cur=P(id),nl=[...(cur[key]||[])];nl.splice(i,1);await put('players',id,{...strip(cur),[key]:nl,updatedAt:Date.now()});closeDlg();toast('Removed.')}catch(e){closeDlg();fail(e)}
 }
 function vPlayer(id){
   const p=P(id);if(!p)return `<div class="empty">This player doesn't exist. <a href="#teams">Back to teams</a></div>`;
@@ -779,14 +836,16 @@ function vPlayer(id){
   const games=derive().played.filter(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
   return `<p><a href="#team-${esc(p.teamId)}" class="small">← ${esc(tname(p.teamId))}</a></p>
   <div class="teamhead th" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${crest(t,56)}<div><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}</span><h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${esc(tname(p.teamId))}${pDead(p)?' · Dead':''}${x.mng&&!pDead(p)?' · Misses next game':''}</div></div></div>
-  <div class="row sec" style="margin-top:16px">${canTeam(p.teamId)?`<button class="btn pri" data-act="addAdv" data-id="${esc(id)}">Add advancement</button><button class="btn" data-act="editPlayer" data-id="${esc(id)}">Edit player</button>`:''}${canTeam(p.teamId)?`<button class="btn dng" data-act="delPlayer" data-id="${esc(id)}">Delete player</button>`:''}</div>
+  <div class="row sec" style="margin-top:16px">${canTeam(p.teamId)?`<button class="btn pri" data-act="addAdv" data-id="${esc(id)}">Add advancement</button><button class="btn" data-act="addEv" data-id="${esc(id)}">Add career event</button><button class="btn" data-act="addInj" data-id="${esc(id)}">Add injury</button><button class="btn" data-act="editPlayer" data-id="${esc(id)}">Edit player</button>${pActive(p)?`<button class="btn dng" data-act="firePlayer" data-id="${esc(id)}">Fire player</button>`:''}<button class="btn dng" data-act="delPlayer" data-id="${esc(id)}">Delete player</button>`:''}</div>
+  ${canTeam(p.teamId)&&pActive(p)&&!started()?`<p class="tiny mute" style="margin:8px 0 0">Team building: until the league starts, firing ${esc(p.name||'this player')} gives the hire price of ${fmtK(paidFor(p))} back to the treasury.</p>`:''}
   <div class="hero sec">${['ma','st','ag','pa','av'].map(k=>`<div class="tile"><div class="v">${k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k]}</div><div class="k">${k.toUpperCase()}${s[k]!==s.base[k]?` (base ${k==='ag'||k==='pa'?tgt(s.base[k]):k==='av'?s.base[k]+'+':s.base[k]})`:''}</div></div>`).join('')}</div>
   <div class="hero" style="margin-top:12px"><div class="tile"><div class="v" ${free<0?'style="color:var(--red)"':''}>${free}</div><div class="k">Unspent SPP</div></div><div class="tile"><div class="v">${x.spp+num(p.sppAdj)}</div><div class="k">SPP earned${num(p.sppAdj)?` (incl. ${sign(num(p.sppAdj))} adjustment)`:''}</div></div><div class="tile"><div class="v">${fmtK(pValue(p))}</div><div class="k">Current value</div></div><div class="tile"><div class="v">${x.gp}</div><div class="k">Games played</div></div></div>
   <div class="grid g2 sec"><div class="card"><h3>Skills &amp; traits</h3><p>${esc(pSkills(p).join(', ')||'None')}</p>
   <h3 style="margin-top:14px">Advancements</h3>${(p.adv||[]).length?`<table><tbody>${p.adv.map((a,i)=>`<tr><td>${esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:(a.skill||'Skill'))}<div class="tiny mute">${esc(TRACKS[a.track]||'')} · ${esc(VTYPES[a.vt]||'')}</div></td><td class="n">${num(a.spp)} SPP</td><td class="n">+${fmtK(a.value)}</td><td>${canTeam(p.teamId)?`<button class="btn sm" data-act="delAdv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove advancement">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
   <p class="tiny mute">Next advancement costs: ${Object.keys(TRACKS).map(k=>`${esc(TRACKS[k].split(' (')[0])} ${(c.adv[k]||[])[Math.min((p.adv||[]).length,5)]??'–'}`).join(' · ')} SPP.</p></div>
   <div class="card"><h3>Career</h3><table><tbody>${STATKEYS.map(k=>`<tr><td>${{td:'Touchdowns',cas:'Casualties caused',cp:'Completions',int:'Interceptions',ttm:'Team-mate throws',land:'Safe landings',mvp:'MVP awards'}[k]}</td><td class="n">${x[k]}</td></tr>`).join('')}</tbody></table>
-  <h3 style="margin-top:14px">Injury history</h3>${x.inj.length?`<ul class="small">${x.inj.map(j=>`<li><a href="#match-${esc(j.mid)}">${esc(fmtDate(j.date)||'Match')}</a>: ${esc(INJ[j.kind])}</li>`).join('')}</ul>`:'<p class="mute small">No injuries recorded.</p>'}${x.ni?`<p class="small">Niggling injuries: <b>${x.ni}</b></p>`:''}</div></div>
+  ${(p.ev||[]).length?`<h4 style="margin:12px 0 4px" class="small">Added by hand</h4><table class="small"><tbody>${p.ev.map((e,i)=>`<tr><td>${int0(e.n)>1?int0(e.n)+' × ':''}${esc(EVN[e.k]||e.k)}<div class="tiny mute">${esc(fmtDate(e.date))}${e.note?' · '+esc(e.note):''}</div></td><td class="n">+${(Math.max(1,int0(e.n)))*sppOf(c,e.k,!!t?.brutes)} SPP</td><td style="width:44px">${canTeam(p.teamId)?`<button class="btn sm" data-act="delEv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this event">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:''}
+  <h3 style="margin-top:14px">Injury history</h3>${x.inj.length?`<ul class="small">${x.inj.filter(j=>!j.manual).map(j=>`<li><a href="#match-${esc(j.mid)}">${esc(fmtDate(j.date)||'Match')}</a>: ${esc(INJ[j.kind])}</li>`).join('')}${(p.inj||[]).map((j,i)=>INJ[j.kind]?`<li>${esc(fmtDate(j.date)||'No date')}: ${esc(INJ[j.kind])} <span class="tiny mute">(added by hand${j.note?': '+esc(j.note):''})</span>${canTeam(p.teamId)?` <button class="btn sm" data-act="delInj" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this injury">✕</button>`:''}</li>`:'').join('')}</ul>`:'<p class="mute small">No injuries recorded.</p>'}${x.ni?`<p class="small">Niggling injuries: <b>${x.ni}</b></p>`:''}</div></div>
   <section class="sec"><h3 style="margin-bottom:10px">Games</h3>${games.length?`<div class="round">${games.slice().reverse().map(fxRow).join('')}</div>`:'<div class="empty">No games recorded yet.</div>'}</section>
   ${p.notes?`<div class="sec card"><h3>Notes</h3><p class="pre">${esc(p.notes)}</p></div>`:''}`;
 }
@@ -837,6 +896,7 @@ function vLeague(){
   const tbl=(o,keys,lbl)=>`<table><tbody>${keys.map(k=>`<tr><td>${lbl[k]}</td><td class="n">${esc(o[k])}</td></tr>`).join('')}</tbody></table>`;
   return `<div class="row between"><h2>${esc(c.name)}</h2><div class="row">${adminUI()?'<button class="btn pri" data-act="editLeague">Edit league settings</button>':''}<button class="btn" data-act="export">Download backup (JSON)</button>${S.me.owner&&live()?'<button class="btn" data-act="importData">Import backup</button>':''}</div></div>
   <p class="mute">${esc(c.season)}</p>
+  ${leagueStatusCard()}
   ${c.rules?`<div class="card sec"><h3>League rules</h3><p class="pre">${esc(c.rules)}</p></div>`:''}
   <div class="grid g3 sec"><div class="card"><h3>Format &amp; scoring</h3>${tbl(c,['ptsW','ptsD','ptsL','ptsConc'],{ptsW:'Win',ptsD:'Draw',ptsL:'Loss',ptsConc:'Conceded game'})}<p class="small">${esc(scoringText(c))}</p><p class="tiny mute">Roster limit: ${esc(c.rosterMax)} players.</p></div>
   <div class="card"><h3>Star Player Points</h3>${tbl(c.spp,['td','cas','cp','int','ttm','land','mvp','bruteTd','bruteCas'],{td:'Touchdown',cas:'Casualty',cp:'Completion',int:'Interception',ttm:'Throw team-mate (thrower)',land:'Thrown player lands safely',mvp:'MVP',bruteTd:'Brawlin’ Brutes touchdown',bruteCas:'Brawlin’ Brutes casualty'})}</div>
@@ -1015,11 +1075,17 @@ function playerForm(tid,p){
     const pa=g('pa');
     const cur=n?null:(P(p.id)||p);
     const o={...(n?{}:strip(cur)),teamId:tid,num:int0(g('num')),name,posKey:pk,pri:lett(g('pri')),sec:lett(g('sec')),pos:g('pos'),ma:int0(g('ma')),st:int0(g('st')),ag:Math.min(6,Math.max(1,int0(g('ag'))||1)),pa:pa===''?null:Math.min(6,Math.max(1,int0(pa)||1)),av:Math.max(1,int0(g('av'))),cost:Math.max(0,num(g('cost'))),skills:g('skills'),notes:g('notes'),adv:n?[]:(cur.adv||[]),updatedAt:Date.now()};
-    if(!n){o.status=g('status')||'active';o.sppAdj=Math.trunc(num(g('sppAdj')))}else{o.status='active';o.sppAdj=0;o.createdAt=Date.now()}
+    if(!n){o.status=g('status')||'active';o.sppAdj=Math.trunc(num(g('sppAdj')))}else{o.status='active';o.sppAdj=0;o.createdAt=Date.now();o.paid=fd.has('pay')?o.cost:0}
     const id=n?uid():p.id;
+    // before the league starts, letting a player go gives the hire price back (and taking them back charges it again)
+    let money=null;
+    if(!n&&!started()){const was=(cur.status||'active')==='active',now=o.status==='active';
+      if(was&&(o.status==='released'||o.status==='retired')){const back=paidFor(cur);if(back){o.refunded=back;money={amount:back,note:`Refund: ${name} left the team`}}}
+      else if(!was&&now&&num(cur.refunded)){money={amount:-num(cur.refunded),note:`${name} back on the roster`};delete o.refunded}}
     await put('players',id,o);
+    if(money)await put('ledger',uid(),{teamId:tid,...money,date:today(),at:Date.now()});
     if(n&&fd.has('pay')&&o.cost)await put('ledger',uid(),{teamId:tid,amount:-o.cost,note:'Hired '+name+(o.pos?' ('+o.pos+')':''),date:today(),at:Date.now()});
-    toast(n?'Player hired.':'Player saved.');
+    toast(n?'Player hired.':money?`Player saved. ${money.amount>0?fmtK(money.amount)+' back in the treasury.':fmtK(-money.amount)+' paid from the treasury.'}`:'Player saved.');
   }});
   playerForm.ok=false;
   let lastGen='';
@@ -1146,6 +1212,44 @@ function roundRobin(ids,double){
   if(double)rounds.push(...rounds.map(p=>p.map(([h,w])=>[w,h])));
   return rounds;
 }
+async function putRounds(rr,start,d0,gap){
+  const total=rr.reduce((s,r)=>s+r.length,0);let done=0;const sub=$('#dsub'),t0=Date.now();
+  for(let r=0;r<rr.length;r++)for(const [h,a] of rr[r]){
+    await put('matches',uid(),{kind:'league',round:start+r,date:isDate(d0)?addDays(d0,r*gap):'',home:h,away:a,status:'scheduled',createdAt:t0+done});
+    done++;if(sub)sub.textContent=`Creating ${done}/${total}…`;
+  }
+  return total;
+}
+/* ---------- starting the league: random seeds, teams locked in ---------- */
+function startForm(){
+  const teams=[...S.data.teams.values()].filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  if(teams.length<2){toast('Add at least two teams first.');return}
+  const hasLeague=[...S.data.matches.values()].some(m=>kindOf(m)==='league');
+  const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league').map(m=>int0(m.round)))+1;
+  const cnt=id=>roster(id).filter(pActive).length;
+  openDlg('Start the league',`<p class="small">This draws the seeds at random and locks the teams in. From then on, firing a player no longer gives the hire price back, re-rolls cost double, and only admins can add new teams. You can reopen team building later if needed.</p>
+  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px"><legend class="small">Teams taking part</legend>${teams.map(t=>chk(`${esc(t.name)} <span class="tiny ${cnt(t.id)<11?'err':'mute'}">${cnt(t.id)} players${cnt(t.id)<11?', fewer than 11':''}</span>`,'t_'+t.id,true)).join('')}</fieldset>
+  <div class="full">${chk('Also create the league schedule from the seeds (round-robin)','sched',!hasLeague)}${hasLeague?'<p class="tiny mute" style="margin:2px 0 8px">There are league fixtures already; leave this off unless you want more.</p>':''}</div>
+  <div class="fields" id="stSched">${sel('Format','fmt',[['1','Single round-robin'],['2','Double (home and away)']],'1')}${fld('First round number','start',nextR,'type="number" min="1" inputmode="numeric"')}${fld('First round date (optional)','date','','type="date"')}${fld('Days between rounds','gap',7,'type="number" min="0" inputmode="numeric"')}</div>`,{submit:'Start the league',handler:async(g,fd)=>{
+    const ids=teams.filter(t=>fd.has('t_'+t.id)).map(t=>t.id);if(ids.length<2)bad('Choose at least two teams.');
+    const rnd=new Uint32Array(ids.length);crypto.getRandomValues(rnd);
+    for(let i=ids.length-1;i>0;i--){const j=rnd[i]%(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}
+    await put('league','main',{...strip(lg()),started:true,startedOn:today(),startedAt:Date.now(),seeds:ids,updatedAt:Date.now()});
+    let msg='The league has started. Seeds drawn.';
+    if(fd.has('sched')){const rr=roundRobin(ids,g('fmt')==='2');const n=await putRounds(rr,Math.max(1,int0(g('start'))),g('date'),int0(g('gap')));msg+=` ${n} fixtures created.`}
+    toast(msg);location.hash='#league';
+  }});
+  const tog=()=>{$('#stSched').hidden=!dform.sched.checked};dform.sched.addEventListener('change',tog);tog();
+}
+function leagueStatusCard(){
+  const c=cfg(),seeds=(Array.isArray(c.seeds)?c.seeds:[]).filter(id=>T(id)),nPlayed=derive().played.length;
+  if(!started())return `<div class="card sec"><div class="row between"><h3>Team building</h3>${adminUI()?'<button class="btn pri" data-act="startLeague">Start the league…</button>':''}</div>
+    <p class="small" style="margin:8px 0 0">The league hasn't officially started. Until it does, firing a player gives their hire price back to the treasury and re-rolls cost their normal price. Starting the league draws the seeds at random and locks the teams in.${nPlayed?` <b>${nPlayed} game${nPlayed===1?' has':'s have'} already been played</b>, so the commissioner will probably want to start the league now.`:''}</p></div>`;
+  return `<div class="card sec"><div class="row between"><h3>League started${c.startedOn?' '+esc(fmtDate(c.startedOn)):''}</h3>${adminUI()?'<button class="btn sm" data-act="unstartLeague">Reopen team building</button>':''}</div>
+    <p class="small" style="margin:8px 0 0">Teams are locked in: fired players don't give money back, re-rolls cost double and only admins can add new teams.</p>
+    ${seeds.length?`<h4 style="margin:12px 0 6px">Seeds (drawn at random)</h4><ol class="seeds">${seeds.map(id=>`<li>${tl(id)}</li>`).join('')}</ol>`:''}</div>`;
+}
+const seedOf=id=>{const L=Array.isArray(cfg().seeds)?cfg().seeds:[];const i=L.indexOf(id);return i<0?0:i+1};
 function genForm(){
   const teams=[...S.data.teams.values()].filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league').map(m=>int0(m.round)))+1;
@@ -1162,13 +1266,7 @@ function genForm(){
       const parts=Object.values(by).filter(l=>l.length>1).map(l=>roundRobin(l,g('fmt')==='2'));if(!parts.length)bad('Each division needs at least two chosen teams.');
       rr=[];const R=Math.max(...parts.map(p=>p.length));for(let r=0;r<R;r++)rr.push(parts.flatMap(p=>p[r]||[]));
     } else rr=roundRobin(ids,g('fmt')==='2');
-    const start=Math.max(1,int0(g('start'))),d0=g('date'),gap=int0(g('gap'));
-    const total=rr.reduce((s,r)=>s+r.length,0);let done=0;const sub=$('#dsub');
-    const t0=Date.now();
-    for(let r=0;r<rr.length;r++)for(const [h,a] of rr[r]){
-      await put('matches',uid(),{kind:'league',round:start+r,date:isDate(d0)?addDays(d0,r*gap):'',home:h,away:a,status:'scheduled',createdAt:t0+done});
-      done++;if(sub)sub.textContent=`Creating ${done}/${total}…`;
-    }
+    const total=await putRounds(rr,Math.max(1,int0(g('start'))),g('date'),int0(g('gap')));
     toast(`${total} fixtures created over ${rr.length} rounds.`);location.hash='#fixtures';
   }});
 }
@@ -1236,7 +1334,7 @@ function leagueForm(){
     for(const k of Object.keys(DEF.val))o.val[k]=Math.max(0,num(g('val.'+k)));
     for(const k of Object.keys(DEF.staff))o.staff[k]=Math.max(0,num(g('staff.'+k)));
     for(const k of Object.keys(TRACKS)){const v=g('adv.'+k).split(/[,\s]+/).filter(Boolean).map(Number);if(v.length!==6||v.some(x=>!Number.isFinite(x)||x<0))bad(`${TRACKS[k]}: enter six numbers.`);o.adv[k]=v.map(Math.trunc)}
-    await put('league','main',o);toast('League settings saved.');
+    await put('league','main',{...strip(lg()),...o});toast('League settings saved.');
   }});
   dform.preset.addEventListener('change',()=>{const p=PRESETS[dform.preset.value];if(!p)return;for(const k of ['ptsW','ptsD','ptsL','ptsConc'])dform[k].value=p[k]});
 }
@@ -1607,7 +1705,7 @@ function roleNote(){
 }
 /* staff & inducements on the team page */
 const STAFF={rerolls:{n:'Team re-rolls',max:8},assistants:{n:'Assistant coaches',max:6},cheerleaders:{n:'Cheerleaders',max:6},fans:{n:'Dedicated fans',max:7,min:1},apothecary:{n:'Apothecary',max:1}};
-function staffPrice(t,k){const c=cfg();return k==='rerolls'?num(t.rerollCost)*2:k==='assistants'?c.staff.asst:k==='cheerleaders'?c.staff.cheer:k==='apothecary'?c.staff.apo:0}
+function staffPrice(t,k){const c=cfg();return k==='rerolls'?num(t.rerollCost)*(started()?2:1):k==='assistants'?c.staff.asst:k==='cheerleaders'?c.staff.cheer:k==='apothecary'?c.staff.apo:0}
 function staffCard(t){
   const ed=canTeam(t.id),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
   const apo=v('apothecary'),apoOk=!(RT&&!RT.apo);
@@ -1615,7 +1713,7 @@ function staffCard(t){
   const row=(k,sub)=>`<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=(STAFF[k].min||0)?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=STAFF[k].max||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`;
   return `<section class="card"><h3 style="margin-bottom:4px">Re-rolls &amp; sideline staff</h3>
   ${row('rerolls',`${fmtK(staffPrice(t,'rerolls'))} to buy now · ${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${apoRow}${row('fans','Changes after games; no cost')}
-  <p class="tiny mute" style="margin:8px 0 0">${ed?'Buying takes the price from the treasury straight away; removing gives back what was paid. Re-rolls bought after the team is created cost double.':''}</p></section>`;
+  <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away; removing gives back what was paid. ${started()?'Re-rolls cost double now that the league has started.':'Re-rolls cost their normal price until the league starts, then double.'}`:''}</p></section>`;
 }
 function indCard(t){
   const ed=canTeam(t.id),L=t.inducements||[],tot=L.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0);
@@ -2014,10 +2112,10 @@ const ROLE_ACT={
 };
 const PERM={delAccount:()=>!!S.me.id&&!!memberOf(S.me.id),delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   copyRoster:()=>true,export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
-  addTeam:()=>isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
+  addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
   editTeam:id=>canTeam(id),addPlayer:id=>canTeam(id),addLedger:id=>canTeam(id),staff:id=>canTeam(id),buyInd:id=>canTeam(id),delInd:id=>canTeam(id),clearInd:id=>canTeam(id),
   delLedger:id=>canTeam(S.data.ledger.get(id)?.teamId),
-  editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:id=>canTeam(P(id)?.teamId),delPlayer:id=>canTeam(P(id)?.teamId),
+  editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:id=>canTeam(P(id)?.teamId),delPlayer:id=>canTeam(P(id)?.teamId),firePlayer:id=>canTeam(P(id)?.teamId),addEv:id=>canTeam(P(id)?.teamId),addInj:id=>canTeam(P(id)?.teamId),delEv:id=>canTeam(P(id)?.teamId),delInj:id=>canTeam(P(id)?.teamId),
   report:id=>canMatch(S.data.matches.get(id)),unplay:id=>canMatch(S.data.matches.get(id)),
   lAdd:id=>canList(draftOf(id)),lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
 };
@@ -2035,8 +2133,14 @@ const ACT={...LIST_ACT,...ROLE_ACT,...MD_ACT,
   async delMatch(id){if(!await confirmDlg('Delete match','Delete this match for good? Any stats, injuries and winnings recorded on it go with it.','Delete'))return;try{await del('matches',id);closeDlg();location.hash='#fixtures';toast('Match deleted.')}catch(e){closeDlg();fail(e)}},
   async delPlayer(id){const p=P(id);const used=[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
     if(used){openDlg('Can\'t delete this player',`<p>${esc(p.name)} appears in match reports, so deleting them would change past results. Set their status to Retired or Released instead (Edit player).</p>`,{submit:''});return}
-    if(!await confirmDlg('Delete player','Delete '+p.name+'? Use this only for players added by mistake. Any hiring cost entry stays in the treasury; remove it there if needed.','Delete'))return;
-    try{await del('players',id);closeDlg();location.hash='#team-'+p.teamId;toast('Player deleted.')}catch(e){closeDlg();fail(e)}},
+    const back=!started()&&(p.status||'active')==='active'?paidFor(p):0;
+    if(!await confirmDlg('Delete player','Delete '+p.name+'? Use this only for players added by mistake. '+(back?fmtK(back)+' (the hire price) goes back to the treasury.':started()?'The league has started, so no money comes back; add a treasury entry if the hire was a mistake.':'Nothing was paid for this player, so nothing goes back.'),'Delete'))return;
+    try{await del('players',id);if(back)await put('ledger',uid(),{teamId:p.teamId,amount:back,note:'Refund: deleted '+(p.name||'player'),date:today(),at:Date.now()});closeDlg();location.hash='#team-'+p.teamId;toast('Player deleted.'+(back?' '+fmtK(back)+' back in the treasury.':''))}catch(e){closeDlg();fail(e)}},
+  firePlayer:id=>firePlayer(id),addEv:id=>careerForm(id),addInj:id=>injForm(id),
+  delEv(id,el){return delHandAdded(id,'ev',int0(el.dataset.i))},delInj(id,el){return delHandAdded(id,'inj',int0(el.dataset.i))},
+  startLeague:()=>startForm(),
+  async unstartLeague(){if(!await confirmDlg('Reopen team building','Go back to team building? Firing players will refund their hire price again and re-rolls go back to their normal price. Fixtures and seeds are kept.','Reopen'))return;
+    try{await put('league','main',{...strip(lg()),started:false,updatedAt:Date.now()});closeDlg();toast('Team building reopened.')}catch(e){closeDlg();fail(e)}},
   async delTeam(id){const t=T(id);const used=[...S.data.matches.values()].some(m=>m.home===id||m.away===id)||[...S.data.brackets.values()].some(b=>(b.seeds||[]).includes(id));
     if(used){openDlg('Can\'t delete this team',`<p>${esc(t.name)} has matches or a playoff seeding. Mark the team as retired instead (Edit team &amp; staff), or delete those matches first.</p>`,{submit:''});return}
     if(!await confirmDlg('Delete team','Delete '+t.name+', its roster and its treasury entries? This can\'t be undone.','Delete team'))return;

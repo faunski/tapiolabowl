@@ -26,7 +26,7 @@ Netlify runs `python3 build.py` and publishes `site/` on every push to `main` (s
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run7.py
+cd tests && python3 run.py       # main suite; also run2.py … run9.py
 ```
 
 Every test ends by printing `ERRORS [...]`; an empty list means it passed. In `run.py` the one `invalid_argument` line is expected, because that test checks a refused write on purpose. Set `CHROME=/path/to/chrome` if Chrome isn't at `/usr/bin/google-chrome`.
@@ -35,6 +35,8 @@ Rules of the road:
 - Data lives in Firestore collections: `league` (doc `main`), `teams`, `players`, `matches` (with `events` subcollections for live matches), `ledger`, `brackets`, `lists`, `members`, `roles`. Firestore can't store arrays inside arrays or `undefined`; the tests check every write for this.
 - Roles: the commissioner (owner email in `fb-config.js` and the rules) is always admin. `roles/<uid>.role` is `pending`, `coach`, `admin` or `removed`. Approved coaches can write game data; league settings, brackets and approvals are admin-only. Keep `firestore.rules` and the rules copy in `tests/fakefb.js` in step.
 - Every value that comes from the database goes through `esc()` before it becomes HTML.
+- League phases: until `league/main.started` is true ("Start the league" on the League tab) teams are being built: firing a player refunds `player.paid`, and re-rolls cost the normal price. Afterwards no refunds for players and re-rolls cost double. Staff refunds use `team.staffPaid`.
+- Career events and injuries added by hand live on the player (`ev`, `inj`) and are counted in `derive()` alongside match reports.
 - Game rules follow Blood Bowl Third Season. Check the rulebook before changing costs, tables or SPP.
 - Run the tests before pushing. A push to `main` goes live straight away.
 

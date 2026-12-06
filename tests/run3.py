@@ -85,10 +85,10 @@ with sync_playwright() as p:
     tr0 = tre(); rr0 = int(store(page, 'teams')[tid['Reds']].get('rerolls') or 0)
     page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
     assert not dlg(page), 'buying a re-roll should not ask anything'
-    t = store(page, 'teams')[tid['Reds']]; assert t['rerolls'] == rr0 + 1 and t['staffPaid']['rerolls'][-1] == 100, t
-    assert tre() == tr0 - 100, (tre(), tr0)
+    t = store(page, 'teams')[tid['Reds']]; assert t['rerolls'] == rr0 + 1 and t['staffPaid']['rerolls'][-1] == 50, t   # league not started: normal price
+    assert tre() == tr0 - 50, (tre(), tr0)
     led = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds']]
-    assert any(e['amount'] == -100 and e['note'] == 'Bought a team re-roll' for e in led) and any(e['amount'] == -50 for e in led), led
+    assert any(e['amount'] == -50 and e['note'] == 'Bought a team re-roll' for e in led) and any(e['amount'] == -50 for e in led), led
     # fast double and triple clicks: every assistant coach bought is paid for exactly once
     for _ in range(3): page.click('[data-act=staff][data-k=assistants][data-d="1"]', delay=0)
     page.wait_for_timeout(400)
@@ -135,7 +135,7 @@ with sync_playwright() as p:
     page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(150)
     assert store(page, 'teams')[tid['Reds']]['fans'] == 2
     page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(100)
-    assert '100k goes back to the treasury' in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
+    assert '50k goes back to the treasury' in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
     page.click('[data-act=buyInd]'); page.wait_for_timeout(100)
     fill(page, {'k': 'bribes'}); page.wait_for_timeout(50)
     assert page.input_value('#dlgForm [name=cost]') == '100'  # Human: no Bribery and Corruption
