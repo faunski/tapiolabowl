@@ -43,6 +43,24 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // League news and match stories: everyone can read them; approved coaches post in their
+    // own name; the author or an admin can edit or delete.
+    match /news/{id} {
+      allow read: if true;
+      allow create: if isCoach() && request.resource.data.by == request.auth.uid;
+      allow update: if isAdmin()
+        || (isCoach() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid);
+      allow delete: if isAdmin() || (isCoach() && resource.data.by == request.auth.uid);
+    }
+    // Pictures for news, one per document (kept small by the site).
+    match /pics/{id} {
+      allow read: if true;
+      allow create: if isCoach() && request.resource.data.by == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+      allow update: if false;
+      allow delete: if isAdmin() || (isCoach() && resource.data.by == request.auth.uid);
+    }
+
     // One-off team lists: each coach edits their own; admins edit any.
     match /lists/{id} {
       allow read: if true;

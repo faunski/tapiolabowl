@@ -161,8 +161,37 @@ with sync_playwright() as p:
     page.select_option('#po-emSubA', '2'); page.wait_for_timeout(80)
     t = text(page)
     rh_base = 950 + int(round(win_h * 10)); assert f'Loses {rh_base - 70:,}k' in t, (rh_base, t[t.find('5. Expensive'):][:800])
-    page.click('[data-act=postSave]'); page.wait_for_timeout(400)
+    # optional match story with a picture
+    from PIL import Image as _I
+    _I.new('RGB', (2400, 1600), (150, 30, 30)).save(OUT + '/_pic.png'); _I.new('RGB', (800, 600), (30, 90, 160)).save(OUT + '/_pic2.png')
+    page.fill('#po-storyTitle', 'Mud and glory'); page.fill('#po-storyText', 'The Reds scored late.\n\nThe crowd went wild.')
+    page.set_input_files('[data-storypics]', [OUT + '/_pic.png', OUT + '/_pic2.png']); page.wait_for_timeout(1500)
+    assert page.locator('.thumbs .th').count() == 2 and page.input_value('#po-storyTitle') == 'Mud and glory'
+    page.click('[data-act=poPicDel][data-i="1"]'); page.wait_for_timeout(150); assert page.locator('.thumbs .th').count() == 1
+    page.screenshot(path=OUT + '/post-story.png', full_page=True)
+    page.click('[data-act=postSave]'); page.wait_for_timeout(900)
     print('TOAST', page.inner_text('#toast'))
+    news = store(page, 'news'); assert len(news) == 1, news
+    nid, n = next(iter(news.items())); assert n['title'] == 'Mud and glory' and n['mid'] == 'm1' and len(n['pics']) == 1 and n['by'] == 'own', n
+    pic = store(page, 'pics')[n['pics'][0]]; assert pic['data'].startswith('data:image/jpeg;base64,') and len(pic['data']) < 600000 and pic['news'] == nid
+    go(page, 'home'); page.wait_for_timeout(400)
+    assert 'League news' in text(page) and 'Mud and glory' in text(page) and page.evaluate('document.querySelector(".ncover img").src.startsWith("data:image/jpeg")')
+    page.screenshot(path=OUT + '/home-news.png', full_page=True)
+    go(page, 'match-m1'); page.wait_for_timeout(300); assert 'Match story' in text(page) and 'The crowd went wild.' in text(page)
+    page.click('.ngb'); page.wait_for_timeout(200); assert dlg(page) and page.locator('#dlgForm .lbimg').count() == 1; page.click('#dlgForm [data-close]')
+    # write, edit and delete a news post
+    go(page, 'home'); page.click('[data-act=newsWrite]'); page.wait_for_timeout(150)
+    fill(page, {'title': 'Transfer window opens', 'text': 'Coaches, get your gold ready.'}); page.set_input_files('#nfFiles', [OUT + '/_pic2.png']); page.wait_for_timeout(800)
+    assert page.locator('#nfThumbs .th').count() == 1; submit(page); page.wait_for_timeout(500); assert not dlg(page), page.inner_text('#dmsg')
+    n2 = [v for v in store(page, 'news').values() if v['title'] == 'Transfer window opens'][0]; assert len(n2['pics']) == 1 and n2['mid'] == ''
+    assert page.eval_on_selector_all('.newsbox .ncard h3', 'hs=>hs.map(h=>h.innerText)')[:2] == ['Transfer window opens', 'Mud and glory']
+    n2id = [k for k, v in store(page, 'news').items() if v['title'] == 'Transfer window opens'][0]
+    go(page, 'news-' + n2id); page.click('[data-act=newsEdit]'); page.wait_for_timeout(300)
+    fill(page, {'title': 'Transfer window is open'}); page.click('#nfThumbs button'); page.wait_for_timeout(100); submit(page); page.wait_for_timeout(400)
+    e2 = store(page, 'news')[n2id]; assert e2['title'] == 'Transfer window is open' and e2['pics'] == [] and n2['pics'][0] not in store(page, 'pics')
+    page.click('[data-act=newsDel]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(300)
+    assert n2id not in store(page, 'news') and page.url.endswith('#news')
+    go(page, 'pre-m1')
     m = store(page, 'matches')['m1']
     assert m['status'] == 'played' and m['hs'] == 1 and m['as'] == 0 and m['hcas'] == 0 and m['acas'] == 2 and m['post']['done'] and not m['live']['on'], m
     assert m['stats']['r0']['td'] == 1 and m['stats']['r1']['cp'] == 1 and m['stats']['b11']['cas'] == 1, m['stats']
