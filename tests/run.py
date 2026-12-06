@@ -88,20 +88,20 @@ with sync_playwright() as p:
     def hire(team, pdata, pay=True):
         page.goto(PAGE + '#team-' + tid[team]); page.wait_for_timeout(150)
         page.click('[data-act=addPlayer]'); page.wait_for_timeout(100)
-        fill_dialog(page, {'posKey': '', **pdata, 'pay': pay})   # commissioner: custom players allowed
+        fill_dialog(page, {**pdata, 'pay': pay})
         submit(page)
         assert not dlg_open(page), page.inner_text('#dmsg')
-    hire('Reikland Reavers', {'name': 'Griff', 'pos': 'Blitzer', 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block'})
-    hire('Reikland Reavers', {'name': 'Pass-man', 'pos': 'Thrower', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 2, 'av': 9, 'cost': 80, 'skills': 'Pass, Sure Hands'})
-    hire('Reikland Reavers', {'name': 'Linus', 'pos': 'Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50})
-    hire('Bad Moon Brawlers', {'name': 'Grak', 'pos': 'Black Orc', 'ma': 4, 'st': 4, 'ag': 4, 'pa': '', 'av': 10, 'cost': 90, 'skills': 'Brawler, Grab'})
-    hire('Bad Moon Brawlers', {'name': 'Snik', 'pos': 'Lineman', 'ma': 5, 'st': 3, 'ag': 3, 'pa': 4, 'av': 10, 'cost': 50}, pay=False)
+    hire('Reikland Reavers', {'posKey': 'Human Blitzer', 'name': 'Griff'})
+    hire('Reikland Reavers', {'posKey': 'Human Thrower', 'name': 'Pass-man'})
+    hire('Reikland Reavers', {'posKey': 'Human Lineman', 'name': 'Linus'})
+    hire('Bad Moon Brawlers', {'posKey': 'Big Un Blocker', 'name': 'Grak'})
+    hire('Bad Moon Brawlers', {'posKey': 'Orc Lineman', 'name': 'Snik'}, pay=False)
     pl = store(page, 'players'); pid = {v['name']: k for k, v in pl.items()}
-    assert pl[pid['Grak']]['pa'] is None
+    assert pl[pid['Grak']]['pa'] == 6 and pl[pid['Grak']]['cost'] == 95
     page.goto(PAGE + '#team-' + tid['Reikland Reavers']); page.wait_for_timeout(200)
     t = text(page)
-    # TV = 85+80+50 + 2*50 = 315 ; treasury 1000-100-215 = 685
-    assert '315k' in t and '685k' in t, t[:1500]
+    # TV = 85+75+50 + 2*50 = 310 ; treasury 1000-100-210 = 690
+    assert '310k' in t and '690k' in t, t[:1500]
 
     # schedule
     page.goto(PAGE + '#fixtures'); page.wait_for_timeout(150)
@@ -159,17 +159,21 @@ with sync_playwright() as p:
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(150)
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
     assert page.input_value('#dlgForm [name=spp]') == '3'
-    fill_dialog(page, {'skill': 'Tackle'})
+    fill_dialog(page, {'skill': 'Fend'})
     submit(page); assert not dlg_open(page), page.inner_text('#dmsg')
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
-    fill_dialog(page, {'track': 'rc', 'vt': 'st'})
-    assert page.input_value('#dlgForm [name=spp]') == '16' and page.input_value('#dlgForm [name=value]') == '60', (page.input_value('#dlgForm [name=spp]'), page.input_value('#dlgForm [name=value]'))
+    fill_dialog(page, {'track': 'rc'}); page.wait_for_timeout(50)
+    assert page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled')      # no roll yet: no characteristic
+    fill_dialog(page, {'rcRoll': '15'}); page.wait_for_timeout(50)
+    assert 'Rolled 15: improve ST or AG' in page.inner_text('#rcWhat') and not page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=ma]').evaluate('e=>e.disabled')
+    fill_dialog(page, {'vt': 'st'})
+    assert page.input_value('#dlgForm [name=spp]') == '16' and page.input_value('#dlgForm [name=value]') == '80', (page.input_value('#dlgForm [name=spp]'), page.input_value('#dlgForm [name=value]'))
     submit(page)
     assert dlg_open(page) and 'only has 7' in page.inner_text('#dmsg')
     submit(page); assert not dlg_open(page)
     page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'-9\s*\n\s*Unspent SPP', t) and '165k' in t, t[:1200]
+    assert re.search(r'-9\s*\n\s*Unspent SPP', t) and '185k' in t, t[:1200]   # 85k + Fend 20k + ST 80k
     assert re.search(r'\n4\s*\nStrength \(ST\) · base 3', t), t[:1200]
     # remove the ST advancement
     page.click('[data-act=delAdv][data-i="1"]'); page.wait_for_timeout(100)

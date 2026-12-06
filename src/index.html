@@ -58,6 +58,8 @@ nav.tabs a .pill{margin-left:6px}
 @media(max-width:1260px){.top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}nav.tabs a{padding:12px 10px}}
 @media(max-width:480px){.chip .nm{display:none}.chip{padding:4px}}
 main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
+[hidden]{display:none!important}
+.profline{border:1px solid var(--line);border-radius:10px;padding:12px;background:color-mix(in srgb,var(--bg) 50%,var(--card))}.pstats{display:flex;flex-wrap:wrap;gap:8px}.pst{display:flex;flex-direction:column;align-items:center;min-width:56px;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}.pst i{font:700 12px/1.2 Barlow,sans-serif;font-style:normal;color:var(--mute)}.pst b{font:700 20px/1.1 'Saira Condensed',sans-serif}
 .abbr{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px;cursor:help}a .abbr,.pill.abbr{text-decoration:none}
 .btn.back{margin-bottom:4px}
 input[readonly]:not([type=checkbox]){background:color-mix(in srgb,var(--line) 45%,var(--card));color:var(--mute);cursor:default}
@@ -284,6 +286,7 @@ body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gr
 .heroart{position:absolute;inset:0;width:100%;height:100%;display:block}
 .herotxt{position:relative;padding:28px clamp(18px,4vw,36px);color:#f4f1e8;max-width:640px;background:linear-gradient(90deg,rgba(8,14,22,.78),rgba(8,14,22,.35) 70%,transparent);min-height:230px;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .herotxt h1{font-size:clamp(30px,4.6vw,46px);text-shadow:0 2px 12px rgba(0,0,0,.5)}.herotxt p{margin:0;color:#d9dee3}
+.heronext svg,.heronext img,.livebar .lt svg,.livebar .lt img{vertical-align:middle;flex:none}.heronext svg,.heronext img{margin:0 4px 0 2px}
 .heronext{display:inline-block;align-self:flex-start;margin-top:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;text-decoration:none;border-radius:99px;padding:7px 14px;font-size:14px;backdrop-filter:blur(4px)}
 .heronext:hover{background:rgba(255,255,255,.2)}
 @media(max-width:600px){.herowrap,.herotxt{min-height:190px}}
@@ -341,7 +344,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const DEF={name:'Blood Bowl League',season:'Season 1',ptsW:3,ptsD:1,ptsL:0,ptsConc:0,bTd:0,bTdN:3,bCas:0,bCasN:3,bClose:0,tb:['tdd','casd','tdf','none'],rosterMax:16,
   spp:{td:3,cas:2,cp:1,int:2,ttm:1,land:1,mvp:4,bruteTd:2,bruteCas:3},
   adv:{rp:[3,4,6,8,10,15],cp:[6,8,12,16,20,30],cs:[10,12,16,20,24,34],rc:[14,16,20,24,28,38]},
-  val:{p:20,pe:30,s:40,se:50,ma:20,st:60,ag:30,pa:20,av:10},
+  val:{p:20,pe:30,s:40,se:50,ma:20,st:80,ag:40,pa:20,av:10},
   staff:{apo:50,asst:10,cheer:10},notice:'',rules:''};
 const TBK={tdd:{n:'Touchdown difference',f:x=>x.tf-x.ta},casd:{n:'Casualty difference',f:x=>x.cf-x.ca},tdf:{n:'Touchdowns scored',f:x=>x.tf},casf:{n:'Casualties caused',f:x=>x.cf},tda:{n:'Fewest touchdowns conceded',f:x=>-x.ta},wins:{n:'Most wins',f:x=>x.w},h2h:{n:'Head-to-head points',f:x=>x.h2h}};
 const PRESETS={bb25:{n:'Third Season league: win 3, draw 1, loss 0',ptsW:3,ptsD:1,ptsL:0,ptsConc:0},t520:{n:'Tournament: win 5, draw 2, loss 0',ptsW:5,ptsD:2,ptsL:0,ptsConc:0},t210:{n:'Classic: win 2, draw 1, loss 0',ptsW:2,ptsD:1,ptsL:0,ptsConc:0}};
@@ -351,6 +354,9 @@ const STAT_VT=new Set(['ma','st','ag','pa','av']);
 /* Characteristic limits (Blood Bowl Second/Third Season): best MA 9, ST 8, AG 1+, PA 1+, AV 11+; worst MA 1, ST 1, AG 6+, PA 6+, AV 3+.
    A characteristic can be improved at most twice. */
 const LIM={ma:[1,9],st:[1,8],ag:[1,6],pa:[1,6],av:[3,11]};
+/* Random characteristic table (Blood Bowl 3): roll a D16; on any result a secondary skill can be taken instead. */
+const RC_ROLL=r=>r>=16?['ma','st','ag','pa','av']:r===15?['st','ag']:r===14?['ag','pa']:r>=8?['ma','pa','av']:r>=1?['ma','av']:[];
+const RC_TXT=r=>{const a=RC_ROLL(r).map(k=>k.toUpperCase());return r>=16?'improve any characteristic':`improve ${a.slice(0,-1).join(', ')}${a.length>1?' or ':''}${a[a.length-1]}`};
 const clampStat=(k,v)=>Math.min(LIM[k][1],Math.max(LIM[k][0],int0(v)||LIM[k][0]));
 const INJ={bh:'Badly Hurt',sh:'Seriously Hurt (MNG)',si:'Serious Injury (NI + MNG)','li-av':'Lasting Injury: −1 AV','li-ma':'Lasting Injury: −1 MA','li-pa':'Lasting Injury: −1 PA','li-ag':'Lasting Injury: −1 AG','li-st':'Lasting Injury: −1 ST',dead:'Dead'};
 const MNG_KINDS=new Set(['sh','si','li-av','li-ma','li-pa','li-ag','li-st']);
@@ -384,7 +390,9 @@ const lg=()=>S.data.league.get('main')||{};
 const started=()=>lg().started===true;   // league officially started: teams locked in
 const sppOf=(c,k,brute)=>k==='td'?(brute?c.spp.bruteTd:c.spp.td):k==='cas'?(brute?c.spp.bruteCas:c.spp.cas):num(c.spp[k]);
 const EVN={td:'Touchdown',cas:'Casualty caused',cp:'Completion',int:'Interception',ttm:'Team-mate throw',land:'Safe landing',mvp:'MVP award'};
-function cfg(){const l=lg(),o={...DEF,...l};for(const k of ['spp','adv','val','staff'])o[k]={...DEF[k],...(l[k]||{})};return o}
+function cfg(){const l=lg(),o={...DEF,...l};for(const k of ['spp','adv','val','staff'])o[k]={...DEF[k],...(l[k]||{})};
+  if(num(o.val.st)===60&&num(o.val.ag)===30){o.val={...o.val,st:80,ag:40}}   // the site's old defaults; Blood Bowl 3 values ST +80k, AG +40k
+  return o}
 const T=id=>S.data.teams.get(id);
 const P=id=>S.data.players.get(id);
 const tname=id=>T(id)?.name||'Deleted team';
@@ -659,7 +667,7 @@ function mLabel(m){if(m.archived)return esc(m.archived)+' · '+mLabel({...m,arch
 function fxRow(m){
   const sc=m.status==='played'?`<span class="score">${int0(m.hs)} – ${int0(m.as)}</span>`:m.live&&m.live.on?`<span class="score lvs">${int0(m.live.hs)} – ${int0(m.live.as)}</span>`:`<span class="score tbd">vs</span>`;
   const w=m.status==='played'&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:m.status==='played'&&int0(m.hs)===int0(m.as)&&kindOf(m)==='playoff'&&mWinner(m)?` · ${esc(tname(mWinner(m)))} advance`:'';
-  return `<a class="fx" href="#match-${esc(m.id)}"><span class="h row">${T(m.home)?`<span>${esc(T(m.home).name)}</span>${dot(T(m.home))}`:'<span class="mute">Deleted team</span>'}</span>${sc}<span class="a row">${T(m.away)?`${dot(T(m.away))}<span>${esc(T(m.away).name)}</span>`:'<span class="mute">Deleted team</span>'}</span><span class="meta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></a>`;
+  return `<a class="fx" href="#match-${esc(m.id)}"><span class="h row">${T(m.home)?`<span>${esc(T(m.home).name)}</span>${crest(T(m.home),26)}`:'<span class="mute">Deleted team</span>'}</span>${sc}<span class="a row">${T(m.away)?`${crest(T(m.away),26)}<span>${esc(T(m.away).name)}</span>`:'<span class="mute">Deleted team</span>'}</span><span class="meta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></a>`;
 }
 function scoringText(c){
   const b=[];if(c.bTd)b.push(`+${c.bTd} for scoring ${c.bTdN}+ touchdowns`);if(c.bCas)b.push(`+${c.bCas} for causing ${c.bCasN}+ casualties`);if(c.bClose)b.push(`+${c.bClose} for losing by one touchdown`);
@@ -696,7 +704,7 @@ function vHome(){
   if(writer()&&!S.data.league.get('main')&&adminUI())setup=`<div class="note" style="margin-bottom:18px"><b>Welcome, commissioner.</b> Name the league and check the points and SPP settings on the <a href="#league">League</a> tab, then add teams on the <a href="#teams">Teams</a> tab.</div>`;
   const feature=lastM?`<div class="big"><a class="tn r" href="#team-${esc(lastM.home)}">${esc(tname(lastM.home))}</a><a class="sc" href="#match-${esc(lastM.id)}" style="text-decoration:none">${int0(lastM.hs)} – ${int0(lastM.as)}</a><a class="tn" href="#team-${esc(lastM.away)}">${esc(tname(lastM.away))}</a><div class="meta">Latest result · ${mLabel(lastM)}${lastM.date?' · '+esc(fmtDate(lastM.date)):''}</div></div>`:'';
   const nx=up[0];
-  const hero=`<section class="herowrap logo"><h1 class="sr">${esc(c.name||'Blood Bowl League')}</h1><div class="hb" role="img" aria-label="Tapiola Blood Bowl"></div><div class="herobar"><span>${esc(d.view||c.season||'')}${d.view||c.season?' · ':''}${teams.length} team${teams.length===1?'':'s'} · ${done} of ${total} league games played</span>${nx?`<a class="heronext" href="#match-${esc(nx.id)}">Next: <b>${esc(tname(nx.home))}</b> v <b>${esc(tname(nx.away))}</b>${nx.date?' · '+esc(fmtDate(nx.date)):''}</a>`:''}</div></section>`;
+  const hero=`<section class="herowrap logo"><h1 class="sr">${esc(c.name||'Blood Bowl League')}</h1><div class="hb" role="img" aria-label="Tapiola Blood Bowl"></div><div class="herobar"><span>${esc(d.view||c.season||'')}${d.view||c.season?' · ':''}${teams.length} team${teams.length===1?'':'s'} · ${done} of ${total} league games played</span>${nx?`<a class="heronext" href="#match-${esc(nx.id)}">Next: ${crest(T(nx.home),22)}<b>${esc(tname(nx.home))}</b> v ${crest(T(nx.away),22)}<b>${esc(tname(nx.away))}</b>${nx.date?' · '+esc(fmtDate(nx.date)):''}</a>`:''}</div></section>`;
   return `${liveBanner()}${hero}${setup}${todoCard()}${newsSection()}${c.notice?`<div class="note pre" style="margin-bottom:18px"><b>Notice board</b><br>${esc(c.notice)}</div>`:''}
   ${feature}
   <div class="hero sec"><div class="tile"><div class="v">${teams.length}</div><div class="k">Teams</div></div><div class="tile"><div class="v">${done}/${total}</div><div class="k">League games played</div></div><div class="tile"><div class="v">${tdTot}</div><div class="k">Touchdowns</div></div><div class="tile"><div class="v">${casTot}</div><div class="k">Casualties</div></div><div class="tile"><div class="v">${dead}</div><div class="k">Players killed</div></div></div>
@@ -1125,9 +1133,13 @@ function playerForm(tid,p){
   const count=roster(tid).filter(pActive).length,tm=T(tid),RT=TEAMS[tm?.raceKey];
   const others=roster(tid).filter(x=>pActive(x)&&(n||x.id!==p.id));
   const posCount=nm=>others.filter(x=>x.posKey===nm).length;
-  if(n&&RT){const f=RT.p[0];Object.assign(p,{posKey:f.n,pos:f.n,ma:f.ma,st:f.st,ag:f.ag,pa:f.pa,av:f.av,cost:f.cost,skills:f.sk,pri:f.pri,sec:f.sec})}
+  const bgOn=others.filter(x=>RT&&RT.p.find(q=>q.n===x.posKey)?.bg),full=x=>posCount(x.n)>=x.max&&(n||p.posKey!==x.n),bgFull=x=>x.bg&&RT.bg&&bgOn.length>=RT.bg&&(n||!RT.p.find(q=>q.n===p.posKey)?.bg);
+  const why=x=>full(x)?`full: ${posCount(x.n)}/${x.max}`:bgFull(x)?`Big Guy limit reached (${bgOn.length}/${RT.bg})`:'';
+  if(n&&count>=c.rosterMax)return toast(`The roster is full: ${count} of ${c.rosterMax} players. Fire someone first to hire a new player.`);
+  if(n&&RT){const f=RT.p.find(x=>!why(x));if(!f)return toast('Every position on this roster is full.');Object.assign(p,{posKey:f.n,pos:f.n,ma:f.ma,st:f.st,ag:f.ag,pa:f.pa,av:f.av,cost:f.cost,skills:f.sk,pri:f.pri,sec:f.sec})}
   openDlg(n?'Hire player':'Edit player',`${n&&count>=c.rosterMax?`<p class="note warn small">This roster already has ${count} players (limit ${c.rosterMax}).</p>`:''}<div class="fields">
-  ${RT?sel(esc(RT.n)+' position','posKey',[...RT.p.map(x=>[x.n,`${x.n} — ${x.cost}k (${posCount(x.n)}/${x.max} on roster)`]),...(isAdm()||(!n&&!p.posKey)?[['','Custom player (not on the roster list)']]:[])],p.posKey??'','full'):''}
+  ${RT?`<label class="f full">${esc(RT.n)} position<select name="posKey">${RT.p.map(x=>`<option value="${esc(x.n)}"${x.n===p.posKey?' selected':''}${why(x)?' disabled':''}>${esc(x.n)} — ${x.cost}k (${why(x)||`${posCount(x.n)}/${x.max} on roster`})${x.bg?' · Big Guy':''}</option>`).join('')}${!n&&(isAdm()||!p.posKey)?`<option value=""${!p.posKey?' selected':''}>Custom player (not on the roster list)</option>`:''}</select></label>
+  <div class="full profline" id="profLine"></div>`:''}
   ${fld('Number','num',p.num,'type="number" min="1" max="99" inputmode="numeric"')}<label class="f w2">Name<span class="inrow"><input name="name" value="${esc(p.name??'')}" required maxlength="60"><button type="button" class="btn ico" id="nameGen" title="Random name for this race and position" aria-label="Random name">${DIE}</button></span></label>${fld('Position','pos',p.pos,'maxlength="60" placeholder="e.g. Blitzer"')}
   ${fld('MA — Movement Allowance','ma',p.ma,'type="number" min="1" max="9" inputmode="numeric"')}${fld('ST — Strength','st',p.st,'type="number" min="1" max="8" inputmode="numeric"')}${fld('AG — Agility (target, e.g. 3 for 3+)','ag',p.ag,'type="number" min="1" max="6" inputmode="numeric"')}${fld('PA — Passing Ability (target; blank for –)','pa',p.pa??'','type="number" min="1" max="6" inputmode="numeric"')}${fld('AV — Armour Value (target, e.g. 9 for 9+)','av',p.av,'type="number" min="3" max="11" inputmode="numeric"')}
   ${fld('Hire cost (k)','cost',p.cost,'type="number" min="0" max="300" step="5" inputmode="numeric"')}
@@ -1148,13 +1160,14 @@ function playerForm(tid,p){
     if(onRoster&&others.some(x=>int0(x.num)===number))bad(`Number ${number} is already taken on this team.`);
     // hard limits for coaches; the commissioner can go past them by pressing Save twice
     const w=[];
+    const who=L=>L.map(x=>`${x.name||'Unnamed'} (${x.pos||x.posKey}${x.num!=null?', #'+x.num:''})`).join(', ');
     if(pk&&onRoster){const def=RT.p.find(x=>x.n===pk);
-      if((n||cur.posKey!==pk||(cur.status||'active')!=='active')&&posCount(pk)>=def.max)w.push(`${RT.n} teams may have at most ${def.max} ${pk}${def.max===1?'':'s'}.`);
-      if(def.bg&&RT.bg&&(n||p.posKey!==pk)&&others.filter(x=>RT.p.find(q=>q.n===x.posKey)?.bg).length>=RT.bg)w.push(`${RT.n} teams may have ${RT.bg} Big Guy${RT.bg===1?'':'s'} in total.`)}
-    if(n&&count>=c.rosterMax)w.push(`The roster is full (${count} of ${c.rosterMax} players).`);
+      if((n||cur.posKey!==pk||(cur.status||'active')!=='active')&&posCount(pk)>=def.max)w.push(`${RT.n} teams may have at most ${def.max} ${pk}${def.max===1?'':'s'}, and the roster already has ${posCount(pk)}: ${who(others.filter(x=>x.posKey===pk))}.`);
+      if(def.bg&&RT.bg&&(n||!RT.p.find(q=>q.n===p.posKey)?.bg)&&bgOn.length>=RT.bg)w.push(`${pk} is a Big Guy, and ${RT.n} teams may have ${RT.bg} Big Guy${RT.bg===1?'':'s'} in total. Already on the roster: ${who(bgOn)}.`)}
+    if(n&&count>=c.rosterMax)w.push(`The roster is full: ${count} of ${c.rosterMax} players.`);
     const def=pk?RT.p.find(x=>x.n===pk):null,cost=def?def.cost:Math.min(300,Math.round(num(g('cost'))/5)*5);
     if(n&&fd.has('pay')&&cost>teamMoney(tm).treasury)w.push(`Hiring costs ${fmtK(cost)} and the treasury has ${fmtK(teamMoney(tm).treasury)}.`);
-    if(w.length){if(!isAdm())bad(w.join(' '));if(!playerForm.ok){playerForm.ok=true;dmsg(`<div class="note warn small">${w.map(esc).join('<br>')}<br>As commissioner you can press Save again to go ahead anyway.</div>`);return false}}
+    if(w.length)bad(w.join(' '));
     playerForm.ok=false;
     const lett=v=>[...new Set(String(v||'').toUpperCase().replace(/[^GASPMD]/g,''))].join('');
     const pa=g('pa');
@@ -1184,7 +1197,11 @@ function playerForm(tid,p){
     if(lastGen&&dform.name.value===lastGen)gen()});
   // roster positions use their fixed profile; a hired player's position can only be changed by the commissioner
   const PROF=['pos','ma','st','ag','pa','av','cost','skills','pri','sec'];
-  const lock=()=>{const f=RT&&RT.p.find(x=>x.n===dform.posKey.value);for(const k of PROF)dform[k].readOnly=!!f};
+  const lock=()=>{const f=RT&&RT.p.find(x=>x.n===dform.posKey.value);for(const k of PROF){dform[k].readOnly=!!f;dform[k].closest('label').hidden=!!f}
+    const pl=$('#profLine');if(!pl)return;pl.hidden=!f;if(!f)return;
+    const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${v}</b></span>`;
+    pl.innerHTML=`<div class="pstats">${st('MA','Movement Allowance',f.ma)}${st('ST','Strength',f.st)}${st('AG','Agility',f.ag+'+')}${st('PA','Passing Ability',f.pa?f.pa+'+':'–')}${st('AV','Armour Value',f.av+'+')}<span class="pst"><i>Cost</i><b>${f.cost}k</b></span></div>
+      <p class="small" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. Set by the ${esc(RT.n)} roster.</p>`};
   if(RT){dform.posKey.addEventListener('change',lock);lock();if(!n&&!isAdm()&&p.posKey)dform.posKey.disabled=true}
 }
 function advForm(p){
@@ -1196,6 +1213,8 @@ function advForm(p){
   openDlg('Add advancement',`<p class="small">${esc(p.name)} has <b>${free}</b> unspent SPP and ${(p.adv||[]).length} advancement${(p.adv||[]).length===1?'':'s'}.${known?` Skill access: primary ${esc(p.pri||'–')}, secondary ${esc(p.sec||'–')}.`:''}</p><div class="fields">
   ${picker}
   ${sel('How it was gained','track',Object.entries(TRACKS),'rp','full')}
+  <div class="full" id="rcBox"><div class="row" style="gap:8px;align-items:flex-end"><label class="f" style="width:auto">Characteristic roll (D16)<select name="rcRoll" style="width:auto"><option value="">Roll…</option>${Array.from({length:16},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label><button type="button" class="btn sm" id="rcRollBtn">Roll D16</button></div>
+  <p class="small" id="rcWhat" style="margin:6px 0 0"></p></div>
   ${sel('Result','vt',Object.entries(VTYPES),'p','full')}
   ${fld('Skill name','skill','','maxlength="60" placeholder="e.g. Block"','full')}
   ${fld('SPP spent','spp',c.adv.rp[k],`type="number" min="0" max="60" inputmode="numeric"${adm?'':' readonly'}`)}${fld('Value increase (k)','value',c.val.p,`type="number" min="0" max="100" step="5" inputmode="numeric"${adm?'':' readonly'}`)}</div>
@@ -1207,6 +1226,9 @@ function advForm(p){
     if((track==='rp'||track==='cp')&&!['p','pe'].includes(vt))bad(`${TRACKS[track]} gives a primary skill.`);
     if(track==='cs'&&!['s','se'].includes(vt))bad('A chosen secondary skill gives a secondary skill.');
     if(STAT_VT.has(vt)&&track!=='rc')bad('Characteristic improvements come from the random characteristic roll.');
+    const rcRoll=int0(g('rcRoll'));
+    if(track==='rc'&&STAT_VT.has(vt)){if(!rcRoll)bad('Roll the D16 first (or pick the number you rolled).');if(!RC_ROLL(rcRoll).includes(vt))bad(`A roll of ${rcRoll} lets ${p.name} ${RC_TXT(rcRoll)}, not ${vt.toUpperCase()}. A secondary skill can be taken instead.`)}
+    if(track==='rc'&&(vt==='p'||vt==='pe'))bad('Instead of the characteristic, a secondary skill can be taken.');
     if(isSk){const cat=Object.keys(SKILLS).find(x=>SKILLS[x].some(sk=>normSk(sk)===normSk(skill)));
       if(own.has(normSk(skill)))bad(`${p.name} already has ${skill}.`);
       if(!cat&&!adm)bad(`“${skill}” isn't a skill on the Third Season skill list. Pick one from the list.`);
@@ -1221,16 +1243,25 @@ function advForm(p){
     if(spp>free){if(!adm)bad(`That costs ${spp} SPP but ${p.name} only has ${free}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(p.name)} only has ${free}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}
     advForm.ok=false;
     const cur=P(p.id)||p;
-    await put('players',p.id,{...strip(cur),adv:[...(cur.adv||[]),{track,vt,skill:STAT_VT.has(vt)?'':skill,spp,value,at:Date.now()}],updatedAt:Date.now()});
+    await put('players',p.id,{...strip(cur),adv:[...(cur.adv||[]),{track,vt,skill:STAT_VT.has(vt)?'':skill,spp,value,...(track==='rc'&&rcRoll?{roll:rcRoll}:{}),at:Date.now()}],updatedAt:Date.now()});
     logEv(`${p.name}: advancement ${STAT_VT.has(vt)?VTYPES[vt]:skill} (${spp} SPP)`,'#player-'+p.id);toast('Advancement added.');
   }});
   advForm.ok=false;
-  const upd=()=>{const tr=dform.track.value,vt=dform.vt.value;dform.spp.value=(c.adv[tr]||[])[k]??0;dform.value.value=c.val[vt]??0;dform.skill.closest('label').style.display=STAT_VT.has(vt)?'none':''};
-  dform.track.addEventListener('change',upd);dform.vt.addEventListener('change',upd);
+  // which results each way of gaining allows; characteristics also need the D16 roll and must not be maxed out
+  const cur0=pStats(p),maxed=k=>(p.adv||[]).filter(a=>a.vt===k).length>=2||(k==='ma'&&cur0.ma>=9)||(k==='st'&&cur0.st>=8)||(k==='av'&&cur0.av>=11)||(k==='ag'&&cur0.ag<=1)||(k==='pa'&&cur0.pa!=null&&num(cur0.pa)>0&&num(cur0.pa)<=1);
+  const upd=()=>{const tr=dform.track.value,r=int0(dform.rcRoll.value),okSet=tr==='rc'?new Set([...RC_ROLL(r).filter(k=>!maxed(k)),'s','se']):tr==='cs'?new Set(['s','se']):new Set(['p','pe']);
+    for(const o of dform.vt.options){o.disabled=!okSet.has(o.value);o.hidden=o.disabled&&!(tr==='rc'&&STAT_VT.has(o.value))}
+    if(dform.vt.selectedOptions[0]?.disabled)dform.vt.value=[...dform.vt.options].find(o=>!o.disabled)?.value||'';
+    $('#rcBox').hidden=tr!=='rc';
+    $('#rcWhat').innerHTML=tr!=='rc'?'':r?`Rolled <b>${r}</b>: ${RC_TXT(r)}, or take a secondary skill instead.${RC_ROLL(r).some(maxed)?` <span class="mute">(${RC_ROLL(r).filter(maxed).map(k=>k.toUpperCase()).join(', ')} can't go any higher.)</span>`:''}`:'Roll a D16 to see which characteristics can improve: 1–7 MA or AV · 8–13 MA, PA or AV · 14 AG or PA · 15 ST or AG · 16 any.';
+    const vt=dform.vt.value;dform.spp.value=(c.adv[tr]||[])[k]??0;dform.value.value=c.val[vt]??0;dform.skill.closest('label').style.display=STAT_VT.has(vt)?'none':'';dform.pick.closest('label').style.display=STAT_VT.has(vt)?'none':''};
+  $('#rcRollBtn').addEventListener('click',()=>{dform.rcRoll.value=String(roll(16));upd()});
+  dform.track.addEventListener('change',upd);dform.vt.addEventListener('change',upd);dform.rcRoll.addEventListener('change',upd);
   dform.pick.addEventListener('change',()=>{const [kind,sk]=dform.pick.value.split('|');if(!sk)return;dform.skill.value=sk;
-    if(kind==='P'||kind==='S'){dform.vt.value=(kind==='P'?'p':'s')+(ELITE.has(sk)?'e':'');if(dform.track.value!=='rp'||kind==='S')dform.track.value=kind==='P'?'cp':'cs'}
-    else dform.vt.value=ELITE.has(sk)?'pe':'p';
-    upd()});
+    if(kind==='S'&&dform.track.value==='rc'){}   // a secondary skill instead of the characteristic
+    else if(kind==='P'||kind==='S'){if(dform.track.value!=='rp'||kind==='S')dform.track.value=kind==='P'?'cp':'cs'}
+    upd();if(kind==='P'||kind==='S')dform.vt.value=(kind==='P'?'p':'s')+(ELITE.has(sk)?'e':'');else dform.vt.value=ELITE.has(sk)?'pe':'p';upd()});
+  upd();
 }
 function matchForm(m){
   const n=!m;m=m||{kind:'league',round:(Math.max(0,...[...S.data.matches.values()].filter(x=>kindOf(x)==='league'&&!x.archived).map(x=>int0(x.round)))||1),date:''};
@@ -2056,7 +2087,7 @@ function renderSide(){
   const team=t=>`<div class="sec" style="margin-top:12px"><a class="steam" href="#team-${esc(t.id)}">${crest(t,36)}<div><b>${esc(t.name)}</b><span>${esc(t.race||'')}</span></div></a>
     <div class="slinks"><a href="#roster-${esc(t.id)}"${cur('#roster-'+t.id)}>Roster</a><a href="#games-${esc(t.id)}"${cur('#games-'+t.id)}>Games</a><a href="#team-${esc(t.id)}"${cur('#team-'+t.id)}>Overview</a></div></div>`;
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
-    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)}><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${dot(T(opp))}<span>${home?'v':'@'} ${esc(tname(opp))}</span></span><span class="meta">${mine.length>1?esc(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
+    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)}><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${esc(tname(opp))}</span></span><span class="meta">${mine.length>1?esc(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
   el.innerHTML=`<div class="sh"><h3>My team${mine.length>1?'s':''}</h3><button type="button" class="btn sm sx" id="sideX" aria-label="Close">✕</button></div>${mine.map(team).join('')}
   <h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`;
 }
@@ -2525,7 +2556,7 @@ const isLive=id=>mPhase(M(id))==='live';
 const MD_PERM={backToLive:id=>canMatch(M(id))&&mPhase(M(id))==='post',poPicDel:id=>canMatch(M(id)),preWx:id=>canMatch(M(id)),wxChange:id=>canMatch(M(id))&&isLive(id),kickoff:id=>canMatch(M(id))&&isLive(id),preRoll:id=>canMatch(M(id)),preInd:(id,el)=>{const m=M(id);return canMatch(m)&&canTeam(tidOf(m,el.dataset.k))},savePre:id=>canMatch(M(id))&&mPhase(M(id))==='pre',startLive:id=>canMatch(M(id))&&['pre','live'].includes(mPhase(M(id))),dice:()=>true,ev:id=>canMatch(M(id))&&isLive(id),evDel:id=>canMatch(M(id))&&isLive(id),turn:id=>canMatch(M(id))&&isLive(id),half:id=>canMatch(M(id))&&isLive(id),endLive:id=>canMatch(M(id))&&['live','post'].includes(mPhase(M(id))),cancelLive:id=>canMatch(M(id))&&mPhase(M(id))!=='done',poRoll:id=>canMatch(M(id)),mvpRoll:id=>canMatch(M(id)),mvpClear:id=>canMatch(M(id)),ffRoll:id=>canMatch(M(id)),postSave:id=>canMatch(M(id))};
 function liveBanner(){
   const lv=[...S.data.matches.values()].filter(m=>m.live&&m.live.on&&T(m.home)&&T(m.away));if(!lv.length)return '';
-  return lv.map(m=>`<a class="livebar" href="#live-${esc(m.id)}"><span class="livepill">Live</span>${m.pre?.weather?wxIcon(m.pre.weather,30):''}<span class="lt"><b>${esc(tname(m.home))} ${int0(m.live.hs)} – ${int0(m.live.as)} ${esc(tname(m.away))}</b><span class="mute small">${int0(m.live.half)===2?'2nd half':'1st half'}${m.live.last?' · '+esc(m.live.last):''}</span></span><span class="btn sm">Watch</span></a>`).join('');
+  return lv.map(m=>`<a class="livebar" href="#live-${esc(m.id)}"><span class="livepill">Live</span>${m.pre?.weather?wxIcon(m.pre.weather,30):''}<span class="lt"><b class="row" style="gap:6px;flex-wrap:nowrap">${crest(T(m.home),24)}${esc(tname(m.home))} ${int0(m.live.hs)} – ${int0(m.live.as)} ${esc(tname(m.away))}${crest(T(m.away),24)}</b><span class="mute small">${int0(m.live.half)===2?'2nd half':'1st half'}${m.live.last?' · '+esc(m.live.last):''}</span></span><span class="btn sm">Watch</span></a>`).join('');
 }
 
 const ROLE_ACT={

@@ -69,8 +69,11 @@ with sync_playwright() as p:
     submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
     pl = store(page, 'players'); bt = [v for v in pl.values() if v['name'] == 'Big T'][0]
     assert bt['ma'] == 4 and bt['st'] == 5 and bt['cost'] == 115 and 'Block' not in bt['skills'] and bt['num'] == 1, bt
-    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150); fill(page, {'posKey': 'Troll', 'name': 'Second Troll'}); submit(page); page.wait_for_timeout(200)
-    assert dlg(page) and 'at most 1 Troll' in page.inner_text('#dmsg') and 'again' not in page.inner_text('#dmsg'); submit(page); page.wait_for_timeout(200)
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=posKey] option[value=Troll]').evaluate('e=>e.disabled') and page.input_value('#dlgForm [name=posKey]') != 'Troll'
+    page.evaluate("(()=>{const s=document.querySelector('#dlgForm [name=posKey]');s.querySelector('option[value=Troll]').disabled=false;s.value='Troll'})()")
+    fill(page, {'name': 'Second Troll'}); submit(page); page.wait_for_timeout(200)
+    m = page.inner_text('#dmsg'); assert dlg(page) and 'at most 1 Troll' in m and 'Big T (Troll, #1)' in m and 'again' not in m, m; submit(page); page.wait_for_timeout(200)
     assert dlg(page) and len(store(page, 'players')) == 1                   # pressing again doesn't help a coach
     fill(page, {'posKey': 'Orc Lineman', 'num': 1}); submit(page); page.wait_for_timeout(200); assert dlg(page) and 'Number 1 is already taken' in page.inner_text('#dmsg')
     fill(page, {'num': 2}); submit(page); page.wait_for_timeout(300); assert not dlg(page)
@@ -96,12 +99,14 @@ with sync_playwright() as p:
     fill(page, {'skill': 'Guard'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
     a = store(page, 'players')[pid]['adv'][0]; assert a['vt'] == 'pe' and a['spp'] == 6 and a['value'] == 30, a   # Guard is elite
     for _ in range(2):
-        page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'vt': 'ma'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
-    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'vt': 'ma'}); submit(page); page.wait_for_timeout(200)
-    assert dlg(page) and 'improved twice' in page.inner_text('#dmsg'); fill(page, {'track': 'rc', 'vt': 'av'}); submit(page); page.wait_for_timeout(300)
-    assert not dlg(page), page.inner_text('#dmsg')
-    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'vt': 'av'}); submit(page); page.wait_for_timeout(200)
-    assert dlg(page) and 'already at its best (11+)' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
+        page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '1', 'vt': 'ma'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '1'}); page.wait_for_timeout(50)
+    assert page.locator('#dlgForm [name=vt] option[value=ma]').evaluate('e=>e.disabled') and "MA can't go any higher" in page.inner_text('#rcWhat'), page.inner_text('#rcWhat')
+    fill(page, {'vt': 'av'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    st = store(page, 'players')[pid]; assert [a.get('roll') for a in st['adv'][1:]] == [1, 1, 1], st['adv']
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '9'}); page.wait_for_timeout(50)
+    assert page.locator('#dlgForm [name=vt] option[value=av]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled')   # AV maxed at 11+, ST not on a 9
+    page.click('#dlgForm [data-close]')
     put(page, 'players/' + pid, {**store(page, 'players')[pid], 'ev': []}); go(page, 'player-' + pid)
     page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'cs', 'vt': 's', 'skill': 'Block'}); submit(page); page.wait_for_timeout(200)
     assert dlg(page) and 'costs' in page.inner_text('#dmsg') and 'only has' in page.inner_text('#dmsg'), page.inner_text('#dmsg')   # not enough SPP, no override
@@ -130,9 +135,9 @@ with sync_playwright() as p:
     # ---------- the commissioner can still override
     as_user(page, 'own', True, 'team-' + tid)
     page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
-    assert '' in page.eval_on_selector_all('#dlgForm [name=posKey] option', 'os=>os.map(o=>o.value)')
-    fill(page, {'posKey': 'Troll', 'name': 'Commish Troll', 'num': 9, 'pay': False}); submit(page); page.wait_for_timeout(200)
-    assert dlg(page) and 'press Save again' in page.inner_text('#dmsg'); submit(page); page.wait_for_timeout(300); assert not dlg(page)
+    assert '' not in page.eval_on_selector_all('#dlgForm [name=posKey] option', 'os=>os.map(o=>o.value)')   # new hires always use a roster position
+    assert page.locator('#dlgForm [name=posKey] option[value=Troll]').evaluate('e=>e.disabled')   # the rules apply to the commissioner too
+    page.click('#dlgForm [data-close]')
     page.screenshot(path=OUT + '/limits.png', full_page=True)
     b.close()
 print('ERRORS', errors)

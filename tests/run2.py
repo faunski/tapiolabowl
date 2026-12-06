@@ -73,10 +73,22 @@ with sync_playwright() as p:
             msg = page.inner_text('#dmsg'); submit(page); return msg
         assert not dlg_open(page), page.inner_text('#dmsg')
     hire('Alpha', 'Human Blitzer', 'B1'); hire('Alpha', 'Human Blitzer', 'B2')
-    msg = hire('Alpha', 'Human Blitzer', 'B3', again=True); assert 'at most 2' in msg, msg
+    # a full position can't be picked; if forced, the error names who is in the way
+    go(page, 'team-' + tid['Alpha']); page.click('[data-act=addPlayer]'); page.wait_for_timeout(100)
+    o = page.locator('#dlgForm [name=posKey] option[value="Human Blitzer"]'); assert o.evaluate('e=>e.disabled') and 'full: 2/2' in o.inner_text(), o.inner_text()
+    page.evaluate("(()=>{const s=document.querySelector('#dlgForm [name=posKey]');s.querySelector('option[value=\"Human Blitzer\"]').disabled=false;s.value='Human Blitzer'})()")
+    fill(page, {'name': 'B3'}); submit(page); msg = page.inner_text('#dmsg')
+    assert dlg_open(page) and 'at most 2 Human Blitzers' in msg and 'B1 (Human Blitzer, #1)' in msg and 'B2 (Human Blitzer, #2)' in msg, msg
+    submit(page); assert dlg_open(page); page.click('#dlgForm [data-close]')
     pl = store(page, 'players'); b1 = next(v for v in pl.values() if v['name'] == 'B1')
     assert b1['ma'] == 7 and b1['skills'] == 'Block, Tackle' and b1['cost'] == 85 and b1['pri'] == 'GS' and b1['sec'] == 'AD' and b1['posKey'] == 'Human Blitzer', b1
-    hire('Bravo', 'Minotaur', 'Mino'); msg = hire('Bravo', 'Ogre', 'Og', again=True); assert '1 Big Guy' in msg, msg
+    hire('Bravo', 'Minotaur', 'Mino')
+    go(page, 'team-' + tid['Bravo']); page.click('[data-act=addPlayer]'); page.wait_for_timeout(100)
+    o = page.locator('#dlgForm [name=posKey] option[value="Ogre"]'); assert o.evaluate('e=>e.disabled') and 'Big Guy limit reached (1/1)' in o.inner_text(), o.inner_text()
+    page.evaluate("(()=>{const s=document.querySelector('#dlgForm [name=posKey]');s.querySelector('option[value=Ogre]').disabled=false;s.value='Ogre'})()")
+    fill(page, {'name': 'Og'}); submit(page); msg = page.inner_text('#dmsg')
+    assert 'Ogre is a Big Guy' in msg and '1 Big Guy in total' in msg and 'Mino (Minotaur, #1)' in msg, msg
+    page.click('#dlgForm [data-close]')
     # advancement skill picker
     go(page, 'player-' + next(k for k, v in store(page, 'players').items() if v['name'] == 'B1'))
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
