@@ -108,7 +108,7 @@ with sync_playwright() as p:
     assert page.locator('#dlgForm [name=vt] option[value=av]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled')   # AV maxed at 11+, ST not on a 9
     page.click('#dlgForm [data-close]')
     put(page, 'players/' + pid, {**store(page, 'players')[pid], 'ev': []}); go(page, 'player-' + pid)
-    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'cs', 'vt': 's', 'skill': 'Block'}); submit(page); page.wait_for_timeout(200)
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'cs', 'skill': 'Block'}); submit(page); page.wait_for_timeout(200)
     assert dlg(page) and 'costs' in page.inner_text('#dmsg') and 'only has' in page.inner_text('#dmsg'), page.inner_text('#dmsg')   # not enough SPP, no override
     submit(page); page.wait_for_timeout(200); assert dlg(page); page.click('#dlgForm [data-close]')
 

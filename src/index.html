@@ -288,8 +288,11 @@ textarea{min-height:110px;resize:vertical}
 .injtag{color:var(--red)}
 .injb b{display:block;font:700 22px/1.15 'Saira Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}.injb span{color:var(--ink);font-size:15px}.injb .skull{flex:none;width:34px;height:34px}
 .injb.dead{background:color-mix(in srgb,var(--red) 18%,var(--card))}.injb.dead b{font-size:26px}.injb.perm{border-width:1px;padding:10px 14px}.injb.perm b{font-size:17px}.injb.perm .skull{width:24px;height:24px}
-.forf{color:var(--red)}.forfopts{display:grid;gap:8px;margin:12px 0}.forfopts label{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer}
+.forf{color:var(--red)}.forfopts{display:grid;gap:8px;margin:12px 0}.forfopts input{width:auto;min-height:0;flex:none;margin:0;accent-color:var(--acc)}.forfopts label{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer}
 .feedlore{align-items:start}.feedarch summary{cursor:pointer;padding:2px 0}.lorelist{display:grid;gap:10px;margin-top:10px}.loreit{padding:12px 14px}.loreit .ntext{margin-top:6px}.loreit .ngal{margin-top:8px}
+.skopts{max-height:250px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;padding:4px;background:var(--card)}.skg{display:flex;align-items:center;gap:6px;font:700 12px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:10px 8px 6px}
+.sko{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:8px 10px;font:500 15px/1.2 Barlow,sans-serif;color:var(--ink);cursor:pointer}.sko:hover,.sko:focus-visible{background:var(--soft)}.sko.on{background:color-mix(in srgb,var(--acc) 15%,transparent);font-weight:700}
+.gained{display:flex;align-items:center;gap:16px;padding:10px 4px}.gained .ski{width:48px;height:48px;color:var(--acc);opacity:1}.gained b{display:block;font:700 30px/1.1 'Saira Condensed',sans-serif}.gained span{color:var(--mute)}
 .evb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}.evb .btn{justify-content:center;min-height:52px;gap:8px}.evi{flex:none;opacity:.85}
 .feed .fe{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.feed .fe:last-child{border-bottom:0}
 .dice{font:700 18px/1 "Saira Condensed",sans-serif;min-width:90px}.dicebar{gap:6px}
@@ -940,7 +943,7 @@ function vPlayer(id){
   <div class="hero sec">${['ma','st','ag','pa','av'].map(k=>`<div class="tile"><div class="v">${k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k]}</div><div class="k">${STATN[k]} (${k.toUpperCase()})${s[k]!==s.base[k]?` · base ${k==='ag'||k==='pa'?tgt(s.base[k]):k==='av'?s.base[k]+'+':s.base[k]}`:''}</div></div>`).join('')}</div>
   <div class="hero" style="margin-top:12px"><div class="tile"><div class="v" ${free<0?'style="color:var(--red)"':''}>${free}</div><div class="k">Unspent SPP</div></div><div class="tile"><div class="v">${x.spp+num(p.sppAdj)}</div><div class="k">SPP earned${num(p.sppAdj)?` (incl. ${sign(num(p.sppAdj))} adjustment)`:''}</div></div><div class="tile"><div class="v">${fmtK(pValue(p))}</div><div class="k">Current value</div></div><div class="tile"><div class="v">${x.gp}</div><div class="k">Games played</div></div></div>
   <div class="grid g2 sec"><div class="card"><h3>Skills &amp; traits</h3>${skChips(p)}
-  <h3 style="margin-top:14px">Advancements</h3>${(p.adv||[]).length?`<table><tbody>${p.adv.map((a,i)=>`<tr><td>${esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:(a.skill||'Skill'))}<div class="tiny mute">${esc(TRACKS[a.track]||'')} · ${esc(VTYPES[a.vt]||'')}</div></td><td class="n">${num(a.spp)} SPP</td><td class="n">+${fmtK(a.value)}</td><td>${canTeam(p.teamId)?`<button class="btn sm" data-act="delAdv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove advancement">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
+  ${p.pendingRoll&&canTeam(p.teamId)?`<p class="note small" style="margin:12px 0 0">A random skill was rolled (${esc((p.pendingRoll.skills||[]).join(' or '))}) but not chosen yet. <button class="btn sm pri" data-act="addAdv" data-id="${esc(id)}">Choose it</button></p>`:''}<h3 style="margin-top:14px">Advancements</h3>${(p.adv||[]).length?`<table><tbody>${p.adv.map((a,i)=>`<tr><td>${esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:(a.skill||'Skill'))}<div class="tiny mute">${esc(TRACKS[a.track]||'')} · ${esc(VTYPES[a.vt]||'')}</div></td><td class="n">${num(a.spp)} SPP</td><td class="n">+${fmtK(a.value)}</td><td>${canTeam(p.teamId)?`<button class="btn sm" data-act="delAdv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove advancement">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
   <p class="tiny mute">Next advancement costs: ${Object.keys(TRACKS).map(k=>`${esc(TRACKS[k].split(' (')[0])} ${(c.adv[k]||[])[Math.min((p.adv||[]).length,5)]??'–'}`).join(' · ')} SPP.</p></div>
   <div class="card"><h3>Career</h3><table><tbody>${STATKEYS.map(k=>`<tr><td>${{td:'Touchdowns',cas:'Casualties caused',cp:'Completed passes',int:'Interceptions',ttm:'Team-mate throws',land:'Safe landings',mvp:'MVP awards'}[k]}</td><td class="n">${x[k]}</td></tr>`).join('')}</tbody></table>
   ${(p.ev||[]).length?`<h4 style="margin:12px 0 4px" class="small">Added by hand</h4><table class="small"><tbody>${p.ev.map((e,i)=>`<tr><td>${int0(e.n)>1?int0(e.n)+' × ':''}${esc(EVN[e.k]||e.k)}<div class="tiny mute">${esc(fmtDate(e.date))}${e.note?' · '+esc(e.note):''}</div></td><td class="n">+${(Math.max(1,int0(e.n)))*sppOf(c,e.k,!!t?.brutes)} SPP</td><td style="width:44px">${canTeam(p.teamId)?`<button class="btn sm" data-act="delEv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this event">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:''}
@@ -1049,7 +1052,7 @@ window.addEventListener('hashchange',()=>{if(dlg.open)closeDlg();schedule()});
 const dlg=$('#dlg'),dform=$('#dlgForm');
 let onSubmit=null;
 function openDlg(title,body,{submit='Save',wide=false,danger=false,top=false,handler}={}){
-  dform.innerHTML=`<div class="dh"><h3>${esc(title)}</h3><button type="button" class="btn sm" data-close aria-label="Close">✕</button></div><div class="db">${body}<div class="msgs" id="dmsg"></div></div><div class="df"><button type="button" class="btn" data-close>Cancel</button>${submit?`<button type="submit" class="btn ${danger?'dng':'pri'}" id="dsub">${esc(submit)}</button>`:''}</div>`;
+  dform.innerHTML=`<div class="dh"><h3>${esc(title)}</h3><button type="button" class="btn sm" data-close aria-label="Close">✕</button></div><div class="db">${body}<div class="msgs" id="dmsg"></div></div><div class="df"><button type="button" class="btn" data-close>${submit?'Cancel':'Close'}</button>${submit?`<button type="submit" class="btn ${danger?'dng':'pri'}" id="dsub">${esc(submit)}</button>`:''}</div>`;
   dlg.classList.toggle('wide',wide);dlg.classList.toggle('top',top);onSubmit=handler;
   if(!dlg.open)dlg.showModal();
   const f=dform.querySelector('input:not([type=checkbox]),select,textarea');if(f&&!wide)f.focus();abbrPass(dform);
@@ -1242,28 +1245,39 @@ function playerForm(tid,p){
 }
 function advForm(p){
   if((p.adv||[]).length>=6)return toast(`${p.name} already has 6 advancements, the most a player can have.`);
+  if(p.pendingRoll&&p.pendingRoll.skills)return rpChoose(p.id);   // a random skill was already rolled: choose from that pair, no re-rolling
   const c=cfg(),k=Math.min((p.adv||[]).length,5),free=pSppFree(p),adm=isAdm();
   const own=new Set(pSkills(p).map(normSk)),known=!!(p.pri||p.sec);
-  const grp=(cats,kind)=>[...cats].filter(x=>SKILLS[x]).map(x=>`<optgroup label="${kind==='P'?'Primary':kind==='S'?'Secondary':'Any'}: ${CATN[x]}">${SKILLS[x].filter(sk=>!own.has(normSk(sk))).map(sk=>`<option value="${kind}|${esc(sk)}">${esc(sk)}${ELITE.has(sk)?' (elite)':''}</option>`).join('')}</optgroup>`).join('');
-  const picker=`<label class="f full">Skill<select name="pick"><option value="">Pick a skill, or type one below…</option>${known?grp(p.pri||'','P')+grp(p.sec||'','S'):grp('GASPMD','?')}</select></label>`;
+  const cats=kind=>[...(known?(kind==='P'?p.pri||'':p.sec||''):'GASPMD')].filter(x=>SKILLS[x]);
+  const left=x=>SKILLS[x].filter(sk=>!own.has(normSk(sk)));
   openDlg('Add advancement',`<p class="small">${esc(p.name)} has <b>${free}</b> unspent SPP and ${(p.adv||[]).length} advancement${(p.adv||[]).length===1?'':'s'}.${known?` Skill access: primary ${esc(p.pri||'–')}, secondary ${esc(p.sec||'–')}.`:''}</p><div class="fields">
-  ${picker}
-  ${sel('How it was gained','track',Object.entries(TRACKS),'rp','full')}
-  <div class="full" id="rcBox"><div class="row" style="gap:8px;align-items:flex-end"><label class="f" style="width:auto">Characteristic roll (D16)<select name="rcRoll" style="width:auto"><option value="">Roll…</option>${Array.from({length:16},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label><button type="button" class="btn sm" id="rcRollBtn">Roll D16</button></div>
-  <p class="small" id="rcWhat" style="margin:6px 0 0"></p></div>
-  ${sel('Result','vt',Object.entries(VTYPES),'p','full')}
-  ${fld('Skill name','skill','','maxlength="60" placeholder="e.g. Block"','full')}
+  ${sel('What kind of advancement','track',Object.entries(TRACKS),'rp','full')}
+  <div class="full" id="rpBox"><label class="f">Skill category to roll on<select name="cat">${cats('P').map(x=>`<option value="${x}"${left(x).length?'':' disabled'}>${CATN[x]} (${left(x).length} skill${left(x).length===1?'':'s'} left)</option>`).join('')}</select></label>
+    <p class="small" style="margin:6px 0 0">When you press <b>Add advancement</b>, two skills are rolled on this table (a skill ${esc(p.name)} already has is re-rolled) and you choose one of them.</p></div>
+  <div class="full" id="rcBox"><div class="row" style="gap:10px;align-items:flex-end"><button type="button" class="btn sm pri" id="rcRollBtn">Roll D16 here</button><span class="small mute" style="padding-bottom:10px">or</span><label class="f" style="width:auto">Rolled with real dice? Enter it<select name="rcRoll" style="width:auto"><option value="">D16…</option>${Array.from({length:16},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label></div>
+    <p class="small" id="rcWhat" style="margin:6px 0 0"></p></div>
+  <label class="f full" id="vtBox">Result<select name="vt">${Object.entries(VTYPES).map(([v,l])=>`<option value="${v}">${v==='s'?'Secondary skill instead':esc(l)}</option>`).join('')}</select></label>
+  <div class="full" id="skBox"><label class="f">Skill<input name="skill" maxlength="60" autocomplete="off" placeholder="Type to search, or pick below" role="combobox" aria-controls="skOpts" aria-expanded="true"></label><div class="skopts" id="skOpts" role="listbox"></div></div>
   ${fld('SPP spent','spp',c.adv.rp[k],`type="number" min="0" max="60" inputmode="numeric"${adm?'':' readonly'}`)}${fld('Value increase (k)','value',c.val.p,`type="number" min="0" max="100" step="5" inputmode="numeric"${adm?'':' readonly'}`)}</div>
   <p class="tiny mute">SPP and value come from the league settings${adm?' (as commissioner you can change them)':''}. Characteristic results update the stat line automatically. A characteristic can be improved at most twice, up to MA 9, ST 8, AG 1+, PA 1+ and AV 11+.</p>`,{submit:'Add advancement',handler:async g=>{
-    let vt=g('vt');const track=g('track'),skill=String(g('skill')||'').trim();if(!VTYPES[vt]||!TRACKS[track])bad('Pick how it was gained and the result.');
+    let vt=g('vt');const track=g('track'),skill=String(g('skill')||'').trim();if(!TRACKS[track])bad('Pick the kind of advancement.');
+    const spp=adm?Math.min(60,int0(g('spp'))):num((c.adv[track]||[])[k]);
+    const sppOk=()=>{if(spp>free){if(!adm)bad(`That costs ${spp} SPP but ${p.name} only has ${free}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(p.name)} only has ${free}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}return true};
+    if(track==='rp'){   // random primary skill: roll two on the chosen table, then the coach picks one
+      const cat=g('cat');if(!cats('P').includes(cat))bad('Choose a primary skill category.');const pool=left(cat);if(!pool.length)bad(`${p.name} already has every ${CATN[cat]} skill.`);
+      if(!sppOk())return false;advForm.ok=false;
+      const one=()=>{for(let i=0;i<200;i++){const d1=roll(6),d2=roll(6),sk=SKILLS[cat][(d1<=3?0:6)+d2-1];if(!own.has(normSk(sk)))return [sk,`${d1}, ${d2}`]}return [pool[0],'']};
+      const [a,b]=[one(),one()],cur=P(p.id)||p,dv=c.val.p;
+      await put('players',p.id,{...strip(cur),pendingRoll:{cat,skills:[a[0],b[0]],dice:[a[1],b[1]],spp,...(adm&&num(g('value'))!==dv?{value:Math.min(100,Math.max(0,num(g('value'))))}:{}),at:Date.now()},updatedAt:Date.now()});
+      setTimeout(()=>rpChoose(p.id),80);return}
+    if(!VTYPES[vt])bad('Pick the result.');
     if(!STAT_VT.has(vt)&&skill)vt=vt[0]+([...ELITE].some(x=>normSk(x)===normSk(skill))?'e':'');   // elite skills are worth more
-    const isSk=!STAT_VT.has(vt);if(isSk&&!skill)bad('Enter the skill gained.');
-    // the result must fit how it was gained
-    if((track==='rp'||track==='cp')&&!['p','pe'].includes(vt))bad(`${TRACKS[track]} gives a primary skill.`);
+    const isSk=!STAT_VT.has(vt);if(isSk&&!skill)bad('Pick the skill gained.');
+    if(track==='cp'&&!['p','pe'].includes(vt))bad(`${TRACKS[track]} gives a primary skill.`);
     if(track==='cs'&&!['s','se'].includes(vt))bad('A chosen secondary skill gives a secondary skill.');
     if(STAT_VT.has(vt)&&track!=='rc')bad('Characteristic improvements come from the random characteristic roll.');
     const rcRoll=int0(g('rcRoll'));
-    if(track==='rc'&&STAT_VT.has(vt)){if(!rcRoll)bad('Roll the D16 first (or pick the number you rolled).');if(!RC_ROLL(rcRoll).includes(vt))bad(`A roll of ${rcRoll} lets ${p.name} ${RC_TXT(rcRoll)}, not ${vt.toUpperCase()}. A secondary skill can be taken instead.`)}
+    if(track==='rc'&&STAT_VT.has(vt)){if(!rcRoll)bad('Roll the D16 first, or enter the number you rolled with real dice.');if(!RC_ROLL(rcRoll).includes(vt))bad(`A roll of ${rcRoll} lets ${p.name} ${RC_TXT(rcRoll)}, not ${vt.toUpperCase()}. A secondary skill can be taken instead.`)}
     if(track==='rc'&&(vt==='p'||vt==='pe'))bad('Instead of the characteristic, a secondary skill can be taken.');
     if(isSk){const cat=Object.keys(SKILLS).find(x=>SKILLS[x].some(sk=>normSk(sk)===normSk(skill)));
       if(own.has(normSk(skill)))bad(`${p.name} already has ${skill}.`);
@@ -1275,29 +1289,54 @@ function advForm(p){
     if(STAT_VT.has(vt)){const times=(p.adv||[]).filter(a=>a.vt===vt).length,cur=pStats(p),nm=vt.toUpperCase();
       if(times>=2)bad(`${nm} has already been improved twice, the most allowed.`);
       if(vt==='ma'&&cur.ma>=9||vt==='st'&&cur.st>=8||vt==='av'&&cur.av>=11||vt==='ag'&&cur.ag<=1||vt==='pa'&&cur.pa!=null&&cur.pa!==''&&num(cur.pa)>0&&num(cur.pa)<=1)bad(`${nm} is already at its best (${{ma:'9',st:'8',ag:'1+',pa:'1+',av:'11+'}[vt]}).`)}
-    const spp=adm?Math.min(60,int0(g('spp'))):num((c.adv[track]||[])[k]),value=adm?Math.min(100,Math.max(0,num(g('value')))):num(c.val[vt]);
-    if(spp>free){if(!adm)bad(`That costs ${spp} SPP but ${p.name} only has ${free}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(p.name)} only has ${free}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}
+    const value=adm?Math.min(100,Math.max(0,num(g('value')))):num(c.val[vt]);
+    if(!sppOk())return false;
     advForm.ok=false;
     const cur=P(p.id)||p;
     await put('players',p.id,{...strip(cur),adv:[...(cur.adv||[]),{track,vt,skill:STAT_VT.has(vt)?'':skill,spp,value,...(track==='rc'&&rcRoll?{roll:rcRoll}:{}),at:Date.now()}],updatedAt:Date.now()});
     logEv(`${p.name}: advancement ${STAT_VT.has(vt)?VTYPES[vt]:skill} (${spp} SPP)`,'#player-'+p.id);toast('Advancement added.');
   }});
   advForm.ok=false;
-  // which results each way of gaining allows; characteristics also need the D16 roll and must not be maxed out
+  // what each kind of advancement allows; characteristics also need the D16 roll and must not be maxed out
   const cur0=pStats(p),maxed=k=>(p.adv||[]).filter(a=>a.vt===k).length>=2||(k==='ma'&&cur0.ma>=9)||(k==='st'&&cur0.st>=8)||(k==='av'&&cur0.av>=11)||(k==='ag'&&cur0.ag<=1)||(k==='pa'&&cur0.pa!=null&&num(cur0.pa)>0&&num(cur0.pa)<=1);
-  const upd=()=>{const tr=dform.track.value,r=int0(dform.rcRoll.value),okSet=tr==='rc'?new Set([...RC_ROLL(r).filter(k=>!maxed(k)),'s','se']):tr==='cs'?new Set(['s','se']):new Set(['p','pe']);
-    for(const o of dform.vt.options){o.disabled=!okSet.has(o.value);o.hidden=o.disabled&&!(tr==='rc'&&STAT_VT.has(o.value))}
-    if(dform.vt.selectedOptions[0]?.disabled)dform.vt.value=[...dform.vt.options].find(o=>!o.disabled)?.value||'';
-    $('#rcBox').hidden=tr!=='rc';
-    $('#rcWhat').innerHTML=tr!=='rc'?'':r?`Rolled <b>${r}</b>: ${RC_TXT(r)}, or take a secondary skill instead.${RC_ROLL(r).some(maxed)?` <span class="mute">(${RC_ROLL(r).filter(maxed).map(k=>k.toUpperCase()).join(', ')} can't go any higher.)</span>`:''}`:'Roll a D16 to see which characteristics can improve: 1–7 MA or AV · 8–13 MA, PA or AV · 14 AG or PA · 15 ST or AG · 16 any.';
-    const vt=dform.vt.value;dform.spp.value=(c.adv[tr]||[])[k]??0;dform.value.value=c.val[vt]??0;dform.skill.closest('label').style.display=STAT_VT.has(vt)?'none':'';dform.pick.closest('label').style.display=STAT_VT.has(vt)?'none':''};
-  $('#rcRollBtn').addEventListener('click',()=>{dform.rcRoll.value=String(roll(16));upd()});
-  dform.track.addEventListener('change',upd);dform.vt.addEventListener('change',upd);dform.rcRoll.addEventListener('change',upd);
-  dform.pick.addEventListener('change',()=>{const [kind,sk]=dform.pick.value.split('|');if(!sk)return;dform.skill.value=sk;
-    if(kind==='S'&&dform.track.value==='rc'){}   // a secondary skill instead of the characteristic
-    else if(kind==='P'||kind==='S'){if(dform.track.value!=='rp'||kind==='S')dform.track.value=kind==='P'?'cp':'cs'}
-    upd();if(kind==='P'||kind==='S')dform.vt.value=(kind==='P'?'p':'s')+(ELITE.has(sk)?'e':'');else dform.vt.value=ELITE.has(sk)?'pe':'p';upd()});
+  const mode=()=>{const tr=dform.track.value;return tr==='cp'?'P':tr==='cs'?'S':tr==='rc'&&!STAT_VT.has(dform.vt.value)?'S':''};
+  const isElite=()=>[...ELITE].some(x=>normSk(x)===normSk(dform.skill.value));
+  const drawOpts=()=>{const md=mode(),box=$('#skOpts');if(!md){box.innerHTML='';return}
+    const q=normSk(dform.skill.value),cur=q&&Object.values(SKILLS).flat().find(sk=>normSk(sk)===q);
+    const groups=cats(md).map(x=>{const L=left(x).filter(sk=>!q||cur||normSk(sk).includes(q));return L.length?`<div class="skg">${skIcon(x)}${known?(md==='P'?'Primary':'Secondary'):'Any'}: ${CATN[x]}</div>${L.map(sk=>`<button type="button" class="sko${cur&&normSk(sk)===q?' on':''}" role="option" data-sk="${esc(sk)}">${esc(sk)}${ELITE.has(sk)?' <span class="tiny mute">elite</span>':''}</button>`).join('')}`:''}).join('');
+    box.innerHTML=groups||`<p class="small mute" style="margin:6px 4px">${q?'No skill matches that.':'No skills left to choose here.'}</p>`};
+  const upd=()=>{const tr=dform.track.value,r=int0(dform.rcRoll.value);
+    $('#rpBox').hidden=tr!=='rp';$('#rcBox').hidden=tr!=='rc';$('#vtBox').hidden=tr!=='rc';
+    if(tr==='rc'){const okSet=new Set([...RC_ROLL(r).filter(k=>!maxed(k)),'s']);
+      for(const o of dform.vt.options){o.disabled=!okSet.has(o.value);o.hidden=!STAT_VT.has(o.value)&&o.value!=='s'}
+      if(dform.vt.selectedOptions[0]?.disabled||dform.vt.selectedOptions[0]?.hidden)dform.vt.value=[...dform.vt.options].find(o=>!o.disabled&&!o.hidden&&STAT_VT.has(o.value))?.value||'s'}   // first allowed characteristic, else a skill
+    else dform.vt.value=tr==='cs'?'s':'p';
+    const md=mode();$('#skBox').hidden=!md;
+    $('#rcWhat').innerHTML=tr!=='rc'?'':r?`Rolled <b>${r}</b>: ${RC_TXT(r)}, or take a secondary skill instead.${RC_ROLL(r).some(maxed)?` <span class="mute">(${RC_ROLL(r).filter(maxed).map(k=>k.toUpperCase()).join(', ')} can't go any higher.)</span>`:''}`:'Roll the D16 here, or roll it at the table and enter the number. 1–7 MA or AV · 8–13 MA, PA or AV · 14 AG or PA · 15 ST or AG · 16 any.';
+    const vt=dform.vt.value,vte=STAT_VT.has(vt)?vt:vt[0]+(isElite()?'e':'');dform.spp.value=(c.adv[tr]||[])[k]??0;dform.value.value=c.val[tr==='rp'?'p':vte]??0;
+    drawOpts()};
+  const newRoll=()=>{dform.vt.value='s';upd();const f=[...dform.vt.options].find(o=>!o.disabled&&!o.hidden&&STAT_VT.has(o.value));if(f){dform.vt.value=f.value;upd()}};   // a new roll suggests the first characteristic it allows
+  $('#rcRollBtn').addEventListener('click',()=>{dform.rcRoll.value=String(roll(16));newRoll()});
+  dform.track.addEventListener('change',()=>{dform.skill.value='';upd()});dform.vt.addEventListener('change',upd);dform.rcRoll.addEventListener('change',newRoll);
+  dform.skill.addEventListener('input',upd);
+  dform.skill.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const first=$('#skOpts .sko');const q=normSk(dform.skill.value);if(first&&!Object.values(SKILLS).flat().some(sk=>normSk(sk)===q)){e.preventDefault();dform.skill.value=first.dataset.sk;upd()}});
+  $('#skOpts').addEventListener('click',e=>{const b=e.target.closest('.sko');if(!b)return;dform.skill.value=b.dataset.sk;upd()});
   upd();
+}
+/* Random primary skill, step 2: the two rolled skills are kept on the player, so closing this can't give a new roll. */
+function rpChoose(pid){
+  const p=P(pid),pr=p&&p.pendingRoll;if(!pr||!Array.isArray(pr.skills))return;
+  const c=cfg(),k=Math.min((p.adv||[]).length,5),uniq=[...new Set(pr.skills)];
+  openDlg('Random primary skill',`<p>${esc(p.name)} rolled twice on the <b>${esc(CATN[pr.cat]||'')}</b> skill table. Choose one:</p>
+  <div class="forfopts">${uniq.map((sk,i)=>`<label class="c"><input type="radio" name="sk" value="${esc(sk)}"${i===0?' checked':''}> <span class="skc">${skIcon(SKCAT[normSk(sk)]||'T')}${esc(sk)}</span>${ELITE.has(sk)?' <span class="tiny mute">elite</span>':''}<span class="tiny mute" style="margin-left:auto">${pr.skills.map((s2,j)=>s2===sk&&pr.dice?.[j]?'D6s '+esc(pr.dice[j]):'').filter(Boolean).join(' · ')}</span></label>`).join('')}</div>
+  ${uniq.length===1?'<p class="small mute">Both rolls gave the same skill.</p>':''}
+  <p class="tiny mute">Costs ${num(pr.spp)} SPP. The roll is saved, so closing this window keeps the same two skills for later.</p>`,{submit:'Take this skill',handler:async g=>{
+    const sk=g('sk');if(!pr.skills.includes(sk))bad('Choose one of the two skills.');
+    const cur=P(pid);if(!cur?.pendingRoll)bad('This roll has already been used.');
+    const vt=ELITE.has(sk)?'pe':'p',value=pr.value!=null?num(pr.value):num(c.val[vt]),o={...strip(cur)};delete o.pendingRoll;
+    await put('players',pid,{...o,adv:[...(cur.adv||[]),{track:'rp',vt,skill:sk,spp:num(pr.spp),value,rolls:pr.skills.join(' / '),at:Date.now()}],updatedAt:Date.now()});
+    logEv(`${p.name}: advancement ${sk} (random, ${num(pr.spp)} SPP)`,'#player-'+pid);
+    setTimeout(()=>openDlg('New skill!',`<div class="gained">${skIcon(SKCAT[normSk(sk)]||'T')}<div><b>${esc(sk)}</b><span>${esc(p.name)} gained a new ${esc(CATN[SKCAT[normSk(sk)]]||'')} skill${ELITE.has(sk)?' (elite)':''}.</span></div></div>`,{submit:''}),80)}});
 }
 function matchForm(m){
   const n=!m;m=m||{kind:'league',round:(Math.max(0,...[...S.data.matches.values()].filter(x=>kindOf(x)==='league'&&!x.archived).map(x=>int0(x.round)))||1),date:''};

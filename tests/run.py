@@ -159,12 +159,22 @@ with sync_playwright() as p:
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(150)
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
     assert page.input_value('#dlgForm [name=spp]') == '3'
-    fill_dialog(page, {'skill': 'Fend'})
-    submit(page); assert not dlg_open(page), page.inner_text('#dmsg')
+    assert not page.is_visible('#dlgForm [name=skill]') and page.is_visible('#dlgForm [name=cat]')   # random: only the category is chosen
+    fill_dialog(page, {'cat': 'G'}); submit(page); page.wait_for_timeout(300)
+    pr = store(page, 'players')[pid['Griff']]['pendingRoll']; assert pr['cat'] == 'G' and len(pr['skills']) == 2 and 'Block' not in pr['skills'], pr
+    assert dlg_open(page) and 'Choose one' in page.inner_text('#dlgForm'), page.inner_text('#dlg')
+    page.click('#dlgForm [data-close]'); page.wait_for_timeout(150)
+    page.click('[data-act=addAdv] >> nth=0'); page.wait_for_timeout(200)   # reopening shows the same two skills, no new roll
+    assert store(page, 'players')[pid['Griff']]['pendingRoll']['skills'] == pr['skills'] and 'Choose one' in page.inner_text('#dlgForm')
+    pick = page.eval_on_selector('#dlgForm [name=sk]:checked', 'e=>e.value'); submit(page); page.wait_for_timeout(300)
+    assert dlg_open(page) and 'New skill!' in page.inner_text('#dlg') and pick in page.inner_text('#dlg'), page.inner_text('#dlg')
+    page.screenshot(path=OUT + '/adv-gained.png'); page.click('#dlg [data-close]'); page.wait_for_timeout(150)
+    g = store(page, 'players')[pid['Griff']]; assert 'pendingRoll' not in g and g['adv'][0]['skill'] == pick and g['adv'][0]['track'] == 'rp' and g['adv'][0]['spp'] == 3 and g['adv'][0]['value'] == 20, g['adv']
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
     fill_dialog(page, {'track': 'rc'}); page.wait_for_timeout(50)
     assert page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled')      # no roll yet: no characteristic
     fill_dialog(page, {'rcRoll': '15'}); page.wait_for_timeout(50)
+    assert page.input_value('#dlgForm [name=vt]') == 'st'   # a roll entered by hand (real dice) suggests the first characteristic it allows
     assert 'Rolled 15: improve ST or AG' in page.inner_text('#rcWhat') and not page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=ma]').evaluate('e=>e.disabled')
     fill_dialog(page, {'vt': 'st'})
     assert page.input_value('#dlgForm [name=spp]') == '16' and page.input_value('#dlgForm [name=value]') == '80', (page.input_value('#dlgForm [name=spp]'), page.input_value('#dlgForm [name=value]'))

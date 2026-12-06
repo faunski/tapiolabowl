@@ -92,10 +92,17 @@ with sync_playwright() as p:
     # advancement skill picker
     go(page, 'player-' + next(k for k, v in store(page, 'players').items() if v['name'] == 'B1'))
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
-    opts = page.eval_on_selector_all('#dlgForm [name=pick] option', 'os=>os.map(o=>o.value)')
-    assert 'P|Guard' in opts and 'S|Dodge' in opts and not any(o.endswith('|Block') for o in opts) and not any(o.startswith('S|Pass') for o in opts), opts[:12]
-    page.select_option('#dlgForm [name=pick]', 'S|Dodge'); page.wait_for_timeout(50)
-    assert page.input_value('#dlgForm [name=vt]') == 'se' and page.input_value('#dlgForm [name=track]') == 'cs' and page.input_value('#dlgForm [name=value]') == '50' and page.input_value('#dlgForm [name=spp]') == '10'
+    page.select_option('#dlgForm [name=track]', 'cp'); page.wait_for_timeout(50)
+    opts = page.eval_on_selector_all('#skOpts .sko', 'es=>es.map(e=>e.dataset.sk)')
+    assert 'Guard' in opts and 'Dodge' not in opts and 'Block' not in opts, opts   # primary only, nothing already owned
+    page.select_option('#dlgForm [name=track]', 'cs'); page.wait_for_timeout(50)
+    opts = page.eval_on_selector_all('#skOpts .sko', 'es=>es.map(e=>e.dataset.sk)'); assert 'Dodge' in opts and 'Guard' not in opts and 'Pass' not in opts, opts
+    page.fill('#dlgForm [name=skill]', 'dod'); page.wait_for_timeout(50)
+    assert page.eval_on_selector_all('#skOpts .sko', 'es=>es.map(e=>e.dataset.sk)') == ['Dodge']   # typing searches
+    page.press('#dlgForm [name=skill]', 'Enter'); page.wait_for_timeout(50)
+    assert page.input_value('#dlgForm [name=skill]') == 'Dodge' and page.evaluate('document.getElementById("dlg").open')
+    assert page.input_value('#dlgForm [name=value]') == '50' and page.input_value('#dlgForm [name=spp]') == '10'
+    page.screenshot(path=OUT + '/adv-search.png')
     page.click('#dlgForm [data-close]')
 
     # ---------- h2h standings scenario: A,B,C,D (Alpha..Delta)
