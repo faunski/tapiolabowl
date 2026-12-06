@@ -183,6 +183,10 @@ with sync_playwright() as p:
     sv = page.evaluate('window.__saved')
     assert sv and sv[-1]['filename'] == 'Euro Humans roster.html' and 'Euro Humans' in sv[-1]['data'] and 'Human Lineman' in sv[-1]['data'] and 'EuroBowl 2026' in sv[-1]['data'], sv[-1]['filename']
     open(OUT + '/sheet.html', 'w').write(sv[-1]['data'])
+    sh = sv[-1]['data']
+    assert sh.index('>Position</th>') < sh.index('>Name</th>'), 'position column should come first'
+    assert '<span class="sk-add sk-p">Block</span>' in sh and '<span class="sk-add sk-s">Dodge</span>' in sh and '<span class="sk-add sk-p">Wrestle</span>' in sh, sh[sh.find('<tbody>'):][:900]
+    assert 'class="legend"' in sh and 'class="new"' not in sh
     # switch ruleset to World Cup -> Human 1100 / 52 SPP, 1 stack
     page.select_option('#l-rules', 'wc27'); page.wait_for_timeout(120)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')

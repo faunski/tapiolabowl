@@ -1404,38 +1404,47 @@ function listText(L){
   return lines.join('\n');
 }
 const safeName=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'roster').slice(0,80);
+/* Skills for the printed sheets: starting skills plain; skills gained later in italics, blue for primary and green for secondary. */
+const SK_LEGEND='Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary skill, <i class="sk-s">green</i> = secondary skill.';
+function skCell(base,extra){
+  const e=esc,b=String(base||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>e(x));
+  const x=extra.map(([s,k])=>`<span class="sk-add${k==='P'?' sk-p':k==='S'?' sk-s':''}">${e(s)}</span>`);
+  return [...b,...x].join(', ');
+}
+const advKind=(p,a)=>/^p/.test(a.vt||'')?'P':/^s/.test(a.vt||'')?'S':skAccess(p,a.skill);
 function sheetHTML(o){
   const e=esc;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${e(o.title)}</title><style>
 @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:10.5pt/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0;padding:16px}
 h1{font-size:20pt;margin:0 0 2px}.sub{color:#444;margin:0 0 10px}.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 12px;font-size:10pt}.meta b{font-weight:700}
 table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px solid #999;padding:4px 5px;text-align:left;vertical-align:top}th{background:#e8ece8;font-size:9pt}td.n,th.n{text-align:center;white-space:nowrap}
-.new{font-weight:700}.status{padding:6px 10px;border:2px solid ${o.ok?'#1d7a45':'#b3121b'};color:${o.ok?'#1d7a45':'#b3121b'};display:inline-block;font-weight:700;margin:4px 0 10px}
+.sk-add{font-style:italic}.sk-p{color:#1f5fbf}.sk-s{color:#1d7a45}td.pos{white-space:nowrap}.legend{font-size:9pt;color:#444;margin:-6px 0 12px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.status{padding:6px 10px;border:2px solid ${o.ok?'#1d7a45':'#b3121b'};color:${o.ok?'#1d7a45':'#b3121b'};display:inline-block;font-weight:700;margin:4px 0 10px}
 .foot{font-size:8.5pt;color:#555;margin-top:10px}.bar{margin:0 0 12px}button{font:inherit;padding:6px 14px;margin-bottom:12px}@media print{button{display:none}body{padding:0}}
 </style></head><body><button onclick="print()">Print</button>
 <h1>${e(o.title)}</h1><p class="sub">${e(o.sub)}</p>${o.status?`<div class="status">${e(o.status)}</div>`:''}
 <div class="meta">${o.meta.map(([k,v])=>`<span><b>${e(k)}:</b> ${e(v)}</span>`).join('')}</div>
-<table><thead><tr>${o.cols.map(c=>`<th${c.n?' class="n"':''}>${e(c.h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr>${r.map((v,i)=>`<td${o.cols[i].n?' class="n"':''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<table><thead><tr>${o.cols.map(c=>`<th${c.n?' class="n"':''}>${e(c.h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr>${r.map((v,i)=>`<td${o.cols[i].n?' class="n"':o.cols[i].c?` class="${o.cols[i].c}"`:''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
+${o.legend?`<p class="legend">${o.legend}</p>`:''}
 ${o.extra.map(([k,v])=>`<p><b>${e(k)}:</b> ${e(v)}</p>`).join('')}${o.notes?`<p><b>Notes:</b><br>${e(o.notes).replace(/\n/g,'<br>')}</p>`:''}
 <p class="foot">${e(o.foot)}</p><script>window.addEventListener('load',function(){setTimeout(function(){try{window.print()}catch(e){}},400)})<\/script></body></html>`;
 }
 function listSheet(L){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc;
-  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>`<span class="new">${e(s)}</span>`);return [e(p.num||i+1),e(p.name||''),e(pos.n||p.pos),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',[e(pos.sk||''),...nw].filter(Boolean).join(', '),e((pos.cost||0)+'k')+(r.rows[i]?.sc?`<br><small>+${r.rows[i].sc}${isEB?'k SG':' SPP'}</small>`:'')]});
-  for(const s of L.stars||[])rows.push(['★',e(s.name||''),'Star Player'+(isEB?` (${s.kind==='leg'?'Legend':'Veteran'})`:''),'','','','','','See Star Player card',e(num(s.cost)+'k')]);
+  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(r.rows[i]?.sc?`<br><small>+${r.rows[i].sc}${isEB?'k SG':' SPP'}</small>`:'')]});
+  for(const s of L.stars||[])rows.push(['★','Star Player'+(isEB?` (${s.kind==='leg'?'Legend':'Veteran'})`:''),e(s.name||''),'','','','','','See Star Player card',e(num(s.cost)+'k')]);
   const ind=Object.entries(L.ind||{}).filter(([,v])=>int0(v)).map(([k,v])=>`${int0(v)} × ${IND[k]?.n||k}`);
   return sheetHTML({title:L.name||'Untitled team',sub:`${t.n} · ${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
     meta:[['Team budget',`${r.gold}k of ${r.budget}k`],[isEB?'Skill Gold':'SPP for skills',`${r.skill}${isEB?'k':''} of ${r.skillBudget}${isEB?'k':''}`],['Re-rolls',`${int0(L.rr)} (${t.rr}k each)`],['Apothecary',L.apo?'Yes':'No'],['Assistant coaches',int0(L.ac)],['Cheerleaders',int0(L.ch)],['Extra dedicated fans',int0(L.fans)]],
-    cols:[{h:'#',n:1},{h:'Name'},{h:'Position'},{h:'MA',n:1},{h:'ST',n:1},{h:'AG',n:1},{h:'PA',n:1},{h:'AV',n:1},{h:'Skills & traits (new skills in bold)'},{h:'Cost',n:1}],rows,
+    cols:[{h:'#',n:1},{h:'Position',c:'pos'},{h:'Name'},{h:'MA',n:1},{h:'ST',n:1},{h:'AG',n:1},{h:'PA',n:1},{h:'AV',n:1},{h:'Skills & traits'},{h:'Cost',n:1}],rows,legend:SK_LEGEND,
     extra:[...(ind.length?[['Inducements',ind.join(', ')]]:[]),['Special rules',t.rules||'None'],['League',t.leagues]],notes:L.notes,
     foot:`${r.tierText}. Printed ${new Date().toLocaleDateString()}.`});
 }
 function teamSheet(tid){
   const t=T(tid),$m=teamMoney(t),c=cfg(),e=esc;
-  const rows=roster(tid).filter(pActive).map(p=>{const s=pStats(p),x=pst(p.id);return [e(p.num??''),e(p.name||''),e(p.pos||''),s.ma,s.st,tgt(s.ag),tgt(s.pa),s.av+'+',e(pSkills(p).join(', '))+(x.mng?' <b>(misses next game)</b>':'')+(x.ni?` <small>NI ×${x.ni}</small>`:''),pSppFree(p),e(fmtK(pValue(p)))]});
+  const rows=roster(tid).filter(pActive).map(p=>{const s=pStats(p),x=pst(p.id);return [e(p.num??''),e(p.pos||''),e(p.name||''),s.ma,s.st,tgt(s.ag),tgt(s.pa),s.av+'+',skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]))+(x.mng?' <b>(misses next game)</b>':'')+(x.ni?` <small>NI ×${x.ni}</small>`:''),pSppFree(p),e(fmtK(pValue(p)))]});
   return sheetHTML({title:t.name,sub:`${t.race||''}${t.coach?' · Coach '+t.coach:''} · ${c.name} ${c.season||''}`,ok:true,status:'',
     meta:[['Team value',fmtK($m.tv)],['Current team value',fmtK($m.ctv)],['Treasury',fmtK($m.treasury)],['Re-rolls',`${int0(t.rerolls)} (${fmtK(t.rerollCost)})`],['Apothecary',t.apothecary?'Yes':'No'],['Assistant coaches',int0(t.assistants)],['Cheerleaders',int0(t.cheerleaders)],['Dedicated fans',int0(t.fans)||1]],
-    cols:[{h:'#',n:1},{h:'Name'},{h:'Position'},{h:'MA',n:1},{h:'ST',n:1},{h:'AG',n:1},{h:'PA',n:1},{h:'AV',n:1},{h:'Skills & traits'},{h:'SPP',n:1},{h:'Value',n:1}],rows,
+    cols:[{h:'#',n:1},{h:'Position',c:'pos'},{h:'Name'},{h:'MA',n:1},{h:'ST',n:1},{h:'AG',n:1},{h:'PA',n:1},{h:'AV',n:1},{h:'Skills & traits'},{h:'SPP',n:1},{h:'Value',n:1}],rows,legend:SK_LEGEND,
     extra:[...((t.inducements||[]).length?[['Inducements for the next game',(t.inducements||[]).map(x=>(int0(x.qty)>1?int0(x.qty)+' × ':'')+x.name).join(', ')]]:[]),...(TEAMS[t.raceKey]?[['Special rules',TEAMS[t.raceKey].rules||'None'],['League',TEAMS[t.raceKey].leagues]]:[])],notes:'',foot:`Printed ${new Date().toLocaleDateString()}.`});
 }
 async function offerSheet(name,html,text){
