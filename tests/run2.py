@@ -178,6 +178,19 @@ with sync_playwright() as p:
     page.fill('#l-ff', '0'); page.dispatch_event('#l-ff', 'change'); page.wait_for_timeout(80)
     # stars not allowed tier 3
     assert page.locator('[data-act=lStar]').count() == 0 and 'Tiers 1–4 can’t take Star Players' in text(page)
+    # reorder by dragging the grip (row 0 -> after row 2), then with the keyboard, then renumber
+    sk = lambda: [x.get('skills', []) for x in store(page, 'lists')[lid]['players']]
+    g0 = page.locator('#l-mv-0').bounding_box(); r2 = page.locator('#l-mv-2').bounding_box()
+    page.mouse.move(g0['x'] + g0['width'] / 2, g0['y'] + g0['height'] / 2); page.mouse.down()
+    for k in range(1, 9): page.mouse.move(g0['x'] + g0['width'] / 2, g0['y'] + (r2['y'] + r2['height'] * 0.8 - g0['y']) * k / 8); page.wait_for_timeout(20)
+    page.mouse.up(); page.wait_for_timeout(1400)
+    assert sk()[:3] == [['Dodge'], ['Wrestle', 'Tackle'], ['Block']], sk()[:4]
+    page.focus('#l-mv-2'); page.keyboard.press('ArrowUp'); page.wait_for_timeout(1400)
+    assert sk()[:3] == [['Dodge'], ['Block'], ['Wrestle', 'Tackle']], sk()[:4]
+    assert page.evaluate('document.activeElement.id') == 'l-mv-1'
+    page.click('[data-act=lRenum]'); page.wait_for_timeout(1400)
+    assert [x['num'] for x in store(page, 'lists')[lid]['players']] == list(range(1, 12))
+    page.screenshot(path=OUT + '/list-drag.png', full_page=True)
     # print
     page.click('[data-act=lPrint]'); page.wait_for_timeout(200)
     sv = page.evaluate('window.__saved')

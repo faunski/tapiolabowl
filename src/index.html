@@ -53,6 +53,8 @@ main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
 ul.loglist{list-style:none;margin:0;padding:0}ul.loglist li{display:flex;flex-direction:column;padding:7px 0;border-bottom:1px solid var(--line)}ul.loglist li:last-child{border-bottom:0}ul.loglist a{text-decoration:none}ul.loglist a:hover{text-decoration:underline}
 .ckl ul,.todo ul{list-style:none;margin:10px 0 0;padding:0}.ckl li{display:flex;gap:10px;align-items:baseline;padding:4px 0}.ckl li>span:first-child{flex:none;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font:700 12px/1 Barlow,sans-serif;color:#fff;background:var(--win)}.ckl li.no>span:first-child{background:var(--loss)}
 .todo li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.todo li:last-child{border-bottom:0}.todo li .btn{flex:none}
+th.gripc,td.gripc{width:34px;padding-left:2px;padding-right:2px}.grip{display:grid;place-items:center;width:30px;height:40px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mute);cursor:grab;touch-action:none;padding:0}.grip:hover,.grip:focus-visible{color:var(--ink);border-color:var(--line)}
+tr.dragging{background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;z-index:2}tr.dragging .grip{cursor:grabbing;color:var(--acc)}
 ol.seeds{margin:0;padding-left:26px;columns:2 200px}ol.seeds li{padding:2px 0}
 #app .sk-add{font-style:italic}#app .sk-p{color:light-dark(#1f5fbf,#8ab6ff)}#app .sk-s{color:light-dark(#1d7a45,#5fd497)}
 .hr{display:flex;align-items:center;gap:8px;justify-self:end}.srch{padding:0 10px}.lgn .ls,#lgName .ls{display:none}@media(max-width:480px){#lgName.hs .lf{display:none}#lgName.hs .ls{display:inline}.hr{gap:6px}}
@@ -946,6 +948,7 @@ function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;re
 const RACE_ART=new Set(['norse','goblin','skaven','dark-elf']);
 function route(){const h=(location.hash||'#home').slice(1);const m=h.match(/^(team|roster|games|match|player|list|pre|live|post)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
+  if(listDrag){schedule.later=true;return}
   const c=cfg(),ln=$('#lgName');ln.innerHTML=`<span class="lf">${esc(c.name||'Blood Bowl League')}</span>${c.short?`<span class="ls">${esc(c.short)}</span>`:''}`;ln.classList.toggle('hs',!!c.short);$('#lgSeason').textContent=c.season||'';document.title=(c.name||'Blood Bowl League');
   renderWho();renderSide();syncEvSub();
   const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Fixtures'+(nLive?' <span class="livepill sm">Live</span>':'');
@@ -1543,9 +1546,9 @@ function vList(id){
   ${r.err.length?`<div class="note warn sec small"><b>To fix</b><ul style="margin:6px 0 0">${r.err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}
   ${r.note.length?`<div class="note small" style="margin-top:10px">${r.note.map(esc).join('<br>')}</div>`:''}
   <section class="sec"><h3 style="margin-bottom:10px">Add players</h3><div class="posgrid">${t.p.map((pos,i)=>{const n=P.filter(p=>p.pos===pos.n).length;return `<button class="btn posb" data-act="lAdd" data-id="${esc(id)}" data-i="${i}"${ro||n>=pos.max?' disabled':''}><b>${esc(pos.n)}</b><span class="mute tiny">${pos.cost}k · ${n}/${pos.max}${pos.bg?' · Big Guy':''}</span></button>`}).join('')}</div></section>
-  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster</h3>${!ro&&P.length?`<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button>`:''}</div>${P.length?`<div class="scroll"><table class="ltab"><thead><tr><th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr><td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
+  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster</h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip at the start of a row to change the order (or focus it and use the arrow keys). The printable roster follows this order.</p>':''}${P.length?`<div class="scroll"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
     const sk=p.skills||[];
-    return `<tr><td class="n"><input id="l-num-${i}" class="nin" type="number" min="1" max="99" data-pf="num" data-i="${i}" value="${esc(p.num??'')}"${dis} aria-label="Number"></td><td><div class="inrow"><input id="l-pn-${i}" data-pf="name" data-i="${i}" value="${esc(p.name||'')}" placeholder="Name" maxlength="40"${dis} aria-label="Player name" style="min-width:130px">${ro?'':`<button class="btn sm ico" data-act="lName" data-id="${esc(id)}" data-i="${i}" title="Random name" aria-label="Random name for this player">${DIE}</button>`}</div></td><td style="white-space:nowrap">${esc(pos.n)}<div class="tiny mute">${esc(pos.pri||'–')} / ${esc(pos.sec||'–')}</div></td><td class="n">${pos.ma}</td><td class="n">${pos.st}</td><td class="n">${tgt(pos.ag)}</td><td class="n">${tgt(pos.pa)}</td><td class="n">${pos.av}+</td><td class="skills tiny">${esc(pos.sk||'—')}</td>
+    return `<tr data-row="${i}">${ro?'':`<td class="gripc"><button type="button" class="grip" id="l-mv-${i}" data-mv="${i}" title="Drag to move" aria-label="Move ${esc(p.name||pos.n)} (arrow keys move it up or down)"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></g></svg></button></td>`}<td class="n"><input id="l-num-${i}" class="nin" type="number" min="1" max="99" data-pf="num" data-i="${i}" value="${esc(p.num??'')}"${dis} aria-label="Number"></td><td><div class="inrow"><input id="l-pn-${i}" data-pf="name" data-i="${i}" value="${esc(p.name||'')}" placeholder="Name" maxlength="40"${dis} aria-label="Player name" style="min-width:130px">${ro?'':`<button class="btn sm ico" data-act="lName" data-id="${esc(id)}" data-i="${i}" title="Random name" aria-label="Random name for this player">${DIE}</button>`}</div></td><td style="white-space:nowrap">${esc(pos.n)}<div class="tiny mute">${esc(pos.pri||'–')} / ${esc(pos.sec||'–')}</div></td><td class="n">${pos.ma}</td><td class="n">${pos.st}</td><td class="n">${tgt(pos.ag)}</td><td class="n">${tgt(pos.pa)}</td><td class="n">${pos.av}+</td><td class="skills tiny">${esc(pos.sk||'—')}</td>
     <td><select id="l-s0-${i}" data-sk="0" data-i="${i}"${dis} aria-label="Extra skill">${skillOptions(pos,sk[0],0,L.rules)}</select>${sk[0]?`<select id="l-s1-${i}" data-sk="1" data-i="${i}"${dis} style="margin-top:4px" aria-label="Second skill">${skillOptions(pos,sk[1],1,L.rules)}</select>`:''}</td>
     <td class="n">${row.sc?(isEB?row.sc+'k':row.sc):''}</td><td class="n">${pos.cost}k</td><td>${ro?'':`<button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove player">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No players yet. Use the buttons above to add them.</div>'}</section>
   <div class="grid g2 sec"><section class="card"><h3 style="margin-bottom:10px">Re-rolls &amp; sideline staff</h3><div class="fields">
@@ -1561,6 +1564,33 @@ function vList(id){
   <div class="row sec"><button class="btn pri" data-act="lPrint" data-id="${esc(id)}">Download printable roster</button><button class="btn" data-act="lCopy" data-id="${esc(id)}">Copy as text</button>${ro?'':`<button class="btn" data-act="lDup" data-id="${esc(id)}">Duplicate</button><button class="btn dng" data-act="lDelList" data-id="${esc(id)}">Delete list</button>`}</div>
   <p class="tiny mute sec">Rules data: EuroBowl 2026 final ruleset (Oct 2026) and NAF World Cup 2027 Rules Pack v3.0 (draft, Oct 2026), with Third Season rosters. Check your event's own pack for anything it changes.</p>`;
 }
+/* ---------- reorder list players: drag the grip (mouse or touch) or use the arrow keys ---------- */
+let listDrag=null;
+function moveListPlayer(id,from,to){listEdit(id,L=>{const a=L.players||[];if(from<0||from>=a.length||to<0||to>=a.length||from===to)return;const [x]=a.splice(from,1);a.splice(to,0,x)},true)}
+document.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.grip');if(!g||e.button>0)return;const tb=g.closest('table[data-list]'),tr=g.closest('tr');if(!tb||!tr)return;
+  e.preventDefault();g.setPointerCapture?.(e.pointerId);
+  listDrag={id:tb.dataset.list,from:int0(tr.dataset.row),tr,body:tr.parentElement,g,pid:e.pointerId,y:e.clientY,moved:false};tr.classList.add('dragging');
+});
+document.addEventListener('pointermove',e=>{
+  const D=listDrag;if(!D||e.pointerId!==D.pid)return;e.preventDefault();
+  if(Math.abs(e.clientY-D.y)>3)D.moved=true;
+  const rows=[...D.body.children].filter(r=>r!==D.tr);let before=null;
+  for(const r of rows){const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){before=r;break}}
+  if(before!==D.tr.nextSibling)D.body.insertBefore(D.tr,before);
+  if(e.clientY<70)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,12);
+},{passive:false});
+const endDrag=e=>{
+  const D=listDrag;if(!D||(e&&e.pointerId!==D.pid))return;listDrag=null;D.tr.classList.remove('dragging');schedule.later=false;
+  const to=[...D.body.children].indexOf(D.tr);
+  if(D.moved&&to!==D.from){moveListPlayer(D.id,D.from,to);setTimeout(()=>$('#l-mv-'+to)?.focus({preventScroll:true}),60)}else schedule();
+};
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+document.addEventListener('keydown',e=>{
+  const g=e.target.closest?.('.grip');if(!g||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
+  const tb=g.closest('table[data-list]'),from=int0(g.dataset.mv),n=(draftOf(tb.dataset.list)?.players||[]).length,to=from+(e.key==='ArrowUp'?-1:1);
+  if(to<0||to>=n)return;moveListPlayer(tb.dataset.list,from,to);setTimeout(()=>$('#l-mv-'+to)?.focus({preventScroll:true}),60);
+});
 function listEdit(id,fn,rerender){
   const L=draftOf(id);if(!L||!canList(L))return;fn(L);L.updatedAt=Date.now();dirty[id]=true;
   clearTimeout(saveTimer);saveTimer=setTimeout(()=>flushList(id),900);
@@ -1669,6 +1699,7 @@ const LIST_ACT={
   newList:()=>newListForm(),
   lAdd(id,el){const L=draftOf(id);const pos=TEAMS[L.race]?.p[int0(el.dataset.i)];if(!pos)return;const used=new Set((L.players||[]).map(p=>int0(p.num)));let n=1;while(used.has(n))n++;
     listEdit(id,L=>{L.players=[...(L.players||[]),{num:n,name:'',pos:pos.n,skills:[]}]},true)},
+  lRenum(id){listEdit(id,L=>{(L.players||[]).forEach((p,i)=>{p.num=i+1})},true);toast('Numbered 1 to '+(draftOf(id).players||[]).length+' in the order shown.')},
   lDel(id,el){listEdit(id,L=>{L.players=(L.players||[]).filter((_,j)=>j!==int0(el.dataset.i))},true)},
   lName(id,el){const i=int0(el.dataset.i);listEdit(id,L=>{const pl=L.players[i];if(!pl)return;pl.name=NG(L.race,pl.pos,L.players.filter((_,j)=>j!==i).map(x=>x.name))},true)},
   lNameAll(id){listEdit(id,L=>{const ps=L.players||[],all=!ps.some(p=>!String(p.name||'').trim()),used=all?[]:ps.map(p=>p.name);for(const pl of ps)if(all||!String(pl.name||'').trim()){pl.name=NG(L.race,pl.pos,used);used.push(pl.name)}},true);toast('Names rolled.')},
@@ -2278,7 +2309,7 @@ const PERM={delAccount:()=>!!S.me.id&&!!memberOf(S.me.id),delMember:()=>!!S.me.o
   delLedger:id=>canTeam(S.data.ledger.get(id)?.teamId),
   editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:id=>canTeam(P(id)?.teamId),delPlayer:id=>canTeam(P(id)?.teamId),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:id=>canTeam(P(id)?.teamId),addInj:id=>canTeam(P(id)?.teamId),delEv:id=>canTeam(P(id)?.teamId),delInj:id=>canTeam(P(id)?.teamId),
   report:id=>canMatch(S.data.matches.get(id)),unplay:id=>canMatch(S.data.matches.get(id)),
-  lAdd:id=>canList(draftOf(id)),lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
+  lAdd:id=>canList(draftOf(id)),lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
 };
 
 const ACT={...LIST_ACT,...ROLE_ACT,...MD_ACT,
