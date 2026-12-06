@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blood Bowl League</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,7 +35,7 @@ a{color:inherit}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top-in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:22px;min-height:60px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}
-.ball{width:30px;height:30px;flex:none}
+.ball{width:42px;height:42px;flex:none;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));margin:-4px 0}
 .bt{display:flex;flex-direction:column;min-width:0}.bt b{font:700 19px/1.1 "Saira Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt span{font-size:12.5px;color:var(--mute);white-space:nowrap}
 nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-self:stretch}
 nav.tabs::-webkit-scrollbar{display:none}
@@ -49,11 +50,25 @@ nav.tabs a .pill{margin-left:6px}
 @media(max-width:1260px){.top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}nav.tabs a{padding:12px 10px}}
 @media(max-width:480px){.chip .nm{display:none}.chip{padding:4px}}
 main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
+.mybtn{gap:6px}.mybtn svg{flex:none}@media(max-width:480px){.mybtn .nm{display:none}.mybtn{padding:0 10px}}
+.side{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(320px,86vw);overflow-y:auto;background:var(--card);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.3);padding:14px 14px 28px;transform:translateX(-105%);transition:transform .22s ease;visibility:hidden}
+.side.open{transform:none;visibility:visible}
+.sideback{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.4)}
+.side .sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.side h3{font-size:17px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.side h4{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:16px 0 6px;font-family:Barlow,sans-serif;font-weight:700}
+.steam{display:flex;align-items:center;gap:10px;text-decoration:none;padding:8px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,var(--card))}
+.steam:hover{border-color:var(--mute)}.steam b{display:block;font:700 18px/1.1 "Saira Condensed",sans-serif}.steam span{font-size:13px;color:var(--mute)}
+.slinks{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.slinks a{font-size:14px;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:99px;border:1px solid var(--line)}
+.slinks a:hover,.smatch:hover{border-color:var(--mute)}.slinks a[aria-current=page],.smatch[aria-current=page]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.smatch{display:block;text-decoration:none;padding:8px 10px;border-radius:10px;border:1px solid var(--line);margin-bottom:6px}
+.smatch .vs{font-weight:600;display:flex;align-items:center;gap:6px}.smatch .meta{font-size:13px;color:var(--mute)}
+@media(min-width:1760px){.side .slinks{flex-wrap:nowrap;gap:4px}.side .slinks a{padding:5px 8px;font-size:13.5px;white-space:nowrap}.side{top:76px;bottom:auto;max-height:calc(100vh - 92px);left:max(16px,calc((100vw - 1240px) / 2 - 262px));width:250px;transform:none;visibility:visible;box-shadow:none;border:1px solid var(--line);border-radius:12px;z-index:5;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.side .sx,.mybtn,.sideback{display:none!important}}
 </style>
 <header class="top">
   <div class="top-in">
     <a class="brand" href="#home">
-      <svg class="ball" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="21" ry="14" transform="rotate(-30 24 24)" fill="#7a3a1c"/><path d="M15 31 33 17" stroke="#f2f6f0" stroke-width="2.4"/><path d="M19 25l3 3M22 22l3 3M25 19l3 3" stroke="#f2f6f0" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <img class="ball" src="ball.png" alt="" width="42" height="42">
       <span class="bt"><b id="lgName">Blood Bowl League</b><span id="lgSeason"></span></span>
     </a>
     <nav class="tabs" id="tabs" aria-label="Sections">
@@ -190,6 +205,8 @@ tbody tr:hover{background:var(--soft)}
 .champ .cond{font-size:26px;font-weight:800}
 </style>
 <main id="app"><p class="mute">Loading the league…</p></main>
+<div class="sideback" id="sideBack" hidden></div>
+<aside class="side" id="side" aria-label="My team" hidden></aside>
 <style>
 dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
 dialog.wide{width:min(1040px,calc(100vw - 24px))}
@@ -835,7 +852,7 @@ const RACE_ART=new Set(['norse','goblin','skaven','dark-elf']);
 function route(){const h=(location.hash||'#home').slice(1);const m=h.match(/^(team|roster|games|match|player|list|pre|live|post)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   const c=cfg();$('#lgName').textContent=c.name||'Blood Bowl League';$('#lgSeason').textContent=c.season||'';document.title=(c.name||'Blood Bowl League');
-  renderWho();syncEvSub();
+  renderWho();renderSide();syncEvSub();
   const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Fixtures'+(nLive?' <span class="livepill sm">Live</span>':'');
   const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?` <span class="pill gold">${pend}</span>`:'');
   const r=route();
@@ -1537,6 +1554,36 @@ function vProfile(){
   <section><h3 style="margin-bottom:10px">Your team lists</h3>${lists.length?`<div class="round">${lists.map(L=>`<a class="fx" style="grid-template-columns:1fr auto" href="#list-${esc(L.id)}"><b>${esc(L.name||'Untitled')}</b><span class="pill">${esc(RULESETS[L.rules]?.short||'')}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section></div>
   ${m?`<section class="card sec danger"><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}${S.me.owner?' You stay the commissioner, because that comes from '+(SA?'the owner email in the site settings':'owning this page')+'.':''}</p><button class="btn dng" data-act="delAccount">Delete my account…</button></section>`:''}`;
 }
+/* ---------- "My team" sidebar: own teams' roster and upcoming games ---------- */
+const SHIELD='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 2 3.5 4.2v5.3c0 4 2.8 6.9 6.5 8.5 3.7-1.6 6.5-4.5 6.5-8.5V4.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+const sideTeams=()=>S.me.id?myTeams().filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
+function renderSide(){
+  const el=$('#side');if(!el)return;
+  const mine=S.db&&S.ready.size>=COLS.length?sideTeams():[];
+  if(!mine.length){el.hidden=true;el.innerHTML='';sideOpen(false);return}
+  el.hidden=false;
+  const ids=new Set(mine.map(t=>t.id)),h=location.hash||'#home',cur=x=>h===x?' aria-current="page"':'';
+  const up=derive().ms.filter(m=>m.status!=='played'&&(ids.has(m.home)||ids.has(m.away))).sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)).slice(0,6);
+  const team=t=>`<div class="sec" style="margin-top:12px"><a class="steam" href="#team-${esc(t.id)}">${crest(t,36)}<div><b>${esc(t.name)}</b><span>${esc(t.race||'')}</span></div></a>
+    <div class="slinks"><a href="#roster-${esc(t.id)}"${cur('#roster-'+t.id)}>Roster</a><a href="#games-${esc(t.id)}"${cur('#games-'+t.id)}>Games</a><a href="#team-${esc(t.id)}"${cur('#team-'+t.id)}>Overview</a></div></div>`;
+  const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
+    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)}><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${dot(T(opp))}<span>${home?'v':'@'} ${esc(tname(opp))}</span></span><span class="meta">${mine.length>1?esc(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
+  el.innerHTML=`<div class="sh"><h3>My team${mine.length>1?'s':''}</h3><button type="button" class="btn sm sx" id="sideX" aria-label="Close">✕</button></div>${mine.map(team).join('')}
+  <h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`;
+}
+function sideOpen(on){
+  const el=$('#side'),bk=$('#sideBack');if(!el)return;
+  el.classList.toggle('open',!!on);if(bk)bk.hidden=!on;
+  const b=$('#myBtn');if(b)b.setAttribute('aria-expanded',on?'true':'false');
+  if(on)el.querySelector('a')?.focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#myBtn')){sideOpen(!$('#side').classList.contains('open'));return}
+  if(e.target.closest('#sideX')||e.target.id==='sideBack'){sideOpen(false);$('#myBtn')?.focus();return}
+  if(e.target.closest('#side a'))sideOpen(false);
+});
+window.addEventListener('hashchange',()=>sideOpen(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#side')?.classList.contains('open')){sideOpen(false);$('#myBtn')?.focus()}});
 function renderWho(){
   const el=$('#who');if(!el)return;
   if(!S.db||S.ready.size<COLS.length){el.innerHTML='';return}
@@ -1544,7 +1591,7 @@ function renderWho(){
   const m=memberOf(S.me.id),r=myRole();
   if(!m&&!S.me.owner){el.innerHTML='<button class="btn sm pri" data-act="signUp">Sign up</button>';return}
   const nm=m?.name||'Commissioner';
-  el.innerHTML=`<a class="chip" href="#profile" title="Your profile"><span class="av">${esc(initials(nm))}</span><span class="nm">${esc(nm)}</span>${r==='admin'?'<span class="pill grn">Admin</span>':r==='coach'?'':r==='pending'?'<span class="pill gold">Pending</span>':'<span class="pill red">View only</span>'}</a>`;
+  el.innerHTML=(sideTeams().length?`<button type="button" class="btn sm mybtn" id="myBtn" title="My team${sideTeams().length>1?'s':''}" aria-label="My team${sideTeams().length>1?'s':''}" aria-controls="side" aria-expanded="${$('#side')?.classList.contains('open')?'true':'false'}">${SHIELD}<span class="nm">My team${sideTeams().length>1?'s':''}</span></button>`:'')+`<a class="chip" href="#profile" title="Your profile"><span class="av">${esc(initials(nm))}</span><span class="nm">${esc(nm)}</span>${r==='admin'?'<span class="pill grn">Admin</span>':r==='coach'?'':r==='pending'?'<span class="pill gold">Pending</span>':'<span class="pill red">View only</span>'}</a>`;
 }
 function roleNote(){
   if(!S.db||S.ro)return '';const r=myRole();

@@ -47,5 +47,46 @@ with sync_playwright() as p:
     sp.set_viewport_size({'width': 390, 'height': 800}); sp.screenshot(path=OUT + '/print-team-390.png', full_page=True)
     sp2 = ctx.new_page(); sp2.set_content(open(OUT + '/sheet.html').read().replace('window.print()', '0')) if _os.path.exists(OUT + '/sheet.html') else None
     if _os.path.exists(OUT + '/sheet.html'): sp2.wait_for_timeout(100); sp2.screenshot(path=OUT + '/print-list.png', full_page=True)
+
+    # ---------- "My team" sidebar
+    page.bring_to_front()
+    put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 0, 'rerollCost': 60, 'fans': 3, 'ownerId': 'u2', 'c1': '#2233aa', 'c2': '#ffffff'})
+    put(page, 'teams/greens', {'name': 'Greens', 'raceKey': 'wood-elf', 'race': 'Wood Elf', 'rerolls': 0, 'rerollCost': 50, 'fans': 1, 'ownerId': 'u3', 'c1': '#22aa44', 'c2': '#ffffff'})
+    put(page, 'matches/m1', {'kind': 'league', 'round': 1, 'date': '2026-12-20', 'home': 'reds', 'away': 'blues', 'status': 'scheduled', 'createdAt': 1})
+    put(page, 'matches/m2', {'kind': 'league', 'round': 2, 'date': '2027-01-10', 'home': 'greens', 'away': 'reds', 'status': 'scheduled', 'createdAt': 2})
+    put(page, 'matches/m3', {'kind': 'league', 'round': 1, 'date': '2026-12-20', 'home': 'greens', 'away': 'blues', 'status': 'scheduled', 'createdAt': 3})
+    page.goto(PAGE + '#home'); page.wait_for_timeout(400)
+    assert page.locator('#myBtn').is_visible() and not page.locator('#side').is_visible()
+    page.click('#myBtn'); page.wait_for_timeout(350)
+    side = page.inner_text('#side')
+    assert page.locator('#side').is_visible() and 'Reds' in side and 'v Blues' in side and '@ Greens' in side and 'Greens v Blues' not in side, side
+    assert page.get_attribute('#myBtn', 'aria-expanded') == 'true'
+    assert page.eval_on_selector_all('#side .smatch', 'es=>es.map(e=>e.getAttribute("href"))') == ['#match-m1', '#match-m2']
+    page.screenshot(path=OUT + '/side-open.png')
+    page.click('#side .slinks a[href="#roster-reds"]'); page.wait_for_timeout(400)
+    assert page.url.endswith('#roster-reds') and not page.locator('#side').is_visible()
+    page.click('#myBtn'); page.wait_for_timeout(300); page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    assert not page.locator('#side').is_visible()
+    page.click('#myBtn'); page.wait_for_timeout(300); page.click('#sideBack', position={'x': 1200, 'y': 500}); page.wait_for_timeout(300)
+    assert not page.locator('#side').is_visible()
+    # brand ball picture loads
+    assert page.evaluate('(()=>{const i=document.querySelector(".brand img.ball");return i&&i.complete&&i.naturalWidth>0})()')
+    for theme in ['light', 'dark']:
+        page.evaluate(f'document.documentElement.dataset.theme="{theme}"')
+        page.set_viewport_size({'width': 1280, 'height': 900}); page.goto(PAGE + '#home'); page.wait_for_timeout(400)
+        page.click('#myBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-{theme}.png')
+        page.set_viewport_size({'width': 1900, 'height': 1000}); page.goto(PAGE + '#roster-reds'); page.wait_for_timeout(400)
+        assert page.locator('#side').is_visible() and not page.locator('#myBtn').is_visible(), 'docked on wide screens'
+        box = page.locator('#side').bounding_box(); main = page.evaluate('(()=>{const r=document.querySelector("#app").getBoundingClientRect(),cs=getComputedStyle(document.querySelector("#app"));return r.left+parseFloat(cs.paddingLeft)})()')
+        assert box['x'] + box['width'] < main, (box, main)
+        page.screenshot(path=OUT + f'/side-wide-{theme}.png')
+        page.set_viewport_size({'width': 390, 'height': 800}); page.goto(PAGE + '#home'); page.wait_for_timeout(400)
+        assert page.evaluate('document.documentElement.scrollWidth') <= 391
+        page.screenshot(path=OUT + f'/side-390-{theme}-closed.png')
+        page.click('#myBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-390-{theme}.png')
+        page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    # a visitor (not signed in) gets no sidebar
+    as_user(page, '', False, 'home'); page.wait_for_timeout(200)
+    assert page.locator('#myBtn').count() == 0 and not page.locator('#side').is_visible()
     b.close()
 print('ERRORS', errors)
