@@ -162,7 +162,15 @@ with sync_playwright() as p:
     page.check('[data-po=stallA]'); page.wait_for_timeout(120)
     assert k(win_a - 1) in text(page)
     # MVPs
-    page.click('[data-act=mvpRoll][data-k=h]'); page.wait_for_timeout(100); page.click('[data-act=mvpRoll][data-k=a]'); page.wait_for_timeout(100)
+    page.click('[data-act=mvpRoll][data-k=h]'); page.wait_for_timeout(200)
+    r = store(page, 'matches')['m1']['mvpRoll']['h']; assert len(r['picked']) == 1 and r['picked'][0] in r['noms'] and r['name'] == 'Boss', r
+    assert page.locator('[data-act=mvpRoll][data-k=h]').count() == 0 and page.eval_on_selector_all('[data-nom=h]', 'es=>es.every(e=>e.disabled)')   # rolled once, then locked
+    page.click('[data-act=mvpClear][data-k=h]'); page.wait_for_timeout(100); page.click('#dlg [data-close]'); page.wait_for_timeout(100)   # admin reset is offered but cancelled
+    # the other coach rolls the Blues MVP on their own device: it shows up here without reloading
+    noms = page.eval_on_selector_all('[data-nom=a]:checked', 'es=>es.map(e=>e.value)')
+    page.evaluate("n=>window.claude.use('db').then(db=>db.doc('matches/m1').update({mvpRoll:{a:{noms:n,picked:[n[1]],roll:'2',by:'u2',name:'Two',at:1}}}))", noms); page.wait_for_timeout(300)
+    t = page.inner_text('.mvpres >> nth=1'); assert 'rolled 2 by Two' in t and page.locator('[data-act=mvpRoll]').count() == 0, t
+    page.screenshot(path=OUT + '/post-mvp.png', full_page=True)
     # fans: reds won (df 2) -> roll; blues lost (df 3)
     page.select_option('#po-fanH', '5'); page.wait_for_timeout(80); page.select_option('#po-fanA', '1'); page.wait_for_timeout(80)
     t = text(page); assert 'Change: +1 → 3' in t and 'Change: -1 → 2' in t, t[t.find('4. Dedicated'):][:600]

@@ -72,9 +72,11 @@ with sync_playwright() as p:
     put(page, 'players/r0', {**base, 'teamId': 'reds', 'num': 1, 'name': 'Red1', 'sppAdj': 6})
     put(page, 'teams/reds', {**store(page, 'teams')['reds'], 'inducements': [{'id': 'i1', 'name': 'Bribes', 'cost': 100, 'qty': 1}]})
     go(page, 'home'); page.wait_for_timeout(200)
-    t = page.inner_text('.todo')
-    assert 'Next game: v Blues' in t and 'Red1 can take an advancement (6 SPP)' in t and 'Inducements are still listed' in t, t
-    assert page.locator('.todo a[href="#pre-m1"]').count() == 1
+    t = page.inner_text('.homeduo .todo >> nth=0')
+    assert 'Red1 can take an advancement (6 SPP)' in t and 'Inducements are still listed' in t and 'Blues' not in t, t
+    u = page.inner_text('.homeduo .todo >> nth=1')
+    assert 'Your upcoming matches' in u and 'Reds' in u and 'Blues' in u, u
+    assert page.locator('.homeduo .todo >> nth=1').locator('a[href="#pre-m1"]').count() == 1
     page.screenshot(path=OUT + '/todo.png', full_page=True)
 
     # ---------- 5. change log
