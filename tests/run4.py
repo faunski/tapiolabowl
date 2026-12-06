@@ -58,7 +58,9 @@ with sync_playwright() as p:
     page.click('[data-act=preInd][data-k=a]'); page.wait_for_timeout(100)
     assert page.eval_on_selector_all('#dlgForm [name=src] option', 'os=>os.map(o=>o.value)') == ['treasury', 'free']
     fill(page, {'k': 'kegs'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
-    assert 'petty cash 135k' in text(page), text(page)[:1500]
+    pt = page.inner_text('.petty'); assert 'petty cash left' in pt.lower() and '135k' in pt and 'of 135k total' in pt and '50k of 50k left' in pt, pt
+    assert 'added to the underdog' in text(page)
+    page.screenshot(path=OUT + '/petty-light.png', full_page=True); page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(60); page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(100); page.screenshot(path=OUT + '/petty-dark-390.png', full_page=True); page.set_viewport_size({'width': 1280, 'height': 900}); page.evaluate('document.documentElement.dataset.theme="light"')
     page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(100)
     fill(page, {'k': 'bribes'}); submit(page); assert not dlg(page)   # 100 petty
     page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(100); fill(page, {'k': 'kegs'}); submit(page)
@@ -90,7 +92,7 @@ with sync_playwright() as p:
     page.click('.kickbar [data-act=kickoff]'); page.wait_for_timeout(120)
     fill(page, {'kt': 'a', 'kr': '7'}); submit(page); assert not dlg(page)
     assert 'Start the match with the kick-off' not in text(page) and 'Brilliant Coaching' in text(page)
-    page.click('[data-act=turn][data-k=h][data-d="1"]'); page.wait_for_timeout(100)
+    assert store(page, 'matches')['m1']['live']['active'] == 'h'   # Reds receive, so they take turn 1
     log('cp', 'h', {'pid': 'r1'})
     log('td', 'h', {'pid': 'r0'})
     assert 'Touchdown Reds! Set up for the next kick-off' in text(page)

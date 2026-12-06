@@ -95,7 +95,8 @@ try:
         assert 'at least 6' in page.inner_text('#dmsg') or dlg(page)
         fill(page, {'email': 'coach@example.com', 'pw': 'abcdef'}); submit(page); after_auth(page)
         assert page.evaluate("localStorage.getItem('__fkVerify')") == '1'
-        page.click('#who [data-act=signUp]'); page.wait_for_timeout(150); fill(page, {'name': 'Coach Two'}); submit(page)
+        page.wait_for_timeout(500); assert dlg(page) and 'Set up your coach' in page.inner_text('#dlg'), 'new account should be asked to set up a coach'
+        fill(page, {'name': 'Coach Two'}); submit(page)
         assert store(page, 'members')['e_coachexamplecom']['name'] == 'Coach Two' and 'Pending' in page.inner_text('#who')
         assert raw_write(page, 'teams/' + tid['Reds'], {'name': 'hack'}) == 'invalid_argument'
         assert raw_write(page, 'members/e_coachexamplecom', {'name': 'Coach Two', 'owner': True}) == 'invalid_argument'
@@ -168,6 +169,18 @@ try:
         assert store(page, 'teams')[tid['Reds']]['ownerId'] == '' and page.locator('#who [data-act=authIn]').count() == 1
         page.click('#who [data-act=authIn]'); page.wait_for_timeout(150); fill(page, {'email': 'coach@example.com', 'pw': 'abcdef'}); submit(page)
         assert 'Wrong email or password' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
+
+        # 7c. a new account can skip the coach set-up, see its profile and delete itself
+        page.click('#who [data-act=authIn]'); page.wait_for_timeout(150); page.click('#toUp'); page.wait_for_timeout(150)
+        fill(page, {'email': 'late@example.com', 'pw': 'abcdef'}); submit(page); after_auth(page); page.wait_for_timeout(500)
+        assert dlg(page) and 'Set up your coach' in page.inner_text('#dlg'); page.click('#dlgForm [data-close]'); page.wait_for_timeout(150)
+        assert 'My account' in page.inner_text('#who')
+        page.click('#who a[href="#profile"]'); wait_ready(page); page.wait_for_timeout(300); assert not dlg(page)   # asked only once
+        t = text(page); assert 'Signed in as late@example.com' in t and 'Set up my coach' in t and 'Delete my account' in t, t[:600]
+        page.screenshot(path=OUT + '/fb-nocoach-profile.png')
+        page.click('#app [data-act=delAccount]'); page.wait_for_timeout(150); page.click('#dsub'); after_auth(page); page.wait_for_timeout(300)
+        assert page.evaluate("localStorage.getItem('__fkDeleted')") == 'e_lateexamplecom' and page.locator('#who [data-act=authIn]').count() == 1
+        assert 'e_lateexamplecom' not in store(page, 'members')
 
         # 8. owner imports the backup into a fresh store
         page.evaluate("window.__FB.store.clear();window.__FB.save()")
