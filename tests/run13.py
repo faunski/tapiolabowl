@@ -153,6 +153,7 @@ with sync_playwright() as p:
     assert '#post-m3' in page.url and page.input_value('#po-conc') == 'home' and page.input_value('#po-as') == '2' and page.input_value('#po-hs') == '0'
     go(page, 'match-m3'); page.wait_for_timeout(200)
     assert 'Troll ate' in page.inner_text('.lore') and page.locator('.feedarch').count() == 1
+    assert page.locator('.big .crest').count() == 2 and page.locator('.card h3 .crest').count() == 2   # team logos on the result page
     page.click('.feedarch summary'); page.wait_for_timeout(80); fa = page.inner_text('.feedarch')
     assert 'Forfeit' in fa and 'gave up' in fa and 'Completed pass' in fa and 'Troll' not in fa, fa
     page.screenshot(path=OUT + '/match-lore.png', full_page=True)

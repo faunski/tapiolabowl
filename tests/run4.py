@@ -174,16 +174,29 @@ with sync_playwright() as p:
     page.evaluate("n=>window.claude.use('db').then(db=>db.doc('matches/m1').update({mvpRoll:{a:{noms:n,picked:[n[1]],roll:'2',by:'u2',name:'Two',at:1}}}))", noms); page.wait_for_timeout(300)
     t = page.inner_text('.mvpres >> nth=1'); assert 'rolled 2 by Two' in t and page.locator('[data-act=mvpRoll]').count() == 0, t
     page.screenshot(path=OUT + '/post-mvp.png', full_page=True)
+    def rd(k, v):   # a result rolled with real dice: pick it, confirm, and it's locked
+        page.select_option(f'#po-{k}', v); page.wait_for_timeout(120); assert 'Enter a real-dice roll' in page.inner_text('#dlg'); page.click('#dsub'); page.wait_for_timeout(250)
+        assert page.locator(f'select#po-{k}').count() == 0 and page.locator(f'span.rolled#po-{k}').count() == 1, k
+    assert page.locator('span.rolled#po-ffH').count() == 1 and 'from the pre-game' in page.inner_text('#po-ffH')   # fan factors from the pre-game are locked
     # fans: reds won (df 2) -> roll; blues lost (df 3)
-    page.select_option('#po-fanH', '5'); page.wait_for_timeout(80); page.select_option('#po-fanA', '1'); page.wait_for_timeout(80)
+    rd('fanH', '5'); rd('fanA', '1')
     t = text(page); assert 'Change: +1 → 3' in t and 'Change: -1 → 2' in t, t[t.find('4. Dedicated'):][:600]
+    r = store(page, 'matches')['m1']['postRolls']; assert r['fanH']['v'] == '5' and r['fanH']['how'] == 'entered' and r['fanA']['v'] == '1', r
+    assert page.locator('[data-act=poRoll][data-k=fanH]').count() == 0   # can't roll again
+    page.click('[data-act=poReset][data-k=fanH]'); page.wait_for_timeout(100); page.click('#dsub'); page.wait_for_timeout(250)   # the admin resets it
+    assert page.locator('[data-act=poRoll][data-k=fanH]').count() == 1 and store(page, 'matches')['m1']['postRolls']['fanH'].get('reset')
+    rd('fanH', '5')
+    # the Roll button rolls once and locks too; a second roll is refused even if pressed on another device
+    page.click('[data-act=poRoll][data-k=emA]'); page.wait_for_timeout(250); v = store(page, 'matches')['m1']['postRolls']['emA']['v']
+    assert page.locator('[data-act=poRoll][data-k=emA]').count() == 0 and 1 <= int(v) <= 6
+    page.click('[data-act=poReset][data-k=emA]'); page.wait_for_timeout(100); page.click('#dsub'); page.wait_for_timeout(250)
     # expensive mistakes: reds treasury = 1000-50 + winnings ; blues = 1000 -50 + win
-    page.select_option('#po-emH', '1'); page.wait_for_timeout(80)
+    rd('emH', '1')
     assert 'Catastrophe' in text(page)
-    page.select_option('#po-emSubH', '7'); page.wait_for_timeout(80)
-    page.select_option('#po-emA', '6'); page.wait_for_timeout(80)
+    rd('emSubH', '7')
+    rd('emA', '6')
     assert 'Minor incident' in text(page)
-    page.select_option('#po-emSubA', '2'); page.wait_for_timeout(80)
+    rd('emSubA', '2')
     t = text(page)
     rh_base = 950 + int(round(win_h * 10)); assert f'Loses {rh_base - 70:,}k' in t, (rh_base, t[t.find('5. Expensive'):][:800])
     # optional match story with a picture
@@ -247,11 +260,11 @@ with sync_playwright() as p:
     # blues fan factor 2+1=3, reds 3+1=4 -> attendance 7, (7+3)x10 = 100k
     assert '(fan attendance 7 + 3 TD) × 10k' in t, t[t.find('2. Winnings'):][:500]
     page.click('[data-act=mvpRoll][data-k=h]'); page.wait_for_timeout(100)
-    page.select_option('#po-fanH', '6'); page.wait_for_timeout(60); page.select_option('#po-fanDA', '3'); page.wait_for_timeout(60)
+    rd('fanH', '6'); rd('fanDA', '3')
     t = text(page); assert 'Change: -2 → 1' in t, t[t.find('4. Dedicated'):][:700]   # reds df 3 -> min 1
     for s in ['H', 'A']:
-        if page.locator(f'#po-em{s}').count(): page.select_option(f'#po-em{s}', '5'); page.wait_for_timeout(60)
-        if page.locator(f'#po-emSub{s}').count(): page.select_option(f'#po-emSub{s}', '1'); page.wait_for_timeout(60)
+        if page.locator(f'select#po-em{s}').count(): rd(f'em{s}', '5')
+        if page.locator(f'select#po-emSub{s}').count(): rd(f'emSub{s}', '1')
     page.click('[data-act=postSave]'); page.wait_for_timeout(400)
     m2 = store(page, 'matches')['m2']
     assert m2['conc'] == 'away' and m2['hs'] == 3 and m2['as'] == 0 and m2['winA'] == 0 and m2['winH'] == 100, m2
