@@ -62,6 +62,11 @@ with sync_playwright() as p:
     # re-roll at normal price before the start
     page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(300)
     assert treasury(page, 'reds') == 1000 - 85 - 50
+    # selling it back before the start: full refund, then buy again
+    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(150)
+    assert 'the full 50k goes back' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
+    assert treasury(page, 'reds') == 1000 - 85 and store(page, 'teams')['reds']['rerolls'] == 0
+    page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(300)
 
     # ---------- career events
     go(page, 'player-' + pl['Anna'])
@@ -114,6 +119,11 @@ with sync_playwright() as p:
     go(page, 'player-' + pl['Anna']); page.click('[data-act=firePlayer]'); page.wait_for_timeout(150)
     assert 'no money comes back' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
     assert store(page, 'players')[pl['Anna']]['status'] == 'released' and treasury(page, 'reds') == tr
+    # staff removal after the start: nothing back
+    go(page, 'team-reds'); tr = treasury(page, 'reds')
+    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(150)
+    assert 'nothing goes back' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
+    assert treasury(page, 'reds') == tr and store(page, 'teams')['reds']['rerolls'] == 0
     # a coach can't add teams once started
     as_user(page, 'u2', False, 'teams'); assert page.locator('[data-act=addTeam]').count() == 0
     as_user(page, 'own', True, 'league')

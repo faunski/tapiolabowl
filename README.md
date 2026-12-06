@@ -35,7 +35,7 @@ Rules of the road:
 - Data lives in Firestore collections: `league` (doc `main`), `teams`, `players`, `matches` (with `events` subcollections for live matches), `ledger`, `brackets`, `lists`, `members`, `roles`. Firestore can't store arrays inside arrays or `undefined`; the tests check every write for this.
 - Roles: the commissioner (owner email in `fb-config.js` and the rules) is always admin. `roles/<uid>.role` is `pending`, `coach`, `admin` or `removed`. Approved coaches can write game data; league settings, brackets and approvals are admin-only. Keep `firestore.rules` and the rules copy in `tests/fakefb.js` in step.
 - Every value that comes from the database goes through `esc()` before it becomes HTML.
-- League phases: until `league/main.started` is true ("Start the league" on the League tab) teams are being built: firing a player refunds `player.paid`, and re-rolls cost the normal price. Afterwards no refunds for players and re-rolls cost double. Staff refunds use `team.staffPaid`.
+- League phases: until `league/main.started` is true ("Start the league" on the League tab) teams are being built: firing a player refunds `player.paid`, and re-rolls cost the normal price. Staff and re-rolls removed before the start refund in full what was paid (`team.staffPaid`). Afterwards: no refunds for players or staff, and re-rolls cost double.
 - Career events and injuries added by hand live on the player (`ev`, `inj`) and are counted in `derive()` alongside match reports.
 - Game rules follow Blood Bowl Third Season. Check the rulebook before changing costs, tables or SPP.
 - Run the tests before pushing. A push to `main` goes live straight away.

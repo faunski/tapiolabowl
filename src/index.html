@@ -1709,11 +1709,11 @@ function staffPrice(t,k){const c=cfg();return k==='rerolls'?num(t.rerollCost)*(s
 function staffCard(t){
   const ed=canTeam(t.id),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
   const apo=v('apothecary'),apoOk=!(RT&&!RT.apo);
-  const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired, given back if removed`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
+  const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired${started()?'':'; given back in full if removed before the league starts'}`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
   const row=(k,sub)=>`<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=(STAFF[k].min||0)?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=STAFF[k].max||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`;
   return `<section class="card"><h3 style="margin-bottom:4px">Re-rolls &amp; sideline staff</h3>
   ${row('rerolls',`${fmtK(staffPrice(t,'rerolls'))} to buy now · ${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${apoRow}${row('fans','Changes after games; no cost')}
-  <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away; removing gives back what was paid. ${started()?'Re-rolls cost double now that the league has started.':'Re-rolls cost their normal price until the league starts, then double.'}`:''}</p></section>`;
+  <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away. ${started()?'The league has started: re-rolls cost double, and removing staff gives nothing back.':'Until the league starts, re-rolls cost their normal price and removing anything gives back everything that was paid.'}`:''}</p></section>`;
 }
 function indCard(t){
   const ed=canTeam(t.id),L=t.inducements||[],tot=L.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0);
@@ -1748,13 +1748,14 @@ async function staffBuy(tid,k){
 }
 async function staffRemove(tid,k){
   const t0=T(tid),def=STAFF[k];if(!t0||!def||staffBusy.has(tid))return;
-  const refund=staffRefund(t0,k),noun=staffNoun(k);
-  const ok=await confirmDlg(k==='apothecary'?'Let the apothecary go':'Remove '+aN(k),`Remove ${k==='apothecary'?'the apothecary':'one '+noun}? ${refund?fmtK(refund)+' goes back to the treasury.':'Nothing was paid for it, so nothing goes back to the treasury.'}`,'Remove');
+  const refund=started()?0:staffRefund(t0,k),noun=staffNoun(k);
+  const why=started()?'The league has started, so nothing goes back to the treasury.':refund?`The league hasn't started yet, so the full ${fmtK(refund)} goes back to the treasury.`:'Nothing was paid for it, so nothing goes back to the treasury.';
+  const ok=await confirmDlg(k==='apothecary'?'Let the apothecary go':'Remove '+aN(k),`Remove ${k==='apothecary'?'the apothecary':'one '+noun}? ${why}`,'Remove');
   closeDlg();if(!ok)return;
   if(staffBusy.has(tid))return;staffBusy.add(tid);
   try{
     const t=T(tid),cur=staffCount(t,k);if(cur<=(def.min||0))return;
-    const back=staffRefund(t,k);
+    const back=started()?0:staffRefund(t,k);
     await saveTeam(t,{[k]:k==='apothecary'?false:cur-1,staffPaid:{...(t.staffPaid||{}),[k]:paidList(t,k).slice(0,-1)}},back?{amount:back,note:k==='apothecary'?'Apothecary left (refund)':'Removed '+aN(k)+' (refund)'}:null);
     toast(`${k==='apothecary'?'Apothecary removed':'Removed '+aN(k)}.${back?' '+fmtK(back)+' back in the treasury.':''}`);
   }catch(e){fail(e)}finally{staffBusy.delete(tid)}
