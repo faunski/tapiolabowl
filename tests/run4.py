@@ -144,7 +144,7 @@ with sync_playwright() as p:
     assert page.locator('[data-act=endLive]').count() == 0 and page.locator('[data-act=forfeit]').count() == 1   # can't end before the 16 turns are played
     page.evaluate("window.claude.use('db').then(db=>db.doc('matches/m1').update({live:{half:2,turnH:8,turnA:8,active:''}}))"); page.wait_for_timeout(250)
     assert page.locator('[data-act=forfeit]').count() == 0 and 'Full time' in text(page)
-    page.click('.row [data-act=endLive]'); page.wait_for_timeout(150); assert 'Logging stops for everyone' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(300)
+    page.click('.kickbar [data-act=endLive]'); page.wait_for_timeout(150); assert 'Logging stops for everyone' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(300)
     assert '#post-m1' in page.url and store(page, 'matches')['m1']['phase'] == 'post' and not store(page, 'matches')['m1']['live']['on']
     go(page, 'live-m1'); page.wait_for_timeout(300); assert '#post-m1' in page.url, page.url        # can't go back to logging
     go(page, 'pre-m1'); page.wait_for_timeout(300); assert '#post-m1' in page.url
