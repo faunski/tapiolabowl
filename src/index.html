@@ -256,7 +256,7 @@ dialog::backdrop{background:rgba(5,15,10,.55)}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px 14px}
 .fields .full{grid-column:1/-1}
 @media(min-width:520px){.fields .w2{grid-column:span 2}}
-label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}label.f>:is(input,select,.inrow):last-child{margin-top:auto}   /* boxes line up even when a label wraps */
 label.c{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
 input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--pitch)}
@@ -281,6 +281,9 @@ textarea{min-height:110px;resize:vertical}
 .livebar .lt{display:flex;flex-direction:column;flex:1;min-width:0}.livebar .lt b{font-size:17px}
 .score.lvs{background:var(--red)}
 .lv .turn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:10px 12px;background:var(--soft);border-radius:10px}
+.coin{flex:none;vertical-align:-.3em;margin-right:.3em}
+.skchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.skc{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border-radius:7px;padding:4px 9px 4px 7px;font-size:14px}.ski{flex:none;opacity:.8}
+.sklegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 0}.sklegend span{display:inline-flex;align-items:center;gap:4px}.sklegend .ski{width:13px;height:13px}
 .evb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}.evb .btn{justify-content:center;min-height:52px;gap:8px}.evi{flex:none;opacity:.85}
 .feed .fe{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.feed .fe:last-child{border-bottom:0}
 .dice{font:700 18px/1 "Saira Condensed",sans-serif;min-width:90px}.dicebar{gap:6px}
@@ -833,7 +836,7 @@ function ledgerBox(t,led){
   const old=led.filter(inCut),recent=led.filter(e=>!inCut(e)),open=ledgerOpen.has(id),sum=old.reduce((a,e)=>a+num(e.amount),0);
   const rowH=(e,dim)=>`<tr${dim?' class="dim"':''}><td class="tiny mute" style="white-space:nowrap">${esc(fmtDate(e.date))}</td><td>${e.src==='match'?`<a href="#match-${esc(e.mid)}">${esc(e.note)}</a>`:esc(e.note||'')}</td><td class="n" style="color:${num(e.amount)<0?'var(--red)':'var(--win)'}">${num(e.amount)>0?'+':''}${fmtK(e.amount)}</td><td>${e.src==='ledger'&&ed&&adminUI()?`<button class="btn sm" data-act="delLedger" data-id="${esc(e.id)}" aria-label="Remove entry">✕</button>`:''}</td></tr>`;
   const fwd=old.length?`<tr class="fwd"><td class="tiny mute" style="white-space:nowrap">${esc(fmtDate(cut.date))}</td><td><b>Brought forward</b><div class="tiny mute">${old.length} earlier entr${old.length===1?'y':'ies'} combined · <a href="#" data-act="ledgerToggle" data-id="${esc(id)}">${open?'Hide':'Show'} them</a></div></td><td class="n" style="color:${sum<0?'var(--red)':'var(--win)'}"><b>${sum>0?'+':''}${fmtK(sum)}</b></td><td></td></tr>${open?old.map(e=>rowH(e,true)).join(''):''}`:'';
-  return `<div class="row between" style="margin-bottom:12px"><h2>Treasury <span class="mute" style="font-weight:600">${fmtK(teamMoney(t).treasury)}</span></h2><div class="row">${ed&&led.length?`<button class="btn sm" data-act="consolidate" data-id="${esc(id)}">${cut?'Consolidate again':'Consolidate'}</button>`:''}${ed&&cut?`<button class="btn sm" data-act="unconsolidate" data-id="${esc(id)}">Undo</button>`:''}</div></div>
+  return `<div class="row between" style="margin-bottom:12px"><h2>${COIN}Treasury <span class="mute" style="font-weight:600">${fmtK(teamMoney(t).treasury)}</span></h2><div class="row">${ed&&led.length?`<button class="btn sm" data-act="consolidate" data-id="${esc(id)}">${cut?'Consolidate again':'Consolidate'}</button>`:''}${ed&&cut?`<button class="btn sm" data-act="unconsolidate" data-id="${esc(id)}">Undo</button>`:''}</div></div>
   ${led.length?`<div class="card" style="padding:6px 12px"><table class="ledger"><tbody>${recent.map(e=>rowH(e,false)).join('')}${fwd}</tbody></table></div>`:'<div class="empty">No treasury entries.</div>'}`;
 }
 function consolidateForm(id){
@@ -858,12 +861,12 @@ function vTeam(id,tab='team'){
   const pos=d.table.findIndex(r=>r.id===id);
   const top=`<p><a href="#teams" class="btn sm back">← Teams</a></p>
   <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div><span class="tag">${esc(t.race||'Race not set')}${t.brutes?' · Brawlin’ Brutes':''}</span><h1 style="margin:10px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${pos>=0&&x.p>0?`${ord(pos+1)} in the league · `:''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div></div></div>
-  <div class="row sec" style="margin-top:16px">${canTeam(id)?`<button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">Hire player</button><button class="btn" data-act="editTeam" data-id="${esc(id)}">Edit team</button><button class="btn" data-act="logo" data-id="${esc(id)}">Team logo</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">Treasury entry</button>`:''}<button class="btn" data-act="teamPrint" data-id="${esc(id)}">Printable roster</button><button class="btn" data-act="copyRoster" data-id="${esc(id)}">Copy roster as text</button>${adminUI()?`<button class="btn dng" data-act="delTeam" data-id="${esc(id)}">Delete team</button>`:''}</div>
+  <div class="row sec" style="margin-top:16px">${canTeam(id)?`<button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">Hire player</button><button class="btn" data-act="editTeam" data-id="${esc(id)}">Edit team</button><button class="btn" data-act="logo" data-id="${esc(id)}">Team logo</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button>`:''}<button class="btn" data-act="teamPrint" data-id="${esc(id)}">Printable roster</button><button class="btn" data-act="copyRoster" data-id="${esc(id)}">Copy roster as text</button>${adminUI()?`<button class="btn dng" data-act="delTeam" data-id="${esc(id)}">Delete team</button>`:''}</div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">Matches</h2>${ms.length?`<div class="round">${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
   <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports. Add purchases and other income with “Treasury entry”.</p></section></div>`;
-  return top+`<div class="hero sec"><div class="tile"><div class="v">${fmtK($m.tv)}</div><div class="k">Team value</div></div><div class="tile"><div class="v">${fmtK($m.ctv)}</div><div class="k">Current team value</div></div><div class="tile"><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div><div class="tile"><div class="v">${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span></div><div class="k">Players available or injured</div></div><div class="tile"><div class="v">${int0(t.fans)||1}</div><div class="k">Dedicated fans</div></div></div>
+  return top+`<div class="hero sec"><div class="tile"><div class="v">${fmtK($m.tv)}</div><div class="k">Team value</div></div><div class="tile"><div class="v">${fmtK($m.ctv)}</div><div class="k">Current team value</div></div><div class="tile"><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">${COIN}Treasury</div></div><div class="tile"><div class="v">${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span></div><div class="k">Players available or injured</div></div><div class="tile"><div class="v">${int0(t.fans)||1}</div><div class="k">Dedicated fans</div></div></div>
   ${!started()&&(canTeam(id)||adminUI())?checklistCard(t):''}${resignCard(t)}
   <section class="sec"><div class="row between" style="margin-bottom:12px"><h2>Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span></h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
@@ -927,7 +930,7 @@ function vPlayer(id){
   ${canTeam(p.teamId)&&pActive(p)&&!started()?`<p class="tiny mute" style="margin:8px 0 0">Team building: until the league starts, firing ${esc(p.name||'this player')} gives the hire price of ${fmtK(paidFor(p))} back to the treasury.</p>`:''}
   <div class="hero sec">${['ma','st','ag','pa','av'].map(k=>`<div class="tile"><div class="v">${k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k]}</div><div class="k">${STATN[k]} (${k.toUpperCase()})${s[k]!==s.base[k]?` · base ${k==='ag'||k==='pa'?tgt(s.base[k]):k==='av'?s.base[k]+'+':s.base[k]}`:''}</div></div>`).join('')}</div>
   <div class="hero" style="margin-top:12px"><div class="tile"><div class="v" ${free<0?'style="color:var(--red)"':''}>${free}</div><div class="k">Unspent SPP</div></div><div class="tile"><div class="v">${x.spp+num(p.sppAdj)}</div><div class="k">SPP earned${num(p.sppAdj)?` (incl. ${sign(num(p.sppAdj))} adjustment)`:''}</div></div><div class="tile"><div class="v">${fmtK(pValue(p))}</div><div class="k">Current value</div></div><div class="tile"><div class="v">${x.gp}</div><div class="k">Games played</div></div></div>
-  <div class="grid g2 sec"><div class="card"><h3>Skills &amp; traits</h3><p>${esc(pSkills(p).join(', ')||'None')}</p>
+  <div class="grid g2 sec"><div class="card"><h3>Skills &amp; traits</h3>${skChips(p)}
   <h3 style="margin-top:14px">Advancements</h3>${(p.adv||[]).length?`<table><tbody>${p.adv.map((a,i)=>`<tr><td>${esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:(a.skill||'Skill'))}<div class="tiny mute">${esc(TRACKS[a.track]||'')} · ${esc(VTYPES[a.vt]||'')}</div></td><td class="n">${num(a.spp)} SPP</td><td class="n">+${fmtK(a.value)}</td><td>${canTeam(p.teamId)?`<button class="btn sm" data-act="delAdv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove advancement">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
   <p class="tiny mute">Next advancement costs: ${Object.keys(TRACKS).map(k=>`${esc(TRACKS[k].split(' (')[0])} ${(c.adv[k]||[])[Math.min((p.adv||[]).length,5)]??'–'}`).join(' · ')} SPP.</p></div>
   <div class="card"><h3>Career</h3><table><tbody>${STATKEYS.map(k=>`<tr><td>${{td:'Touchdowns',cas:'Casualties caused',cp:'Completions',int:'Interceptions',ttm:'Team-mate throws',land:'Safe landings',mvp:'MVP awards'}[k]}</td><td class="n">${x[k]}</td></tr>`).join('')}</tbody></table>
@@ -1168,6 +1171,7 @@ function playerForm(tid,p){
   ${fld('Primary skill access (letters)','pri',p.pri||'','maxlength="6" placeholder="e.g. GA" autocapitalize="characters"')}${fld('Secondary skill access','sec',p.sec||'','maxlength="6" placeholder="e.g. PS" autocapitalize="characters"')}
   ${!n?sel('Status','status',[['active','On the roster'],['retired','Retired'],['released','Released / fired'],['dead','Dead']],p.status||'active'):''}
   ${!n&&isAdm()?fld('SPP adjustment (commissioner)','sppAdj',num(p.sppAdj),'type="number" min="-200" max="200" step="1" inputmode="numeric" title="Add or remove SPP by hand, e.g. SPP from before this site"'):''}
+  ${!n&&RT&&isAdm()?`<div class="full ovr">${chk('Edit stats by hand (admins only)','ovr',!!p.statOverride)}<p class="tiny mute" style="margin:2px 0 0 30px">For corrections the rules don't cover. The player keeps their position; the stats you set stay until an admin unticks this.</p></div>`:''}
   ${n?`<div class="full">${chk('Pay the hire cost from the treasury','pay',true)}</div>`:''}
   <label class="f full">Notes<textarea name="notes" maxlength="2000">${esc(p.notes||'')}</textarea></label></div>
   <p class="tiny mute">${RT?'Picking a position fills in its Third Season stats, skills, cost and skill access. ':''}Skill access letters: G General, A Agility, S Strength, P Passing, M Mutation, D Devious. Advancements and lasting injuries are applied on top automatically.${!n&&isAdm()?' Use the SPP adjustment for SPP earned before this site, or other corrections.':''} Roster positions use their Third Season profile, which can't be edited; stats stay within the rules (MA 1–9, ST 1–8, AG/PA 1+ to 6+, AV 3+ to 11+).</p>`,{handler:async(g,fd)=>{
@@ -1186,15 +1190,17 @@ function playerForm(tid,p){
       if((n||cur.posKey!==pk||(cur.status||'active')!=='active')&&posCount(pk)>=def.max)w.push(`${RT.n} teams may have at most ${def.max} ${pk}${def.max===1?'':'s'}, and the roster already has ${posCount(pk)}: ${who(others.filter(x=>x.posKey===pk))}.`);
       if(def.bg&&RT.bg&&(n||!RT.p.find(q=>q.n===p.posKey)?.bg)&&bgOn.length>=RT.bg)w.push(`${pk} is a Big Guy, and ${RT.n} teams may have ${RT.bg} Big Guy${RT.bg===1?'':'s'} in total. Already on the roster: ${who(bgOn)}.`)}
     if(n&&count>=c.rosterMax)w.push(`The roster is full: ${count} of ${c.rosterMax} players.`);
-    const def=pk?RT.p.find(x=>x.n===pk):null,cost=def?def.cost:Math.min(300,Math.round(num(g('cost'))/5)*5);
+    const def=pk?RT.p.find(x=>x.n===pk):null,ovr=!n&&!!def&&(isAdm()?fd.has('ovr'):!!cur.statOverride),cost=def&&!ovr?def.cost:Math.min(300,Math.round(num(g('cost'))/5)*5);
     if(n&&fd.has('pay')&&cost>teamMoney(tm).treasury)w.push(`Hiring costs ${fmtK(cost)} and the treasury has ${fmtK(teamMoney(tm).treasury)}.`);
     if(w.length)bad(w.join(' '));
     playerForm.ok=false;
     const lett=v=>[...new Set(String(v||'').toUpperCase().replace(/[^GASPMD]/g,''))].join('');
     const pa=g('pa');
-    const prof=def?{pos:def.n,ma:def.ma,st:def.st,ag:def.ag,pa:def.pa??null,av:def.av,cost:def.cost,skills:def.sk,pri:def.pri,sec:def.sec}
-      :{pos:g('pos'),ma:clampStat('ma',g('ma')),st:clampStat('st',g('st')),ag:clampStat('ag',g('ag')),pa:pa===''?null:clampStat('pa',pa),av:clampStat('av',g('av')),cost,skills:g('skills'),pri:lett(g('pri')),sec:lett(g('sec'))};
+    const prof=ovr&&!isAdm()?{pos:cur.pos,ma:cur.ma,st:cur.st,ag:cur.ag,pa:cur.pa??null,av:cur.av,cost:cur.cost,skills:cur.skills||'',pri:cur.pri||'',sec:cur.sec||''}   // a coach can't undo an admin's hand-set stats
+      :def&&!ovr?{pos:def.n,ma:def.ma,st:def.st,ag:def.ag,pa:def.pa??null,av:def.av,cost:def.cost,skills:def.sk,pri:def.pri,sec:def.sec}
+      :{pos:g('pos')||def?.n||'',ma:clampStat('ma',g('ma')),st:clampStat('st',g('st')),ag:clampStat('ag',g('ag')),pa:pa===''?null:clampStat('pa',pa),av:clampStat('av',g('av')),cost,skills:g('skills'),pri:lett(g('pri')),sec:lett(g('sec'))};
     const o={...(n?{}:strip(cur)),teamId:tid,num:number,name,posKey:pk,...prof,notes:g('notes'),adv:n?[]:(cur.adv||[]),updatedAt:Date.now()};
+    if(def){if(ovr)o.statOverride=true;else delete o.statOverride}else delete o.statOverride;
     if(!n){o.status=st;if(isAdm())o.sppAdj=Math.max(-200,Math.min(200,Math.trunc(num(g('sppAdj')))))}else{o.status='active';o.sppAdj=0;o.createdAt=Date.now();o.paid=fd.has('pay')?o.cost:0}
     const id=n?uid():p.id;
     // before the league starts, letting a player go gives the hire price back (and taking them back charges it again)
@@ -1218,12 +1224,12 @@ function playerForm(tid,p){
     if(lastGen&&dform.name.value===lastGen)gen()});
   // roster positions use their fixed profile; a hired player's position can only be changed by the commissioner
   const PROF=['pos','ma','st','ag','pa','av','cost','skills','pri','sec'];
-  const lock=()=>{const f=RT&&RT.p.find(x=>x.n===dform.posKey.value);for(const k of PROF){dform[k].readOnly=!!f;dform[k].closest('label').hidden=!!f}
+  const lock=()=>{const f0=RT&&RT.p.find(x=>x.n===dform.posKey.value),hand=!dform.ovr&&p.statOverride&&f0&&f0.n===p.posKey,f=dform.ovr?.checked?null:hand?{...f0,ma:p.ma,st:p.st,ag:p.ag,pa:p.pa,av:p.av,cost:p.cost,sk:p.skills||'',pri:p.pri||'',sec:p.sec||''}:f0;for(const k of PROF){dform[k].readOnly=!!f;dform[k].closest('label').hidden=!!f}
     const pl=$('#profLine');if(!pl)return;pl.hidden=!f;if(!f)return;
     const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${v}</b></span>`;
     pl.innerHTML=`<div class="pstats">${st('MA','Movement Allowance',f.ma)}${st('ST','Strength',f.st)}${st('AG','Agility',f.ag+'+')}${st('PA','Passing Ability',f.pa?f.pa+'+':'–')}${st('AV','Armour Value',f.av+'+')}<span class="pst"><i>Cost</i><b>${f.cost}k</b></span></div>
-      <p class="small" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. Set by the ${esc(RT.n)} roster.</p>`};
-  if(RT){dform.posKey.addEventListener('change',lock);lock();if(!n&&!isAdm()&&p.posKey)dform.posKey.disabled=true}
+      <p class="small" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. ${hand?'Set by an admin.':`Set by the ${esc(RT.n)} roster.`}</p>`};
+  if(RT){dform.posKey.addEventListener('change',lock);dform.ovr?.addEventListener('change',lock);lock();if(!n&&!isAdm()&&p.posKey)dform.posKey.disabled=true}
 }
 function advForm(p){
   if((p.adv||[]).length>=6)return toast(`${p.name} already has 6 advancements, the most a player can have.`);
@@ -1448,7 +1454,7 @@ function seasonForm(){
 }
 function resignCard(t){
   const L=roster(t.id).filter(p=>p.status==='unsigned');if(!L.length)return '';const ed=canTeam(t.id),tr=teamMoney(t).treasury;
-  return `<section class="card sec"><div class="row between"><h3>Re-sign players for ${esc(cfg().season||'the new season')}</h3><span class="small">Treasury <b>${fmtK(tr)}</b></span></div>
+  return `<section class="card sec"><div class="row between"><h3>Re-sign players for ${esc(cfg().season||'the new season')}</h3><span class="small">${COIN}Treasury <b>${fmtK(tr)}</b></span></div>
   <p class="small mute" style="margin:6px 0 10px">Each player from last season can be re-signed for their current value plus the re-sign fee, or let go. Anyone not re-signed doesn't play.</p>
   <div class="scroll"><table><tbody>${L.map(p=>`<tr><td><a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a><div class="tiny mute">${esc(p.pos||'')} · value ${fmtK(pValue(p))}</div></td><td class="n">${fmtK(num(p.resign))}</td><td style="white-space:nowrap;text-align:right">${ed?`<button class="btn sm pri" data-act="resign" data-id="${esc(p.id)}"${num(p.resign)>tr?' disabled title="Not enough in the treasury"':''}>Re-sign</button> <button class="btn sm" data-act="letGo" data-id="${esc(p.id)}">Let go</button>`:''}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
@@ -2079,7 +2085,7 @@ function checklistCard(t){
   const posOk=!RT||(RT.p.every(q=>act.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||act.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
   const row=(ok,txt)=>`<li class="${ok?'ok':'no'}"><span aria-hidden="true">${ok?'✓':'!'}</span><span class="ct">${txt}</span></li>`;
   return `<section class="card sec ckl"><div class="row between"><h3>Team building checklist</h3><span class="pill ${iss.length?'red':'grn'}">${iss.length?iss.length+' to fix':'Ready to play'}</span></div>
-  <ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tr>=0,`Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
+  <ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
   <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league, firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></section>`;
 }
 /* ---------- coach to-do on the home page ---------- */
@@ -2304,7 +2310,7 @@ function vPre(id){
     const role=I.fav===s?'fav':I.dog===s?'dog':'eq';
     const indL=(X.t.inducements||[]);
     return `<section class="card"><div class="row between"><h3>${tl(X.tid)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
-    <div class="hero" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))"><div class="tile"><div class="v">${fmtK(X.ctv)}</div><div class="k">Current team value${X.jm?' incl. journeymen':''}</div></div><div class="tile"><div class="v">${X.avail.length}</div><div class="k">Players available</div></div><div class="tile"><div class="v">${fmtK(X.$m.treasury)}</div><div class="k">Treasury</div></div></div>
+    <div class="hero" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))"><div class="tile"><div class="v">${fmtK(X.ctv)}</div><div class="k">Current team value${X.jm?' incl. journeymen':''}</div></div><div class="tile"><div class="v">${X.avail.length}</div><div class="k">Players available</div></div><div class="tile"><div class="v">${fmtK(X.$m.treasury)}</div><div class="k">${COIN}Treasury</div></div></div>
     ${X.jm?`<p class="note small" style="margin-top:12px">Needs <b>${X.jm} journeym${X.jm===1?'an':'en'}</b> to reach 11 players${X.jp?` (${esc(X.jp.n)}, ${X.jp.cost}k each, with Loner (4+))`:''}. They count towards current team value.</p>`:''}
     <h4 style="margin:16px 0 6px">Fans</h4>
     <div class="row"><span class="small">Dedicated fans <b>${X.df}</b> + D3</span><select id="pre-d3${s}" data-pre="d3${s.toUpperCase()}" style="width:auto"${dis} aria-label="D3 result"><option value="">D3…</option>${[1,2,3].map(v=>`<option${d3===v?' selected':''}>${v}</option>`).join('')}</select>${ed?`<button class="btn sm" data-act="preRoll" data-id="${esc(id)}" data-k="d3${s.toUpperCase()}">Roll D3</button>`:''}<span class="small">Fan factor: <b>${ff??'—'}</b></span></div>
@@ -2316,7 +2322,7 @@ function vPre(id){
       <p class="tiny" style="margin:6px 0 0">${fmtK(I.diff)} value gap + ${fmtK(I.favSpent)} the favourite spent from its treasury · ${fmtK(I.pettySpent)} spent so far</p>
       <p class="tiny mute" style="margin:4px 0 0">May also add up to 50k from its own treasury: <b>${fmtK(trLeft)}</b> of 50k left.</p></div>`})():''}
     ${role==='fav'&&I.favSpent?`<p class="tiny mute" style="margin:0 0 8px">Spent from the treasury so far: <b>${fmtK(I.favSpent)}</b> (added to the underdog's petty cash).</p>`:''}
-    ${indL.length?`<table><tbody>${indL.map(x=>`<tr><td>${int0(x.qty)>1?int0(x.qty)+' × ':''}${esc(x.name)}<div class="tiny mute">${x.src==='petty'?'Petty cash':x.src==='treasury'?'Treasury':x.src==='free'?'Agreed, no cost':'Bought earlier'}</div></td><td class="n">${fmtK(num(x.cost)*(int0(x.qty)||1))}</td><td style="width:44px">${canTeam(X.tid)&&ed?`<button class="btn sm" data-act="delInd" data-id="${esc(X.tid)}" data-i="${esc(x.id)}" aria-label="Remove">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">No inducements.</p>'}
+    ${indL.length?`<table><tbody>${indL.map(x=>`<tr><td>${int0(x.qty)>1?int0(x.qty)+' × ':''}${esc(x.name)}<div class="tiny mute">${x.src==='petty'?'Petty cash':x.src==='treasury'?COIN+'Treasury':x.src==='free'?'Agreed, no cost':'Bought earlier'}</div></td><td class="n">${fmtK(num(x.cost)*(int0(x.qty)||1))}</td><td style="width:44px">${canTeam(X.tid)&&ed?`<button class="btn sm" data-act="delInd" data-id="${esc(X.tid)}" data-i="${esc(x.id)}" aria-label="Remove">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">No inducements.</p>'}
     ${ed&&canTeam(X.tid)?`<p style="margin:8px 0 0"><button class="btn sm" data-act="preInd" data-id="${esc(id)}" data-k="${s}">Add inducement</button></p>`:''}
     <h4 style="margin:16px 0 6px">Who's playing</h4>
     <div class="plgrid">${X.act.map(p=>{const mng=pst(p.id).mng;return `<label class="c small"><input type="checkbox" data-prepl="${s}" value="${esc(p.id)}"${pl.includes(p.id)?' checked':''}${dis}> #${esc(p.num??'')} ${esc(p.name)}${mng?' <span class="pill red">MNG</span>':''}</label>`}).join('')||'<p class="mute small">No players on the roster.</p>'}</div>
@@ -2418,6 +2424,23 @@ const EV_ICON={
   inj:'<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M10.5 10.5h.01M13.5 10.5h.01M10.5 13.5h.01M13.5 13.5h.01" stroke-width="2.2"/>',
   note:'<path d="M4.5 19.5l1-4.2L16 4.8l3.2 3.2L8.7 18.5z"/><path d="M13.8 7l3.2 3.2"/>'};
 const evIcon=k=>EV_ICON[k]?`<svg class="evi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EV_ICON[k]}</svg>`:'';
+const COIN='<svg class="coin" viewBox="0 0 24 24" width="1.3em" height="1.3em" aria-hidden="true"><g stroke="#7a4f00" stroke-width=".8" stroke-linejoin="round"><path d="M9.899999999999999 15.2v2.7a6.3 2.5 0 0 0 12.6 0V15.2" fill="#c98a12"/><ellipse cx="16.2" cy="15.2" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M9.899999999999999 12.5v2.7a6.3 2.5 0 0 0 12.6 0V12.5" fill="#c98a12"/><ellipse cx="16.2" cy="12.5" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M9.899999999999999 9.8v2.7a6.3 2.5 0 0 0 12.6 0V9.8" fill="#c98a12"/><ellipse cx="16.2" cy="9.8" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 18.2v2.7a6.3 2.5 0 0 0 12.6 0V18.2" fill="#c98a12"/><ellipse cx="8.2" cy="18.2" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 15.5v2.7a6.3 2.5 0 0 0 12.6 0V15.5" fill="#c98a12"/><ellipse cx="8.2" cy="15.5" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 12.8v2.7a6.3 2.5 0 0 0 12.6 0V12.8" fill="#c98a12"/><ellipse cx="8.2" cy="12.8" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 10.1v2.7a6.3 2.5 0 0 0 12.6 0V10.1" fill="#c98a12"/><ellipse cx="8.2" cy="10.1" rx="6.3" ry="2.5" fill="#f6c94f"/></g><path d="M5.4 9.6c1.2-.6 2.8-.8 4.2-.6" stroke="#fff6d0" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M13.4 9.3c1.2-.6 2.8-.8 4.2-.6" stroke="#fff6d0" stroke-width="1" fill="none" stroke-linecap="round"/></svg>';   // small pile of gold coins, shown next to treasury amounts
+const SK_ICON={   // one simple icon per skill category
+  G:'<path d="M12 3 5 5.5v5.7c0 4.3 3 7.4 7 9.3 4-1.9 7-5 7-9.3V5.5z"/>',
+  A:'<path d="M13.5 2.5 6 13h5.2l-1.2 8.5L18 11h-5.3z"/>',
+  S:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  P:'<ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path d="M8.8 15.2l6.4-6.4M10 12.6l1.6 1.6M11.4 11l1.6 1.6M12.8 9.4l1.6 1.6"/>',
+  M:'<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><path d="M12 8.5v7"/>',
+  D:'<path d="M15 3.5 20.5 9 11 18.5 5.5 13z"/><path d="M7.5 15 9 16.5M5 19l2.2-2.2M3.5 20.5l1.2-1.2"/>',
+  T:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/>'};
+const skIcon=c=>`<svg class="ski" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[c]||SK_ICON.T}</svg>`;
+function skChips(p){   // the player page's skill list: an icon for each skill's category; skills from advancements in italics (blue primary, green secondary)
+  const base=String(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>[x,'']);
+  const gained=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)||'X']);
+  const all=[...base,...gained];if(!all.length)return '<p class="mute">None</p>';
+  return `<div class="skchips">${all.map(([nm,k])=>{const c=SKCAT[normSk(nm)]||'T';return `<span class="skc${k?' sk-add':''}${k==='P'?' sk-p':k==='S'?' sk-s':''}" title="${esc(c==='T'?'Trait or special skill':CATN[c]+' skill')}${k?' · from an advancement':''}">${skIcon(c)}${esc(nm)}</span>`}).join('')}</div>
+  <p class="tiny mute sklegend">${['G','A','S','P','M','D','T'].map(c=>`<span>${skIcon(c)}${c==='T'?'Trait':CATN[c]}</span>`).join('')}</p>`;
+}
 const diceLast={};   // the last dice-bar result on each match page (kept when the page redraws)
 function turnPrompt(m){   // half-time and full-time once both teams have had their 8 turns
   const L=m.live||{};if(L.active||int0(L.turnH)<8||int0(L.turnA)<8)return '';
@@ -2528,9 +2551,9 @@ function vPost(id){
       :parts.length?'<p class="small mute" style="margin:8px 0 0">Not rolled yet.</p>':''}`};
   const fanBlock=s=>{const F=O['fan'+s],S_=s.toUpperCase(),c=(s==='h'&&D.conc==='home')||(s==='a'&&D.conc==='away');
     return `<p class="small" style="margin:0 0 6px">${esc(F.how)}. Currently ${F.df}.</p>${c&&O.pen?rollSel('fanD'+S_,'d3',D['fanD'+S_]):O.res[s==='h'?0:1]!=='D'?rollSel('fan'+S_,'d6',D['fan'+S_]):''} <b class="small">${F.d?`Change: ${sign(F.d)} → ${F.df+F.d}`:'No change'}</b>`};
-  const emBlock=s=>{const E=O['em'+s],S_=s.toUpperCase();if(!E)return `<p class="small mute">Treasury after winnings: ${fmtK(O['tr'+s])}. Under 100k, so no roll.</p>`;
+  const emBlock=s=>{const E=O['em'+s],S_=s.toUpperCase();if(!E)return `<p class="small mute">${COIN}Treasury after winnings: ${fmtK(O['tr'+s])}. Under 100k, so no roll.</p>`;
     const band=E.col===5?'600k+':`${100*(E.col+1)}k–${100*(E.col+1)+95}k`;
-    return `<p class="small" style="margin:0 0 6px">Treasury after winnings: <b>${fmtK(E.base)}</b> (column ${band}).</p>${rollSel('em'+S_,'d6',D['em'+S_])} ${E.out?`<b class="small">${EMN[E.out]}</b>`:''}
+    return `<p class="small" style="margin:0 0 6px">${COIN}Treasury after winnings: <b>${fmtK(E.base)}</b> (column ${band}).</p>${rollSel('em'+S_,'d6',D['em'+S_])} ${E.out?`<b class="small">${EMN[E.out]}</b>`:''}
     ${E.out==='mi'?`<div style="margin-top:6px" class="small">Lose D3 × 10k: ${rollSel('emSub'+S_,'d3',D['emSub'+S_])}</div>`:E.out==='ca'?`<div style="margin-top:6px" class="small">Keep 2D6 × 10k: ${rollSel('emSub'+S_,'2d6',D['emSub'+S_])}</div>`:''}
     ${E.out&&E.out!=='av'?`<p class="small" style="margin:6px 0 0">${E.loss==null?'Roll to see how much is lost.':`Loses <b>${fmtK(E.loss)}</b>.`}</p>`:''}`};
   const adv=s=>{const c=cfg(),list=Object.keys(src.stats).map(P).filter(p=>p&&p.teamId===tidOf(m,s)),mv=D['mvp'+s.toUpperCase()];

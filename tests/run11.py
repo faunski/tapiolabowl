@@ -139,5 +139,36 @@ with sync_playwright() as p:
     assert page.locator('#dlgForm [name=posKey] option[value=Troll]').evaluate('e=>e.disabled')   # the rules apply to the commissioner too
     page.click('#dlgForm [data-close]')
     page.screenshot(path=OUT + '/limits.png', full_page=True)
+
+    # ---------- admins can set a roster player's stats by hand; coaches can't undo it
+    as_user(page, 'own', True, 'player-' + pid); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    tops = page.evaluate("['status','sppAdj'].map(n=>Math.round(document.querySelector('#dlgForm [name='+n+']').getBoundingClientRect().top))")
+    assert tops[0] == tops[1], tops   # Status lines up with SPP adjustment
+    assert not page.is_visible('#dlgForm [name=st]')
+    page.check('#dlgForm [name=ovr]'); page.wait_for_timeout(80); assert page.is_visible('#dlgForm [name=st]')
+    page.screenshot(path=OUT + '/player-edit-admin.png')
+    fill(page, {'st': '6', 'skills': 'Loner (4+), Mighty Blow, Really Stupid, Regeneration, Throw Team-mate, Thick Skull'}); submit(page); page.wait_for_timeout(250); assert not dlg(page), page.inner_text('#dmsg')
+    pl = store(page, 'players')[pid]; assert pl['statOverride'] is True and pl['st'] == 6 and pl['posKey'] == 'Troll' and 'Thick Skull' in pl['skills'], pl
+    as_user(page, 'u2', False, 'player-' + pid); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=ovr]').count() == 0 and 'Set by an admin' in page.inner_text('#profLine') and page.locator('#profLine .pst').nth(1).inner_text().split()[-1] == '6'
+    submit(page); page.wait_for_timeout(250); pl = store(page, 'players')[pid]; assert pl['st'] == 6 and pl['statOverride'], pl
+    as_user(page, 'own', True, 'player-' + pid); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.is_checked('#dlgForm [name=ovr]'); page.uncheck('#dlgForm [name=ovr]'); submit(page); page.wait_for_timeout(250)
+    pl = store(page, 'players')[pid]; assert pl['st'] == 5 and 'statOverride' not in pl and 'Thick Skull' not in pl['skills'], pl   # back to the Troll profile
+
+    # ---------- skill icons on the player page, coins next to the treasury
+    go(page, 'player-' + pid); page.wait_for_timeout(150)
+    chips = page.eval_on_selector_all('.skchips .skc', 'es=>es.map(e=>[e.innerText.trim(),e.title,!!e.querySelector("svg"),e.className])')
+    assert chips and all(c[2] for c in chips), chips
+    mb = [c for c in chips if c[0] == 'Mighty Blow'][0]; assert mb[1].startswith('Strength skill'), mb
+    gd = [c for c in chips if c[0] == 'Guard'][0]; assert 'sk-add' in gd[3] and 'from an advancement' in gd[1], gd
+    assert [c for c in chips if c[0].startswith('Loner')][0][1].startswith('Trait')
+    for theme in ['light', 'dark']:
+        page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(60)
+        page.locator('.skchips').locator('xpath=..').screenshot(path=OUT + f'/skills-{theme}.png')
+    page.evaluate('document.documentElement.dataset.theme="light"')
+    go(page, 'team-' + tid); assert page.locator('.tile .k:has-text("Treasury") svg.coin').count() == 1
+    page.locator('.hero').first.screenshot(path=OUT + '/coin-tile.png')
+    go(page, 'games-' + tid); assert page.locator('h2 svg.coin').count() == 1
     b.close()
 print('ERRORS', errors)
