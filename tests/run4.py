@@ -218,7 +218,7 @@ with sync_playwright() as p:
     go(page, 'standings'); r = page.eval_on_selector_all('#app tbody tr', 'rs=>rs.map(r=>[...r.cells].map(c=>c.innerText.trim()))')
     assert r[0][1].startswith('Reds') and r[0][-2] == '3', r
     go(page, 'player-r3'); assert 'Badly Hurt' in text(page)
-    go(page, 'player-b3'); assert 'MA (base 5)' in text(page) or '4\nMA' in text(page)
+    go(page, 'player-b3'); assert 'Movement Allowance (MA) · base 5' in text(page)
 
     # ---------- concession via post-game with live
     put(page, 'matches/m2', {'kind': 'league', 'round': 2, 'date': '', 'home': 'blues', 'away': 'reds', 'status': 'scheduled', 'createdAt': 2})

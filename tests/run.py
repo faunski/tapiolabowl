@@ -170,7 +170,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(150)
     t = text(page)
     assert re.search(r'-9\s*\n\s*Unspent SPP', t) and '165k' in t, t[:1200]
-    assert re.search(r'\n4\s*\nST \(base 3\)', t), t[:1200]
+    assert re.search(r'\n4\s*\nStrength \(ST\) · base 3', t), t[:1200]
     # remove the ST advancement
     page.click('[data-act=delAdv][data-i="1"]'); page.wait_for_timeout(100)
     submit(page); page.wait_for_timeout(150)

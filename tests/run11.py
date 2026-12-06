@@ -113,7 +113,10 @@ with sync_playwright() as p:
     assert treasury(page, tid) == tr0 - 500
 
     # ---------- inducements: listed ones have a fixed price
-    go(page, 'team-' + tid); page.click('[data-act=buyInd]'); page.wait_for_timeout(150)
+    go(page, 'team-' + tid); assert page.locator('[data-act=buyInd]').count() == 0 and 'bought in the pre-game' in text(page)
+    put(page, 'teams/foes', {'name': 'Foes', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'fans': 1, 'ownerId': ''})
+    put(page, 'matches/mm', {'kind': 'league', 'round': 1, 'home': tid, 'away': 'foes', 'status': 'scheduled', 'createdAt': 1})
+    go(page, 'team-' + tid); page.click('a[href="#pre-mm"]'); page.wait_for_timeout(300); page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(150)
     assert page.locator('#dlgForm [name=cost]').get_attribute('readonly') is not None
     page.evaluate("document.querySelector('#dlgForm [name=cost]').value='0'"); submit(page); page.wait_for_timeout(300)
     ind = store(page, 'teams')[tid]['inducements'][0]; assert ind['cost'] > 0, ind

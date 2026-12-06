@@ -136,16 +136,18 @@ with sync_playwright() as p:
     assert store(page, 'teams')[tid['Reds']]['fans'] == 2
     page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(100)
     assert '50k goes back to the treasury' in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
-    page.click('[data-act=buyInd]'); page.wait_for_timeout(100)
+    assert page.locator('[data-act=buyInd]').count() == 0 and page.locator('a[href="#pre-%s"]' % mid).count() == 1   # bought in the pre-game now
+    side = 'h' if store(page, 'matches')[mid]['home'] == tid['Reds'] else 'a'
+    go(page, 'pre-' + mid); page.click(f'[data-act=preInd][data-k={side}]'); page.wait_for_timeout(100)
     fill(page, {'k': 'bribes'}); page.wait_for_timeout(50)
     assert page.input_value('#dlgForm [name=cost]') == '100'  # Human: no Bribery and Corruption
     fill(page, {'qty': 2}); submit(page)
     inds = store(page, 'teams')[tid['Reds']]['inducements']; assert inds[0]['qty'] == 2 and inds[0]['cost'] == 100
-    page.click('[data-act=buyInd]'); page.wait_for_timeout(100); fill(page, {'k': 'bribes', 'qty': 2}); submit(page)
+    page.click(f'[data-act=preInd][data-k={side}]'); page.wait_for_timeout(100); fill(page, {'k': 'bribes', 'qty': 2}); submit(page)
     assert dlg(page) and 'at most 3' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
-    page.click('[data-act=buyInd]'); page.wait_for_timeout(100); fill(page, {'k': 'rookies'}); submit(page)
+    page.click(f'[data-act=preInd][data-k={side}]'); page.wait_for_timeout(100); fill(page, {'k': 'rookies'}); submit(page)
     assert dlg(page) and 'Low Cost Linemen' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
-    t = text(page); assert '2 × Bribes' in t and '200k' in t
+    go(page, 'team-' + tid['Reds']); t = text(page); assert '2 × Bribes' in t and '200k' in t and page.locator('[data-act=delInd]').count() == 0
     # other team: read only
     go(page, 'team-' + tid['Blues']); assert page.locator('#app [data-act=addPlayer]').count() == 0 and page.locator('#app [data-act=staff]').count() == 0
     r = page.evaluate(f"(()=>{{const b=document.createElement('button');b.dataset.act='editTeam';b.dataset.id='{tid['Blues']}';document.body.appendChild(b);b.click();b.remove();return document.getElementById('dlg').open}})()")

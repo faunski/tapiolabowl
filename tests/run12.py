@@ -93,6 +93,16 @@ with sync_playwright() as p:
     page.click('#undoBtn'); page.wait_for_timeout(400)
     led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert treasury(page, 'reds') == tr0 and any(e['note'].startswith('Undone: ') for e in led) and store(page, 'teams')['reds'].get('rerolls', 0) == 0, led
+    # ---------- abbreviations explained; back links are buttons
+    go(page, 'standings')
+    tt = page.eval_on_selector_all('#app thead th', 'ts=>Object.fromEntries(ts.map(t=>[t.innerText.trim(),t.title]))')
+    assert tt.get('TD±') == 'Touchdown difference' and tt.get('Pts') == 'Points' and tt.get('W') == 'Won', tt
+    page.click('#app thead th[title="Touchdown difference"]'); page.wait_for_timeout(150); assert 'TD±: Touchdown difference' in page.inner_text('#toast')
+    go(page, 'roster-reds'); page.click('[data-act=rMode][data-m=table]') if page.locator('[data-act=rMode][data-m=table]').count() else None; page.wait_for_timeout(150)
+    assert page.get_attribute('#app thead th[title="Movement Allowance"]', 'title') == 'Movement Allowance'
+    go(page, 'player-p1'); t = text(page); assert 'Movement Allowance (MA)' in t and 'Armour Value (AV)' in t
+    assert page.locator('#app a.btn.back').count() == 1 and page.locator('#app a.btn.back').inner_text().startswith('← Reds')
+    page.screenshot(path=OUT + '/player-open-names.png', full_page=True)
     for theme in ['light', 'dark']:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"')
         page.set_viewport_size({'width': 390, 'height': 800}); go(page, 'standings')
