@@ -26,7 +26,7 @@ Netlify runs `python3 build.py` and publishes `site/` on every push to `main` (s
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run9.py
+cd tests && python3 run.py       # main suite; also run2.py … run10.py
 ```
 
 Every test ends by printing `ERRORS [...]`; an empty list means it passed. In `run.py` the one `invalid_argument` line is expected, because that test checks a refused write on purpose. Set `CHROME=/path/to/chrome` if Chrome isn't at `/usr/bin/google-chrome`.
@@ -36,6 +36,9 @@ Rules of the road:
 - Roles: the commissioner (owner email in `fb-config.js` and the rules) is always admin. `roles/<uid>.role` is `pending`, `coach`, `admin` or `removed`. Approved coaches can write game data; league settings, brackets and approvals are admin-only. Keep `firestore.rules` and the rules copy in `tests/fakefb.js` in step.
 - Every value that comes from the database goes through `esc()` before it becomes HTML.
 - League phases: until `league/main.started` is true ("Start the league" on the League tab) teams are being built: firing a player refunds `player.paid`, and re-rolls cost the normal price. Staff and re-rolls removed before the start refund in full what was paid (`team.staffPaid`). Afterwards: no refunds for players or staff, and re-rolls cost double.
+- Seasons: "End season" on the League tab stores the final table in `league/main.seasons`, marks that season's matches and brackets with `archived: <season name>` (they still count for players, winnings and treasury, but not for standings or fixtures), and can redraft (treasury set to a budget, staff cleared, players `status: 'unsigned'` with a `resign` price until re-signed or let go).
+- Change log: the `log` collection (one entry per action: `text`, `href`, `by`, `name`, `at`), read separately from the main collections so the site still loads if the rules don't allow it. Admin clients trim it to 250 entries.
+- Undo: `undoToast()` puts the previous documents back and deletes the treasury entries the action created.
 - Career events and injuries added by hand live on the player (`ev`, `inj`) and are counted in `derive()` alongside match reports.
 - Game rules follow Blood Bowl Third Season. Check the rulebook before changing costs, tables or SPP.
 - Run the tests before pushing. A push to `main` goes live straight away.

@@ -22,6 +22,7 @@ function allowed(path, oldD, newD) { // newD null => delete
   const c = seg[0];
   if (['league', 'brackets'].includes(c)) return isAdmin;
   if (['teams', 'players', 'ledger', 'matches'].includes(c)) return isCoach;
+  if (c === 'log') { if (!newD) return isAdmin; if (oldD) return false; return isCoach && newD.by === uid; }
   if (c === 'lists') {
     if (!newD) return isAdmin || (isCoach && oldD?.ownerId === uid);
     if (!oldD) return isCoach && newD.ownerId === uid;

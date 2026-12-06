@@ -99,7 +99,7 @@ with sync_playwright() as p:
     # ---------- start the league
     go(page, 'league'); assert 'Team building' in text(page) and '1 game has already been played' in text(page)
     page.click('[data-act=startLeague]'); page.wait_for_timeout(150)
-    assert page.locator('#dlgForm [name=sched]').is_checked() and 'fewer than 11' in page.inner_text('#dlgForm')
+    assert page.locator('#dlgForm [name=sched]').is_checked() and 'Not ready' in page.inner_text('#dlgForm') and 'needs at least 11' in page.inner_text('#dlgForm')
     fill(page, {'t_golds': False, 'date': '2027-01-10', 'gap': 7}); submit(page); page.wait_for_timeout(400)
     lg = store(page, 'league')['main']
     assert lg['started'] is True and sorted(lg['seeds']) == ['blues', 'greens', 'reds'] and lg['name'] == 'Tapiola' and lg['byes'] == {'r1': ['x']}, lg
