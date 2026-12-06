@@ -34,14 +34,13 @@ a{color:inherit}
 <style>
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top-in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:22px;min-height:60px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}
+.brand{display:flex;align-items:center;gap:2px;min-width:0}.brandlink{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0;border-radius:10px;padding:4px 6px 4px 0}.brandlink:hover b{color:var(--acc)}.brandlink .bt{flex:none}.brandlink .bt b{overflow:visible}@media(max-width:480px){.brandlink .ball{width:34px;height:34px}.brandlink{gap:8px}}.brandlink[aria-current=page] b{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px}
 .ball{width:42px;height:42px;flex:none;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));margin:-4px 0}
 .bt{display:flex;flex-direction:column;min-width:0}.bt b{font:700 19px/1.1 "Saira Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt span{font-size:12.5px;color:var(--mute);white-space:nowrap}
 nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-self:stretch}
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs a{flex:none;display:flex;align-items:center;text-decoration:none;font:600 15px/1 Barlow,sans-serif;padding:0 9px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
 nav.tabs a:hover{color:var(--ink)}
-.homebox{display:flex;flex:none;align-items:stretch}.homebox a{padding-right:3px!important}
 .seasbtn{background:none;border:0;border-radius:6px;color:var(--mute);padding:0 6px;cursor:pointer;display:grid;place-items:center;align-self:center;height:32px}.seasbtn:hover,.seasbtn[aria-expanded=true]{color:var(--ink);background:var(--soft)}
 .seasbtn.past{color:var(--acc)}
 .seasmenu{position:fixed;z-index:60;min-width:240px;max-width:min(320px,calc(100vw - 16px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px}
@@ -55,7 +54,9 @@ nav.tabs a .pill{margin-left:6px}
 .chip{display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;min-height:36px;font-weight:600;font-size:14px;white-space:nowrap}
 .chip:hover{border-color:var(--mute)}
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:700 13px/1 Barlow,sans-serif;flex:none}
-@media(max-width:1440px){.top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}nav.tabs a{padding:12px 10px}}
+.top.two .top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}.top.two nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}.top.two nav.tabs a{padding:12px clamp(7px,1vw,10px)}
+@media(max-width:760px){.top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}nav.tabs a{padding:12px 10px}}
+nav.tabs.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
 @media(max-width:480px){.chip .nm{display:none}.chip{padding:4px}}
 main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
 .petty{border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--card));border-radius:12px;padding:12px 14px;margin:0 0 10px}
@@ -84,7 +85,7 @@ tr.dragging{background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:
 .lbimg{display:block;max-width:100%;max-height:75vh;margin:0 auto;border-radius:8px}
 ol.seeds{margin:0;padding-left:26px;columns:2 200px}ol.seeds li{padding:2px 0}
 #app .sk-add{font-style:italic}#app .sk-p{color:light-dark(#1f5fbf,#8ab6ff)}#app .sk-s{color:light-dark(#1d7a45,#5fd497)}
-.hr{display:flex;align-items:center;gap:8px;justify-self:end}.srch{padding:0 10px}.lgn .ls,#lgName .ls{display:none}@media(max-width:480px){#lgName.hs .lf{display:none}#lgName.hs .ls{display:inline}.hr{gap:6px}}
+.hr{display:flex;align-items:center;gap:8px;justify-self:end}.srch{padding:0 10px}@media(max-width:480px){.hr{gap:6px}}
 dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;align-content:start}
 #srchRes a{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:8px;text-decoration:none;border:1px solid transparent}#srchRes a:hover,#srchRes a:focus{border-color:var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--card))}#srchRes a span{color:var(--mute);font-size:13px;text-align:right}
 .mybtn{gap:6px}.mybtn svg{flex:none}@media(max-width:480px){.mybtn .nm{display:none}.mybtn{padding:0 10px}}
@@ -104,12 +105,12 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 </style>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="#home">
-      <img class="ball" src="ball.png" alt="" width="42" height="42">
-      <span class="bt"><b id="lgName">Blood Bowl League</b><span id="lgSeason"></span></span>
-    </a>
+    <div class="brand">
+      <a class="brandlink" href="#home" id="homeLink"><img class="ball" src="ball.png" alt="" width="42" height="42"><span class="bt"><b>Home</b><span id="lgSeason"></span></span></a>
+      <button type="button" class="seasbtn" id="seasBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="seasMenu" title="Seasons: view an earlier one or start a new one" aria-label="Seasons"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
     <nav class="tabs" id="tabs" aria-label="Sections">
-      <span class="homebox"><a href="#home">Home</a><button type="button" class="seasbtn" id="seasBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="seasMenu" title="Seasons: view an earlier one or start a new one" aria-label="Seasons"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span><a href="#standings">Standings</a><a href="#fixtures">Matches &amp; Results</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#leaders">Leaders</a><a href="#lists">Team lists</a><a href="#members">Coaches</a><a href="#league">League</a>
+      <a href="#standings">Standings</a><a href="#fixtures">Matches &amp; Results</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#leaders">Leaders</a><a href="#lists">Team lists</a><a href="#members">Coaches</a><a href="#league">League</a>
     </nav>
     <div class="hr"><button type="button" class="btn sm srch" data-act="search" title="Find a player or team (press /)" aria-label="Find a player or team"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="who" id="who"></div></div>
   </div>
@@ -1000,7 +1001,7 @@ const RACE_ART=new Set(['norse','goblin','skaven','dark-elf']);
 function route(){const h=(location.hash||'#home').slice(1);const m=h.match(/^(team|roster|games|match|player|list|pre|live|post|news)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag){schedule.later=true;return}
-  const c=cfg(),ln=$('#lgName');ln.innerHTML=`<span class="lf">${esc(c.name||'Blood Bowl League')}</span>${c.short?`<span class="ls">${esc(c.short)}</span>`:''}`;ln.classList.toggle('hs',!!c.short);$('#lgSeason').textContent=c.season||'';document.title=(c.name||'Blood Bowl League');
+  const c=cfg();$('#lgSeason').textContent=derive().view||c.season||'';document.title=(c.name||'Blood Bowl League');
   renderWho();renderSide();syncEvSub();
   const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Matches &amp; Results'+(nLive?' <span class="livepill sm">Live</span>':'');
   const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?` <span class="pill gold">${pend}</span>`:'');
@@ -1009,7 +1010,8 @@ function render(){
   {let race='';try{if(r.v==='team'||r.v==='roster'||r.v==='games')race=T(r.id)?.raceKey;else if(r.v==='player')race=T(P(r.id)?.teamId)?.raceKey;else if(r.v==='list')race=draftOf(r.id)?.race}catch{}
    const art=RACE_ART.has(race)?race:'';if((document.documentElement.dataset.art||'')!==art){if(art)document.documentElement.dataset.art=art;else delete document.documentElement.dataset.art}}
   const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'?'teams':r.v==='match'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'?'lists':r.v==='profile'?'members':r.v==='news'?'home':r.v;
-  for(const a of document.querySelectorAll('#tabs a')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  fitNav();
   const app=$('#app');
   if(S.failed){app.innerHTML=SA?'<div class="empty">Couldn\'t connect to the league database. If you\'re setting the site up, check the settings in fb-config.js (setup guide, step 4).</div>':'<div class="empty">League data can\'t be loaded in this view.</div>';return}
   if(S.ready.size<COLS.length){app.innerHTML=`<p class="mute">${S.slow?'League data can\'t be reached yet. It will appear here as soon as it loads.':'Loading the league…'}</p>`;return}
@@ -1531,7 +1533,7 @@ function bracketForm(){
 function leagueForm(){
   const c=cfg();
   const nf=(l,nm,v,step='1')=>fld(l,nm,v,`type="number" step="${step}" inputmode="numeric"`);
-  openDlg('League settings',`<div class="fields">${fld('League name','name',c.name,'maxlength="80" required','full')}${fld('Short name for phones (optional)','short',c.short||'',`maxlength="20" placeholder="e.g. ${esc((c.name||'').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').toUpperCase().slice(0,5))}"`,'full')}${fld('Season','season',c.season,'maxlength="60"','full')}
+  openDlg('League settings',`<div class="fields">${fld('League name','name',c.name,'maxlength="80" required','full')}${fld('Season','season',c.season,'maxlength="60"','full')}
   ${nf('Roster limit','rosterMax',c.rosterMax)}</div>
   <h4 style="margin:16px 0 8px">Format &amp; scoring</h4>
   <div class="fields">${sel('Scoring preset','preset',[['','Choose a preset to fill the points…'],...Object.entries(PRESETS).map(([k,v])=>[k,v.n])],'','full')}
@@ -1546,7 +1548,7 @@ function leagueForm(){
   <label class="f" style="margin-top:12px">League rules &amp; house rules<textarea name="rules" maxlength="20000" style="min-height:180px">${esc(c.rules)}</textarea></label>`,{wide:true,handler:async g=>{
     if(!g('name'))bad('Name the league.');
     const tb=[0,1,2,3].map(i=>g('tb'+i)).filter(k=>TBK[k]);if(new Set(tb).size!==tb.length)bad('Each tie-breaker can only be used once.');
-    const o={name:g('name'),short:g('short').slice(0,20),season:g('season'),ptsW:Math.trunc(num(g('ptsW'))),ptsD:Math.trunc(num(g('ptsD'))),ptsL:Math.trunc(num(g('ptsL'))),ptsConc:Math.trunc(num(g('ptsConc'))),bTd:Math.trunc(num(g('bTd'))),bTdN:Math.max(1,int0(g('bTdN'))),bCas:Math.trunc(num(g('bCas'))),bCasN:Math.max(1,int0(g('bCasN'))),bClose:Math.trunc(num(g('bClose'))),tb,rosterMax:Math.max(1,int0(g('rosterMax'))),notice:g('notice'),rules:g('rules'),spp:{},adv:{},val:{},staff:{},updatedAt:Date.now()};
+    const o={name:g('name'),short:String(cfg().short||''),season:g('season'),ptsW:Math.trunc(num(g('ptsW'))),ptsD:Math.trunc(num(g('ptsD'))),ptsL:Math.trunc(num(g('ptsL'))),ptsConc:Math.trunc(num(g('ptsConc'))),bTd:Math.trunc(num(g('bTd'))),bTdN:Math.max(1,int0(g('bTdN'))),bCas:Math.trunc(num(g('bCas'))),bCasN:Math.max(1,int0(g('bCasN'))),bClose:Math.trunc(num(g('bClose'))),tb,rosterMax:Math.max(1,int0(g('rosterMax'))),notice:g('notice'),rules:g('rules'),spp:{},adv:{},val:{},staff:{},updatedAt:Date.now()};
     for(const k of Object.keys(DEF.spp))o.spp[k]=int0(g('spp.'+k));
     for(const k of Object.keys(DEF.val))o.val[k]=Math.max(0,num(g('val.'+k)));
     for(const k of Object.keys(DEF.staff))o.staff[k]=Math.max(0,num(g('staff.'+k)));
@@ -2000,6 +2002,12 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&
 try{S.view=sessionStorage.getItem('tbb-view')||''}catch{S.view=''}
 function seasonNames(){const c=cfg(),L=(Array.isArray(c.seasons)?c.seasons:[]).map(x=>x&&x.name).filter(Boolean);for(const m of S.data.matches.values())if(m.archived&&!L.includes(m.archived))L.push(m.archived);return L}
 function setView(k){S.view=k||'';try{sessionStorage.setItem('tbb-view',S.view)}catch{}ver++;schedule()}
+function fitNav(){   // put the tabs on their own row only when they don't fit next to Home and the account buttons
+  const top=$('.top'),n=$('#tabs');if(!top||!n)return;
+  if(innerWidth>760){top.classList.remove('two');if(n.scrollWidth>n.clientWidth+1)top.classList.add('two')}
+  navFade()}
+function navFade(){const n=$('#tabs'),l=n?.querySelector('a:last-child');if(n&&l)n.classList.toggle('more',l.getBoundingClientRect().right>n.getBoundingClientRect().right+1)}   // fade only while a tab is cut off
+window.addEventListener('resize',fitNav);document.fonts?.ready?.then(fitNav);$('#tabs')?.addEventListener('scroll',navFade,{passive:true});
 function seasMenu(open){
   const b=$('#seasBtn'),m=$('#seasMenu');if(!b||!m)return;
   if(!open){m.hidden=true;b.setAttribute('aria-expanded','false');return}

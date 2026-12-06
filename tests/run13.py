@@ -118,5 +118,21 @@ with sync_playwright() as p:
     page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'live-m1')
     assert page.evaluate('document.documentElement.scrollWidth') <= 391
     page.screenshot(path=OUT + '/live-turns-390.png', full_page=True)
+    # ---------- top bar: Home + season in the corner; every tab fully visible at common widths
+    for w in [1920, 1600, 1440, 1366, 1280, 1100, 900, 800]:
+        page.set_viewport_size({'width': w, 'height': 900}); go(page, 'home'); page.wait_for_timeout(150)
+        r = page.evaluate('''(()=>{const n=document.getElementById('tabs'),a=[...n.querySelectorAll('a')],nb=n.getBoundingClientRect(),last=a[a.length-1].getBoundingClientRect();
+          return {over:n.scrollWidth>n.clientWidth+1,lastR:last.right,navR:nb.right,two:document.querySelector('.top').classList.contains('two'),txt:a[a.length-1].innerText,home:document.getElementById('homeLink').innerText}})()''')
+        assert r['lastR'] <= r['navR'] + 1 and r['txt'] == 'League' and not page.evaluate("document.getElementById('tabs').classList.contains('more')"), (w, r)
+        assert r['home'].split('\n')[0] == 'Home' and 'Season 1' in r['home'], r
+        assert page.get_attribute('#homeLink', 'aria-current') == 'page'
+        if w in (1600, 1280):
+            for theme in ['light', 'dark']:
+                page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(60)
+                page.screenshot(path=OUT + f'/topbar-{w}-{theme}.png', clip={'x': 0, 'y': 0, 'width': w, 'height': 120})
+    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'home'); page.wait_for_timeout(150)
+    assert page.evaluate("document.getElementById('tabs').classList.contains('more')")   # tabs scroll sideways on a phone, with a fade at the edge
+    page.screenshot(path=OUT + '/topbar-390.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 130})
+    page.click('#seasBtn'); page.wait_for_timeout(150); assert page.is_visible('#seasMenu'); page.keyboard.press('Escape')
     b.close()
 print('ERRORS', errors)

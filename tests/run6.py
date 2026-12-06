@@ -24,7 +24,7 @@ def submit(page): page.click('#dsub'); page.wait_for_timeout(300)
 def dlg(page): return page.evaluate('document.getElementById("dlg").open')
 def text(page): return page.inner_text('#app')
 def wait_ready(page):
-    page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")', timeout=8000); page.wait_for_timeout(250)
+    page.wait_for_function('!((document.querySelector("#app")||{}).innerText||"Loading the league").includes("Loading the league")', timeout=8000); page.wait_for_timeout(250)
 def go(page, h): page.goto(BASE + '#' + h); wait_ready(page)
 def store(page, col):
     d = page.evaluate('Object.fromEntries(window.__FB.store)')

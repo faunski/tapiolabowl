@@ -101,11 +101,11 @@ with sync_playwright() as p:
     assert 'Blue1' in page.inner_text('#srchRes'); page.press('#srchQ', 'Enter'); page.wait_for_timeout(300)
     assert page.url.endswith('#player-b0') and not dlg(page)
 
-    # ---------- 8. short name on phones
+    # ---------- 8. top bar on phones
     page.set_viewport_size({'width': 390, 'height': 800}); go(page, 'home')
-    assert page.inner_text('#lgName').strip() == 'TBB' and page.evaluate('document.documentElement.scrollWidth') <= 391
+    assert page.inner_text('#homeLink').split()[0] == 'Home' and page.evaluate('document.documentElement.scrollWidth') <= 391
     page.screenshot(path=OUT + '/home-390.png')
-    page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'home'); assert page.inner_text('#lgName').strip() == 'Tapiola Blood Bowl'
+    page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'home'); assert page.title() == 'Tapiola Blood Bowl'
 
     # ---------- 6. new season with a redraft
     put(page, 'league/main', {**store(page, 'league')['main'], 'started': True, 'seeds': ['reds', 'blues']})

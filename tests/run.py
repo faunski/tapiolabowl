@@ -58,7 +58,7 @@ with sync_playwright() as p:
     assert not dlg_open(page)
     lg = store(page, 'league')['main']
     assert lg['name'] == 'Helsinki Bash League' and lg['spp']['td'] == 3 and lg['adv']['rp'] == [3, 4, 6, 8, 10, 15], lg
-    assert page.inner_text('#lgName') == 'Helsinki Bash League'
+    assert page.title() == 'Helsinki Bash League'
 
     # teams
     page.goto(PAGE + '#teams'); page.wait_for_timeout(200)
