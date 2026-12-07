@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds the league site. Standard library only, so Netlify can run it as-is.
+"""Builds the league site. Standard library only, so Cloudflare can run it as-is.
 
-  site/              the live Firebase site (what Netlify publishes)
+  site/              the live Firebase site (what Cloudflare publishes)
   build/claude/      single-file version for the Claude artifact (tests use it too)
 """
 import os, shutil
@@ -19,7 +19,7 @@ def write(path, text):
         f.write(text)
 
 page = read('src', 'index.html')
-data = (read('src', 'data.js') + '\n' + read('src', 'names.js')).replace('</script', '<\\/script')
+data = (read('src', 'data.js') + '\n' + read('src', 'names.js') + '\n' + read('src', 'ics.js').replace('export function', 'function')).replace('</script', '<\\/script')
 assert '/*@DATA@*/' in page, 'src/index.html lost its /*@DATA@*/ marker'
 built = page.replace('/*@DATA@*/', data)
 

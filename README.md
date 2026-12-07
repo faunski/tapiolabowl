@@ -13,14 +13,16 @@ It's a plain single-page app with no framework and no npm packages.
 | `src/index.html` | The whole app: CSS, markup and the main script. `/*@DATA@*/` marks where the data files get inlined. |
 | `src/data.js` | Rules data: `TEAMS` (Third Season rosters), skills, EuroBowl and World Cup rulesets, inducements. |
 | `src/names.js` | The race- and position-aware player name generator (`NG`). |
-| `assets/` | Background and banner pictures. Per-race backgrounds are `art-<race key>.jpg`, switched on in `RACE_ART` in `src/index.html`; match pages show the two teams' pictures side by side. |
+| `src/ics.js` | Builds calendar files (.ics) of matches. Used by the page (download buttons) and by the Worker. |
+| `worker/index.js` | The Cloudflare Worker: serves the calendar feeds `/calendar/league.ics` and `/calendar/<team id>.ics` (read from Firestore's public REST API, cached 15 minutes); every other address is a file from `site/`. |
+| `assets/` | Background and banner pictures, the home-screen app files (`manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`) and the link-preview picture (`og-image.jpg`, 1200×630). Per-race backgrounds are `art-<race key>.jpg`, switched on in `RACE_ART` in `src/index.html`; match pages show the two teams' pictures side by side. |
 | `firebase/fb-config.js` | Firebase project settings and the commissioner's email. Public by design; the rules protect the data. |
 | `firebase/fb-boot.js`, `fb-shim.js` | Give the app its storage, user and downloads API (`claude.use('db')`, `'user'`, `'downloads'`), implemented on Firebase. |
 | `firebase/firestore.rules` | Security rules. Paste into Firebase console → Firestore → Rules after any change. |
 | `build.py` | Builds `site/` (what Cloudflare publishes) and `build/claude/` (single-file version, also used by tests). Python standard library only. |
 | `tests/` | Browser tests (Playwright + Chrome). `mock.js` fakes the storage API, `fakefb.js` fakes the Firebase SDK, including a copy of the security rules. |
 
-| `wrangler.jsonc` | Cloudflare Worker settings: the Worker's name, `site/` as its static files, and the `tapiolabowl.org` / `www.tapiolabowl.org` custom domains. |
+| `wrangler.jsonc` | Cloudflare Worker settings: the Worker's name, `worker/index.js` as its code, `site/` as its static files, and the `tapiolabowl.org` / `www.tapiolabowl.org` custom domains. |
 
 Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.py` and then `npx wrangler deploy` on every push to `main`, which publishes `site/` as the Worker `tapiolabowl`. Pushes to other branches get a preview address instead. The free plan has 3,000 build minutes a month and a build takes well under a minute, so pushing is effectively free. Visitor requests for the static files are free and unlimited.
 
@@ -28,7 +30,8 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run25.py
+cd tests && python3 run.py       # main suite; also run2.py … run26.py
+node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
 Every test ends by printing `ERRORS [...]`; an empty list means it passed. In `run.py` the one `invalid_argument` line is expected, because that test checks a refused write on purpose. Set `CHROME=/path/to/chrome` if Chrome isn't at `/usr/bin/google-chrome`.
@@ -44,6 +47,8 @@ Rules of the road:
 - Undo: `undoToast()` puts the previous documents back and deletes the treasury entries the action created.
 - Career events and injuries added by hand live on the player (`ev`, `inj`) and are counted in `derive()` alongside match reports.
 - Game rules follow Blood Bowl Third Season. Check the rulebook before changing costs, tables or SPP.
+- Calendars: matches only have a date, so they are all-day events. Phones subscribe to the feed addresses (webcal://…), so new and moved fixtures appear by themselves. The Firebase project id is written in `worker/index.js` as well as in `firebase/fb-config.js`.
+- Backups: "Download backup" stores the time in `league/main.lastBackup`; admins get a reminder on the home page once results pile up after it.
 - Run the tests before pushing. A push to `main` goes live straight away.
 
 ## First-time setup

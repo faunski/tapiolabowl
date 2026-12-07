@@ -1,0 +1,61 @@
+// Checks worker/index.js (the calendar feeds) against a fake Firestore REST API. Run: node tests/worker-test.mjs
+import worker, { calendar } from '../worker/index.js';
+const errors = [];
+const ok = (c, msg) => { if (!c) errors.push(msg) };
+const S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) });
+const docs = {
+  teams: [['t1', { name: S('Vikings') }], ['t2', { name: S('Gobbos, the; Great') }], ['t3', { name: S('Reds') }]],
+  matches: [
+    ['m1', { home: S('t1'), away: S('t2'), date: S('2026-12-01'), status: S('played'), hs: I(3), as: I(1), round: I(1), kind: S('league') }],
+    ['m2', { home: S('t2'), away: S('t3'), date: S('2026-12-31'), status: S('scheduled'), round: I(2), kind: S('league') }],
+    ['m3', { home: S('t3'), away: S('t1'), date: S('2027-01-10'), status: S('scheduled'), kind: S('playoff'), roundLabel: S('Final') }],
+    ['m4', { home: S('t1'), away: S('t3'), date: S('2026-06-01'), status: S('played'), hs: I(0), as: I(0), archived: S('Season 0') }],
+    ['m5', { home: S('t1'), away: S('t3'), status: S('scheduled') }],   // no date: left out
+  ],
+};
+const calls = [];
+globalThis.fetch = async u => {
+  u = String(u); calls.push(u);
+  const base = 'https://firestore.googleapis.com/v1/projects/tapiola-blood-bowl/databases/(default)/documents/';
+  if (!u.startsWith(base)) return new Response('no', { status: 500 });
+  const path = u.slice(base.length).split('?')[0];
+  if (path === 'league/main') return Response.json({ name: base + 'league/main', fields: { name: S('Tapiola Blood Bowl') } });
+  const L = docs[path]; if (!L) return new Response('{}', { status: 404 });
+  const q = new URL(u).searchParams, size = +q.get('pageSize'), start = +(q.get('pageToken') || 0);
+  ok(q.getAll('mask.fieldPaths').length > 0, 'asks only for the fields it needs');
+  const page = L.slice(start, start + 2);   // small pages, to check it follows nextPageToken
+  return Response.json({ documents: page.map(([id, f]) => ({ name: base + path + '/' + id, fields: f })), ...(start + 2 < L.length ? { nextPageToken: String(start + 2) } : {}) });
+};
+const unfold = s => s.replace(/\r\n /g, '');
+const lg = await calendar(new URL('https://tapiolabowl.org/calendar/league.ics'));
+ok(lg.status === 200, 'league calendar made');
+const t = unfold(lg.body); if (process.env.SHOW) console.log(t);
+ok(lg.body.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75), 'lines folded at 75 bytes');
+ok(lg.body.endsWith('END:VCALENDAR\r\n') && lg.body.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0'), 'calendar wrapper');
+ok((t.match(/BEGIN:VEVENT/g) || []).length === 3, 'three dated current-season matches: ' + (t.match(/BEGIN:VEVENT/g) || []).length);
+ok(t.includes('X-WR-CALNAME:Tapiola Blood Bowl'), 'calendar name');
+ok(t.includes('SUMMARY:Blood Bowl: Vikings 3–1 Gobbos\\, the\\; Great'), 'played: result, with , and ; escaped');
+ok(t.includes('SUMMARY:Blood Bowl: Gobbos\\, the\\; Great v Reds'), 'upcoming: names');
+ok(t.includes('DTSTART;VALUE=DATE:20261231') && t.includes('DTEND;VALUE=DATE:20270101'), 'all-day event over the new year');
+ok(t.includes('UID:match-m2@tapiolabowl.org'), 'stable UID');
+ok(t.includes('DESCRIPTION:Playoff · Final · Tapiola Blood Bowl\\nhttps://tapiolabowl.org/#match-m3'), 'description with the link');
+ok(!t.includes('m4') && !t.includes('m5'), 'archived and undated matches left out');
+const one = await calendar(new URL('https://tapiolabowl.org/calendar/t2.ics'));
+ok(one.status === 200 && (unfold(one.body).match(/BEGIN:VEVENT/g) || []).length === 2 && !one.body.includes('match-m3'), 'team calendar: only its matches');
+ok(unfold(one.body).includes('X-WR-CALNAME:Gobbos\\, the\\; Great · Tapiola Blood Bowl'), 'team calendar name');
+ok((await calendar(new URL('https://tapiolabowl.org/calendar/nope.ics'))).status === 404, 'unknown team: 404');
+ok((await calendar(new URL('https://tapiolabowl.org/calendar/../x.ics'))) === null, 'odd addresses: not a calendar');
+// the fetch handler: calendars from the worker, everything else from the static files
+const store = new Map();
+globalThis.caches = { default: { match: async k => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r) } } };
+const env = { ASSETS: { fetch: async r => new Response('asset ' + new URL(r.url).pathname) } }, waits = [], ctx = { waitUntil: p => waits.push(p) };
+const r1 = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics'), env, ctx); await Promise.all(waits);
+ok(r1.status === 200 && r1.headers.get('content-type').startsWith('text/calendar') && /Vikings\.ics/.test(r1.headers.get('content-disposition')), 'served as a calendar file');
+const n = calls.length, r2 = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics?x=1'), env, ctx);
+ok(r2.status === 200 && calls.length === n, 'second request comes from the cache');
+ok(await (await worker.fetch(new Request('https://tapiolabowl.org/index.html'), env, ctx)).text() === 'asset /index.html', 'other addresses go to the site files');
+ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/x/y'), env, ctx)).status === 404, 'not a calendar: 404');
+globalThis.fetch = async () => new Response('down', { status: 503 });
+store.clear();
+ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 502, 'Firestore down: a clear error');
+console.log('ERRORS', JSON.stringify(errors));
