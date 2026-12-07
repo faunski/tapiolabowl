@@ -1149,7 +1149,7 @@ const calSt={month:'',day:''};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function calDays(){const by=new Map();for(const m of derive().ms)if(isDate(m.date)&&T(m.home)&&T(m.away)){if(!by.has(m.date))by.set(m.date,[]);by.get(m.date).push(m)}return by}
 function calWidget(where){   // where: 'edge' (the right edge) or 'blk' (a home block); ids differ so both can't clash
-  const by=calDays(),dates=[...by.keys()].sort(),t=today();
+  const by=calDays(),dates=[...by.keys()].sort(),t=today(),add=writer();   // coaches can pick any day and add a match on it
   if(!calSt.day){calSt.day=dates.find(x=>x>=t)||dates[dates.length-1]||t}
   if(!calSt.month)calSt.month=calSt.day.slice(0,7);
   const [Y,Mo]=calSt.month.split('-').map(Number),first=new Date(Y,Mo-1,1),lead=(first.getDay()+6)%7,len=new Date(Y,Mo,0).getDate();
@@ -1157,7 +1157,7 @@ function calWidget(where){   // where: 'edge' (the right edge) or 'blk' (a home 
   const cells=[];for(let i=0;i<lead;i++)cells.push('<span class="cd out"></span>');
   for(let n=1;n<=len;n++){const ds=ymd(new Date(Y,Mo-1,n)),L=by.get(ds)||[],cls=`cd${ds===t?' today':''}${ds===calSt.day?' sel':''}${L.length?' has':''}`;
     const dots=L.slice(0,3).map(m=>`<i class="${m.status==='played'?'p':m.live&&m.live.on?'l':'u'}"></i>`).join('');
-    cells.push(L.length||ds===calSt.day?`<button type="button" class="${cls}" id="cd-${where}-${ds}" data-act="calDay" data-id="${ds}" aria-pressed="${ds===calSt.day}" aria-label="${esc(fmtDate(ds))}: ${L.length} match${L.length===1?'':'es'}">${n}<span class="dots">${dots}</span></button>`:`<span class="${cls}">${n}</span>`)}
+    cells.push(L.length||ds===calSt.day||add?`<button type="button" class="${cls}" id="cd-${where}-${ds}" data-act="calDay" data-id="${ds}" aria-pressed="${ds===calSt.day}" aria-label="${esc(fmtDate(ds))}: ${L.length} match${L.length===1?'':'es'}">${n}<span class="dots">${dots}</span></button>`:`<span class="${cls}">${n}</span>`)}
   const L=(by.get(calSt.day)||[]),nx=dates.find(x=>x>calSt.day);
   const game=m=>{const pl=m.status==='played',lv=!pl&&m.live&&m.live.on;return `<a class="cgame" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="cgn h">${esc(tname(m.home))}${crest(T(m.home),20)}</span><b class="cgs">${pl?`${int0(m.hs)}–${int0(m.as)}`:lv?`<span class="livepill sm">Live</span>`:'v'}</b><span class="cgn">${crest(T(m.away),20)}${esc(tname(m.away))}</span><span class="cgm tiny mute">${mLabel(m)}</span></a>`};
   const wd=isDate(calSt.day)?(()=>{const [y,m,d]=calSt.day.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})})():'';
@@ -1166,7 +1166,7 @@ function calWidget(where){   // where: 'edge' (the right edge) or 'blk' (a home 
     <p class="calkey tiny mute"><span><i class="u"></i>to play</span><span><i class="p"></i>played</span>${t.slice(0,7)!==calSt.month?`<button type="button" class="linkbtn" data-act="calToday">Today</button>`:''}</p></div>
     <div class="calday"><h4>${esc(wd)}</h4>${L.length?L.map(game).join(''):`<p class="small mute" style="margin:0">No matches on this day.</p>`}
     ${nx&&!L.some(m=>m.status!=='played')?`<p class="small" style="margin:8px 0 0">Next match day: <button type="button" class="linkbtn" data-act="calDay" data-id="${nx}">${esc(fmtDate(nx))}</button></p>`:''}
-    <div style="margin-top:10px">${calBtn('league','Add to your calendar','btn sm')}</div></div></div>`;
+    <div class="row" style="margin-top:10px;gap:8px">${add&&isDate(calSt.day)?`<button type="button" class="btn sm pri" data-act="addMatch" data-id="${esc(calSt.day)}">＋ Add a match</button>`:''}${calBtn('league','Add to your calendar','btn sm')}</div></div></div>`;
 }
 const calBlock=()=>`<section class="card calcard"><h3 style="margin-bottom:8px">Match calendar</h3>${calWidget('blk')}</section>`;
 function renderCalSide(r){   // the calendar at the right edge of wide screens, on the home page only
@@ -2037,8 +2037,8 @@ function rpChoose(pid){
     logEv(`${p.name}: advancement ${sk} (random, ${num(pr.spp)} SPP)`,'#player-'+pid);
     setTimeout(()=>openDlg('New skill!',`<div class="gained">${skIcon(SKCAT[normSk(sk)]||'T')}<div><b>${esc(sk)}</b><span>${esc(p.name)} gained a new ${esc(CATN[SKCAT[normSk(sk)]]||'')} skill${ELITE.has(sk)?' (elite)':''}.</span></div></div>`,{submit:''}),80)}});
 }
-function matchForm(m){
-  const n=!m;m=m||{kind:'league',round:(Math.max(0,...[...S.data.matches.values()].filter(x=>kindOf(x)==='league'&&!x.archived).map(x=>int0(x.round)))||1),date:''};
+function matchForm(m,day){   // day: a new match's date (from the calendar)
+  const n=!m;m=m||{kind:'league',round:(Math.max(0,...[...S.data.matches.values()].filter(x=>kindOf(x)==='league'&&!x.archived).map(x=>int0(x.round)))||1),date:isDate(day)?day:''};
   const opts=teamOpts('Choose a team');
   if(!n){for(const id of [m.home,m.away])if(T(id)&&!opts.some(o=>o[0]===id))opts.push([id,T(id).name])}
   openDlg(n?'Add match':'Edit fixture',`<div class="fields">
@@ -3902,7 +3902,7 @@ const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,calDay:()=>t
 
 const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...ROLE_ACT,...MD_ACT,...HOME_ACT,
   addTeam:()=>teamForm(),editTeam:id=>teamForm(T(id)),addPlayer:id=>playerForm(id),editPlayer:id=>playerForm(P(id).teamId,P(id)),
-  addAdv:id=>advForm(P(id)),addMatch:()=>matchForm(),editMatch:id=>matchForm(S.data.matches.get(id)),report:id=>reportForm(S.data.matches.get(id)),
+  addAdv:id=>advForm(P(id)),addMatch:id=>matchForm(null,id),editMatch:id=>matchForm(S.data.matches.get(id)),report:id=>reportForm(S.data.matches.get(id)),
   addLedger:id=>ledgerForm(id),genSched:()=>{setView('');genForm()},swiss:()=>{setView('');swissForm()},addBracket:()=>{setView('');bracketForm()},editLeague:leagueForm,
   toggleRetired:()=>{showRetired=!showRetired;schedule()},
   async delAdv(id,el){const p=P(id),i=int0(el.dataset.i),a=(p.adv||[])[i];if(!a)return;if(!await confirmDlg('Remove advancement','Remove “'+(STAT_VT.has(a.vt)?VTYPES[a.vt]:a.skill)+'” from '+p.name+'? Its SPP are refunded and its value removed.','Remove'))return;

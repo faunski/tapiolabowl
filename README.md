@@ -32,7 +32,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run30.py
+cd tests && python3 run.py       # main suite; also run2.py … run31.py
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
@@ -56,6 +56,7 @@ Rules of the road:
 - Skill glossary: `#skills` (search and category filter) and `#skill-<key>` (one entry, key = `normSk` of the name). After each page is drawn, `skillPass()` turns skill names in `.skills`, `.rsk`, `.b-sk` and player-page chips into links; a click opens a small card (`#skPop`, a popover, so it also works over dialogs). The site search finds skills, and the advancement picker shows what the chosen skill does. Not in the menu yet: it is meant to go under the Rules tab.
 - Team-list variants: lists sharing a `group` (the id of the first list) are variants of one team; `vname` is the variant's own name (empty = the ruleset's short name). The menu at the top of a list switches between them and makes new ones (copy or empty roster, any ruleset). Renaming the team or coach renames every variant. The overview and the side panel show one card per team.
 - Custom ruleset (`rules: 'custom'`): the coach sets the treasury in `budget` (k). Everything — players, extra skills (primary 20k, secondary 40k, elite 30k/50k as in EuroBowl), staff, inducements, Star Players — comes out of it; no tiers or stack limits.
+- Match calendar: for coaches every day is clickable, and the chosen day shows "＋ Add a match", which opens the Add match form with that date filled in (`matchForm(null, date)`). Visitors only see days that have matches as buttons.
 - Stat blocks: `#block-<list id>` (team lists) and `#teamblock-<team id>` (league teams) show the roster to read at the table instead of a printout. They use the same data as the printable sheets (`listSheetData`, `teamSheetData`); on a phone each player becomes a small card with the stats in a row of boxes. A team list's stat block hides the site menu and side panels (`html[data-blk]`) and leaves out the extra-skill cost line; Back returns to the top of the list.
 - Backups: "Download backup" stores the time in `league/main.lastBackup`; admins get a reminder on the home page once results pile up after it.
 - Run the tests before pushing. A push to `main` goes live straight away.
