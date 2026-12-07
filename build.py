@@ -19,7 +19,10 @@ def write(path, text):
         f.write(text)
 
 page = read('src', 'index.html')
-data = (read('src', 'data.js') + '\n' + read('src', 'names.js')).replace('</script', '<\\/script')
+parts = [read('src', 'data.js'), read('src', 'names.js')]
+if os.path.exists(P('src', 'rules.js')):
+    parts.append(read('src', 'rules.js'))
+data = '\n'.join(parts).replace('</script', '<\\/script')
 assert '/*@DATA@*/' in page, 'src/index.html lost its /*@DATA@*/ marker'
 built = page.replace('/*@DATA@*/', data)
 
@@ -33,11 +36,21 @@ site = P('site')
 shutil.rmtree(site, ignore_errors=True)
 os.makedirs(site)
 write(os.path.join(site, 'index.html'), built.replace('</head>', head, 1))
-for folder in ('assets', 'firebase'):
-    for name in os.listdir(P(folder)):
-        if name in ('firestore.rules', 'SETUP-GUIDE.html'):
+
+def copy_assets(src_dir, dst_dir, skip=()):
+    for name in os.listdir(src_dir):
+        if name in skip:
             continue
-        shutil.copy(P(folder, name), os.path.join(site, name))
-for name in os.listdir(P('assets')):
-    shutil.copy(P('assets', name), P('build', 'claude', name))
+        sp = os.path.join(src_dir, name)
+        dp = os.path.join(dst_dir, name)
+        if os.path.isdir(sp):
+            if os.path.exists(dp):
+                shutil.rmtree(dp)
+            shutil.copytree(sp, dp, ignore=shutil.ignore_patterns('README.md', '.DS_Store'))
+        else:
+            shutil.copy(sp, dp)
+
+copy_assets(P('assets'), site)
+copy_assets(P('firebase'), site, skip=('firestore.rules', 'SETUP-GUIDE.html'))
+copy_assets(P('assets'), P('build', 'claude'))
 print('Built site/ and build/claude/')
