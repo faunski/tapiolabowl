@@ -257,7 +257,7 @@ const TR_CSS=`
 .trsk{fill:#ffd34d;stroke:#1d1d1d;stroke-width:1}.trskn{font:800 9px Barlow,sans-serif;fill:#1d1d1d;text-anchor:middle;pointer-events:none}
 .trtools{margin-top:10px}.trdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .trright{display:grid;gap:14px}.trexp p{margin:0 0 10px}.trexp p:last-child{margin-bottom:0}.trrule{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
-.trres{background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 10px}.trbig{font-size:18px}
+.trres{background:var(--glass-soft,var(--soft));border-radius:10px;padding:10px 12px;margin:0 0 10px}.trbig{font-size:18px}
 .trmods{margin:4px 0 10px;padding-left:18px}.trmods li{margin:2px 0}.trmods li.no{color:var(--mute)}
 .trstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 6px}
 .trskg{border:1px solid var(--line);border-radius:10px;margin:10px 0 0;padding:4px 12px 6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px}

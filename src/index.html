@@ -34,6 +34,7 @@
 --pitch:#1b5a35;--pitch2:#21673e;--chalk:#f5f2e8;--acc:light-dark(#1b5a35,#47c07e);--red:light-dark(#a4161a,#ff6468);--gold:light-dark(#9e700c,#e2b342);--brass:light-dark(#b88a30,#c89c40);
 --win:light-dark(#1d7a45,#4fd08a);--draw:light-dark(#8a7426,#d7c46a);--loss:light-dark(#a4161a,#ff6468);
 --shad:light-dark(rgba(44,32,12,.07),rgba(0,0,0,.32));--hi:light-dark(rgba(255,255,255,.72),rgba(255,244,214,.05));
+--glass:color-mix(in srgb,var(--card) 52%,transparent);--glass-hi:color-mix(in srgb,var(--card) 68%,transparent);--glass-soft:color-mix(in srgb,var(--soft) 56%,transparent);--glass-bd:color-mix(in srgb,var(--line) 76%,transparent);
 --parch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -769,6 +770,31 @@ main h2{padding-bottom:7px;background:var(--brush) 0 100%/104px 10px no-repeat}
 .dcard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}.dcard-top h3{margin:0;line-height:1.15}.dcard-top .pill{flex:none;margin-top:2px}
 .dlink{display:block;text-decoration:none;transition:border-color .15s}.dlink:hover{border-color:var(--acc)}
 @media(max-width:600px){.rhead{padding:14px}.rarticle{padding:16px 14px}.rnafrow{flex-direction:column;gap:6px}.rsub{display:grid;grid-template-columns:1fr 1fr;width:100%}.rsub-a{text-align:center;padding:9px 8px;font-size:13.5px}}
+/* ---------- frosted translucent containers across the site ---------- */
+.card,.glass,.tile,.round,.pcard,.ncard,.rcard,.rhead,.rskhit,.rnafhit,.gsk,.slot,.livebar,.kickbar,.gonebox,.racehead,.ttabs,.rsub,.seg,.poschip,.tbar-sec,.sbmeta div,.calside,.side .sbox,.big:not(.mhead):not(.night){background:var(--glass);-webkit-backdrop-filter:blur(11px) saturate(1.22);backdrop-filter:blur(11px) saturate(1.22)}
+.card,.glass,.tile,.round,.tcard,.pcard,.ncard,.rcard,.rhead,.rskhit,.rnafhit,.gsk,.slot,.gonebox,.racehead,.ttabs,.rsub,.seg,.poschip,.tbar-sec,.sbmeta div,.calside,.side .sbox{border-color:var(--glass-bd)}
+.tile,.racehead{border-top-color:color-mix(in srgb,var(--brass) 52%,var(--line))}
+.frost{background:linear-gradient(color-mix(in srgb,var(--acc) 8%,transparent),color-mix(in srgb,var(--acc) 2%,transparent)),var(--glass);border-color:var(--glass-bd);-webkit-backdrop-filter:blur(11px) saturate(1.22);backdrop-filter:blur(11px) saturate(1.22)}
+.tcard{background:radial-gradient(circle at 28px 34px,color-mix(in srgb,var(--pri) 14%,transparent),transparent 58%),var(--glass);-webkit-backdrop-filter:blur(11px) saturate(1.22);backdrop-filter:blur(11px) saturate(1.22)}
+.teamhead{background:linear-gradient(125deg,var(--glass) 56%,color-mix(in srgb,var(--pri) 14%,var(--glass)));border-color:var(--glass-bd);border-left-color:var(--pri);-webkit-backdrop-filter:blur(11px) saturate(1.22);backdrop-filter:blur(11px) saturate(1.22)}
+.champ{background:radial-gradient(circle at 50% 20%,color-mix(in srgb,var(--gold) 24%,transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--gold) 14%,var(--glass)),var(--glass));-webkit-backdrop-filter:blur(11px) saturate(1.22);backdrop-filter:blur(11px) saturate(1.22)}
+.note{background:color-mix(in srgb,var(--gold) 9%,var(--glass));-webkit-backdrop-filter:blur(11px) saturate(1.22);backdrop-filter:blur(11px) saturate(1.22)}
+.note.notice-seal{background:linear-gradient(120deg,color-mix(in srgb,var(--gold) 12%,var(--glass)),var(--glass) 75%)}
+.warn{background:color-mix(in srgb,var(--red) 9%,var(--glass))}
+.petty{background:color-mix(in srgb,var(--acc) 10%,var(--glass))}
+.injb{background:color-mix(in srgb,var(--red) 12%,var(--glass));-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+.injb.dead{background:color-mix(in srgb,var(--red) 20%,var(--glass))}
+.lfxbox{border-color:color-mix(in srgb,var(--lfx) 48%,var(--line))}.lfxbox>.row{background:color-mix(in srgb,var(--lfx) 14%,var(--glass))}
+.empty{background:color-mix(in srgb,var(--card) 40%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rdiag,.profline{background:color-mix(in srgb,var(--bg) 42%,var(--glass))}
+.round h3,.lv .turn,.pc-stats span,.mstat,.thrank,.nmatch,.ndiff-row,.rsh>div,.h2side,.sk,.skc,.plst span,.rolled>b,.skdesc,.rchip,.tlc,.pill{background:var(--glass-soft)}
+.plr{background:color-mix(in srgb,var(--card) 22%,transparent)}.plr.off{background:color-mix(in srgb,var(--soft) 38%,transparent)}
+.plr:hover,.fx:hover,tbody tr:has(a[href^="#"]):hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.btn{background:var(--glass-hi)}.btn:hover{background:color-mix(in srgb,var(--soft) 55%,var(--glass-hi))}
+.torow .btn.tobtn{background:color-mix(in srgb,var(--red) 8%,var(--glass-hi))}.torow .btn.tobtn:hover{background:color-mix(in srgb,var(--red) 16%,var(--glass-hi))}
+input,select,textarea,.rsearch input{background:color-mix(in srgb,var(--bg) 68%,transparent)}
+dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.dh,.df{background:color-mix(in srgb,var(--card) 96%,transparent)}
 </style>
 <script>/*@DATA@*/</script>
 <dialog id="dlg"><form id="dlgForm" novalidate></form></dialog>
