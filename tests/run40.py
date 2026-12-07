@@ -1,0 +1,135 @@
+# Gemini's preview batch: quick reference tabs, odds calculator, match preview (tale of the tape), season awards, star titles by advancements, the live re-roll / apothecary / bribe tracker, logo randomiser.
+import os as _os
+REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
+CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json
+from playwright.sync_api import sync_playwright
+PAGE = 'file://' + REPO + '/build/claude/index.html'
+errors = []
+def fill(page, values):
+    for name, val in values.items():
+        loc = page.locator(f'#dlgForm [name="{name}"]'); t = loc.get_attribute('type'); tag = loc.evaluate('e=>e.tagName')
+        if t == 'checkbox':
+            if bool(val) != loc.is_checked(): loc.click()
+        elif tag == 'SELECT': loc.select_option(val)
+        else: loc.fill(str(val))
+def submit(page): page.click('#dsub'); page.wait_for_timeout(250)
+def dlg(page): return page.evaluate('document.getElementById("dlg").open')
+def text(page): return page.inner_text('#app')
+def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
+def as_user(page, uid, owner, h='home'):
+    st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
+    page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
+    page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
+def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
+def M1(page): return store(page, 'matches')['m1']
+def evs(page): return list(store(page, 'matches/m1/events').values())
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
+    ctx.add_init_script(path=REPO + '/tests/mock.js')
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
+    page.goto(PAGE); as_user(page, 'own', True)
+    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
+    put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'apothecary': True, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
+    put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 1, 'rerollCost': 60, 'fans': 3, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff',
+        'inducements': [{'id': 'i1', 'k': 'bribes', 'name': 'Bribes', 'qty': 2, 'cost': 100}, {'id': 'i2', 'k': 'wapo', 'name': 'Wandering Apothecaries', 'qty': 1, 'cost': 100}]})
+    for t in ['reds', 'blues']: put(page, f'ledger/l{t}', {'teamId': t, 'amount': 1000, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    adv = lambda n: [{'id': f'a{j}', 'vt': 'rp', 'skill': s, 'spp': 6, 'value': 20} for j, s in enumerate(['Block', 'Dodge', 'Sure Hands', 'Tackle', 'Wrestle', 'Fend', 'Guard'][:n])]
+    for i in range(11): put(page, f'players/r{i}', {'teamId': 'reds', 'num': i + 1, 'name': f'Red{i+1}', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'pri': 'G', 'sec': 'ASD', 'status': 'active', 'adv': adv([0, 1, 2, 3, 5, 7][i] if i < 6 else 0)})
+    for i in range(11): put(page, f'players/b{i}', {'teamId': 'blues', 'num': i + 1, 'name': f'Blue{i+1}', 'pos': 'Orc Lineman', 'posKey': 'Orc Lineman', 'ma': 5, 'st': 3, 'ag': 3, 'pa': 4, 'av': 10, 'cost': 50, 'skills': '', 'pri': 'GS', 'sec': 'AD', 'status': 'active', 'adv': []})
+    put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True})
+    put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'date': '2026-12-01', 'home': 'reds', 'away': 'blues', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 1, 'acas': 0, 'createdAt': 1,
+        'stats': {'r0': {'td': 2, 'mvp': 1}, 'b0': {'td': 1, 'cp': 3}, 'r1': {'cas': 1}}, 'injuries': [{'pid': 'b0', 'kind': 'si'}]})
+    put(page, 'matches/m1', {'kind': 'league', 'round': 2, 'date': '2026-12-20', 'home': 'blues', 'away': 'reds', 'status': 'scheduled', 'createdAt': 2})
+
+    # ---------- star titles follow the number of advancements (Third Season Advancement table rows), not SPP
+    tiers = page.evaluate("[0,1,2,3,4,5,6,7].map(n=>pTier({adv:Array(n).fill({})})?.name||null)")
+    assert tiers == [None, 'Experienced', 'Veteran', 'Emerging Star', 'Star', 'Super Star', 'Legend', 'Legend'], tiers
+    go(page, 'team-reds'); t = text(page)
+    assert 'Experienced' in t and 'Veteran' in t and 'Emerging Star' in t and 'Super Star' in t and 'Legend' in t, t[:1500]
+    go(page, 'player-r5'); assert page.locator('#app .teamhead .tier.t6').count() == 1 and 'Legend' in page.inner_text('#app .teamhead')
+    assert page.locator('#app .teamhead .tier').get_attribute('title') == 'Legend: 7 advancements'
+    go(page, 'player-r6'); assert page.locator('#app .teamhead .tier').count() == 0   # rookie: no badge
+    for th in ['light', 'dark']:
+        page.evaluate(f"document.documentElement.dataset.theme='{th}'"); page.wait_for_timeout(100)
+        go(page, 'team-reds'); page.screenshot(path=f'{OUT}/r40_tiers_{th}.png', full_page=False)
+
+    
+    # ---------- season awards on the Leaders page
+    go(page, 'leaders'); t = text(page)
+    assert 'Season awards' in t and 'Golden Boot' in t and 'Butcher' in t and 'Passing Ace' in t and 'Crowd Favourite' in t, t[:1500]
+    gb = page.locator('#app .award', has_text='Golden Boot').inner_text(); assert 'Red1' in gb and '2 touchdowns' in gb, gb
+    assert 'Blue1' in page.locator('#app .award', has_text='Passing Ace').inner_text()
+    assert page.locator('#app .award', has_text='Golden Boot').locator("a.ltm[href='#team-reds']").count() == 1
+    page.locator('#app .awardgrid').screenshot(path=f'{OUT}/r40_awards.png')
+
+    # ---------- match preview ("tale of the tape") on an unplayed match, not on a played one
+    go(page, 'match-m1'); assert page.locator('#app .tape').count() == 1 and 'Tale of the tape' in text(page)
+    assert page.locator('#app .tw-card').count() == 2 and 'Player to watch' in text(page)
+    page.locator('#app .tape').screenshot(path=f'{OUT}/r40_tape.png')
+    go(page, 'match-m0'); assert page.locator('#app .tape').count() == 0
+
+    # ---------- quick reference: tabs and the odds calculator
+    page.evaluate("passChartDlg('inj')"); page.wait_for_timeout(150); assert dlg(page)
+    assert page.locator('#dlgForm [data-qrp=inj]').is_visible() and not page.locator('#dlgForm [data-qrp=pass]').is_visible()
+    cas = page.locator('#dlgForm [data-qrp=inj]').inner_text(); assert '1–8' in cas and 'Badly Hurt' in cas, cas
+    for k in ['pass', 'wx', 'pray']:
+        page.click(f'#dlgForm [data-qrt={k}]'); assert page.locator(f'#dlgForm [data-qrp={k}]').is_visible()
+    page.click('#dlgForm [data-qrt=odds]'); page.click('#oddsBox [data-opre=dg]'); page.click('#oddsBox [data-orr=none]')
+    assert '55.6%' in page.inner_text('#oddsBox .odds-pct')
+    page.click('#oddsBox [data-orr=rr]'); assert '83.3%' in page.inner_text('#oddsBox .odds-pct'), page.inner_text('#oddsBox .odds-pct')
+    page.click('#oddsBox [data-opre=blk]'); page.click('#oddsBox [data-orr=none]'); assert '75.0%' in page.inner_text('#oddsBox .odds-pct')
+    page.click('#oddsBox [data-opre=pass]'); assert '29.6%' in page.inner_text('#oddsBox .odds-pct')
+    page.locator('#dlg').screenshot(path=f'{OUT}/r40_odds.png'); page.click('#dlgForm [data-close]')
+    go(page, 'training'); page.click('#app .trtools [data-act=passChart][data-tab=odds]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [data-qrp=odds]').is_visible(); page.click('#dlgForm [data-close]')
+
+    # ---------- live tracker: re-roll pips, the hired apothecary, Wandering Apothecaries and bribes from inducements
+    put(page, 'matches/m1', {**store(page, 'matches')['m1'], 'phase': 'live', 'live': {'on': True, 'active': 'h', 'turnH': 1, 'turnA': 0, 'half': 1}})
+    go(page, 'live-m1'); page.wait_for_timeout(200)
+    lv = page.locator('#app section.lv')
+    blues, reds = lv.nth(0), lv.nth(1)
+    assert blues.locator('.rrpip').count() == 1 and reds.locator('.rrpip').count() == 3
+    assert reds.locator('[data-act=apoTog]').count() == 1, 'hired apothecary should show'
+    assert blues.locator('[data-act=apoTog]').count() == 1, 'Wandering Apothecaries should show'
+    assert 'Bribes 2/2' in blues.inner_text() and reds.locator('[data-act=bribeUse]').count() == 0
+    reds.locator('.rrpip').nth(2).click(); page.wait_for_timeout(150)
+    assert M1(page)['live']['rrA'] == 2 and '2/3' in lv.nth(1).inner_text()
+    lv.nth(1).locator('[data-act=rrAdd]').click(); page.wait_for_timeout(150)
+    assert M1(page)['live']['rrA'] == 3 and M1(page)['live']['rrMaxA'] == 4
+    lv.nth(0).locator('[data-act=bribeUse]').click(); page.wait_for_timeout(150); assert 'Bribes 1/2' in lv.nth(0).inner_text() and M1(page)['live']['bribeH'] == 1
+    lv.nth(1).locator('[data-act=apoTog]').click(); page.wait_for_timeout(150); assert M1(page)['live']['apoA'] is True and 'Apo used' in lv.nth(1).inner_text()
+    assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 1   # the tracker doesn't touch the turns
+    # the casualty roll uses the Third Season D16 split (1-8 BH, 9-10 SH, 11-12 SI, 13-14 LI, 15-16 Dead)
+    got = []
+    for r in [1, 8, 9, 10, 11, 12, 16]:
+        lv.nth(0).locator('[data-act=ev][data-k=cas]').click(); page.wait_for_timeout(120)
+        page.evaluate(f'window.__r=Math.random;Math.random=()=>{(r - 1) / 16 + 0.01}'); page.click('#casRollBtn'); page.evaluate('Math.random=window.__r')
+        assert f'D16: {r}' in page.inner_text('#casOut'), page.inner_text('#casOut')
+        got.append(page.input_value('#dlgForm [name=out]')); page.click('#dlgForm [data-close]'); page.wait_for_timeout(80)
+    assert got == ['bh', 'bh', 'sh', 'sh', 'si', 'si', 'dead'], got
+    for th in ['light', 'dark']:
+        page.evaluate(f"document.documentElement.dataset.theme='{th}'"); page.wait_for_timeout(100)
+        page.screenshot(path=f'{OUT}/r40_live_{th}.png', full_page=False)
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
+    page.screenshot(path=f'{OUT}/r40_live_phone.png', full_page=True)
+    go(page, 'match-m1'); page.screenshot(path=f'{OUT}/r40_match_phone.png', full_page=True)
+    page.set_viewport_size({'width': 1280, 'height': 900})
+
+    # ---------- logo designer: "random" changes the design
+    go(page, 'team-reds'); page.evaluate("logoForm('reds')"); page.wait_for_timeout(150)
+    before = page.inner_html('#lgPrev'); seen = set()
+    for _ in range(4): page.click('#lgRand'); page.wait_for_timeout(50); seen.add(page.inner_html('#lgPrev'))
+    assert any(s != before for s in seen); page.click('#dlgForm [data-close]')
+
+    b.close()
+print('ERRORS', errors)

@@ -68,7 +68,7 @@ with sync_playwright() as p:
         assert page.locator('#app .trrule a.rlink').get_attribute('href') == '#rule-' + ch
     go(page, 'rule-passing'); page.click('#app .rarticle [data-act=passChart]'); page.wait_for_timeout(300); assert dlg(page)
     page.click('#dlgForm [data-act=trOpen]'); page.wait_for_timeout(400); assert page.url.endswith('#training') and not dlg(page)
-    assert page.locator('#app .trtools [data-act=passChart]').count() == 1   # range chart from the passing practice
+    assert page.locator('#app .trtools [data-act=passChart]:not([data-tab])').count() == 1   # range chart from the passing practice
     assert page.locator('#app .treditor a.trski').count() > 3   # "?" next to the skills
     page.screenshot(path=OUT + '/g2-training.png', full_page=True)
 
