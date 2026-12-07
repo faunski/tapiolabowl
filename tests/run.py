@@ -65,9 +65,11 @@ with sync_playwright() as p:
     names = ['Reikland Reavers', 'Skavenblight Scramblers', 'Athelorn Avengers', 'Grudgebearers', 'Bad Moon Brawlers']
     for i, n in enumerate(names):
         page.click('[data-act=addTeam]'); page.wait_for_timeout(100)
-        fill_dialog(page, {'name': n, 'raceKey': ['human', 'skaven', 'wood-elf', 'dwarf', 'orc'][i], 'coach': 'Coach ' + str(i), 'fans': 3 if i == 2 else 1})
+        fill_dialog(page, {'name': n, 'raceKey': ['human', 'skaven', 'wood-elf', 'dwarf', 'orc'][i], 'coach': 'Coach ' + str(i)})
         assert page.locator('#dlgForm [name=rerolls]').count() == 0 and page.locator('#dlgForm [name=rerollCost]').get_attribute('readonly') is not None
-        if i == 2: assert 'Extra fans cost 20k, leaving 980k' in page.inner_text('#buyCost'), page.inner_text('#buyCost')
+        # starting treasury: the league's amount, locked; no dedicated fans to buy here
+        assert page.input_value('#dlgForm [name=start]') == '1000' and page.locator('#dlgForm [name=start]').get_attribute('readonly') is not None
+        assert page.locator('#dlgForm [name=fans]').count() == 0 and '1,000k' in page.inner_text('#startNote')
         submit(page)
         assert not dlg_open(page), page.inner_text('#dmsg')
         page.goto(PAGE + '#teams'); page.wait_for_timeout(150)
@@ -75,8 +77,8 @@ with sync_playwright() as p:
     assert len(teams) == 5
     tid = {v['name']: k for k, v in teams.items()}
     led = store(page, 'ledger')
-    assert len(led) == 6 and sorted(v['amount'] for v in led.values()) == [-20, 1000, 1000, 1000, 1000, 1000], led
-    assert [v for v in led.values() if v['amount'] == -20][0]['teamId'] == tid['Athelorn Avengers']
+    assert len(led) == 5 and sorted(v['amount'] for v in led.values()) == [1000] * 5, led
+    assert all(v.get('fans') == 1 for v in teams.values()), teams
     assert teams[tid['Reikland Reavers']]['rerollCost'] == 50 and teams[tid['Bad Moon Brawlers']]['rerollCost'] == 60
     # re-rolls are bought on the team page (normal price while building)
     for tm in ['Reikland Reavers', 'Bad Moon Brawlers']:

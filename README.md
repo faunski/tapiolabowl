@@ -35,7 +35,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run41.py
+cd tests && python3 run.py       # main suite; also run2.py … run42.py
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
@@ -45,7 +45,8 @@ Rules of the road:
 - Data lives in Firestore collections: `league` (doc `main`), `teams`, `players`, `matches` (with `events` subcollections for live matches), `ledger`, `brackets`, `lists`, `members`, `roles`. Firestore can't store arrays inside arrays or `undefined`; the tests check every write for this.
 - Roles: the commissioner (owner email in `fb-config.js` and the rules) is always admin. `roles/<uid>.role` is `pending`, `coach`, `admin` or `removed`. Approved coaches can write game data; league settings, brackets and approvals are admin-only. Keep `firestore.rules` and the rules copy in `tests/fakefb.js` in step.
 - Every value that comes from the database goes through `esc()` before it becomes HTML.
-- League phases: until `league/main.started` is true ("Start the league" on the League tab) teams are being built: firing a player refunds `player.paid`, and re-rolls cost the normal price. Staff and re-rolls removed before the start refund in full what was paid (`team.staffPaid`). Afterwards: no refunds for players or staff, and re-rolls cost double.
+- Starting treasury: every new team gets `league/main.startTr` (1000k unless the commissioner changes it in League settings); the Add team form shows it locked and has no dedicated fans (they're bought on the team page while building). A team that changes race goes back to this amount, and it's the default redraft budget (`tests/run42.py`).
+- League phases: until `league/main.started` is true ("Start the league" on the League tab) teams are being built: firing a player refunds `player.paid`, and re-rolls cost the normal price. Staff and re-rolls removed before the start refund in full what was paid (`team.staffPaid`). Afterwards (`STARTED_RULES` in `src/index.html`, shown when starting the league): no refunds for players or staff, re-rolls cost double to buy (team value still counts the normal price), dedicated fans only change in the post-game, coaches can only edit their team's notes, and only admins add teams.
 - Seasons: "End season" on the League tab stores the final table in `league/main.seasons`, marks that season's matches and brackets with `archived: <season name>` (they still count for players, winnings and treasury, but not for standings or fixtures), and can redraft (treasury set to a budget, staff cleared, players `status: 'unsigned'` with a `resign` price until re-signed or let go).
 - Change log: the `log` collection (one entry per action: `text`, `href`, `by`, `name`, `at`), read separately from the main collections so the site still loads if the rules don't allow it. Admin clients trim it to 250 entries.
 - News: `news` (title, text, optional `mid`, picture ids) and `pics` (one shrunk JPEG data URL each, under 600 KB, loaded only when shown). Match stories are news items with `mid`, written in post-game step 7 or from the match page. Both are read separately, like `log`.

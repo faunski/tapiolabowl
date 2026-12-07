@@ -925,7 +925,7 @@ const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]
 const col=(c,f)=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c:f;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-const DEF={name:'Blood Bowl League',season:'Season 1',ptsW:3,ptsD:1,ptsL:0,ptsConc:0,bTd:0,bTdN:3,bCas:0,bCasN:3,bClose:0,tb:['tdd','casd','tdf','none'],rosterMax:16,
+const DEF={name:'Blood Bowl League',season:'Season 1',ptsW:3,ptsD:1,ptsL:0,ptsConc:0,bTd:0,bTdN:3,bCas:0,bCasN:3,bClose:0,tb:['tdd','casd','tdf','none'],rosterMax:16,startTr:1000,
   spp:{td:3,cas:2,cp:1,int:2,ttm:1,land:1,mvp:4,bruteTd:2,bruteCas:3},
   adv:{rp:[3,4,6,8,10,15],cp:[6,8,12,16,20,30],cs:[10,12,16,20,24,34],rc:[14,16,20,24,28,38]},
   val:{p:20,pe:30,s:40,se:50,ma:20,st:80,ag:40,pa:20,av:10},
@@ -2099,7 +2099,7 @@ function vLeague(){
   <p class="mute">${esc(c.season)}${adminUI()?` · <span class="small">${bkLast()?'Last backup '+esc(ago(bkLast())):'No backup downloaded yet'}</span>`:''}</p>
   ${leagueStatusCard()}${pastSeasons()}
   ${c.rules?`<div class="card sec"><h3>${hico('book','League rules')}</h3><p class="pre">${esc(c.rules)}</p></div>`:''}
-  <div class="grid g3 sec"><div class="card glass"><h3>${hico('trophy','Format &amp; scoring')}</h3>${tbl(c,['ptsW','ptsD','ptsL','ptsConc'],{ptsW:'Win',ptsD:'Draw',ptsL:'Loss',ptsConc:'Conceded game'})}<p class="small">${esc(scoringText(c))}</p><p class="tiny mute">Roster limit: ${esc(c.rosterMax)} players.</p></div>
+  <div class="grid g3 sec"><div class="card glass"><h3>${hico('trophy','Format &amp; scoring')}</h3>${tbl(c,['ptsW','ptsD','ptsL','ptsConc'],{ptsW:'Win',ptsD:'Draw',ptsL:'Loss',ptsConc:'Conceded game'})}<p class="small">${esc(scoringText(c))}</p><p class="tiny mute">Roster limit: ${esc(c.rosterMax)} players. New teams start with ${fmtK(startTr())}.</p></div>
   <div class="card glass"><h3>${hico('star','Star Player Points')}</h3>${tbl(c.spp,['td','cas','cp','int','ttm','land','mvp','bruteTd','bruteCas'],{td:'Touchdown',cas:'Casualty',cp:'Completed pass',int:'Interception',ttm:'Throw team-mate (thrower)',land:'Thrown player lands safely',mvp:'MVP',bruteTd:'Brawlin’ Brutes touchdown',bruteCas:'Brawlin’ Brutes casualty'})}</div>
   <div class="card glass"><h3>${hico('tag','Value increases')}</h3>${tbl(c.val,Object.keys(VTYPES),VTYPES)}<h3 style="margin-top:12px">${hico('staff','Staff costs')}</h3>${tbl(c.staff,['apo','asst','cheer'],{apo:'Apothecary',asst:'Assistant coach',cheer:'Cheerleader'})}</div></div>
   <div class="card glass sec"><h3>${hico('star','Advancement costs (SPP)')}</h3><div class="scroll"><table><thead><tr><th>Advancement</th>${['1st','2nd','3rd','4th','5th','6th'].map(x=>`<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${Object.keys(TRACKS).map(k=>`<tr><td>${TRACKS[k]}</td>${(c.adv[k]||[]).map(v=>`<td class="n">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -2264,12 +2264,8 @@ const teamOpts=(blank)=>[...(blank?[['',blank]]:[]),...[...S.data.teams.values()
 
 /* ---------- actions ---------- */
 const DF_COST=10;
-function buyCost(o){const st=cfg().staff,parts=[];let total=0;
-  const add=(n,each,label)=>{if(n>0&&each>0){total+=n*each;parts.push(`${label} ${fmtK(n*each)}`)}};
-  add(int0(o.rerolls),num(o.rerollCost),int0(o.rerolls)===1?'1 re-roll':int0(o.rerolls)+' re-rolls');add(o.apothecary?1:0,num(st.apo),'apothecary');
-  add(int0(o.assistants),num(st.asst),'assistant coaches');add(int0(o.cheerleaders),num(st.cheer),'cheerleaders');add(Math.max(0,(int0(o.fans)||1)-1),DF_COST,'extra fans');
-  return {total,parts}}
-const RACE_RESET_TR=1000;   // treasury after a team changes race (k)
+const STARTED_RULES=['Firing a player or removing staff gives no money back.','Re-rolls cost double to buy (team value still counts them at the normal price).','Dedicated fans only change in the post-game.','Coaches can only change their team’s notes; the commissioner can still edit everything.','Only admins can add new teams.'];   // what changes once the league has started
+const startTr=()=>Math.max(0,Math.min(5000,Math.round(num(cfg().startTr??1000)/5)*5));   // a new team's treasury (k), set in League settings; also what a team gets back after changing race
 function teamForm(t){
   const n=!t;t=t||{fans:1,rerollCost:50,c1:'#1b5a35',c2:'#f2f6f0'};
   const locked=!n&&started()&&!isAdm();   // once the league has started a coach can only change the notes; admins can change everything
@@ -2282,10 +2278,9 @@ function teamForm(t){
   ${isAdm()?sel('Coach account (can edit this team)','ownerId',[['','Nobody (admins only)'],...[...S.data.members.entries()].filter(([id])=>roleOf(id)==='coach'||roleOf(id)==='admin').map(([id,m])=>[id,m.name||'Unnamed'])],t.ownerId??(n?S.me.id||'':''),'full'):''}
   ${fld('Primary colour','c1',col(t.c1,'#1b5a35'),'type="color"')}${fld('Secondary colour','c2',col(t.c2,'#f2f6f0'),'type="color"')}
   <label class="f" id="rrBox">Re-roll cost (k)<input name="rerollCost" type="number" min="10" max="150" step="10" inputmode="numeric" value="${esc(num(t.rerollCost)||50)}"></label><p class="tiny mute full" id="rrNote" style="margin:-6px 0 0"></p>
-  ${n?fld('Starting treasury (k)','start',1000,'type="number" min="0" max="2000" step="5" inputmode="numeric"'):''}
-  ${n?fld('Dedicated fans (1 is free; extras 10k each, up to 6)','fans',1,'type="number" min="1" max="6" inputmode="numeric"'):isAdm()?fld('Dedicated fans (commissioner correction)','fans',int0(t.fans)||1,'type="number" min="1" max="7" inputmode="numeric"'):''}
-  ${n?'<p class="tiny mute full" id="buyCost" style="margin:0"></p>':''}
-  <p class="tiny mute full" style="margin:0">Re-rolls, assistant coaches, cheerleaders and the apothecary are bought on the team page${n?' once the team exists':''}; the treasury is updated automatically.</p>
+  ${n?fld('Starting treasury (k)','start',startTr(),'type="number" readonly tabindex="-1"'):''}${n?`<p class="tiny mute" id="startNote" style="margin:-6px 0 0;align-self:center">Every new team starts with ${fmtK(startTr())}. ${isAdm()?'Change it in League settings.':'Set by the commissioner in League settings.'}</p>`:''}
+  ${n?'':isAdm()?fld('Dedicated fans (commissioner correction)','fans',int0(t.fans)||1,'type="number" min="1" max="7" inputmode="numeric"'):''}
+  <p class="tiny mute full" style="margin:0">Re-rolls, assistant coaches, cheerleaders, the apothecary and extra dedicated fans are bought on the team page${n?' once the team exists':''}; the treasury is updated automatically.</p>
   <div class="full">${chk('Brawlin’ Brutes team (uses the Brutes touchdown and casualty SPP from the league settings)','brutes',t.brutes)}${!n?chk('Retired from the league','retired',t.retired):''}</div>
   <label class="f full">Notes<textarea name="notes" maxlength="4000">${esc(t.notes||'')}</textarea></label></div>`,{handler:async(g,fd)=>{
     if(locked){const cur=T(t.id);if(!cur)bad('This team no longer exists.');await put('teams',t.id,{...strip(cur),notes:g('notes'),updatedAt:Date.now()});logEv(`Edited the notes of ${cur.name}`,'#team-'+t.id);toast('Notes saved.');return}
@@ -2293,21 +2288,19 @@ function teamForm(t){
     const rkv=dform.raceKey.disabled?(t.raceKey||''):g('raceKey'),rk=TEAMS[rkv]?rkv:'';if(!rk&&!g('race'))bad('Choose a roster or type the race name.');
     const reset=!n&&rk!==(t.raceKey||'');
     if(reset&&!fd.has('raceOk'))bad('Changing the race starts the team again. Tick the box under the roster to confirm, or put the race back.');
-    const RT=TEAMS[rk],rrc=RT?RT.rr:Math.min(150,Math.max(10,Math.round(num(g('rerollCost'))/10)*10||50)),start=n?Math.min(2000,int0(g('start'))):0,fans=n?Math.min(6,Math.max(1,int0(g('fans'))||1)):isAdm()?Math.min(7,Math.max(1,int0(g('fans'))||1)):(int0(t.fans)||1);
-    if(n&&(fans-1)*DF_COST>start)bad(`Extra dedicated fans cost ${fmtK((fans-1)*DF_COST)}, more than the starting treasury.`);
+    const RT=TEAMS[rk],rrc=RT?RT.rr:Math.min(150,Math.max(10,Math.round(num(g('rerollCost'))/10)*10||50)),start=n?startTr():0,fans=n?1:isAdm()?Math.min(7,Math.max(1,int0(g('fans'))||1)):(int0(t.fans)||1);
     const o={...(n?{}:strip(T(t.id)||t)),name,raceKey:rk,race:rk?TEAMS[rk].n:g('race'),coach:g('coach'),c1:col(g('c1'),'#1b5a35'),c2:col(g('c2'),'#f2f6f0'),rerollCost:rrc,...(n?{rerolls:0,assistants:0,cheerleaders:0,apothecary:false}:{}),fans,brutes:RT?hasRule(RT,"Brawlin' Brutes"):fd.has('brutes'),notes:g('notes'),updatedAt:Date.now()};
     if(!n)o.retired=fd.has('retired');
     if(isAdm()){o.division=g('division');o.ownerId=g('ownerId')}else if(n)o.ownerId=S.me.id;
-    const id=n?uid():t.id;if(n){o.createdAt=Date.now();o.retired=false;o.staffPaid={fans:Array(fans-1).fill(DF_COST)}}
+    const id=n?uid():t.id;if(n){o.createdAt=Date.now();o.retired=false;o.staffPaid={}}
     if(reset)Object.assign(o,{rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,staffPaid:{},inducements:[]});   // a new race: no staff, re-rolls, extra fans or inducements
     const tr0=reset?teamMoney(T(id)||t).treasury:0;
     await put('teams',id,o);
     if(reset){   // players go (those with match history stay on record as released), and the treasury goes back to 1000k
       for(const p of roster(id)){if(pUsed(p.id))await put('players',p.id,{...strip(P(p.id)),status:'released',updatedAt:Date.now()});else await del('players',p.id)}
-      if(RACE_RESET_TR-tr0)await put('ledger',uid(),{teamId:id,amount:RACE_RESET_TR-tr0,note:`Race changed to ${o.race||'a custom race'}: treasury back to ${fmtK(RACE_RESET_TR)}`,date:today(),at:Date.now()});
-      logEv(`${name} changed race to ${o.race||'a custom race'} and started again`,'#team-'+id);toast(`${name} is now ${o.race||'a custom race'}: players and staff cleared, treasury ${fmtK(RACE_RESET_TR)}.`);return}
+      if(startTr()-tr0)await put('ledger',uid(),{teamId:id,amount:startTr()-tr0,note:`Race changed to ${o.race||'a custom race'}: treasury back to ${fmtK(startTr())}`,date:today(),at:Date.now()});
+      logEv(`${name} changed race to ${o.race||'a custom race'} and started again`,'#team-'+id);toast(`${name} is now ${o.race||'a custom race'}: players and staff cleared, treasury ${fmtK(startTr())}.`);return}
     if(n&&start){await put('ledger',uid(),{teamId:id,amount:start,note:'Starting treasury',date:today(),at:Date.now()+0})}
-    if(n&&fans>1)await put('ledger',uid(),{teamId:id,amount:-(fans-1)*DF_COST,note:`Team creation: ${fans-1} extra dedicated fan${fans>2?'s':''}`,date:today(),at:Date.now()+1});
     logEv(n?`Added the team ${name}`:`Edited the team ${name}`,'#team-'+id);if(n)location.hash='#team-'+id;toast(n?'Team added.':'Team saved.');
   }});
   // known rosters fix the re-roll price and the Brawlin' Brutes rule; only custom teams type them in
@@ -2316,12 +2309,9 @@ function teamForm(t){
     $('#rrNote').textContent=r?`Set by the ${r.n} roster.`:'10k to 150k.'};
   const warnRace=()=>{if(n)return;const ch=TEAMS[dform.raceKey.value]?dform.raceKey.value:'',on=ch!==(t.raceKey||'');$('#raceWarn').hidden=!on;if(!on){dform.raceOk.checked=false;return}
     const ps=roster(t.id),kept=ps.filter(p=>pUsed(p.id)).length,tr=teamMoney(T(t.id)||t).treasury;
-    $('#raceWhat').textContent=`${ps.length?`All ${ps.length} player${ps.length===1?' is':'s are'} removed${kept?` (${kept} with match history ${kept===1?'stays':'stay'} on record as released)`:''}; `:''}re-rolls, sideline staff, extra dedicated fans and inducements are cleared; and the treasury goes back to ${fmtK(RACE_RESET_TR)} (it's ${fmtK(tr)} now).`};
+    $('#raceWhat').textContent=`${ps.length?`All ${ps.length} player${ps.length===1?' is':'s are'} removed${kept?` (${kept} with match history ${kept===1?'stays':'stay'} on record as released)`:''}; `:''}re-rolls, sideline staff, extra dedicated fans and inducements are cleared; and the treasury goes back to ${fmtK(startTr())} (it's ${fmtK(tr)} now).`};
   dform.raceKey.addEventListener('change',()=>{syncRace();warnRace()});syncRace();warnRace();
   if(locked)for(const el of dform.elements)if(el.name!=='notes'&&el.id!=='dsub'&&el.type!=='submit'&&el.type!=='button')el.disabled=true;
-  if(n){const upd=()=>{const f=Math.min(6,Math.max(1,int0(dform.fans.value)||1)),cost=(f-1)*DF_COST,left=Math.min(2000,int0(dform.start.value))-cost;
-      $('#buyCost').textContent=cost?`Extra fans cost ${fmtK(cost)}, leaving ${fmtK(left)} to hire players.`:`${fmtK(left)} to hire players.`};
-    for(const k of ['fans','start'])dform[k].addEventListener('input',upd);upd()}
 }
 function playerForm(tid,p,initPos){
   const n=!p,c=cfg();p=p||{ma:6,st:3,ag:3,pa:4,av:9,cost:50,num:(Math.max(0,...roster(tid).map(x=>int0(x.num)))+1)};
@@ -2620,7 +2610,7 @@ function startForm(){
   const hasLeague=[...S.data.matches.values()].some(m=>kindOf(m)==='league'&&!m.archived);
   const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&!m.archived).map(m=>int0(m.round)))+1;
   const cnt=id=>roster(id).filter(pActive).length;
-  openDlg('Start the league',`<p class="small">This draws the seeds at random and locks the teams in. From then on, firing a player no longer gives the hire price back, re-rolls cost double, and only admins can add new teams. You can reopen team building later if needed.</p>
+  openDlg('Start the league',`<p class="small">This draws the seeds at random and locks the teams in. From then on:</p><ul class="small">${STARTED_RULES.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small">You can reopen team building later if needed.</p>
   <fieldset style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px"><legend class="small">Teams taking part</legend>${teams.map(t=>{const iss=teamIssues(t);return chk(`${esc(t.name)} <span class="tiny ${iss.length?'err':'mute'}">${iss.length?'Not ready: '+iss.map(esc).join(' '):cnt(t.id)+' players, ready'}</span>`,'t_'+t.id,true)}).join('')}</fieldset>
   <div class="full">${chk('Also create the league schedule from the seeds (round-robin)','sched',!hasLeague)}${hasLeague?'<p class="tiny mute" style="margin:2px 0 8px">There are league fixtures already; leave this off unless you want more.</p>':''}</div>
   <div class="fields" id="stSched">${sel('Format','fmt',[['1','Single round-robin'],['2','Double (home and away)']],'1')}${fld('First round number','start',nextR,'type="number" min="1" inputmode="numeric"')}${fld('First round date (optional)','date','','type="date"')}${fld('Days between rounds','gap',7,'type="number" min="0" inputmode="numeric"')}</div>`,{submit:'Start the league',handler:async(g,fd)=>{
@@ -2637,9 +2627,9 @@ function startForm(){
 function leagueStatusCard(){
   const c=cfg(),seeds=(Array.isArray(c.seeds)?c.seeds:[]).filter(id=>T(id)),nPlayed=derive().played.length;
   if(!started())return `<div class="card sec"><div class="row between"><h3>Team building${c.season?' · '+esc(c.season):''}</h3>${adminUI()?'<button class="btn pri" data-act="startLeague">Start the league…</button>':''}</div>
-    <p class="small" style="margin:8px 0 0">The league hasn't officially started. Until it does, firing a player gives their hire price back to the treasury and re-rolls cost their normal price. Starting the league draws the seeds at random and locks the teams in.${nPlayed?` <b>${nPlayed} game${nPlayed===1?' has':'s have'} already been played</b>, so the commissioner will probably want to start the league now.`:''}</p></div>`;
+    <p class="small" style="margin:8px 0 0">The league hasn't officially started. Until it does, firing a player or removing staff gives back what was paid, re-rolls cost their normal price, and extra dedicated fans can be bought (${fmtK(DF_COST)} each, up to 6). Starting the league draws the seeds at random and locks the teams in.${nPlayed?` <b>${nPlayed} game${nPlayed===1?' has':'s have'} already been played</b>, so the commissioner will probably want to start the league now.`:''}</p></div>`;
   return `<div class="card sec"><div class="row between"><h3>League started${c.startedOn?' '+esc(fmtDate(c.startedOn)):''}</h3>${adminUI()?'<span class="row"><button class="btn sm" data-act="unstartLeague">Reopen team building</button><button class="btn sm" data-act="newSeason">End season…</button></span>':''}</div>
-    <p class="small" style="margin:8px 0 0">Teams are locked in: fired players don't give money back, re-rolls cost double and only admins can add new teams.</p>
+    <p class="small" style="margin:8px 0 4px">Teams are locked in:</p><ul class="small" style="margin:0">${STARTED_RULES.map(x=>`<li>${x}</li>`).join('')}</ul>
     ${seeds.length?`<h4 style="margin:12px 0 6px">Seeds (drawn at random)</h4><ol class="seeds">${seeds.map(id=>`<li>${tl(id)}</li>`).join('')}</ol>`:''}</div>`;
 }
 /* ---------- new season: keep the final table, put last season's games away, optional redraft ---------- */
@@ -2652,7 +2642,7 @@ function seasonForm(){
   <div class="fields">${fld('Name of the new season','season',nextSeasonName(old),'maxlength="60" required','full')}
   <div class="full">${chk('Redraft every team (rebuild from a new budget)','redraft',true)}</div></div>
   <div id="rdBox"><p class="tiny mute" style="margin:4px 0 8px">Each team's treasury is set to its redraft budget. Re-rolls, sideline staff and inducements are cleared and bought again. Every player waits on the team page to be re-signed for their current value plus a fee, or let go. <b>These numbers are the Second Season redraft rules as an example; check them against your Third Season rulebook.</b></p>
-  <div class="fields">${fld('Base budget (k)','rdBase',1000,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Re-sign fee per player (k)','rdFee',20,'type="number" min="0" step="5" inputmode="numeric"')}
+  <div class="fields">${fld('Base budget (k)','rdBase',startTr(),'type="number" min="0" step="5" inputmode="numeric"')}${fld('Re-sign fee per player (k)','rdFee',20,'type="number" min="0" step="5" inputmode="numeric"')}
   ${fld('Per league win (k)','rdW',40,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per draw (k)','rdD',30,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per loss (k)','rdL',20,'type="number" min="0" step="5" inputmode="numeric"')}
   <div class="full">${chk("Add the team's treasury to its budget",'rdTr',true)}</div></div><p class="small" id="rdPrev" style="margin:8px 0 0"></p></div>`,{submit:'Start the new season',danger:true,wide:true,handler:async(g,fd)=>{
     const name=g('season');if(!name)bad('Name the new season.');if(name===old)bad('Give the new season a different name.');
@@ -2764,7 +2754,7 @@ function leagueForm(){
   const c=cfg();
   const nf=(l,nm,v,step='1')=>fld(l,nm,v,`type="number" step="${step}" inputmode="numeric"`);
   openDlg('League settings',`<div class="fields">${fld('League name','name',c.name,'maxlength="80" required','full')}${fld('Season','season',c.season,'maxlength="60"','full')}
-  ${nf('Roster limit','rosterMax',c.rosterMax)}</div>
+  ${nf('Roster limit','rosterMax',c.rosterMax)}${fld('Starting treasury for new teams (k)','startTr',startTr(),'type="number" min="0" max="5000" step="5" inputmode="numeric"')}<p class="tiny mute full" style="margin:-6px 0 0">Every team created from now on gets this much. Teams that already exist keep their treasury. A team that changes race also goes back to this amount.</p></div>
   <h4 style="margin:16px 0 8px">Format &amp; scoring</h4>
   <div class="fields">${sel('Scoring preset','preset',[['','Choose a preset to fill the points…'],...Object.entries(PRESETS).map(([k,v])=>[k,v.n])],'','full')}
   ${nf('Points for a win','ptsW',c.ptsW)}${nf('Points for a draw','ptsD',c.ptsD)}${nf('Points for a loss','ptsL',c.ptsL)}${nf('Points for conceding','ptsConc',c.ptsConc)}
@@ -2778,7 +2768,7 @@ function leagueForm(){
   <label class="f" style="margin-top:12px">League rules &amp; house rules<textarea name="rules" maxlength="20000" style="min-height:180px">${esc(c.rules)}</textarea></label>`,{wide:true,handler:async g=>{
     if(!g('name'))bad('Name the league.');
     const tb=[0,1,2,3].map(i=>g('tb'+i)).filter(k=>TBK[k]);if(new Set(tb).size!==tb.length)bad('Each tie-breaker can only be used once.');
-    const o={name:g('name'),short:String(cfg().short||''),season:g('season'),ptsW:Math.trunc(num(g('ptsW'))),ptsD:Math.trunc(num(g('ptsD'))),ptsL:Math.trunc(num(g('ptsL'))),ptsConc:Math.trunc(num(g('ptsConc'))),bTd:Math.trunc(num(g('bTd'))),bTdN:Math.max(1,int0(g('bTdN'))),bCas:Math.trunc(num(g('bCas'))),bCasN:Math.max(1,int0(g('bCasN'))),bClose:Math.trunc(num(g('bClose'))),tb,rosterMax:Math.max(1,int0(g('rosterMax'))),notice:g('notice'),rules:g('rules'),spp:{},adv:{},val:{},staff:{},updatedAt:Date.now()};
+    const o={name:g('name'),short:String(cfg().short||''),season:g('season'),ptsW:Math.trunc(num(g('ptsW'))),ptsD:Math.trunc(num(g('ptsD'))),ptsL:Math.trunc(num(g('ptsL'))),ptsConc:Math.trunc(num(g('ptsConc'))),bTd:Math.trunc(num(g('bTd'))),bTdN:Math.max(1,int0(g('bTdN'))),bCas:Math.trunc(num(g('bCas'))),bCasN:Math.max(1,int0(g('bCasN'))),bClose:Math.trunc(num(g('bClose'))),tb,rosterMax:Math.max(1,int0(g('rosterMax'))),startTr:Math.max(0,Math.min(5000,Math.round(num(g('startTr'))/5)*5)),notice:g('notice'),rules:g('rules'),spp:{},adv:{},val:{},staff:{},updatedAt:Date.now()};
     for(const k of Object.keys(DEF.spp))o.spp[k]=int0(g('spp.'+k));
     for(const k of Object.keys(DEF.val))o.val[k]=Math.max(0,num(g('val.'+k)));
     for(const k of Object.keys(DEF.staff))o.staff[k]=Math.max(0,num(g('staff.'+k)));

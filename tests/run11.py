@@ -50,15 +50,22 @@ with sync_playwright() as p:
     assert page.input_value('#dlgForm [name=rerollCost]') == '60' and page.locator('#dlgForm [name=rerollCost]').get_attribute('readonly') is not None
     assert page.locator('#dlgForm [name=brutes]').is_disabled()
     page.evaluate("document.querySelector('#dlgForm [name=rerollCost]').value='5'")      # tampering is ignored
-    fill(page, {'start': 9000, 'fans': 9}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    # the starting treasury is the league's amount and can't be changed here; dedicated fans aren't bought here
+    assert page.locator('#dlgForm [name=fans]').count() == 0 and page.locator('#dlgForm [name=start]').get_attribute('readonly') is not None
+    page.evaluate("document.querySelector('#dlgForm [name=start]').value='9000'")      # tampering is ignored
+    submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
     tid = [k for k, v in store(page, 'teams').items() if v['name'] == 'Grots'][0]; t = store(page, 'teams')[tid]
-    assert t['rerollCost'] == 60 and t['fans'] == 6 and t['rerolls'] == 0 and t['ownerId'] == 'u2', t
-    assert treasury(page, tid) == 2000 - 50, treasury(page, tid)   # clamped to 2000k, 5 extra fans
+    assert t['rerollCost'] == 60 and t['fans'] == 1 and t['rerolls'] == 0 and t['ownerId'] == 'u2', t
+    assert treasury(page, tid) == 1000, treasury(page, tid)
+    for i in range(5):   # extra fans on the team page instead: 10k each while building
+        page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(200)
+        if page.locator('#dlg[open]').count(): submit(page); page.wait_for_timeout(200)
+    assert store(page, 'teams')[tid]['fans'] == 6 and treasury(page, tid) == 1000 - 50, (store(page, 'teams')[tid], treasury(page, tid))
 
     # ---------- fans while building: 10k each, refundable; max 6
     page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(200); assert 'most you can buy' in page.inner_text('#toast')
     page.click('[data-act=staff][data-k=fans][data-d="-1"]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
-    assert store(page, 'teams')[tid]['fans'] == 5 and treasury(page, tid) == 2000 - 40
+    assert store(page, 'teams')[tid]['fans'] == 5 and treasury(page, tid) == 1000 - 40
 
     # ---------- hiring: roster profile only, limits are hard for coaches
     page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
