@@ -30,7 +30,7 @@ a{color:inherit}
 </style>
 </head>
 <body>
-<div class="bgart" aria-hidden="true"></div>
+<div class="bgart" aria-hidden="true"><i class="bgs l"></i><i class="bgs r"></i></div>
 <style>
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top-in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:22px;min-height:60px}
@@ -331,15 +331,24 @@ body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gr
 @media(max-width:600px){.herowrap,.herotxt{min-height:190px}}
 :root{--art:url(banner-1800.jpg);--iw:max(100vw,150vh);--ih:calc(var(--iw) / 1.817);--wash:light-dark(rgba(244,246,242,.80),rgba(10,15,13,.80))}
 @media(min-width:1500px){:root{--art:url(banner-2560.jpg)}}
-:root[data-art=norse]{--art:url(art-norse.jpg);--iw:max(100vw,80vh);--ih:calc(var(--iw) * 1.2516);--ay:38%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
-:root[data-art=goblin]{--art:url(art-goblin.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.1987);--ay:42%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
-:root[data-art=skaven]{--art:url(art-skaven.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.1987);--ay:36%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.7))}
-:root[data-art=dark-elf]{--art:url(art-dark-elf.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.1987);--ay:18%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=norse]{--art:url(art-norse.jpg);--iw:max(100vw,80vh);--ih:calc(var(--iw) * 1.2516);--ay:38%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=goblin]{--art:url(art-goblin.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.1987);--ay:42%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=skaven]{--art:url(art-skaven.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.1987);--ay:36%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.7))}
+[data-art=dark-elf]{--art:url(art-dark-elf.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.1987);--ay:18%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
 body{background-image:none}
 .bgart{position:fixed;inset:0;z-index:-1;pointer-events:none;transition:background-image .3s;background:
  linear-gradient(var(--wash),var(--wash)),
  linear-gradient(180deg,transparent 0,transparent calc(var(--ih) - 30vh),var(--bg) calc(var(--ih) - 2px)),
  var(--art) center var(--ay,0%)/var(--iw) auto no-repeat,var(--bg)}
+/* match pages: the home team's race art on the left, the away team's on the right, fading into each other in the middle.
+   A side whose race has no picture yet shows the league picture instead. */
+.bgs{display:none;position:absolute;top:0;bottom:0;width:65%;background:var(--art) center var(--ay,30%)/cover no-repeat}
+.bgart.duel{background:linear-gradient(180deg,transparent 0,transparent calc(var(--ih) - 30vh),var(--bg) calc(var(--ih) - 2px)),var(--art) center var(--ay,0%)/var(--iw) auto no-repeat,var(--bg)}
+.bgart.duel .bgs[data-art]{display:block}
+.bgs.l{left:0;-webkit-mask-image:linear-gradient(90deg,#000 50%,transparent);mask-image:linear-gradient(90deg,#000 50%,transparent)}
+.bgart.both .bgs.l{-webkit-mask-image:none;mask-image:none}
+.bgs.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 50%,transparent);mask-image:linear-gradient(270deg,#000 50%,transparent)}
+.bgart.duel::after{content:'';position:absolute;inset:0;background:light-dark(rgba(244,246,242,.72),rgba(10,15,13,.74))}
 .herowrap.logo{min-height:0;background:url(banner-hero.jpg) center 38%/cover no-repeat,#1d1410;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.28)}
 .hb{position:relative;aspect-ratio:2400/694}   /* the artwork's height; the picture continues behind the bar below */
 .herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:12px 16px 12px;margin-top:-14px;background:linear-gradient(180deg,transparent,rgba(14,11,8,.6) 22px,rgba(14,11,8,.72));color:#f1ece3;font-size:15px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7);position:relative}
@@ -845,6 +854,7 @@ const homeDragEnd=e=>{
   if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule();
 };
 try{new ResizeObserver(([e])=>document.documentElement.style.setProperty('--toph',Math.round(e.target.getBoundingClientRect().height)+'px')).observe(document.querySelector('header.top'))}catch{}   // keeps the arrange bar just under the menu
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
 document.addEventListener('pointerup',homeDragEnd);document.addEventListener('pointercancel',homeDragEnd);
 document.addEventListener('keydown',e=>{
   const g=e.target.closest?.('.hgrip');if(!g||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
@@ -876,7 +886,7 @@ function vHome(){
     fixtures:()=>`<section><h2 style="margin-bottom:12px">Coming up</h2>${up.length?`<div class="round">${up.map(fxRow).join('')}</div>`:'<div class="empty">No matches scheduled.</div>'}
   <h2 style="margin:22px 0 12px">Latest results</h2>${recent.length?`<div class="round">${recent.map(fxRow).join('')}</div>`:'<div class="empty">No results yet.</div>'}</section>`,
     leaders:()=>`<div class="grid g3">${leaderList('spp','Most SPP',5)}${leaderList('td','Top scorers',5)}${leaderList('cas','Most casualties',5)}</div>`,
-    changes:()=>adminUI()?`<details class="card rcfold" id="rcFold"${rcOpen()?' open':''}><summary><h3>Recent changes</h3><a class="small" href="#league">All changes →</a></summary>${logList(8)}</details>`:'',
+    changes:()=>adminUI()?`<details class="card rcfold" id="rcFold"${rcOpen()?' open':''}><summary><h3>Recent changes</h3><a class="small" href="#league" data-goto="lgFold">All changes →</a></summary>${logList(8)}</details>`:'',
   };
   return `${liveBanner()}${hero}${setup}${homeBlocks(blk)}`;
 }
@@ -1143,20 +1153,25 @@ function vLeague(){
   return `<div class="row between"><h2>${esc(c.name)}</h2><div class="row">${adminUI()?'<button class="btn pri" data-act="editLeague">Edit league settings</button>':''}<button class="btn" data-act="export">Download backup (JSON)</button>${S.me.owner&&live()?'<button class="btn" data-act="importData">Import backup</button>':''}</div></div>
   <p class="mute">${esc(c.season)}</p>
   ${leagueStatusCard()}${pastSeasons()}
-  <div class="card sec"><h3>Recent changes</h3>${logList(10)}${S.log.size>10?`<details style="margin-top:6px"><summary class="small">Show older changes (${Math.min(S.log.size,250)-10})</summary>${logList(240,10)}</details>`:''}</div>
   ${c.rules?`<div class="card sec"><h3>League rules</h3><p class="pre">${esc(c.rules)}</p></div>`:''}
   <div class="grid g3 sec"><div class="card"><h3>Format &amp; scoring</h3>${tbl(c,['ptsW','ptsD','ptsL','ptsConc'],{ptsW:'Win',ptsD:'Draw',ptsL:'Loss',ptsConc:'Conceded game'})}<p class="small">${esc(scoringText(c))}</p><p class="tiny mute">Roster limit: ${esc(c.rosterMax)} players.</p></div>
   <div class="card"><h3>Star Player Points</h3>${tbl(c.spp,['td','cas','cp','int','ttm','land','mvp','bruteTd','bruteCas'],{td:'Touchdown',cas:'Casualty',cp:'Completed pass',int:'Interception',ttm:'Throw team-mate (thrower)',land:'Thrown player lands safely',mvp:'MVP',bruteTd:'Brawlin’ Brutes touchdown',bruteCas:'Brawlin’ Brutes casualty'})}</div>
   <div class="card"><h3>Value increases</h3>${tbl(c.val,Object.keys(VTYPES),VTYPES)}<h3 style="margin-top:12px">Staff costs</h3>${tbl(c.staff,['apo','asst','cheer'],{apo:'Apothecary',asst:'Assistant coach',cheer:'Cheerleader'})}</div></div>
   <div class="card sec"><h3>Advancement costs (SPP)</h3><div class="scroll"><table><thead><tr><th>Advancement</th>${['1st','2nd','3rd','4th','5th','6th'].map(x=>`<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${Object.keys(TRACKS).map(k=>`<tr><td>${TRACKS[k]}</td>${(c.adv[k]||[]).map(v=>`<td class="n">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="tiny mute">Defaults follow the Third Season Edition league rules as published in community references; your commissioner can change any value above if your rulebook or house rules differ. Values are in thousands of gold (k).</p></div>
-  <div class="card sec"><h3>How this site works</h3><ul class="small"><li>Everything is shared live: anyone with editing access sees changes at once.</li><li>Commissioners (the page owner and Editors) can change league settings, generate schedules, run playoff brackets and delete things. Contributors can add teams and players and enter match results.</li><li>SPP, injuries, “misses next game”, standings, team value and treasury are all calculated from match reports, so correcting a report corrects everything.</li><li>Casualty results from the d16 table: Badly Hurt (no effect), Seriously Hurt (misses next game), Serious Injury (niggling injury + misses next game), Lasting Injury (−1 to one characteristic + misses next game), Dead.</li></ul></div>`;
+  <div class="card sec"><h3>How this site works</h3><ul class="small"><li>Everything is shared live: anyone with editing access sees changes at once.</li><li>Commissioners (the page owner and Editors) can change league settings, generate schedules, run playoff brackets and delete things. Contributors can add teams and players and enter match results.</li><li>SPP, injuries, “misses next game”, standings, team value and treasury are all calculated from match reports, so correcting a report corrects everything.</li><li>Casualty results from the d16 table: Badly Hurt (no effect), Seriously Hurt (misses next game), Serious Injury (niggling injury + misses next game), Lasting Injury (−1 to one characteristic + misses next game), Dead.</li></ul></div>
+  <details class="card sec rcfold" id="lgFold" data-fold="tbb-lgrc"${foldOpen('tbb-lgrc')?' open':''}><summary><h3>Recent changes</h3><span class="small mute">${S.log.size?`${Math.min(S.log.size,250)} saved`:''}</span></summary>${logList(10)}${S.log.size>10?`<details style="margin-top:6px"><summary class="small">Show older changes (${Math.min(S.log.size,250)-10})</summary>${logList(240,10)}</details>`:''}</details>`;
 }
 
 /* ---------- render ---------- */
 let pend=false;
 function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
 const RACE_ART=new Set(['norse','goblin','skaven','dark-elf']);
+function setDuelArt(d){   // match pages: one race picture per side (null = the normal single background)
+  const bg=document.querySelector('.bgart');if(!bg)return;const sides=bg.querySelectorAll('.bgs');
+  bg.classList.toggle('duel',!!d);bg.classList.toggle('both',!!(d&&d[0]&&d[1]));
+  sides.forEach((el,i)=>{const k=d?d[i]:'';if((el.dataset.art||'')!==k){if(k)el.dataset.art=k;else delete el.dataset.art}});
+}
 function route(){const h=(location.hash||'#home').slice(1);const m=h.match(/^(team|roster|games|match|player|list|pre|live|post|news)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag||homeDrag){schedule.later=true;return}
@@ -1167,8 +1182,10 @@ function render(){
   const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?`<span class="tcount" title="${pend} sign-up${pend===1?'':'s'} waiting">${pend}</span>`:'');
   const r=route();
   if(phaseRedirect(r))return;
-  {let race='';try{if(r.v==='team'||r.v==='roster'||r.v==='games')race=T(r.id)?.raceKey;else if(r.v==='player')race=T(P(r.id)?.teamId)?.raceKey;else if(r.v==='list')race=draftOf(r.id)?.race}catch{}
-   const art=RACE_ART.has(race)?race:'';if((document.documentElement.dataset.art||'')!==art){if(art)document.documentElement.dataset.art=art;else delete document.documentElement.dataset.art}}
+  {let race='',duel=null;try{if(r.v==='team'||r.v==='roster'||r.v==='games')race=T(r.id)?.raceKey;else if(r.v==='player')race=T(P(r.id)?.teamId)?.raceKey;else if(r.v==='list')race=draftOf(r.id)?.race;
+     else if(['match','pre','live','post'].includes(r.v)){const m=M(r.id);if(m)duel=[T(m.home)?.raceKey,T(m.away)?.raceKey].map(k=>RACE_ART.has(k)?k:'')}}catch{}
+   const art=RACE_ART.has(race)?race:'';if((document.documentElement.dataset.art||'')!==art){if(art)document.documentElement.dataset.art=art;else delete document.documentElement.dataset.art}
+   setDuelArt(duel&&(duel[0]||duel[1])?duel:null)}
   const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'?'teams':r.v==='match'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'?'lists':r.v==='profile'?'members':r.v==='news'?'home':r.v;
   for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   fitNav();
@@ -1188,6 +1205,7 @@ function render(){
   const ae=document.activeElement,fid=ae&&app.contains(ae)&&ae.id?ae.id:null,sel0=fid&&typeof ae.selectionStart==='number'?[ae.selectionStart,ae.selectionEnd]:null;
   app.innerHTML=roleNote()+(S.slow?'<p class="note warn small" style="margin-bottom:14px">Showing saved data; the latest changes may not have arrived yet.</p>':'')+(S.ro?`<p class="note small" style="margin-bottom:14px">${SA?"You can view the league, but your account isn't allowed to change it. If you've just been approved, reload the page.":'You can view the league, but this page is view-only for you. Ask the commissioner to share it with you with edit access.'}</p>`:'')+html;
   if(same)window.scrollTo(0,y);else window.scrollTo(0,0);
+  if(render.goto&&!same){const el=document.getElementById(render.goto);render.goto=null;if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'start'})}}
   if(same&&fid){const el=document.getElementById(fid);if(el){el.focus({preventScroll:true});if(sel0)try{el.setSelectionRange(sel0[0],sel0[1])}catch{}}}
   render.last=location.hash;hydratePics();abbrPass(app);
 }
@@ -2264,6 +2282,8 @@ function logEv(text,href){
 function pruneLog(){const old=[...S.log.values()].sort((a,b)=>num(a.at)-num(b.at)).slice(0,S.log.size-250);for(const e of old)S.db.doc('log/'+e.id).delete().catch(()=>{})}
 const ago=t=>{const s=Math.max(0,(Date.now()-num(t))/1000);return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':s<86400*7?Math.floor(s/86400)+' d ago':new Date(num(t)).toLocaleDateString()};
 const rcOpen=()=>{try{return localStorage.getItem('tbb-rc')!=='closed'}catch{return true}};
+const foldOpen=k=>{try{return localStorage.getItem(k)!=='closed'}catch{return true}};   // folding boxes remember being closed
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.fold;if(k)try{localStorage.setItem(k,e.target.open?'open':'closed')}catch{}},true);
 document.addEventListener('toggle',e=>{if(e.target.id==='rcFold')try{localStorage.setItem('tbb-rc',e.target.open?'open':'closed')}catch{}},true);
 function logList(n,skip=0){
   const L=[...S.log.values()].sort((a,b)=>num(b.at)-num(a.at)).slice(skip,skip+n);if(skip&&!L.length)return '';

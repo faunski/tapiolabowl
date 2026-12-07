@@ -14,6 +14,6 @@ Read `README.md` first for the layout. These are the working rules.
 - Game rules follow Blood Bowl Third Season. Verify costs, tables and SPP against sources before changing them; say so when unsure.
 - Firestore can't store nested arrays or `undefined`. The test mocks flag both.
 - The app also has a Claude-artifact build (`build/claude/`), which is no longer the live site; the live site is the Firebase one in `site/`.
-- Per-race backgrounds: add `assets/art-<race key>.jpg` (about 1500 px wide, JPEG quality 80), a `:root[data-art=<key>]` CSS rule next to the others, and the key to `RACE_ART`.
+- Per-race backgrounds: add `assets/art-<race key>.jpg` (about 1500 px wide, JPEG quality 80), a `[data-art=<key>]` CSS rule next to the others, and the key to `RACE_ART`. The same picture is then used on that race's team pages and on its side of match pages (home team left, away team right, fading together; a race without a picture shows the league picture on its side).
 - Hosting moved from Netlify to Cloudflare in December 2026; the old https://tapiolabowl.netlify.app address is no longer the live site.
 - Never put real secrets in the repo (it's public). The Firebase web config in `firebase/fb-config.js` is public by design.

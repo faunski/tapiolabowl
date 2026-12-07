@@ -13,7 +13,7 @@ It's a plain single-page app with no framework and no npm packages.
 | `src/index.html` | The whole app: CSS, markup and the main script. `/*@DATA@*/` marks where the data files get inlined. |
 | `src/data.js` | Rules data: `TEAMS` (Third Season rosters), skills, EuroBowl and World Cup rulesets, inducements. |
 | `src/names.js` | The race- and position-aware player name generator (`NG`). |
-| `assets/` | Background and banner pictures. Per-race backgrounds are `art-<race key>.jpg`, switched on in `RACE_ART` in `src/index.html`. |
+| `assets/` | Background and banner pictures. Per-race backgrounds are `art-<race key>.jpg`, switched on in `RACE_ART` in `src/index.html`; match pages show the two teams' pictures side by side. |
 | `firebase/fb-config.js` | Firebase project settings and the commissioner's email. Public by design; the rules protect the data. |
 | `firebase/fb-boot.js`, `fb-shim.js` | Give the app its storage, user and downloads API (`claude.use('db')`, `'user'`, `'downloads'`), implemented on Firebase. |
 | `firebase/firestore.rules` | Security rules. Paste into Firebase console → Firestore → Rules after any change. |
