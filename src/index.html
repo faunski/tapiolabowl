@@ -134,6 +134,20 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .smatch .vs{font-weight:600;display:flex;align-items:center;gap:6px}.smatch .meta{font-size:13px;color:var(--mute)}
 @media(min-width:1760px){.side .slinks{gap:4px}.side .slinks a{padding:5px 8px;font-size:13.5px}.side{top:calc(var(--toph,60px) + 16px);bottom:auto;max-height:calc(100vh - var(--toph,60px) - 32px);left:max(16px,calc((100vw - 1240px) / 2 - 262px));width:250px;transform:none;visibility:visible;box-shadow:none;border:0;padding:0;background:none;z-index:5;scrollbar-width:thin}
   .side .sbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.side .sbox+.sbox{margin-top:12px}.side .sx,.mybtn,.sideback{display:none!important}}
+/* skill names link to the glossary; a click shows a small card (#skPop) */
+a.skl{color:inherit;text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 50%,transparent);text-underline-offset:3px}a.skl:hover{text-decoration-style:solid;text-decoration-color:currentColor}
+#skPop{position:fixed;inset:auto;margin:0;width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.28)}
+#skPop h3{font-size:22px;margin:0 30px 4px 0;display:flex;align-items:center;gap:8px}#skPop p{margin:6px 0 0;line-height:1.5}#skPop .x{position:absolute;top:10px;right:10px}#skPop .more{display:inline-block;margin-top:10px;font-weight:600}
+.gtags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+/* skill glossary */
+.gtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 6px}.gtools input{flex:1 1 260px;max-width:420px}
+.gcat{display:flex;flex-wrap:wrap;gap:6px}.gcat .btn{gap:5px}.gcat .btn[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.glist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start}
+.gsk{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;scroll-margin-top:calc(var(--toph,60px) + 20px)}
+.gsk h3{font-size:22px;margin:0;display:flex;align-items:center;gap:8px}.gsk h3 a{text-decoration:none}.gsk p{margin:0;line-height:1.5}
+.gsk details{margin-top:8px;font-size:14px}.gsk summary{cursor:pointer;color:var(--mute)}.gsk details p{margin-top:6px}
+.gsk.hit{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.skdesc{margin:4px 4px 8px;padding:8px 10px;border-radius:8px;background:var(--soft);line-height:1.45}
 /* stat block: a team list or a team's roster, laid out to be read at the table on a phone or a computer */
 .sbhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 10px}.sbhead h1{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05}.sbhead .sub{color:var(--mute);margin-top:4px}.sbhead .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .sbmeta{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin:12px 0 14px}.sbmeta div{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--card) 80%,transparent)}.sbmeta small{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;font-weight:700}.sbmeta b{font-size:16px}
@@ -1280,7 +1294,7 @@ function vRace(k){   // a race: short background, how the team plays, its rules 
   <div class="grid g2 sec racegrid"><section class="card"><h3>Background</h3><p>${esc(L[0])}</p><h3 style="margin-top:14px">How they play</h3><p>${esc(L[1])}</p></section>
   <section class="card"><h3>The team</h3><dl class="rfacts">${fact('Team re-rolls',`${fmtK(R.rr)} each`)}${fact('Apothecary',R.apo?'Allowed':'Not allowed')}${fact('Special rules',esc(R.rules||'None'))}${fact('Regional leagues',esc(R.leagues))}${R.bg?fact('Big Guys',`Up to ${R.bg} in total from the positions marked Big Guy`):''}${fact('Players',`11 to ${cfg().rosterMax}`)}</dl>
   ${mine.length?`<h3 style="margin-top:14px">${mine.length===1?'Team':'Teams'} in this league</h3><p class="rteams">${mine.map(t=>`<a class="tlink crh" href="#team-${esc(t.id)}">${crest(t,22)}<span>${esc(t.name)}</span></a>`).join('')}</p>`:''}</section></div>
-  <section class="card sec"><h3>Positions</h3><p class="small mute" style="margin:4px 0 10px">Starting profiles and costs. "Up to" is the most of that position a team may have.</p>
+  <section class="card sec"><h3>Positions</h3><p class="small mute" style="margin:4px 0 10px">Starting profiles and costs. "Up to" is the most of that position a team may have. Click a skill to see what it does, or open the <a href="#skills">skill glossary</a>.</p>
   <div class="scroll"><table class="rpos"><thead><tr><th class="n">Up to</th><th>Position</th><th class="n">Cost</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Primary</th><th>Secondary</th></tr></thead>
   <tbody>${R.p.map(q=>`<tr><td class="n">${q.max}</td><td><b>${esc(q.n)}</b>${q.bg?' <span class="pill">Big Guy</span>':''}</td><td class="n">${q.cost}k</td><td class="n">${q.ma}</td><td class="n">${q.st}</td><td class="n">${tgt(q.ag)}</td><td class="n">${tgt(q.pa)}</td><td class="n">${tgt(q.av)}</td><td class="rsk">${esc(q.sk||'–')}</td><td>${acc(q.pri)}</td><td>${acc(q.sec)}</td></tr>`).join('')}</tbody></table></div>
   <p class="tiny mute" style="margin-top:8px">Skill access: ${Object.entries(CATN).map(([c,n])=>`${c} ${n}`).join(', ')}. Rosters follow Blood Bowl Third Season.</p></section>`;
@@ -1527,7 +1541,7 @@ function vPlayer(id){
   ${canTeam(p.teamId)&&pActive(p)&&!started()?`<p class="tiny mute" style="margin:8px 0 0">Team building: until the league starts, firing ${esc(p.name||'this player')} gives the hire price of ${fmtK(paidFor(p))} back to the treasury.</p>`:''}
   <div class="hero sec">${['ma','st','ag','pa','av'].map(k=>`<div class="tile"><div class="v">${k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k]}</div><div class="k">${STATN[k]} (${k.toUpperCase()})${s[k]!==s.base[k]?` · base ${k==='ag'||k==='pa'?tgt(s.base[k]):k==='av'?s.base[k]+'+':s.base[k]}`:''}</div></div>`).join('')}</div>
   <div class="hero" style="margin-top:12px"><div class="tile"><div class="v" ${free<0?'style="color:var(--red)"':''}>${free}</div><div class="k">Unspent SPP</div></div><div class="tile"><div class="v">${x.spp+num(p.sppAdj)}</div><div class="k">SPP earned${num(p.sppAdj)?` (incl. ${sign(num(p.sppAdj))} adjustment)`:''}</div></div><div class="tile"><div class="v">${fmtK(pValue(p))}</div><div class="k">Current value</div></div><div class="tile"><div class="v">${x.gp}</div><div class="k">Games played</div></div></div>
-  <div class="grid g2 sec"><div class="card"><h3>Skills &amp; traits</h3>${skChips(p)}
+  <div class="grid g2 sec"><div class="card"><div class="row between"><h3>Skills &amp; traits</h3><a class="small" href="#skills">Skill glossary →</a></div>${skChips(p)}
   ${p.pendingRoll&&canTeam(p.teamId)?`<p class="note small" style="margin:12px 0 0">A random skill was rolled (${esc((p.pendingRoll.skills||[]).join(' or '))}) but not chosen yet. <button class="btn sm pri" data-act="addAdv" data-id="${esc(id)}">Choose it</button></p>`:''}<h3 style="margin-top:14px">Advancements</h3>${(p.adv||[]).length?`<table><tbody>${p.adv.map((a,i)=>`<tr><td>${esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:(a.skill||'Skill'))}<div class="tiny mute">${esc(TRACKS[a.track]||'')} · ${esc(VTYPES[a.vt]||'')}</div></td><td class="n">${num(a.spp)} SPP</td><td class="n">+${fmtK(a.value)}</td><td>${canTeam(p.teamId)?`<button class="btn sm" data-act="delAdv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove advancement">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
   <p class="tiny mute">Next advancement costs: ${Object.keys(TRACKS).map(k=>`${esc(TRACKS[k].split(' (')[0])} ${(c.adv[k]||[])[Math.min((p.adv||[]).length,5)]??'–'}`).join(' · ')} SPP.</p></div>
   <div class="card"><h3>Career</h3><table><tbody>${STATKEYS.map(k=>`<tr><td>${{td:'Touchdowns',cas:'Casualties caused',cp:'Completed passes',int:'Interceptions',ttm:'Team-mate throws',land:'Safe landings',mvp:'MVP awards'}[k]}</td><td class="n">${x[k]}</td></tr>`).join('')}</tbody></table>
@@ -1645,13 +1659,13 @@ function setDuelArt(d){   // match pages: one race picture per side (null = the 
 // Where you came from, so "← Back" on a team, race, match or player page returns there (with its scroll position).
 // One entry per page; a team's tabs (summary, roster, matches) count as one page, and so does picking another race on a race page.
 const navStack=[{h:location.hash||'#home',y:0}];let navReplace=false;
-const navKey=h=>{const m=String(h).match(/^#(?:team|roster|games)-(.+)$/);return m?'#team-'+m[1]:h};
+const navKey=h=>{const m=String(h).match(/^#(?:team|roster|games)-(.+)$/);return m?'#team-'+m[1]:/^#skill-/.test(h)?'#skills':h};   // the glossary is one page, whichever skill it shows
 window.addEventListener('hashchange',()=>{const h=location.hash||'#home',top=navStack[navStack.length-1];
   if(navReplace||navKey(h)===navKey(top.h)){navReplace=false;top.h=h;return}
   const prev=navStack[navStack.length-2];
   if(prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=prev.y;return}   // went back (the Back button, the browser's back or a link to it)
   top.y=window.scrollY;navStack.push({h,y:0});if(navStack.length>60)navStack.splice(0,navStack.length-60)});
-const NAV_NAMES={home:'Home',standings:'Standings',fixtures:'Matches',teams:'Teams',playoffs:'Playoffs',leaders:'Leaders',records:'Records',lists:'Team lists',members:'Coaches',league:'League',news:'All news',profile:'Profile'};
+const NAV_NAMES={home:'Home',standings:'Standings',fixtures:'Matches',teams:'Teams',playoffs:'Playoffs',leaders:'Leaders',records:'Records',lists:'Team lists',skills:'Skill glossary',members:'Coaches',league:'League',news:'All news',profile:'Profile'};
 function navLabel(h){   // what to call the page at hash h on a back button ('' when it can't be named)
   const m=String(h).replace(/^#/,'');let r;
   if(r=m.match(/^race-([a-z-]+)$/))return TEAMS[r[1]]?.n||'';
@@ -1661,6 +1675,7 @@ function navLabel(h){   // what to call the page at hash h on a back button ('' 
   if(r=m.match(/^news-(.+)$/))return 'News';
   if(r=m.match(/^list-(.+)$/))return 'Team list';
   if(r=m.match(/^(block|teamblock)-(.+)$/))return 'Stat block';
+  if(r=m.match(/^skill-(.+)$/))return 'Skill glossary';
   if(r=m.match(/^lfx-(.+)$/))return S.lfx.has(r[1])?'Friendly':'';
   return NAV_NAMES[m||'home']||'';
 }
@@ -1668,7 +1683,7 @@ function backBtn(href,label){   // back to the page you came from; href/label: w
   const prev=navStack[navStack.length-2],cur=navStack[navStack.length-1],l=prev&&navKey(cur.h)===navKey(location.hash||'#home')?navLabel(prev.h):'';
   return `<p><a href="${esc(l?prev.h:href)}" class="btn sm back">← ${esc(l||label)}</a></p>`;
 }
-function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
+function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag||homeDrag||rosterDrag||dragSettling){schedule.later=true;return}
   if(homeEdit&&route().v!=='home')homeEdit=false;
@@ -1692,10 +1707,11 @@ function render(){
   if(S.failed){app.innerHTML=SA?'<div class="empty">Couldn\'t connect to the league database. If you\'re setting the site up, check the settings in fb-config.js (setup guide, step 4).</div>':'<div class="empty">League data can\'t be loaded in this view.</div>';return}
   if(S.ready.size<COLS.length){app.innerHTML=`<p class="mute">${S.slow?'League data can\'t be reached yet. It will appear here as soon as it loads.':'Loading the league…'}</p>`;return}
   const y=window.scrollY,same=render.last===location.hash;
+  if(r.v==='skill'&&!same){glossQ='';glossCat='';render.goto='skill-'+r.id}   // a link to one skill: show it, whatever was being searched
   let html;
   try{
-    html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='block'?vListBlock(r.id):r.v==='teamblock'?vTeamBlock(r.id):r.v==='lfx'?vLfx(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):
-      ({news:vNews,profile:vProfile,members:vMembers,home:vHome,standings:vStandings,fixtures:vFixtures,teams:vTeams,playoffs:vPlayoffs,leaders:vLeaders,lists:vLists,league:vLeague}[r.v]||vHome)();
+    html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='block'?vListBlock(r.id):r.v==='skill'?vSkills(r.id):r.v==='teamblock'?vTeamBlock(r.id):r.v==='lfx'?vLfx(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):
+      ({news:vNews,profile:vProfile,members:vMembers,home:vHome,standings:vStandings,fixtures:vFixtures,teams:vTeams,playoffs:vPlayoffs,leaders:vLeaders,lists:vLists,league:vLeague,skills:vSkills}[r.v]||vHome)();
     if(['home','standings','fixtures','playoffs'].includes(r.v))html=pastNote()+html;
     if(SA&&S.me.id&&!S.me.owner&&!memberOf(S.me.id)&&!dlg.open){let asked=false;try{asked=sessionStorage.getItem('tbb-asked-'+S.me.id)==='1';sessionStorage.setItem('tbb-asked-'+S.me.id,'1')}catch{}
       if(!asked)setTimeout(()=>{if(!dlg.open&&!memberOf(S.me.id))signUpForm()},300)}   // new account: set up the coach right away (it can be skipped)
@@ -1706,7 +1722,7 @@ function render(){
   const by=render.backY;render.backY=null;if(same)window.scrollTo(0,y);else window.scrollTo(0,by??0);
   if(render.goto&&!same){const el=document.getElementById(render.goto);render.goto=null;if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'start'})}}
   if(same&&fid){const el=document.getElementById(fid);if(el){el.focus({preventScroll:true});if(sel0)try{el.setSelectionRange(sel0[0],sel0[1])}catch{}}}
-  render.last=location.hash;hydratePics();abbrPass(app);renderCalSide(r);
+  render.last=location.hash;hydratePics();abbrPass(app);skillPass(app);if(r.v==='skills'||r.v==='skill')glossFilter();renderCalSide(r);
 }
 window.addEventListener('hashchange',()=>{if(dlg.open)closeDlg();schedule()});
 
@@ -1717,7 +1733,7 @@ function openDlg(title,body,{submit='Save',wide=false,danger=false,top=false,han
   dform.innerHTML=`<div class="dh"><h3>${esc(title)}</h3><button type="button" class="btn sm" data-close aria-label="Close">✕</button></div><div class="db">${body}<div class="msgs" id="dmsg"></div></div><div class="df"><button type="button" class="btn" data-close>${submit?'Cancel':'Close'}</button>${submit?`<button type="submit" class="btn ${danger?'dng':'pri'}" id="dsub">${esc(submit)}</button>`:''}</div>`;
   dlg.classList.toggle('wide',wide);dlg.classList.toggle('top',top);onSubmit=handler;
   if(!dlg.open)dlg.showModal();
-  const f=dform.querySelector('input:not([type=checkbox]),select,textarea');if(f&&!wide)f.focus();abbrPass(dform);
+  const f=dform.querySelector('input:not([type=checkbox]),select,textarea');if(f&&!wide)f.focus();abbrPass(dform);skillPass(dform);
 }
 function closeDlg(){if(dlg.open)dlg.close();onSubmit=null}
 function dmsg(html){const e=$('#dmsg');if(e)e.innerHTML=html;e?.scrollIntoView({block:'nearest'})}
@@ -1979,8 +1995,8 @@ function advForm(p){
   const isElite=()=>[...ELITE].some(x=>normSk(x)===normSk(dform.skill.value));
   const drawOpts=()=>{const md=mode(),box=$('#skOpts');if(!md){box.innerHTML='';return}
     const q=normSk(dform.skill.value),cur=q&&Object.values(SKILLS).flat().find(sk=>normSk(sk)===q);
-    const groups=cats(md).map(x=>{const L=left(x).filter(sk=>!q||cur||normSk(sk).includes(q));return L.length?`<div class="skg">${skIcon(x)}${known?(md==='P'?'Primary':'Secondary'):'Any'}: ${CATN[x]}</div>${L.map(sk=>`<button type="button" class="sko${cur&&normSk(sk)===q?' on':''}" role="option" data-sk="${esc(sk)}">${esc(sk)}${ELITE.has(sk)?' <span class="tiny mute">elite</span>':''}</button>`).join('')}`:''}).join('');
-    box.innerHTML=groups||`<p class="small mute" style="margin:6px 4px">${q?'No skill matches that.':'No skills left to choose here.'}</p>`};
+    const groups=cats(md).map(x=>{const L=left(x).filter(sk=>!q||cur||normSk(sk).includes(q));return L.length?`<div class="skg">${skIcon(x)}${known?(md==='P'?'Primary':'Secondary'):'Any'}: ${CATN[x]}</div>${L.map(sk=>`<button type="button" class="sko${cur&&normSk(sk)===q?' on':''}" role="option" data-sk="${esc(sk)}" title="${esc(skPlain(sk))}">${esc(sk)}${ELITE.has(sk)?' <span class="tiny mute">elite</span>':''}</button>`).join('')}`:''}).join('');
+    box.innerHTML=(cur&&skInfo(cur)?`<p class="skdesc small">${skIcon(SKCAT[normSk(cur)]||'T')} <b>${esc(cur)}:</b> ${esc(skPlain(cur))}</p>`:'')+(groups||`<p class="small mute" style="margin:6px 4px">${q?'No skill matches that.':'No skills left to choose here.'}</p>`)};
   const upd=()=>{const tr=dform.track.value,r=int0(dform.rcRoll.value);
     $('#rpBox').hidden=tr!=='rp';$('#rcBox').hidden=tr!=='rc';$('#vtBox').hidden=tr!=='rc';
     if(tr==='rc'){const okSet=new Set([...RC_ROLL(r).filter(k=>!maxed(k)),'s']);
@@ -2382,7 +2398,7 @@ function checkList(L){
 }
 function skillOptions(pos,cur,slot,rules,first){
   const own=new Set(pos.sk.split(', ').map(normSk));
-  const cats=(l,kind)=>[...l].filter(c=>SKILLS[c]).map(c=>`<optgroup label="${kind==='P'?'Primary':'Secondary'}: ${CATN[c]}">${SKILLS[c].filter(s=>!own.has(normSk(s))).map(s=>`<option value="${esc(s)}"${s===cur?' selected':''}>${esc(s)}${ELITE.has(s)?' (elite)':''}</option>`).join('')}</optgroup>`).join('');
+  const cats=(l,kind)=>[...l].filter(c=>SKILLS[c]).map(c=>`<optgroup label="${kind==='P'?'Primary':'Secondary'}: ${CATN[c]}">${SKILLS[c].filter(s=>!own.has(normSk(s))).map(s=>`<option value="${esc(s)}"${s===cur?' selected':''} title="${esc(skPlain(s))}">${esc(s)}${ELITE.has(s)?' (elite)':''}</option>`).join('')}</optgroup>`).join('');
   const secOk=!(rules==='eb26'&&slot===1);
   return `<option value="">${slot?'Second skill (stack)':'No extra skill'}</option>${cats(pos.pri||'','P')}${secOk?cats(pos.sec||'','S'):''}`;
 }
@@ -2411,7 +2427,7 @@ function vList(id){
   ${r.err.length?`<div class="note warn sec small"><b>To fix</b><ul style="margin:6px 0 0">${r.err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}
   ${r.note.length?`<div class="note small" style="margin-top:10px">${r.note.map(esc).join('<br>')}</div>`:''}
   <section class="sec"><h3 style="margin-bottom:10px">Add players</h3><div class="posgrid">${t.p.map((pos,i)=>{const n=P.filter(p=>p.pos===pos.n).length;return `<button class="btn posb" data-act="lAdd" data-id="${esc(id)}" data-i="${i}"${ro||n>=pos.max?' disabled':''}><b>${esc(pos.n)}</b><span class="mute tiny">${pos.cost}k · ${n}/${pos.max}${pos.bg?' · Big Guy':''}</span></button>`}).join('')}</div></section>
-  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster</h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip at the start of a row to change the order (or focus it and use the arrow keys). The printable roster follows this order.</p>':''}${P.length?`<div class="scroll frost"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
+  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster <a class="small" href="#skills" style="font-family:Barlow,sans-serif;font-weight:600;text-transform:none;letter-spacing:0;margin-left:8px">Skill glossary →</a></h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip at the start of a row to change the order (or focus it and use the arrow keys). The printable roster follows this order.</p>':''}${P.length?`<div class="scroll frost"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
     const sk=p.skills||[];
     return `<tr data-row="${i}">${ro?'':`<td class="gripc"><button type="button" class="grip" id="l-mv-${i}" data-mv="${i}" title="Drag to move" aria-label="Move ${esc(p.name||pos.n)} (arrow keys move it up or down)"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></g></svg></button></td>`}<td class="n"><input id="l-num-${i}" class="nin" type="number" min="1" max="99" data-pf="num" data-i="${i}" value="${esc(p.num??'')}"${dis} aria-label="Number"></td><td><div class="inrow"><input id="l-pn-${i}" data-pf="name" data-i="${i}" value="${esc(p.name||'')}" placeholder="Name" maxlength="40"${dis} aria-label="Player name" style="min-width:130px">${ro?'':`<button class="btn sm ico" data-act="lName" data-id="${esc(id)}" data-i="${i}" title="Random name" aria-label="Random name for this player">${DIE}</button>`}</div></td><td style="white-space:nowrap">${esc(pos.n)}<div class="tiny mute">${esc(pos.pri||'–')} / ${esc(pos.sec||'–')}</div></td><td class="n">${pos.ma}</td><td class="n">${pos.st}</td><td class="n">${tgt(pos.ag)}</td><td class="n">${tgt(pos.pa)}</td><td class="n">${pos.av}+</td><td class="skills tiny">${esc(pos.sk||'—')}</td>
     <td><select id="l-s0-${i}" data-sk="0" data-i="${i}"${dis} aria-label="Extra skill">${skillOptions(pos,sk[0],0,L.rules)}</select>${sk[0]?`<select id="l-s1-${i}" data-sk="1" data-i="${i}"${dis} style="margin-top:4px" aria-label="Second skill">${skillOptions(pos,sk[1],1,L.rules)}</select>`:''}</td>
@@ -2715,7 +2731,7 @@ function statBlock(o,{back,crestHtml='',acts='',status=''}){
   <div class="sbhead">${crestHtml}<div><h1>${esc(o.title)}</h1><div class="sub">${esc(o.sub)}</div></div><div class="acts">${acts}</div></div>${status}
   <div class="sbmeta">${o.meta.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
   ${o.rows.length?`<div class="scroll frost"><table class="sbt" style="--n:${stats.length+xs.length}"><thead><tr><th class="n">#</th><th>Player</th>${stats.map(i=>`<th class="n">${esc(o.cols[i].h)}</th>`).join('')}<th>Skills &amp; traits</th>${xs.map(i=>`<th class="n">${esc(o.cols[i].h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(row).join('')}</tbody></table></div>`:'<div class="empty">No players yet.</div>'}
-  ${o.rows.length&&o.legend?`<p class="tiny mute" style="margin:8px 0 0">${o.legend}</p>`:''}
+  ${o.rows.length&&o.legend?`<p class="tiny mute" style="margin:8px 0 0">${o.legend} Click a skill to see what it does.</p>`:''}
   <dl class="sbextra">${o.extra.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}${o.notes?`<dt>Notes</dt><dd>${esc(o.notes).replace(/\n/g,'<br>')}</dd>`:''}</dl></div>`;
 }
 function vListBlock(id){
@@ -2909,13 +2925,14 @@ async function newsDelete(id){const n=S.news.get(id);if(!n)return;if(!await conf
 function picView(id){const c=picCache.get(id);if(!(typeof c==='string'&&c.startsWith('data:')))return;openDlg('Picture',`<img class="lbimg" src="${c}" alt="Picture from the league">`,{submit:'',wide:true})}
 /* ---------- find a player or team ---------- */
 function searchDlg(){
-  openDlg('Find a player or team',`<label class="f full">Name, position, race or coach<input id="srchQ" type="search" autocomplete="off" placeholder="Start typing…"></label><div id="srchRes"></div>`,{submit:'',top:true});
+  openDlg('Find a player, team or skill',`<label class="f full">Name, position, race, coach or skill<input id="srchQ" type="search" autocomplete="off" placeholder="Start typing…"></label><div id="srchRes"></div>`,{submit:'',top:true});
   const q=$('#srchQ'),res=$('#srchRes'),norm=x=>String(x||'').toLowerCase();
-  const run=()=>{const v=norm(q.value).trim();if(!v){res.innerHTML='<p class="tiny mute">Players and teams appear here as you type.</p>';return}
+  const run=()=>{const v=norm(q.value).trim();if(!v){res.innerHTML='<p class="tiny mute">Players, teams and skills appear here as you type.</p>';return}
     const words=v.split(/\s+/),hit=txt=>words.every(w=>txt.includes(w));
     const tms=[...S.data.teams.values()].filter(t=>hit(norm(`${t.name} ${t.race} ${t.coach}`))).slice(0,5);
     const pls=[...S.data.players.values()].filter(p=>hit(norm(`${p.name} ${p.pos} ${tname(p.teamId)} #${p.num}`))).sort((a,b)=>(pActive(b)?1:0)-(pActive(a)?1:0)||String(a.name).localeCompare(String(b.name))).slice(0,12);
-    res.innerHTML=tms.length+pls.length?[...tms.map(t=>`<a href="#team-${esc(t.id)}"><b class="tl2">${crest(t,22)}${esc(t.name)}</b><span>Team · ${esc(t.race||'')}</span></a>`),...pls.map(p=>`<a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b><span>${esc(p.pos||'')} · ${esc(tname(p.teamId))}${pActive(p)?'':' · '+esc(pDead(p)?'dead':p.status||'')}</span></a>`)].join(''):'<p class="small mute">Nothing found.</p>'};
+    const sks=Object.values(SKILL_INFO).filter(x=>hit(norm(x.n))).slice(0,5);
+    res.innerHTML=tms.length+pls.length+sks.length?[...sks.map(x=>`<a href="#skill-${x.k}"><b class="tl2">${skIcon(SKCAT[x.k]||'T')}${esc(x.n)}</b><span>${SKCAT[x.k]?esc(CATN[SKCAT[x.k]])+' skill':'Trait'}</span></a>`),...tms.map(t=>`<a href="#team-${esc(t.id)}"><b class="tl2">${crest(t,22)}${esc(t.name)}</b><span>Team · ${esc(t.race||'')}</span></a>`),...pls.map(p=>`<a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b><span>${esc(p.pos||'')} · ${esc(tname(p.teamId))}${pActive(p)?'':' · '+esc(pDead(p)?'dead':p.status||'')}</span></a>`)].join(''):'<p class="small mute">Nothing found.</p>'};
   q.addEventListener('input',run);q.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDlg();return}if(e.key==='Enter'){e.preventDefault();const a=res.querySelector('a');if(a)location.hash=a.getAttribute('href')}});run();
 }
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!dlg.open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.activeElement?.isContentEditable){e.preventDefault();searchDlg()}});
@@ -2988,7 +3005,7 @@ document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0)return;const box=e.target.closest('tbody tr, .ngrid .ncard, .nlist .ncard');if(!box)return;
   if(e.target.closest('a,button,input,select,textarea,label,summary,[data-act],.grip,img.lbimg'))return;
   if(String(window.getSelection?.()||'').trim())return;   // selecting text, not clicking
-  const a=box.querySelector('a[href^="#"]:not([href="#"])');if(!a)return;
+  const a=box.querySelector('a[href^="#"]:not([href="#"]):not(.skl)');if(!a)return;
   if(e.ctrlKey||e.metaKey){try{window.open(a.href,'_blank')}catch{}return}
   location.hash=a.getAttribute('href');
 });
@@ -3422,6 +3439,72 @@ const SK_ICON={   // one simple icon per skill category
   D:'<path d="M15 3.5 20.5 9 11 18.5 5.5 13z"/><path d="M7.5 15 9 16.5M5 19l2.2-2.2M3.5 20.5l1.2-1.2"/>',
   T:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/>'};
 const skIcon=c=>`<svg class="ski" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[c]||SK_ICON.T}</svg>`;
+/* ---------- skill glossary (#skills, #skill-<key>): every skill and trait, searchable; SKILL_INFO is in skills.js ---------- */
+let glossQ='',glossCat='',skStart=null;
+const skPlain=s=>{const v=skInfo(s);return v?v.d.replace(/\[([^\]]+)\]/g,'$1'):''};
+const skDesc=d=>esc(d).replace(/\[([^\]]+)\]/g,(m,n)=>{const v=skInfo(n);return v?`<a class="skl" href="#skill-${v.k}">${n}</a>`:n});
+const skTags=v=>{const c=SKCAT[v.k]||'T';return `<div class="gtags"><span class="pill">${c==='T'?'Trait':esc(CATN[c])+' skill'}</span>${ELITE.has(v.n)?'<span class="pill gold" title="Elite skills cost more as advancements">Elite</span>':''}<span class="pill" title="${v.a==='A'?'Used by choice or when its moment comes':'Always in effect'}">${v.a==='A'?'Active':'Passive'}</span></div>`};
+function skStarters(k){   // the positions that start with a skill, by race
+  if(!skStart){skStart={};for(const rk of TEAM_KEYS)for(const p of TEAMS[rk].p)for(const s of String(p.sk||'').split(', ')){const v=skInfo(s);if(!v)continue;const L=skStart[v.k]||(skStart[v.k]=[]);const last=L[L.length-1];if(last&&last.rk===rk){if(!last.ps.includes(p.n))last.ps.push(p.n)}else L.push({rk,ps:[p.n]})}}
+  return skStart[k]||[];
+}
+function vSkills(focus){
+  const cats=[['','All'],['G','General'],['A','Agility'],['S','Strength'],['P','Passing'],['M','Mutation'],['D','Devious'],['T','Traits']];
+  const all=Object.values(SKILL_INFO).slice().sort((a,b)=>a.n.localeCompare(b.n));
+  const entry=v=>{const c=SKCAT[v.k]||'T',st=skStarters(v.k),n=st.reduce((a,x)=>a+x.ps.length,0);
+    return `<article class="gsk${v.k===focus?' hit':''}" id="skill-${v.k}" data-c="${c}" data-n="${esc(v.n.toLowerCase())}" data-q="${esc((v.n+' '+skPlain(v.n)+' '+(c==='T'?'trait':CATN[c])).toLowerCase())}"><h3>${skIcon(c)}<a href="#skill-${v.k}">${esc(v.n)}</a></h3>${skTags(v)}<p>${skDesc(v.d)}</p>
+    ${n?`<details><summary>Starting ${c==='T'?'trait':'skill'} of ${n} position${n===1?'':'s'}</summary><p>${st.map(x=>`<a href="#race-${esc(x.rk)}">${esc(TEAMS[x.rk].n)}</a>: ${esc(x.ps.join(', '))}`).join('<br>')}</p></details>`:''}</article>`};
+  return `${backBtn('#home','Home')}<h2>Skills &amp; traits</h2>
+  <p class="mute small" style="max-width:75ch;margin-top:4px">Every skill and trait in Blood Bowl Third Season, in brief. The summaries are written for this site; the rulebook has the full wording. Skill names on rosters, team lists, stat blocks and player pages open these too.</p>
+  <div class="gtools"><input id="skq" type="search" placeholder="Search, e.g. dodge, armour or foul" value="${esc(glossQ)}" aria-label="Search skills and traits" autocomplete="off"><div class="gcat" role="group" aria-label="Show">${cats.map(([c,l])=>`<button type="button" class="btn sm" data-gcat="${c}" aria-pressed="${glossCat===c?'true':'false'}">${c?skIcon(c):''}${l}</button>`).join('')}</div></div>
+  <p class="tiny mute" id="skCount" style="margin:0 0 10px"></p>
+  <div class="glist">${all.map(entry).join('')}</div><div class="empty" id="skNone" hidden>No skill or trait matches that.</div>`;
+}
+function glossFilter(){   // search and category: hide what doesn't match, and put name matches first
+  const ws=glossQ.toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0;
+  for(const el of document.querySelectorAll('#app .gsk')){const ok=(!glossCat||el.dataset.c===glossCat)&&ws.every(w=>el.dataset.q.includes(w));el.hidden=!ok;el.style.order=ws.length&&ws.every(w=>el.dataset.n.includes(w))?-1:'';if(ok)n++}
+  const c=$('#skCount'),none=$('#skNone');if(c)c.textContent=`${n} ${n===1?'entry':'entries'}${ws.length?', names that match first':''}`;if(none)none.hidden=!!n;
+  for(const b of document.querySelectorAll('#app [data-gcat]'))b.setAttribute('aria-pressed',b.dataset.gcat===glossCat?'true':'false');
+}
+document.addEventListener('input',e=>{if(e.target.id==='skq'){glossQ=e.target.value;glossFilter()}});
+document.addEventListener('click',e=>{const b=e.target.closest('#app [data-gcat]');if(b){glossCat=b.dataset.gcat;glossFilter()}});
+/* skill names in rosters, team lists, stat blocks, race pages and player pages become links (a pass over the drawn page, like abbrPass) */
+function skillPass(root){
+  if(!root)return;
+  for(const box of root.querySelectorAll('.skills,.rsk,.b-sk,.skchips .skc')){
+    if(box.closest('a,button,select,textarea'))continue;
+    const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+    for(const t of nodes){
+      if(t.parentElement.closest('a,button,select,option,textarea'))continue;
+      const parts=t.nodeValue.split(/(,\s*)/);if(!parts.some(x=>x.trim()&&skInfo(x.trim())))continue;
+      const frag=document.createDocumentFragment();
+      for(const x of parts){const nm=x.trim(),v=nm&&!/^,/.test(x)&&skInfo(nm);if(!v){frag.append(x);continue}
+        const lead=x.match(/^\s*/)[0],trail=x.slice(lead.length+nm.length),a=document.createElement('a');a.className='skl';a.href='#skill-'+v.k;a.textContent=nm;
+        if(lead)frag.append(lead);frag.append(a);if(trail)frag.append(trail)}
+      t.replaceWith(frag);
+    }
+  }
+}
+function skillPop(k,at){   // a small card with what the skill does; works over dialogs too (it's a popover)
+  const v=SKI[k];if(!v)return;let el=$('#skPop');
+  if(!el){el=document.createElement('div');el.id='skPop';el.setAttribute('popover','');el.setAttribute('role','dialog');document.body.append(el)}
+  const c=SKCAT[v.k]||'T';
+  el.innerHTML=`<button type="button" class="btn sm x" aria-label="Close">✕</button><h3>${skIcon(c)}${esc(v.n)}</h3>${skTags(v)}<p>${skDesc(v.d)}</p><a class="more" href="#skill-${v.k}">Open in the skill glossary →</a>`;
+  el.setAttribute('aria-label',v.n);
+  try{if(!el.matches(':popover-open'))el.showPopover()}catch{toast(v.n+': '+skPlain(v.n));return}
+  if(!at){el.querySelector('.x').focus({preventScroll:true});return}   // a skill named inside the card: the card stays where it is
+  const r=at.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
+  el.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';
+  el.style.top=(r.bottom+6+h<innerHeight-8?r.bottom+6:Math.max(8,r.top-h-6))+'px';
+  el.querySelector('.x').focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{
+  const x=e.target.closest('#skPop .x');if(x){$('#skPop').hidePopover();return}
+  const a=e.target.closest('a.skl');if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if(!a.closest('#skPop')&&['skills','skill'].includes(route().v))return;   // on the glossary itself the link just goes to that entry
+  e.preventDefault();skillPop(a.getAttribute('href').slice(7),a.closest('#skPop')?null:a);
+});
+window.addEventListener('hashchange',()=>{const p=$('#skPop');if(p&&p.matches(':popover-open'))p.hidePopover()});
 function skChips(p){   // the player page's skill list: an icon for each skill's category; skills from advancements in italics (blue primary, green secondary)
   const base=String(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>[x,'']);
   const gained=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)||'X']);

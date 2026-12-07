@@ -19,7 +19,7 @@ def write(path, text):
         f.write(text)
 
 page = read('src', 'index.html')
-data = (read('src', 'data.js') + '\n' + read('src', 'names.js') + '\n' + read('src', 'ics.js').replace('export function', 'function')).replace('</script', '<\\/script')
+data = (read('src', 'data.js') + '\n' + read('src', 'skills.js') + '\n' + read('src', 'names.js') + '\n' + read('src', 'ics.js').replace('export function', 'function')).replace('</script', '<\\/script')
 assert '/*@DATA@*/' in page, 'src/index.html lost its /*@DATA@*/ marker'
 built = page.replace('/*@DATA@*/', data)
 

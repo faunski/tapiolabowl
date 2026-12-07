@@ -12,6 +12,7 @@ It's a plain single-page app with no framework and no npm packages.
 |---|---|
 | `src/index.html` | The whole app: CSS, markup and the main script. `/*@DATA@*/` marks where the data files get inlined. |
 | `src/data.js` | Rules data: `TEAMS` (Third Season rosters), skills, EuroBowl and World Cup rulesets, inducements. |
+| `src/skills.js` | The skill glossary: a short summary of every Third Season skill and trait (`SKILL_INFO`), written for this site and checked against the BB2025 texts on bbtc.pl. `[Name]` in a summary links to that skill. |
 | `src/names.js` | The race- and position-aware player name generator (`NG`). |
 | `src/ics.js` | Builds calendar files (.ics) of matches. Used by the page (download buttons) and by the Worker. |
 | `worker/index.js` | The Cloudflare Worker: serves the calendar feeds `/calendar/league.ics` and `/calendar/<team id>.ics` (read from Firestore's public REST API, cached 15 minutes); every other address is a file from `site/`. |
@@ -30,7 +31,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run28.py
+cd tests && python3 run.py       # main suite; also run2.py … run29.py
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
@@ -51,6 +52,7 @@ Rules of the road:
 - Team lists: EuroBowl Flowing Funds are one shared pool. Going over the team budget, the Skill Gold or both draws on it automatically; the list is only over budget when the overspend adds up to more than the Flowing Funds. Rules data (tiers, budgets, SPP, inducement prices and limits) was checked against bbtc.pl's EuroBowl 2026 and World Cup 2027 v3.0 rulesets in December 2026.
 - Team-list friendlies: games between two team lists are stored in `matches` with `kind: 'lists'` (home and away are list ids, with `homeName`/`homeRace`/`homeCoach` copied in so they survive a list being deleted). The loader moves them out of `S.data.matches` into `S.lfx`, so the league (standings, records, calendars, the Worker's feeds) never counts them. Backups include them. They show in purple on the Matches page, on the lists' pages and at `#lfx-<id>`.
 - "My team" panel: the signed-in coach's league teams (with upcoming games) and, in a second box below, their team lists. On screens 1760 px and wider both boxes sit at the left edge; otherwise the "My team" button in the header opens them as a drawer (it reads "My team lists" for a coach with lists only).
+- Skill glossary: `#skills` (search and category filter) and `#skill-<key>` (one entry, key = `normSk` of the name). After each page is drawn, `skillPass()` turns skill names in `.skills`, `.rsk`, `.b-sk` and player-page chips into links; a click opens a small card (`#skPop`, a popover, so it also works over dialogs). The site search finds skills, and the advancement picker shows what the chosen skill does. Not in the menu yet: it is meant to go under the Rules tab.
 - Stat blocks: `#block-<list id>` (team lists) and `#teamblock-<team id>` (league teams) show the roster to read at the table instead of a printout. They use the same data as the printable sheets (`listSheetData`, `teamSheetData`); on a phone each player becomes a small card with the stats in a row of boxes.
 - Backups: "Download backup" stores the time in `league/main.lastBackup`; admins get a reminder on the home page once results pile up after it.
 - Run the tests before pushing. A push to `main` goes live straight away.
