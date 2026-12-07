@@ -66,7 +66,8 @@ with sync_playwright() as p:
     page.click('#seasMenu [data-k="Season 1"]'); page.wait_for_timeout(300)
     t = text(page); assert "looking at Season 1" in t and page.locator('#seasMenu').is_hidden(), t[:300]
     names = page.eval_on_selector_all('#app tbody tr', 'rs=>rs.map(r=>r.innerText.split("\\t").join(" "))'); assert 'Greens' in names[0] and ' 3' in names[0], names
-    go(page, 'fixtures'); t = text(page); assert 'Greens' in t and '3 – 0' in t.replace('\n', ' ') or '3' in t, t[:800]
+    go(page, 'fixtures'); t = text(page); assert 'Greens' in t, t[:800]
+    sc = page.eval_on_selector_all('#app .fx', "es=>es.map(e=>[...e.querySelectorAll('.fxs:not(.none)')].map(x=>x.innerText.trim()).join('-'))"); assert '3-0' in sc or '0-3' in sc, sc   # the old season's result, one score at each end
     go(page, 'home'); assert 'Season 1 ·' in text(page)
     go(page, 'teams'); go(page, 'standings'); assert 'looking at Season 1' in text(page)           # the choice is remembered
     page.click('.pastnote [data-act=viewSeason]'); page.wait_for_timeout(300)

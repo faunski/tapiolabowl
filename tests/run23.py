@@ -134,8 +134,28 @@ with sync_playwright() as p:
     go(page, 'match-m3'); page.wait_for_timeout(200)   # not played yet: no numbers, and it says so
     assert page.locator('#app .big.mhead .dsc:not(.none)').count() == 0 and 'Not played yet' in page.inner_text('#app .big.mhead .meta') and page.inner_text('#app .big.mhead .sc').strip() == 'vs'
     assert no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
-    # the other scoreboards keep their look: home "Latest result" and the live page
-    go(page, 'home'); assert page.locator('#app .big:not(.mhead) .sc').count() >= 1 and '–' in page.inner_text('#app .big:not(.mhead) .sc')
+    # ---------- home "Latest result": the same layout; the names open the teams, the rest of the box opens the match
+    go(page, 'home'); page.wait_for_timeout(200)
+    hb = page.locator('#app .big.hres')
+    hb.scroll_into_view_if_needed(); page.wait_for_timeout(100)
+    assert hb.locator('.dsc').all_inner_texts() == ['10', '12'] and hb.locator('.sc').inner_text().strip() == 'vs', hb.inner_text()
+    assert [a.get_attribute('href') for a in hb.locator('a.tn').all()] == ['#team-long', '#team-red'] and hb.locator('a.fxm').get_attribute('href') == '#match-m2'
+    assert edges_ok(page, '#app .big.hres', '.dsc', 22) and no_overflow(page, '#app .big.hres') and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
+    hit = page.eval_on_selector('#app .big.hres', '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
+      return [at(e.querySelector('.tn.r .tnn')),at(e.querySelector('.tn:not(.r) .crest')),at(e.querySelector('.dsc')),at(e.querySelector('.sc')),at(e.querySelector('.meta'))]}''')
+    assert hit == ['#team-long', '#team-red', '#match-m2', '#match-m2', '#match-m2'], hit
+    hb.screenshot(path=OUT + '/home-latest.png')
+    click_at(page, hb, .5, .93); assert page.url.endswith('#match-m2'), page.url
+    # ---------- live scoreboard: the running score at the two ends
+    put(page, 'matches/m4/events/e1', {'t': 'td', 'team': 'a', 'at': 1, 'half': 1})
+    put(page, 'matches/m4/events/e2', {'t': 'td', 'team': 'a', 'at': 2, 'half': 1})
+    go(page, 'live-m4'); page.wait_for_timeout(400)
+    lb = page.locator('#app .big.live')
+    lb.scroll_into_view_if_needed()
+    assert lb.locator('.dsc').all_inner_texts() == ['0', '2'] and lb.locator('.sc').inner_text().strip() == 'vs', lb.inner_text()
+    assert [a.get_attribute('href') for a in lb.locator('a.tn').all()] == ['#team-red', '#team-vik']
+    assert edges_ok(page, '#app .big.live', '.dsc', 22) and no_overflow(page, '#app .big.live') and not apart(page, '#app .big.live', ['.dsc', '.tn', '.sc'])
+    lb.screenshot(path=OUT + '/live-board.png')
 
     # ---------- phone
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200)
@@ -151,6 +171,14 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth') <= 390 and no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc']), mid
         cols = page.eval_on_selector('#app .big.mhead', "e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"); assert cols == 5, cols   # still side by side on a phone
     go(page, 'match-m1'); assert edges_ok(page, '#app .big.mhead', '.dsc', 14)
+    go(page, 'home'); page.wait_for_timeout(200); assert edges_ok(page, '#app .big.hres', '.dsc', 14) and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
+    page.locator('#app .big.hres').screenshot(path=OUT + '/home-latest-390.png')
+    go(page, 'live-m4'); page.wait_for_timeout(400)   # the phone match-flow layout
+    assert page.evaluate('document.documentElement.dataset.flow') == 'live'
+    assert page.eval_on_selector('#app .big.live', "e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 5
+    assert edges_ok(page, '#app .big.live', '.dsc', 14) and no_overflow(page, '#app .big.live') and not apart(page, '#app .big.live', ['.dsc', '.tn', '.sc'])
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.locator('#app .big.live').screenshot(path=OUT + '/live-board-390.png')
     page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-390.png')
     go(page, 'match-m2'); page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-long-390.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); go(page, 'fixtures'); page.wait_for_timeout(150); page.screenshot(path=OUT + '/fx-dark-390.png')
