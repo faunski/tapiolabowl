@@ -76,6 +76,12 @@ with sync_playwright() as p:
     go(page, 'team-vik'); x = bg(page); assert not x['duel'] and x['root'] == 'norse' and not x['lshow'], x
     go(page, 'home'); x = bg(page); assert not x['duel'] and x['root'] == '', x
 
+    # ---------- splatters: panels are numbered so neighbours differ, and the looks are drawn
+    go(page, 'home')
+    sp = page.eval_on_selector_all('#app .card, #app .round, #app .tile', 'es=>es.map(e=>[e.dataset.sp,getComputedStyle(e).backgroundImage.includes("data:image/svg")])')
+    assert len(sp) >= 5 and all(s[0] is not None for s in sp) and len({s[0] for s in sp}) >= 4 and sum(1 for s in sp if s[1]) >= 3, sp
+    assert 'data:image/svg' in page.evaluate("getComputedStyle(document.querySelector('header.top')).backgroundImage")
+    assert 'grain' not in open(REPO + '/src/index.html').read()   # the noise texture is gone for good
     # ---------- League page: Recent changes is the last box, folds away and stays folded
     go(page, 'league')
     last = page.evaluate("(()=>{const c=[...document.querySelectorAll('#app .card')];return c[c.length-1].id})()")
