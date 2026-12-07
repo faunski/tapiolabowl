@@ -187,8 +187,24 @@ with sync_playwright() as p:
                 page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(60)
                 page.screenshot(path=OUT + f'/topbar-{w}-{theme}.png', clip={'x': 0, 'y': 0, 'width': w, 'height': 120})
     page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'home'); page.wait_for_timeout(150)
-    assert page.evaluate("document.getElementById('tabs').classList.contains('more')")   # tabs scroll sideways on a phone, with a fade at the edge
+    # phones: a Menu bar shows the current page; opening it shows every section, none cut off
+    assert 'mnav' in page.get_attribute('.top', 'class') and page.is_visible('#navToggle') and not page.is_visible('#tabs')
     page.screenshot(path=OUT + '/topbar-390.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 130})
+    page.click('#navToggle'); page.wait_for_timeout(150)
+    vis = page.evaluate("[...document.querySelectorAll('#tabs a')].map(a=>{const r=a.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})")
+    assert vis and all(vis), vis
+    page.screenshot(path=OUT + '/topbar-390-open.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 420})
+    page.click('#tabs a[href="#teams"]'); page.wait_for_timeout(250); assert page.url.endswith('#teams') and not page.is_visible('#tabs') and 'Teams' in page.inner_text('#navCur')
+    # a live match or a waiting sign-up doesn't move the tabs (the badges take no space)
+    page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'standings'); page.wait_for_timeout(200)
+    y0 = page.evaluate("document.querySelector('#tabs a[href=\"#teams\"]').getBoundingClientRect().top"); h0 = page.evaluate("document.querySelector('.top').offsetHeight")
+    w0 = page.evaluate("document.querySelector('#tabs a[href=\"#fixtures\"]').offsetWidth")
+    assert page.locator('#tabs .tlive').count() == 1   # a match is live right now
+    for mid, mm in store(page, 'matches').items():
+        if (mm.get('live') or {}).get('on'): page.evaluate("id=>window.claude.use('db').then(db=>db.doc('matches/'+id).update({live:{on:false}}))", mid)
+    page.wait_for_timeout(300); assert page.locator('#tabs .tlive').count() == 0
+    assert page.evaluate("document.querySelector('#tabs a[href=\"#teams\"]').getBoundingClientRect().top") == y0 and page.evaluate("document.querySelector('.top').offsetHeight") == h0
+    assert page.evaluate("document.querySelector('#tabs a[href=\"#fixtures\"]').offsetWidth") == w0
     page.click('#seasBtn'); page.wait_for_timeout(150); assert page.is_visible('#seasMenu'); page.keyboard.press('Escape')
     b.close()
 print('ERRORS', errors)

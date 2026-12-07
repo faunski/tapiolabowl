@@ -54,8 +54,19 @@ nav.tabs a .pill{margin-left:6px}
 .chip{display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 4px;min-height:36px;font-weight:600;font-size:14px;white-space:nowrap}
 .chip:hover{border-color:var(--mute)}
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:700 13px/1 Barlow,sans-serif;flex:none}
+.navtoggle{display:none}
+.top.mnav .top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:0;padding-top:8px}
+.top.mnav .navtoggle{display:flex;align-items:center;gap:8px;grid-column:1/-1;grid-row:2;margin:6px calc(-1*max(4vw,16px)) 0;padding:10px max(4vw,16px);background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:600 15px/1 Barlow,sans-serif;cursor:pointer;text-align:left}
+.navtoggle b{font-weight:700;color:var(--mute)}.navtoggle b::before{content:'·';margin:0 6px 0 0}.navtoggle .chev{margin-left:auto;transition:transform .15s}.top.mopen .navtoggle .chev{transform:rotate(180deg)}
+.navtoggle .tlive.nl{display:none;position:static}.navtoggle.haslive .tlive.nl{display:inline-block}
+.top.mnav nav.tabs{display:none}
+.top.mnav.mopen nav.tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;grid-column:1/-1;grid-row:3;margin:0;padding:4px 0 14px;overflow:visible;-webkit-mask-image:none;mask-image:none}
+.top.mnav.mopen nav.tabs a{padding:13px 14px;border:1px solid var(--line);border-radius:10px;margin:0;background:var(--card)}.top.mnav.mopen nav.tabs a[aria-current=page]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+nav.tabs a{position:relative}.tlive{position:absolute;top:calc(50% - 15px);right:-1px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--card);animation:tpulse 1.6s ease-in-out infinite}
+@keyframes tpulse{50%{box-shadow:0 0 0 2px var(--card),0 0 0 6px color-mix(in srgb,var(--red) 25%,transparent)}}@media(prefers-reduced-motion:reduce){.tlive{animation:none}}
+.tcount{position:absolute;top:calc(50% - 19px);right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:var(--gold,#c99a2e);color:#1a1405;font:700 11px/17px Barlow,sans-serif;text-align:center}
+.top.mnav.mopen nav.tabs .tlive{top:10px;right:10px}.top.mnav.mopen nav.tabs .tcount{top:8px;right:8px}
 .top.two .top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}.top.two nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}.top.two nav.tabs a{padding:12px clamp(7px,1vw,10px)}
-@media(max-width:760px){.top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}nav.tabs a{padding:12px 10px}}
 nav.tabs.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
 @media(max-width:480px){.chip .nm{display:none}.chip{padding:4px}}
 main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
@@ -112,6 +123,7 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
     <nav class="tabs" id="tabs" aria-label="Sections">
       <a href="#standings">Standings</a><a href="#fixtures">Matches &amp; Results</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#leaders">Leaders</a><a href="#lists">Team lists</a><a href="#members">Coaches</a><a href="#league">League</a>
     </nav>
+    <button type="button" class="navtoggle" id="navToggle" aria-expanded="false" aria-controls="tabs"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Menu</span><b id="navCur"></b><span class="tlive nl" title="A match is being played now"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="hr"><button type="button" class="btn sm srch" data-act="search" title="Find a player or team (press /)" aria-label="Find a player or team"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="who" id="who"></div></div>
   </div>
 </header>
@@ -1030,8 +1042,8 @@ function render(){
   if(listDrag){schedule.later=true;return}
   const c=cfg();$('#lgSeason').textContent=derive().view||c.season||'';document.title=(c.name||'Blood Bowl League');
   renderWho();renderSide();syncEvSub();
-  const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Matches &amp; Results'+(nLive?' <span class="livepill sm">Live</span>':'');
-  const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?` <span class="pill gold">${pend}</span>`:'');
+  const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Matches &amp; Results'+(nLive?'<span class="tlive" title="A match is being played now"><span class="sr"> (live)</span></span>':'');const mt=$('#navToggle');if(mt)mt.classList.toggle('haslive',!!nLive);
+  const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?`<span class="tcount" title="${pend} sign-up${pend===1?'':'s'} waiting">${pend}</span>`:'');
   const r=route();
   if(phaseRedirect(r))return;
   {let race='';try{if(r.v==='team'||r.v==='roster'||r.v==='games')race=T(r.id)?.raceKey;else if(r.v==='player')race=T(P(r.id)?.teamId)?.raceKey;else if(r.v==='list')race=draftOf(r.id)?.race}catch{}
@@ -2068,10 +2080,18 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&
 try{S.view=sessionStorage.getItem('tbb-view')||''}catch{S.view=''}
 function seasonNames(){const c=cfg(),L=(Array.isArray(c.seasons)?c.seasons:[]).map(x=>x&&x.name).filter(Boolean);for(const m of S.data.matches.values())if(m.archived&&!L.includes(m.archived))L.push(m.archived);return L}
 function setView(k){S.view=k||'';try{sessionStorage.setItem('tbb-view',S.view)}catch{}ver++;schedule()}
-function fitNav(){   // put the tabs on their own row only when they don't fit next to Home and the account buttons
+function fitNav(){   // tabs beside Home if they fit; else on their own row; if even that is too narrow (phones, big zoom), a Menu bar that opens them all
   const top=$('.top'),n=$('#tabs');if(!top||!n)return;
-  if(innerWidth>760){top.classList.remove('two');if(n.scrollWidth>n.clientWidth+1)top.classList.add('two')}
+  const cut=()=>{const l=n.querySelector('a:last-child');if(!l)return false;const pr=parseFloat(getComputedStyle(n).paddingRight)||0;return l.getBoundingClientRect().right>n.getBoundingClientRect().right-pr+1||n.scrollWidth>n.clientWidth+pr+1};
+  const was=top.classList.contains('mopen');top.classList.remove('two','mnav','mopen');
+  if(cut()){top.classList.add('two');if(cut()){top.classList.remove('two');top.classList.add('mnav');if(was)top.classList.add('mopen')}}
+  const cur=n.querySelector('a[aria-current=page]'),nc=$('#navCur');if(nc)nc.textContent=cur?cur.firstChild.textContent:'Home';
+  $('#navToggle')?.setAttribute('aria-expanded',top.classList.contains('mopen')?'true':'false');
   navFade()}
+function navMenu(open){const top=$('.top');if(!top||!top.classList.contains('mnav'))return;top.classList.toggle('mopen',open);$('#navToggle').setAttribute('aria-expanded',open?'true':'false')}
+document.addEventListener('click',e=>{if(e.target.closest('#navToggle')){navMenu(!$('.top').classList.contains('mopen'));return}if(e.target.closest('#tabs a')||!e.target.closest('.top'))navMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.top')?.classList.contains('mopen')){navMenu(false);$('#navToggle').focus()}});
+window.addEventListener('hashchange',()=>navMenu(false));
 function navFade(){const n=$('#tabs'),l=n?.querySelector('a:last-child');if(n&&l)n.classList.toggle('more',l.getBoundingClientRect().right>n.getBoundingClientRect().right+1)}   // fade only while a tab is cut off
 window.addEventListener('resize',fitNav);document.fonts?.ready?.then(fitNav);$('#tabs')?.addEventListener('scroll',navFade,{passive:true});
 function seasMenu(open){
