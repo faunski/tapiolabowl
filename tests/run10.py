@@ -53,7 +53,7 @@ with sync_playwright() as p:
     put(page, 'players/r10', {**base, 'teamId': 'reds', 'num': 11, 'name': 'Red11'}); page.wait_for_timeout(200)
     assert 'Ready to play' in text(page)
     # ---------- 7. column order on the overview table
-    hdr = page.eval_on_selector_all('#app table thead th', 'ts=>ts.map(t=>t.innerText.trim())'); assert hdr[1:3] == ['Position', 'Player'], hdr
+    hdr = page.eval_on_selector_all('#app table thead th:not(.gripc)', 'ts=>ts.map(t=>t.innerText.trim())'); assert hdr[1:3] == ['Position', 'Player'], hdr   # (the drag-handle column comes first for the team's coach)
 
     # ---------- 3. undo after buying a re-roll
     tr0 = treasury(page, 'reds')
