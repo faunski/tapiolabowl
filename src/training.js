@@ -174,16 +174,18 @@ function trEditor(){
   return `<div class="row between"><h3 style="margin:0"><span class="trdot" style="background:${TR_SIDE[p.team].c}"></span>${esc(trName(p))}${role?` <span class="tiny mute" style="font-weight:500">· ${role}</span>`:''}</h3><button type="button" class="btn sm dng" data-act="trDel">Remove</button></div>
   <div class="trstats"><label class="f">ST<select data-tr="st">${opt([1,2,3,4,5,6,7],p.st,x=>x)}</select></label><label class="f">AG<select data-tr="ag">${opt([1,2,3,4,5,6],p.ag,x=>x+'+')}</select></label><label class="f">PA<select data-tr="pa">${opt([0,1,2,3,4,5,6],p.pa||0,x=>x?x+'+':'–')}</select></label></div>
   <label class="c"><input type="checkbox" data-tr="down"${p.down?' checked':''}> Prone (lying down: no tackle zone)</label>
-  ${TR_SK.map(([g,l])=>`<fieldset class="trskg"><legend>${esc(g)}</legend>${l.map(s=>`<label class="c"><input type="checkbox" data-trsk="${esc(s)}"${trHas(p,s)?' checked':''}> <span title="${esc(skInfo(s)?skPlain(s):'')}">${esc(s)}</span></label>`).join('')}</fieldset>`).join('')}`;
+  ${TR_SK.map(([g,l])=>`<fieldset class="trskg"><legend>${esc(g)}</legend>${l.map(s=>{const v=skInfo(s);return `<div class="trskrow"><label class="c"><input type="checkbox" data-trsk="${esc(s)}"${trHas(p,s)?' checked':''}> <span title="${esc(v?skPlain(s):'')}">${esc(s)}</span></label>${v?`<a class="skl trski" href="#skill-${esc(v.k)}" title="What ${esc(s)} does" aria-label="What ${esc(s)} does">?</a>`:''}</div>`}).join('')}</fieldset>`).join('')}`;
 }
 function vTraining(){
   trLoad();
-  return `<div class="row between"><h2>Training ground</h2><label class="f trscen">Practice<select id="trScen">${Object.entries(TR_SCEN).map(([k,s])=>`<option value="${k}"${trS.scen===k?' selected':''}>${esc(s.n)}</option>`).join('')}</select></label></div>
-  <p class="mute small" style="max-width:75ch">A practice pitch for learning the rules. Drag the players around, tick skills on them, and see what happens: tackle zones, dodge rolls, block dice with assists, and passes. Nothing here is saved to the league.</p>
+  const rLink={tz:['#rule-tackle-zones','Tackle Zones & Marking'],dodge:['#rule-moving-dodging','Moving, Dodging & Rushing'],block:['#rule-blocking','Blocking & Blitzes'],pass:['#rule-passing','Passing, Catching & Interceptions']}[trS.mode];
+  return `<div class="rhead"><div><h2>${typeof hico==='function'?hico('whistle','Training ground'):'Training ground'}</h2>
+  <p class="mute small" style="max-width:70ch;margin:4px 0 0">A practice pitch for learning the rules. Drag players around, tick skills on them (tap <b>?</b> for any skill's rule), and see tackle zones, dodge rolls, block dice and passes worked out. Nothing here is saved to the league.</p></div>
+  <label class="f trscen">Practice scenario<select id="trScen">${Object.entries(TR_SCEN).map(([k,s])=>`<option value="${k}"${trS.scen===k?' selected':''}>${esc(s.n)}</option>`).join('')}</select></label></div>
   <div class="trmodes" role="tablist">${TR_MODES.map(([k,n])=>`<button type="button" role="tab" class="btn sm${trS.mode===k?' pri':''}" aria-selected="${trS.mode===k}" data-act="trMode" data-id="${k}">${n}</button>`).join('')}${trS.mode==='block'?`<label class="c trblitz"><input type="checkbox" id="trBlitz"${trS.blitz?' checked':''}> It's a blitz</label>`:''}</div>
   <div class="trwrap"><div class="trleft">${trBoard()}
-    <div class="row trtools"><button type="button" class="btn sm" data-act="trAdd" data-id="h"><span class="trdot" style="background:${TR_SIDE.h.c}"></span>Add a Red</button><button type="button" class="btn sm" data-act="trAdd" data-id="a"><span class="trdot" style="background:${TR_SIDE.a.c}"></span>Add a Blue</button><button type="button" class="btn sm" data-act="trReset">Start this practice again</button></div></div>
-    <div class="trright"><section class="card trexp" aria-live="polite">${trExplain()}</section><section class="card treditor">${trEditor()}</section></div></div>
+    <div class="row trtools"><button type="button" class="btn sm" data-act="trAdd" data-id="h"><span class="trdot" style="background:${TR_SIDE.h.c}"></span>Add a Red</button><button type="button" class="btn sm" data-act="trAdd" data-id="a"><span class="trdot" style="background:${TR_SIDE.a.c}"></span>Add a Blue</button><button type="button" class="btn sm" data-act="trReset">Start this practice again</button>${trS.mode==='pass'?`<button type="button" class="btn sm" data-act="passChart">${typeof ICO!=='undefined'?ICO.ball:''}Open range chart</button>`:''}</div></div>
+    <div class="trright"><section class="card glass trexp" aria-live="polite">${trExplain()}${rLink?`<p class="tiny trrule"><a class="rlink" href="${rLink[0]}">Read full ${esc(rLink[1])} rules →</a></p>`:''}</section><section class="card glass treditor">${trEditor()}</section></div></div>
   <p class="tiny mute sec">Rules: Blood Bowl Third Season. Skill effects follow the BB2025 skill texts. Pass ranges follow the league's range chart. Not yet checked against the Third Season rulebook: the ${trMod(TR_RULES.intercept)} interception modifier for an accurate pass. Not covered: rushing, jumping, picking up the ball and the block results themselves.</p>`;
 }
 /* ---- interaction ---- */
@@ -233,7 +235,8 @@ const TR_ACT={
 const TR_PERM=Object.fromEntries(Object.keys(TR_ACT).map(k=>[k,()=>true]));
 const TR_CSS=`
 .trmodes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 12px}.trblitz{min-height:0;margin-left:6px}
-.trscen{width:min(100%,300px)}
+@media(max-width:500px){.trmodes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.trmodes .btn{justify-content:center}.trblitz{grid-column:1/-1;margin-left:0}}
+.trscen{width:min(100%,280px);flex:0 1 280px}
 .trwrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:18px;align-items:start}
 @media(max-width:900px){.trwrap{grid-template-columns:1fr}}
 .trboard{width:100%;height:auto;display:block;border-radius:10px;border:2px solid #1d4a2c;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:#2f7a43}
@@ -253,11 +256,14 @@ const TR_CSS=`
 .trpl.sel .trb{stroke:#ffd34d;stroke-width:5}.trpl.ed .trb{stroke:#fff;stroke-width:4.5;stroke-dasharray:5 3}.trpl.tgt .trb{stroke:#111;stroke-width:5}.trpl:focus-visible .trb{stroke:#fff;stroke-width:6}
 .trsk{fill:#ffd34d;stroke:#1d1d1d;stroke-width:1}.trskn{font:800 9px Barlow,sans-serif;fill:#1d1d1d;text-anchor:middle;pointer-events:none}
 .trtools{margin-top:10px}.trdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
-.trright{display:grid;gap:14px}.trexp p{margin:0 0 10px}.trexp p:last-child{margin-bottom:0}
+.trright{display:grid;gap:14px}.trexp p{margin:0 0 10px}.trexp p:last-child{margin-bottom:0}.trrule{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 .trres{background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 10px}.trbig{font-size:18px}
 .trmods{margin:4px 0 10px;padding-left:18px}.trmods li{margin:2px 0}.trmods li.no{color:var(--mute)}
 .trstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 6px}
-.trskg{border:1px solid var(--line);border-radius:10px;margin:10px 0 0;padding:4px 12px 6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}
-.trskg legend{font-weight:700;font-size:13px;color:var(--mute);padding:0 4px}.trskg label.c{min-height:34px;font-size:14.5px}
+.trskg{border:1px solid var(--line);border-radius:10px;margin:10px 0 0;padding:4px 12px 6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px}
+.trskg legend{font-weight:700;font-size:13px;color:var(--mute);padding:0 4px}
+.trskrow{display:flex;align-items:center;gap:5px;min-width:0}.trskrow label.c{min-height:34px;font-size:14.5px;flex:1;min-width:0}
+a.skl.trski{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);color:var(--mute);font:700 11.5px/1 Barlow,sans-serif;text-decoration:none;transition:border-color .12s,color .12s,background .12s}
+a.skl.trski:hover,a.skl.trski:focus-visible{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);text-decoration:none}
 `;
 document.head.insertAdjacentHTML('beforeend',`<style>${TR_CSS}</style>`);

@@ -1549,6 +1549,10 @@ function renderRuleChapter(slug, backHtml) {
     ${b.table ? `<div class="scroll"><table class="rtab"><thead><tr>${b.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map(r => `<tr>${r.map((cell, ci) => `<td${ci === 0 ? ' class="rkey"' : ''}>${rich(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
   </section>`;
 
+  const trMap = { 'tackle-zones': ['tz', 'Tackle zones'], 'moving-dodging': ['dodge', 'Dodging'], 'blocking': ['block', 'Blocking & assists'], 'passing': ['pass', 'Passing & interceptions'] };
+  const trHit = trMap[ch.id];
+  const trBar = trHit ? `<div class="note small row between" style="margin:12px 0 14px;gap:10px"><span><b>Try it on the pitch:</b> Drag players around and test ${esc(trHit[1].toLowerCase())} live on the interactive Training ground.</span><div class="row" style="gap:8px"><button type="button" class="btn sm pri" data-act="trOpen" data-id="${trHit[0]}">Practice ${esc(trHit[1])} →</button>${ch.id === 'passing' ? '<button type="button" class="btn sm" data-act="passChart">Open Passing Chart</button>' : ''}</div></div>` : '';
+
   return `${backHtml}
   <div class="rhead">
     <div>
@@ -1560,6 +1564,7 @@ function renderRuleChapter(slug, backHtml) {
   </div>
   <article class="card rarticle">
     ${ch.diagram && DIAGRAMS[ch.diagram] ? DIAGRAMS[ch.diagram]() : ''}
+    ${trBar}
     ${ch.blocks.slice(0, 2).map(renderBlock).join('')}
     ${ch.extraDiagram && DIAGRAMS[ch.extraDiagram] ? DIAGRAMS[ch.extraDiagram]() : ''}
     ${ch.blocks.slice(2).map(renderBlock).join('')}
@@ -1671,7 +1676,7 @@ function renderDownloads() {
     <p class="small mute" style="margin:-6px 0 14px">Every sheet opens cleanly in your browser for printing (choose <b>A4</b> and <b>100% / Actual Size</b> for the range ruler!) or saves as a standalone offline file you can print or convert to PDF anytime.</p>
     <div class="grid g2">
       ${DOWNLOAD_PACKS.map(d => `<div class="card dcard">
-        <div class="row between" style="margin-bottom:6px"><h3>${esc(d.title)}</h3><span class="pill grn">${esc(d.tag)}</span></div>
+        <div class="dcard-top"><h3>${esc(d.title)}</h3><span class="pill grn">${esc(d.tag)}</span></div>
         <p class="small mute" style="margin:0 0 14px;flex:1">${esc(d.desc)}</p>
         <div class="row">
           <button type="button" class="btn sm pri" data-act="rulesPrint" data-id="${esc(d.id)}">Open &amp; Print</button>
@@ -1686,7 +1691,7 @@ function renderDownloads() {
     <h2>League Files</h2>
     <div class="grid g2">
       ${CUSTOM_DOWNLOADS.map(f => `<div class="card dcard">
-        <div class="row between" style="margin-bottom:6px"><h3>${esc(f.title)}</h3>${f.tag ? `<span class="pill gold">${esc(f.tag)}</span>` : ''}</div>
+        <div class="dcard-top"><h3>${esc(f.title)}</h3>${f.tag ? `<span class="pill gold">${esc(f.tag)}</span>` : ''}</div>
         <p class="small mute" style="margin:0 0 14px;flex:1">${esc(f.desc || '')}</p>
         <div class="row"><a class="btn sm pri" href="${esc(f.file)}" download>Download</a><a class="btn sm" href="${esc(f.file)}" target="_blank" rel="noopener">Open</a></div>
       </div>`).join('')}
@@ -1697,7 +1702,7 @@ function renderDownloads() {
     <h2>Official NAF &amp; Community Resources</h2>
     <div class="grid g2">
       ${EXTERNAL_RESOURCES.map(r => `<a class="card dlink" href="${esc(r.url)}" target="_blank" rel="noopener">
-        <div class="row between" style="margin-bottom:6px"><h3>${esc(r.title)}</h3><span class="pill">${esc(r.tag)}</span></div>
+        <div class="dcard-top"><h3>${esc(r.title)}</h3><span class="pill">${esc(r.tag)}</span></div>
         <div class="tiny mute" style="margin-bottom:6px">${esc(r.org)}</div>
         <p class="small mute" style="margin:0">${esc(r.desc)}</p>
       </a>`).join('')}
