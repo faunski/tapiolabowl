@@ -137,6 +137,23 @@ with sync_playwright() as p:
     as_user(page, 'c2', False, 'list-l1')
     opts = page.eval_on_selector_all('#l-variant option', 'os=>os.map(o=>o.textContent)'); assert '＋ New variant…' not in opts and len(opts) == 2, opts
 
+    # ---------- the team list's stat block: no site menu, one line per player, and back to the top of the list
+    as_user(page, 'own', True, 'list-l1'); page.set_viewport_size({'width': 1280, 'height': 900})
+    go(page, 'lists'); go(page, 'list-l1')
+    page.evaluate('window.scrollTo(0, document.body.scrollHeight)'); page.wait_for_timeout(150); assert page.evaluate('scrollY') > 300
+    page.click('#app a.btn.pri[href="#block-l1"]'); page.wait_for_timeout(300)
+    assert page.locator('header.top').is_hidden() and page.locator('#app .back').is_visible()
+    assert 'SG' not in page.inner_text('#app .sbt tbody'), page.inner_text('#app .sbt tbody')[:300]
+    assert page.evaluate("document.querySelectorAll('#app .sbt tbody tr')[0].querySelector('.b-x').innerHTML") == '50k'
+    assert '+20k SG' in page.evaluate("listSheet(draftOf('l1'))")   # the printed roster keeps it
+    page.screenshot(path=OUT + '/block-nomenu.png')
+    page.click('#app .back'); page.wait_for_timeout(300)
+    assert page.url.endswith('#list-l1') and page.evaluate('scrollY') == 0 and page.locator('header.top').is_visible()
+    # the league team's stat block keeps the menu
+    go(page, 'teamblock-t1'); assert page.locator('header.top').is_visible()
+    page.set_viewport_size({'width': 390, 'height': 800}); go(page, 'block-l1'); assert page.locator('header.top').is_hidden(); no_overflow(page)
+    page.screenshot(path=OUT + '/block-nomenu-390.png')
+
     # ---------- looks: light, dark and a phone
     as_user(page, 'own', True, 'list-l1')
     for theme in ['light', 'dark']:

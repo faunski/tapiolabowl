@@ -136,6 +136,8 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
   .side .sbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.side .sbox+.sbox{margin-top:12px}.side .sx,.mybtn,.sideback{display:none!important}}
 /* race emblems (emblems.js) and the team-list header with its variant menu */
 .remb{flex:none;display:inline-block;vertical-align:middle}.rlab{display:inline-flex;align-items:center;gap:5px}
+html[data-blk] header.top,html[data-blk] #side,html[data-blk] #sideBack,html[data-blk] #calSide{display:none!important}   /* team-list stat block: the whole screen for the roster */
+html[data-blk] main{padding-top:14px}
 .lhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 4px}.lhead h2{margin:0}.lhead .vpick{margin-left:auto;min-width:min(100%,260px);flex:0 1 320px}.lhead .vpick .tiny{display:inline;font-weight:500}@media (max-width:600px){.lhead .vpick{flex:1 1 100%;margin-left:0}}
 .racehead .remb{margin-right:4px}
 /* skill names link to the glossary; a click shows a small card (#skPop) */
@@ -1667,7 +1669,7 @@ const navKey=h=>{const m=String(h).match(/^#(?:team|roster|games)-(.+)$/);return
 window.addEventListener('hashchange',()=>{const h=location.hash||'#home',top=navStack[navStack.length-1];
   if(navReplace||navKey(h)===navKey(top.h)){navReplace=false;top.h=h;return}
   const prev=navStack[navStack.length-2];
-  if(prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=prev.y;return}   // went back (the Back button, the browser's back or a link to it)
+  if(prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=/^#block-/.test(top.h)&&/^#list-/.test(h)?0:prev.y;return}   // (from a stat block back to its list: the top of the list)   // went back (the Back button, the browser's back or a link to it)
   top.y=window.scrollY;navStack.push({h,y:0});if(navStack.length>60)navStack.splice(0,navStack.length-60)});
 const NAV_NAMES={home:'Home',standings:'Standings',fixtures:'Matches',teams:'Teams',playoffs:'Playoffs',leaders:'Leaders',records:'Records',lists:'Team lists',skills:'Skill glossary',members:'Coaches',league:'League',news:'All news',profile:'Profile'};
 function navLabel(h){   // what to call the page at hash h on a back button ('' when it can't be named)
@@ -1702,6 +1704,7 @@ function render(){
      else if(r.v==='lfx'){const m=S.lfx.get(r.id);if(m)duel=[lfxSide(m,'home').rk,lfxSide(m,'away').rk].map(k=>RACE_ART.has(k)?k:'')}}catch{}
    const art=RACE_ART.has(race)?race:'';if((document.documentElement.dataset.art||'')!==art){if(art)document.documentElement.dataset.art=art;else delete document.documentElement.dataset.art}
    setDuelArt(duel&&(duel[0]||duel[1])?duel:null)}
+  {const b=r.v==='block'?'1':'';if((document.documentElement.dataset.blk||'')!==b){if(b)document.documentElement.dataset.blk=b;else delete document.documentElement.dataset.blk}}
   // phones: the match-flow layout (see .fbar) on the pre-game, live and post-game pages
   {const fm=['pre','live','post'].includes(r.v)&&M(r.id),fl=fm&&T(fm.home)&&T(fm.away)?r.v:'';if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}}
   const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'?'leaders':r.v==='profile'?'members':r.v==='news'?'home':r.v;
@@ -2752,9 +2755,9 @@ ${o.extra.map(([k,v])=>`<p><b>${e(k)}:</b> ${e(v)}</p>`).join('')}${o.notes?`<p>
 <p class="foot">${e(o.foot)}</p><script>window.addEventListener('load',function(){setTimeout(function(){try{window.print()}catch(e){}},400)})<\/script></body></html>`;
 }
 function listSheet(L){return sheetHTML(listSheetData(L))}
-function listSheetData(L){
+function listSheetData(L,block){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc;
-  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(r.rows[i]?.sc?`<br><small>+${r.rows[i].sc}${isEB?'k SG':L.rules==='custom'?'k skills':' SPP'}</small>`:'')]});
+  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(!block&&r.rows[i]?.sc?`<br><small>+${r.rows[i].sc}${isEB?'k SG':L.rules==='custom'?'k skills':' SPP'}</small>`:'')]});
   for(const s of L.stars||[])rows.push(['★','Star Player'+(isEB?` (${s.kind==='leg'?'Legend':'Veteran'})`:''),e(s.name||''),'','','','','','See Star Player card',e(num(s.cost)+'k')]);
   const ind=Object.entries(L.ind||{}).filter(([,v])=>int0(v)).map(([k,v])=>`${int0(v)} × ${IND[k]?.n||k}`);
   return ({title:L.name||'Untitled team',sub:`${t.n} · ${String(L.vname||'').trim()?L.vname.trim()+' · ':''}${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
@@ -2788,7 +2791,7 @@ function statBlock(o,{back,crestHtml='',acts='',status=''}){
 function vListBlock(id){
   const L=draftOf(id);if(!L)return `<div class="empty">This team list doesn't exist (it may have been deleted). <a class="btn sm" href="#lists">Back to team lists</a></div>`;
   const r=checkList(L);if(!r.t||!r.R)return `${backBtn('#list-'+id,'Team list')}<div class="empty">${esc(r.err[0]||'This list can’t be shown.')}</div>`;
-  const o=listSheetData(L);
+  const o=listSheetData(L,true);
   return statBlock(o,{back:backBtn('#list-'+id,'Team list'),crestHtml:raceEmblem(L.race,56,r.t.n),
     acts:`<a class="btn" href="#list-${esc(id)}">${canList(L)?'Edit list':'Open list'}</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">Printable roster</button>`,
     status:`<p class="small" style="margin:0">${r.ok?'<span class="pill grn">Legal roster</span>':`<span class="pill red">Not legal</span> <a href="#list-${esc(id)}">${r.err.length} thing${r.err.length===1?'':'s'} to fix</a>`} <span class="mute">· ${(L.players||[]).length} players${o.stars?` + ${o.stars} Star Player${o.stars===1?'':'s'}`:''} · ${esc(r.tierText||'')}</span></p>`});
