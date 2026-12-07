@@ -87,8 +87,8 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/race-light.png', full_page=True)
     page.select_option('#raceSel', 'lizardmen'); page.wait_for_timeout(300)
     assert page.url.endswith('#race-lizardmen') and page.inner_text('#app h1') == 'Lizardmen' and 'Big Guy' not in page.inner_text('#app .rfacts')
-    go(page, 'race-chaos-chosen'); assert 'Up to 1 in total' in page.inner_text('#app .rfacts') and page.locator('#app .rpos .pill').count() == 3   # Big Guy limit
-    go(page, 'race-shambling-undead'); assert 'Not allowed' in page.inner_text('#app .rfacts')
+    go(page, 'race-chaos-chosen'); page.wait_for_function('document.querySelector("#app h1")?.innerText==="Chaos Chosen"'); assert 'Up to 1 in total' in page.inner_text('#app .rfacts') and page.locator('#app .rpos .pill').count() == 3   # Big Guy limit
+    go(page, 'race-shambling-undead'); page.wait_for_function('document.querySelector("#app h1")?.innerText==="Shambling Undead"'); assert 'Not allowed' in page.inner_text('#app .rfacts')
     go(page, 'race-nonsense'); assert "There's no such race" in page.inner_text('#app')
     # every race has its lore, page and table
     keys = page.evaluate('TEAM_KEYS')
