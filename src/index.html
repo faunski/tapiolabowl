@@ -301,6 +301,9 @@ textarea{min-height:110px;resize:vertical}
 .postnote{margin:0 0 16px}.crh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.crh .crest{flex:none}
 .nmatch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);text-decoration:none;color:inherit}.nmatch:hover{border-color:var(--acc)}.nmatch .crest{flex:none}
 .nsc{font:800 18px/1 'Saira Condensed',sans-serif;background:light-dark(#10241a,#2a4234);color:#f2f6f0;border-radius:6px;padding:3px 8px}.nmgo{margin-left:auto;font-weight:700;color:var(--acc);font-size:14px}
+.rcfold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.rcfold>summary::-webkit-details-marker{display:none}
+.rcfold>summary h3{display:flex;align-items:center;gap:8px}.rcfold>summary h3::before{content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}.rcfold[open]>summary h3::before{transform:rotate(45deg)}
+.rcfold:not([open])>summary{margin:0}.rcfold[open]>summary{margin-bottom:6px}
 .evb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}.evb .btn{justify-content:center;min-height:52px;gap:8px}.evi{flex:none;opacity:.85}
 .feed .fe{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.feed .fe:last-child{border-bottom:0}
 .dice{font:700 18px/1 "Saira Condensed",sans-serif;min-width:90px}.dicebar{gap:6px}
@@ -325,12 +328,12 @@ body{background-image:none}
  linear-gradient(var(--wash),var(--wash)),
  linear-gradient(180deg,transparent 0,transparent calc(var(--ih) - 30vh),var(--bg) calc(var(--ih) - 2px)),
  var(--art) center var(--ay,0%)/var(--iw) auto no-repeat,var(--bg)}
-.herowrap.logo{min-height:0;background:#1d1410;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.28)}
-.hb{position:relative;aspect-ratio:2400/694;background:url(banner-hero.jpg) center/cover no-repeat}   /* the whole banner, title in the middle */
+.herowrap.logo{min-height:0;background:url(banner-hero.jpg) center 38%/cover no-repeat,#1d1410;border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.hb{position:relative;aspect-ratio:2400/694}   /* the artwork's height; the picture continues behind the bar below */
 .herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:12px 16px 12px;margin-top:-14px;background:linear-gradient(180deg,transparent,rgba(14,11,8,.6) 22px,rgba(14,11,8,.72));color:#f1ece3;font-size:15px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7);position:relative}
 .herobar .heronext{margin:0;align-self:center}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:600px){.hb{aspect-ratio:auto;height:clamp(130px,40vw,190px)}.herobar{font-size:14px}}   /* phones: a bit taller, trimming the sides so the title stays readable */
+@media(max-width:600px){.herowrap.logo{background-position:center top;background-size:165% auto}.hb{aspect-ratio:auto;height:37vw}.herobar{font-size:14px}}   /* phones: sized so the whole title fits; the picture still runs on behind the bar */
 .th{display:flex;gap:18px;align-items:center}.crest{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .big.night{position:relative;overflow:hidden;background:#0c1724;color:#f4f1e8;border-color:#26323f}
 .big.night{background:linear-gradient(rgba(10,8,6,.6),rgba(10,8,6,.78)),url(banner-tapiola.jpg) 4% 30%/max(220%,620px) auto no-repeat,#17130f;border-color:transparent}.big.night .wx{color:#efe9df;background:rgba(255,255,255,.12)}.big.night>*{position:relative}.big.night .meta{color:#dfe5ea}.big.night .sc{background:rgba(6,12,18,.82);box-shadow:0 0 0 2px rgba(255,255,255,.15)}
@@ -743,7 +746,7 @@ function vHome(){
   <section><h2 style="margin-bottom:12px">Coming up</h2>${up.length?`<div class="round">${up.map(fxRow).join('')}</div>`:'<div class="empty">No matches scheduled.</div>'}
   <h2 style="margin:22px 0 12px">Latest results</h2>${recent.length?`<div class="round">${recent.map(fxRow).join('')}</div>`:'<div class="empty">No results yet.</div>'}</section></div>
   <div class="grid g3 sec">${leaderList('spp','Most SPP',5)}${leaderList('td','Top scorers',5)}${leaderList('cas','Most casualties',5)}</div>
-  ${adminUI()?`<section class="card sec"><div class="row between"><h3>Recent changes</h3><a class="small" href="#league">All changes →</a></div>${logList(8)}</section>`:''}`;
+  ${adminUI()?`<details class="card sec rcfold" id="rcFold"${rcOpen()?' open':''}><summary><h3>Recent changes</h3><a class="small" href="#league">All changes →</a></summary>${logList(8)}</details>`:''}`;
 }
 function vStandings(){
   const d=derive(),c=d.c;
@@ -2008,7 +2011,7 @@ function newsCard(n,full){
 }
 function newsSection(){
   const L=newsList().slice(0,3);
-  return `<section class="sec newsbox"><div class="row between" style="margin-bottom:12px"><h2>League news</h2><div class="row">${isCoach()?'<button class="btn sm pri" data-act="newsWrite">Write news</button>':''}${S.news.size?'<a class="btn sm" href="#news">All news →</a>':''}</div></div>
+  return `<section class="sec newsbox" style="margin-bottom:24px"><div class="row between" style="margin-bottom:12px"><h2>League news</h2><div class="row">${isCoach()?'<button class="btn sm pri" data-act="newsWrite">Write news</button>':''}${S.news.size?'<a class="btn sm" href="#news">All news →</a>':''}</div></div>
   ${L.length?`<div class="ngrid">${L.map(n=>newsCard(n,false)).join('')}</div>`:`<div class="empty">${S.newsOff?'News isn\'t switched on yet (the commissioner needs to update the database rules).':`No news yet. Stories and pictures added in the post-game sequence show up here${isCoach()?', or press “Write news”':''}.`}</div>`}</section>`;
 }
 function vNews(){
@@ -2119,6 +2122,8 @@ function logEv(text,href){
 }
 function pruneLog(){const old=[...S.log.values()].sort((a,b)=>num(a.at)-num(b.at)).slice(0,S.log.size-250);for(const e of old)S.db.doc('log/'+e.id).delete().catch(()=>{})}
 const ago=t=>{const s=Math.max(0,(Date.now()-num(t))/1000);return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':s<86400*7?Math.floor(s/86400)+' d ago':new Date(num(t)).toLocaleDateString()};
+const rcOpen=()=>{try{return localStorage.getItem('tbb-rc')!=='closed'}catch{return true}};
+document.addEventListener('toggle',e=>{if(e.target.id==='rcFold')try{localStorage.setItem('tbb-rc',e.target.open?'open':'closed')}catch{}},true);
 function logList(n,skip=0){
   const L=[...S.log.values()].sort((a,b)=>num(b.at)-num(a.at)).slice(skip,skip+n);if(skip&&!L.length)return '';
   if(S.logOff&&!L.length)return '<p class="mute small">The change log isn\'t switched on yet (the commissioner needs to update the database rules).</p>';

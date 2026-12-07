@@ -115,5 +115,11 @@ with sync_playwright() as p:
     put(page, 'players/jx', {**pl[jids[1]], 'status': 'active', 'jmMatch': 'm2'}); go(page, 'home'); page.wait_for_timeout(200)
     assert 'journeyman from a past game' in page.inner_text('.todo')
     go(page, 'player-jx'); page.click('[data-act=hireJm]'); page.wait_for_timeout(300); assert not store(page, 'players')['jx']['journeyman']
+    # ---------- home: Recent changes folds away and stays folded; space under the news
+    go(page, 'home'); page.wait_for_timeout(200)
+    assert page.evaluate("document.getElementById('rcFold').open"); page.click('#rcFold summary h3'); page.wait_for_timeout(150)
+    go(page, 'home'); page.wait_for_timeout(200); assert not page.evaluate("document.getElementById('rcFold').open")
+    page.click('#rcFold summary h3'); page.wait_for_timeout(150); assert page.evaluate("document.getElementById('rcFold').open")
+    assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.newsbox')).marginBottom)") >= 20
     b.close()
 print('ERRORS', errors)
