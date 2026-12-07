@@ -41,6 +41,10 @@ nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-self:st
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs a{flex:none;display:flex;align-items:center;text-decoration:none;font:600 15px/1 Barlow,sans-serif;padding:0 9px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
 nav.tabs a:hover{color:var(--ink)}
+/* menu highlight: a green pill that glides to the tab under the pointer and back to the open page's tab */
+nav.tabs{position:relative}nav.tabs a{z-index:1}
+.tabhi{position:absolute;left:0;top:calc(50% - 17px);height:34px;width:0;border-radius:9px;background:color-mix(in srgb,var(--acc) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 28%,transparent);pointer-events:none;opacity:0;transition:transform .34s cubic-bezier(.3,1.3,.5,1),width .34s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+.tabhi.on{opacity:1}.tabhi.snap{transition:opacity .2s}.top.mnav .tabhi{display:none}
 .seasbtn{background:none;border:0;border-radius:6px;color:var(--mute);padding:0 6px;cursor:pointer;display:grid;place-items:center;align-self:center;height:32px}.seasbtn:hover,.seasbtn[aria-expanded=true]{color:var(--ink);background:var(--soft)}
 .seasbtn.past{color:var(--acc)}
 .seasmenu{position:fixed;z-index:60;min-width:240px;max-width:min(320px,calc(100vw - 16px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px}
@@ -844,20 +848,21 @@ const HOME_ACT={
   homeHide(k){const {order,hide}=homePrefs();homeSave(order,hide.includes(k)?hide.filter(x=>x!==k):[...hide,k]);afterRender(()=>$(`#hList [data-act=homeHide][data-id="${k}"]`)?.focus({preventScroll:true}))},
 };
 document.addEventListener('pointerdown',e=>{
-  const g=e.target.closest?.('.hgrip');if(!g||e.button>0)return;const el=g.closest('.hblk'),list=$('#hList');if(!el||!list)return;
-  e.preventDefault();g.setPointerCapture?.(e.pointerId);homeDrag={el,list,pid:e.pointerId,y:e.clientY,moved:false};el.classList.add('dragging');
+  const g=e.target.closest?.('.hgrip');if(!g||e.button>0||dragSettling)return;const el=g.closest('.hblk'),list=$('#hList');if(!el||!list)return;
+  e.preventDefault();g.setPointerCapture?.(e.pointerId);homeDrag={el,list,it:el,par:list,pid:e.pointerId,y:e.clientY,moved:false};dragGrab(homeDrag,e);el.classList.add('dragging');
 });
 document.addEventListener('pointermove',e=>{
   const D=homeDrag;if(!D||e.pointerId!==D.pid)return;e.preventDefault();
   if(Math.abs(e.clientY-D.y)>3)D.moved=true;
-  let before=null;for(const r of [...D.list.children].filter(r=>r!==D.el)){const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){before=r;break}}
-  if(before!==D.el.nextSibling)D.list.insertBefore(D.el,before);
+  let before=null;for(const r of [...D.list.children].filter(r=>r!==D.el)){const b=layRect(r);if(e.clientY<b.top+b.height/2){before=r;break}}
+  dragFollow(D,e);dragShift(D,before);
   if(e.clientY<90)window.scrollBy(0,-14);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,14);
+  dragFollow(D);
 },{passive:false});
 const homeDragEnd=e=>{
-  const D=homeDrag;if(!D||(e&&e.pointerId!==D.pid))return;homeDrag=null;D.el.classList.remove('dragging');if(D.moved)dragEndedAt=Date.now();
+  const D=homeDrag;if(!D||(e&&e.pointerId!==D.pid))return;homeDrag=null;if(D.moved)dragEndedAt=Date.now();
   const keys=[...D.list.children].map(x=>x.dataset.k);
-  if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule();
+  dragLand(D,()=>{if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule()});
 };
 try{new ResizeObserver(([e])=>document.documentElement.style.setProperty('--toph',Math.round(e.target.getBoundingClientRect().height)+'px')).observe(document.querySelector('header.top'))}catch{}   // keeps the arrange bar just under the menu
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
@@ -1181,7 +1186,7 @@ function setDuelArt(d){   // match pages: one race picture per side (null = the 
 }
 function route(){const h=(location.hash||'#home').slice(1);const m=h.match(/^(team|roster|games|match|player|list|pre|live|post|news)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
-  if(listDrag||homeDrag||rosterDrag){schedule.later=true;return}
+  if(listDrag||homeDrag||rosterDrag||dragSettling){schedule.later=true;return}
   if(homeEdit&&route().v!=='home')homeEdit=false;
   const c=cfg();$('#lgSeason').textContent=derive().view||c.season||'';document.title=(c.name||'Blood Bowl League');
   renderWho();renderSide();syncEvSub();
@@ -1916,6 +1921,41 @@ function vList(id){
    Saves players.ord (0, 1, 2, ...) on the players whose place changed; shirt numbers are left alone. ---------- */
 const rGrip=p=>`<button type="button" class="rgrip" id="rg-${esc(p.id)}" data-pid="${esc(p.id)}" title="Drag to change the order" aria-label="Move ${esc(p.name||'player')} (arrow keys move it earlier or later)"><svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg></button>`;
 let rosterDrag=null,dragEndedAt=0;
+/* ---------- drag animation shared by the three reorder lists (home blocks, roster, team lists): the picked-up item follows the pointer,
+   the others glide out of its way, and on letting go it snaps into its new place like a magnet. Nothing is saved or redrawn until it has landed. ---------- */
+let dragSettling=null;
+const calmMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function layRect(el){   // where the element sits in the layout, leaving out any slide it is in the middle of
+  const b=el.getBoundingClientRect(),t=getComputedStyle(el).transform;if(!t||t==='none')return b;
+  const m=new DOMMatrixReadOnly(t);return new DOMRect(b.left-m.m41,b.top-m.m42,b.width,b.height);
+}
+function dragGrab(D,e){const b=layRect(D.it);D.gx=e.clientX-b.left;D.gy=e.clientY-b.top;D.ex=e.clientX;D.ey=e.clientY}
+function dragFollow(D,e){   // keep the item under the pointer (up and down only, unless it's a grid of cards), inside its list
+  if(e){D.ex=e.clientX;D.ey=e.clientY}
+  const it=D.it,s=layRect(it),box=D.par.getBoundingClientRect(),cl=(v,a,b)=>Math.max(a,Math.min(v,Math.max(a,b)));
+  const x=D.grid?cl(D.ex-D.gx,box.left,box.right-s.width):s.left,y=cl(D.ey-D.gy,box.top,box.bottom-s.height);
+  it.style.transform=`translate(${x-s.left}px,${y-s.top}px)`;
+}
+const flipAnims=new WeakMap();
+function dragShift(D,ref){   // move the item before ref; the other items slide from where they were to their new places
+  if(ref===D.it||D.it.nextSibling===ref)return;
+  const kids=[...D.par.children].filter(x=>x!==D.it),calm=calmMotion(),first=calm?null:kids.map(k=>k.getBoundingClientRect());
+  D.par.insertBefore(D.it,ref);
+  if(!calm){
+    kids.forEach(k=>flipAnims.get(k)?.cancel());
+    const last=kids.map(k=>k.getBoundingClientRect());
+    kids.forEach((k,i)=>{const dx=first[i].left-last[i].left,dy=first[i].top-last[i].top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+      flipAnims.set(k,k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'}))});
+  }
+  dragFollow(D);
+}
+function dragLand(D,done){   // let go: glide from under the pointer into the slot, with a small overshoot as it clicks in; then save
+  const it=D.it,t=it.style.transform;it.style.transform='';
+  const fin=()=>{if(dragSettling!==it)return;dragSettling=null;it.classList.remove('dragging');done()};
+  dragSettling=it;
+  if(calmMotion()||!t||/^translate\(0px, ?0px\)$/.test(t)){fin();return}
+  const a=it.animate([{transform:t},{transform:'none'}],{duration:280,easing:'cubic-bezier(.34,1.45,.6,1)'});a.onfinish=a.oncancel=fin;
+}
 document.addEventListener('click',e=>{if(dragEndedAt&&Date.now()-dragEndedAt<600){dragEndedAt=0;e.preventDefault();e.stopPropagation()}},true);   // the click some browsers send to whatever is under the pointer when a drag ends
 document.addEventListener('pointerdown',()=>{dragEndedAt=0},true);   // ...but only that one: a new press is a real click again
 async function saveRosterOrder(tid,ids){
@@ -1933,27 +1973,29 @@ function rosterMove(pid,d){
   saveRosterOrder(box.dataset.rorder,ids);afterRender(()=>$('#rg-'+CSS.escape(pid))?.focus({preventScroll:true}));
 }
 document.addEventListener('pointerdown',e=>{
-  const g=e.target.closest?.('.rgrip');if(!g||e.button>0)return;const box=g.closest('[data-rorder]'),it=g.closest('[data-pid]:not(.rgrip)');if(!box||!it)return;
+  const g=e.target.closest?.('.rgrip');if(!g||e.button>0||dragSettling)return;const box=g.closest('[data-rorder]'),it=g.closest('[data-pid]:not(.rgrip)');if(!box||!it)return;
   e.preventDefault();g.setPointerCapture?.(e.pointerId);
   const par=it.parentElement,before=[...par.children].map(x=>x.dataset.pid).join();
-  rosterDrag={box,it,par,before,pid:e.pointerId,x:e.clientX,y:e.clientY,moved:false,grid:it.classList.contains('pcw')};it.classList.add('dragging');
+  rosterDrag={box,it,par,before,pid:e.pointerId,x:e.clientX,y:e.clientY,moved:false,grid:it.classList.contains('pcw')};dragGrab(rosterDrag,e);it.classList.add('dragging');
 });
 document.addEventListener('pointermove',e=>{
   const D=rosterDrag;if(!D||e.pointerId!==D.pid)return;e.preventDefault();
   if(Math.abs(e.clientY-D.y)+Math.abs(e.clientX-D.x)>4)D.moved=true;
   const others=[...D.par.children].filter(r=>r!==D.it);let target=null,after=false;
   if(D.grid){   // cards in a grid: the nearest card; before it if the pointer is on its left half (or above its row)
-    let best=1e9;for(const r of others){const b=r.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,dd=Math.hypot(e.clientX-cx,(e.clientY-cy)*1.5);if(dd<best){best=dd;target=r}}
-    if(target){const b=target.getBoundingClientRect();after=e.clientY>b.bottom?true:e.clientY<b.top?false:e.clientX>b.left+b.width/2}
-  }else{for(const r of others){const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){target=r;break}}after=false}
-  const ref=target?(after?target.nextSibling:target):null;
-  if(ref!==D.it&&D.it.nextSibling!==ref)D.par.insertBefore(D.it,ref);
+    const o=layRect(D.it),home=e.clientX>=o.left&&e.clientX<=o.right&&e.clientY>=o.top&&e.clientY<=o.bottom;   // still over its own (new) place: it stays there
+    let best=1e9;if(!home)for(const r of others){const b=layRect(r),cx=b.left+b.width/2,cy=b.top+b.height/2,dd=Math.hypot(e.clientX-cx,(e.clientY-cy)*1.5);if(dd<best){best=dd;target=r}}
+    if(target){const b=layRect(target);after=e.clientY>b.bottom?true:e.clientY<b.top?false:e.clientX>b.left+b.width/2}
+  }else{for(const r of others){const b=layRect(r);if(e.clientY<b.top+b.height/2){target=r;break}}after=false}
+  const ref=target?(after?target.nextSibling:target):D.grid?D.it.nextSibling:null;
+  dragFollow(D,e);dragShift(D,ref);
   if(e.clientY<90)window.scrollBy(0,-14);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,14);
+  dragFollow(D);
 },{passive:false});
 const rosterDragEnd=e=>{
-  const D=rosterDrag;if(!D||(e&&e.pointerId!==D.pid))return;rosterDrag=null;D.it.classList.remove('dragging');if(D.moved)dragEndedAt=Date.now();
+  const D=rosterDrag;if(!D||(e&&e.pointerId!==D.pid))return;rosterDrag=null;if(D.moved)dragEndedAt=Date.now();
   const ids=[...D.par.children].map(x=>x.dataset.pid).filter(Boolean);
-  if(D.moved&&ids.join()!==D.before)saveRosterOrder(D.box.dataset.rorder,ids);else schedule();
+  dragLand(D,()=>{if(D.moved&&ids.join()!==D.before)saveRosterOrder(D.box.dataset.rorder,ids);else schedule()});
 };
 document.addEventListener('pointerup',rosterDragEnd);document.addEventListener('pointercancel',rosterDragEnd);
 document.addEventListener('keydown',e=>{
@@ -1963,22 +2005,23 @@ document.addEventListener('keydown',e=>{
 let listDrag=null;
 function moveListPlayer(id,from,to){listEdit(id,L=>{const a=L.players||[];if(from<0||from>=a.length||to<0||to>=a.length||from===to)return;const [x]=a.splice(from,1);a.splice(to,0,x)},true)}
 document.addEventListener('pointerdown',e=>{
-  const g=e.target.closest('.grip');if(!g||e.button>0)return;const tb=g.closest('table[data-list]'),tr=g.closest('tr');if(!tb||!tr)return;
+  const g=e.target.closest('.grip');if(!g||e.button>0||dragSettling)return;const tb=g.closest('table[data-list]'),tr=g.closest('tr');if(!tb||!tr)return;
   e.preventDefault();g.setPointerCapture?.(e.pointerId);
-  listDrag={id:tb.dataset.list,from:int0(tr.dataset.row),tr,body:tr.parentElement,g,pid:e.pointerId,y:e.clientY,moved:false};tr.classList.add('dragging');
+  listDrag={id:tb.dataset.list,from:int0(tr.dataset.row),tr,body:tr.parentElement,it:tr,par:tr.parentElement,g,pid:e.pointerId,y:e.clientY,moved:false};dragGrab(listDrag,e);tr.classList.add('dragging');
 });
 document.addEventListener('pointermove',e=>{
   const D=listDrag;if(!D||e.pointerId!==D.pid)return;e.preventDefault();
   if(Math.abs(e.clientY-D.y)>3)D.moved=true;
   const rows=[...D.body.children].filter(r=>r!==D.tr);let before=null;
-  for(const r of rows){const b=r.getBoundingClientRect();if(e.clientY<b.top+b.height/2){before=r;break}}
-  if(before!==D.tr.nextSibling)D.body.insertBefore(D.tr,before);
+  for(const r of rows){const b=layRect(r);if(e.clientY<b.top+b.height/2){before=r;break}}
+  dragFollow(D,e);dragShift(D,before);
   if(e.clientY<70)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,12);
+  dragFollow(D);
 },{passive:false});
 const endDrag=e=>{
-  const D=listDrag;if(!D||(e&&e.pointerId!==D.pid))return;listDrag=null;D.tr.classList.remove('dragging');schedule.later=false;if(D.moved)dragEndedAt=Date.now();
+  const D=listDrag;if(!D||(e&&e.pointerId!==D.pid))return;listDrag=null;schedule.later=false;if(D.moved)dragEndedAt=Date.now();
   const to=[...D.body.children].indexOf(D.tr);
-  if(D.moved&&to!==D.from){moveListPlayer(D.id,D.from,to);setTimeout(()=>$('#l-mv-'+to)?.focus({preventScroll:true}),60)}else schedule();
+  dragLand(D,()=>{if(D.moved&&to!==D.from){moveListPlayer(D.id,D.from,to);setTimeout(()=>$('#l-mv-'+to)?.focus({preventScroll:true}),60)}else schedule()});
 };
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('keydown',e=>{
@@ -2280,11 +2323,26 @@ function fitNav(){   // tabs beside Home if they fit; else on their own row; if 
   if(cut()){top.classList.add('two');if(cut()){top.classList.remove('two');top.classList.add('mnav');if(was)top.classList.add('mopen')}}
   const cur=n.querySelector('a[aria-current=page]'),nc=$('#navCur');if(nc)nc.textContent=cur?cur.firstChild.textContent:'Home';
   $('#navToggle')?.setAttribute('aria-expanded',top.classList.contains('mopen')?'true':'false');
-  navFade()}
+  navFade();tabHiTo(tabHover)}
 function navMenu(open){const top=$('.top');if(!top||!top.classList.contains('mnav'))return;top.classList.toggle('mopen',open);$('#navToggle').setAttribute('aria-expanded',open?'true':'false')}
 document.addEventListener('click',e=>{if(e.target.closest('#navToggle')){navMenu(!$('.top').classList.contains('mopen'));return}if(e.target.closest('#tabs a')||!e.target.closest('.top'))navMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.top')?.classList.contains('mopen')){navMenu(false);$('#navToggle').focus()}});
 window.addEventListener('hashchange',()=>navMenu(false));
+const tabHi=(()=>{const n=$('#tabs');if(!n)return null;const i=document.createElement('i');i.className='tabhi';i.setAttribute('aria-hidden','true');n.prepend(i);return i})();
+let tabHover=null;
+function tabHiTo(a){   // a = the tab being pointed at or focused; none = back to the open page's tab (or fade out when the page has no tab, e.g. Home)
+  const n=$('#tabs'),top=$('.top');if(!tabHi||!n)return;
+  if(!a||!a.isConnected)a=n.querySelector('a[aria-current=page]');
+  if(!a||top?.classList.contains('mnav')){tabHi.classList.remove('on');return}
+  const fresh=!tabHi.classList.contains('on');if(fresh)tabHi.classList.add('snap');   // appearing: no glide from wherever it was last
+  tabHi.style.width=a.offsetWidth+'px';tabHi.style.transform=`translateX(${a.offsetLeft}px)`;
+  if(fresh){void tabHi.offsetWidth;tabHi.classList.remove('snap')}
+  tabHi.classList.add('on');
+}
+$('#tabs')?.addEventListener('pointerover',e=>{const a=e.target.closest('a');if(a&&a!==tabHover&&!(listDrag||homeDrag||rosterDrag)){tabHover=a;tabHiTo(a)}});   // not while something is being dragged past
+$('#tabs')?.addEventListener('pointerleave',()=>{tabHover=null;tabHiTo(null)});
+$('#tabs')?.addEventListener('focusin',e=>{const a=e.target.closest('a');if(a)tabHiTo(a)});
+$('#tabs')?.addEventListener('focusout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest?.('#tabs'))tabHiTo(tabHover)});
 function navFade(){const n=$('#tabs'),l=n?.querySelector('a:last-child');if(n&&l)n.classList.toggle('more',l.getBoundingClientRect().right>n.getBoundingClientRect().right+1)}   // fade only while a tab is cut off
 window.addEventListener('resize',fitNav);document.fonts?.ready?.then(fitNav);$('#tabs')?.addEventListener('scroll',navFade,{passive:true});
 function seasMenu(open){
