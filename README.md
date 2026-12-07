@@ -30,7 +30,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run27.py
+cd tests && python3 run.py       # main suite; also run2.py … run28.py
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
@@ -50,6 +50,8 @@ Rules of the road:
 - Calendars: matches only have a date, so they are all-day events. Phones subscribe to the feed addresses (webcal://…), so new and moved fixtures appear by themselves. The Firebase project id is written in `worker/index.js` as well as in `firebase/fb-config.js`.
 - Team lists: EuroBowl Flowing Funds are one shared pool. Going over the team budget, the Skill Gold or both draws on it automatically; the list is only over budget when the overspend adds up to more than the Flowing Funds. Rules data (tiers, budgets, SPP, inducement prices and limits) was checked against bbtc.pl's EuroBowl 2026 and World Cup 2027 v3.0 rulesets in December 2026.
 - Team-list friendlies: games between two team lists are stored in `matches` with `kind: 'lists'` (home and away are list ids, with `homeName`/`homeRace`/`homeCoach` copied in so they survive a list being deleted). The loader moves them out of `S.data.matches` into `S.lfx`, so the league (standings, records, calendars, the Worker's feeds) never counts them. Backups include them. They show in purple on the Matches page, on the lists' pages and at `#lfx-<id>`.
+- "My team" panel: the signed-in coach's league teams (with upcoming games) and, in a second box below, their team lists. On screens 1760 px and wider both boxes sit at the left edge; otherwise the "My team" button in the header opens them as a drawer (it reads "My team lists" for a coach with lists only).
+- Stat blocks: `#block-<list id>` (team lists) and `#teamblock-<team id>` (league teams) show the roster to read at the table instead of a printout. They use the same data as the printable sheets (`listSheetData`, `teamSheetData`); on a phone each player becomes a small card with the stats in a row of boxes.
 - Backups: "Download backup" stores the time in `league/main.lastBackup`; admins get a reminder on the home page once results pile up after it.
 - Run the tests before pushing. A push to `main` goes live straight away.
 
