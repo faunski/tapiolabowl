@@ -3253,10 +3253,10 @@ function searchDlg(){
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!dlg.open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.activeElement?.isContentEditable){e.preventDefault();searchDlg()}});
 /* ---------- instant passing range chart popup (mobile & desktop quick reference) ---------- */
 function passChartDlg(){
-  const band=(dx,dy)=>{   // the same range bands as the Training ground (TR_RULES.bands)
-    if(!dx&&!dy)return ['T','pcT','Thrower',null];
-    const b=trBand(Math.hypot(dx,dy)),i=b?TR_RULES.bands.indexOf(b):-1;
-    return i<0?['–','pcO','Out of range',null]:[['Q','pcQ','Quick Pass'],['S','pcS','Short Pass'],['L','pcL','Long Pass'],['B','pcB','Long Bomb']][i].concat(b[2]);
+  const band=(dx,dy)=>{   // PASS_CHART in data.js: the same ranges as the Training ground and the Rules pages
+    const c=passBand(dx,dy);
+    if(c==='T')return ['T','pcT','Thrower',null];
+    return PASS_BANDS[c]?[c,'pc'+c,PASS_BANDS[c].n.replace(/ p/,' P').replace(/ b/,' B'),PASS_BANDS[c].m]:['–','pcO','Out of range',null];
   };
   let rows='';
   for(let dy=13;dy>=0;dy--){
@@ -3268,7 +3268,7 @@ function passChartDlg(){
     rows+='</tr>';
   }
   const head=`<tr><th>Δ</th>${Array.from({length:14},(_,i)=>`<th data-col="${i}">${i}</th>`).join('')}</tr>`;
-  openDlg('Passing range chart',`<div class="pcinfo" id="pcInfo"><b>Tap any square</b> to check range &amp; modifiers<span class="pcsub">Count squares across and up/down from the Thrower (<b>T</b>) at bottom-left. Matches the 34 mm Range Ruler.</span></div>
+  openDlg('Passing range chart',`<div class="pcinfo" id="pcInfo"><b>Tap any square</b> to check range &amp; modifiers<span class="pcsub">Count squares across and up/down from the Thrower (<b>T</b>) at bottom-left. The same both ways round.</span></div>
   <table class="pcgrid" id="pcGrid" role="grid" aria-label="Passing range chart"><tbody>${rows}</tbody><tfoot>${head}</tfoot></table>
   <div class="pcleg"><span class="q">Q Quick (0)</span><span class="s">S Short (−1)</span><span class="l">L Long (−2)</span><span class="b">B Bomb (−3)</span><span class="o">– Out</span></div>
   <ul class="pcnotes"><li><b>Modifiers:</b> −1 per opponent Marking the Thrower · −1 in Very Sunny · Blizzard = Quick &amp; Short only.</li>
@@ -3287,7 +3287,7 @@ function passChartDlg(){
     grid.querySelector(`th[data-col="${dx}"]`)?.classList.add('hi');
     const [,cls,nm,mod]=band(dx,dy);
     if(mod==null){
-      info.innerHTML=`<b>Across ${dx}, Up ${dy} → Out of range</b><span class="pcsub">More than 13 squares away — cannot attempt a Pass Action.</span>`;
+      info.innerHTML=`<b>Across ${dx}, Up ${dy} → Out of range</b><span class="pcsub">Beyond Long Bomb range — a Pass Action can't target this square.</span>`;
     }else{
       const mStr=mod===0?'0':`−${Math.abs(mod)}`;
       const rolls=[2,3,4,5].map(pa=>`PA ${pa}+ → <b>${Math.min(6,pa-mod)}+</b>`).join(' · ');

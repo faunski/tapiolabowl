@@ -9,8 +9,8 @@
    (localStorage 'tbb-training'), never in the league database. ---------- */
 const TR_W=15,TR_H=11,TR_C=40;   // board squares (wide x tall) and the drawing size of one square
 const TR_RULES={
-  bands:[[3.55,'Quick pass',0],[7.05,'Short pass',-1],[10.05,'Long pass',-2],[13.05,'Long bomb',-3]],   // up to this many squares (centre to centre), modifier; the passing range chart (passChartDlg) uses these too
-  intercept:-3,   // to the interceptor's Agility Test (Second Season value)
+  intercept:-3,   // to the interceptor's Agility Test against an accurate pass
+  // pass ranges: PASS_CHART / passBand() in data.js
   ruler:.5,       // half the range ruler's width, in squares
 };
 const TR_SK=[   // the skills you can tick, in groups; each is used by the calculations below
@@ -48,7 +48,7 @@ const trPct=(p,rr)=>Math.round(100*(rr?1-(1-p)*(1-p):p))+'%';
 const trRoll=(t,rr)=>`<b>${t.roll}+</b> <span class="mute">(${trPct(t.p)}${rr?`, ${trPct(t.p,true)} with the re-roll`:''})</span>`;
 const trMod=m=>(m>0?'+':m<0?'−':'±')+Math.abs(m);
 const trSkLink=s=>{const v=skInfo(s);return v?`<a class="skl" href="#skill-${esc(v.k)}">${esc(s)}</a>`:esc(s)};
-function trBand(d){for(const b of TR_RULES.bands)if(d<=b[0]+1e-9)return b;return null}
+function trBand(dx,dy){const c=passBand(dx,dy);return PASS_BANDS[c]?[c,PASS_BANDS[c].n,PASS_BANDS[c].m]:null}   // [letter, name, modifier] or null
 function trUnderRuler(a,b,p){   // is any part of square p under the range ruler laid from a to b (a strip TR_RULES.ruler wide on each side of the line)?
   const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(!L)return false;
   const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(L*L);if(t<=0||t>=1)return false;
@@ -81,8 +81,9 @@ function trBlock(att,def){
   const dice=sa===sd?1:sa>sd?(sa>2*sd?3:2):(sd>2*sa?3:2),who=sa===sd?'':sa>sd?'att':'def';
   return {A,oa,da,horns,sa,sd,dice,who};
 }
+const trDist=d=>d[1]?`${d[0]} squares one way, ${d[1]} the other`:`${d[0]} square${d[0]===1?'':'s'} in a straight line`;
 function trPass(th,sq){
-  const d=Math.hypot(sq[0]-th.x,sq[1]-th.y),band=trBand(d),mods=[];
+  const dx=Math.abs(sq[0]-th.x),dy=Math.abs(sq[1]-th.y),d=[Math.max(dx,dy),Math.min(dx,dy)],band=trBand(dx,dy),mods=[];
   if(!band)return {d,band:null};
   mods.push([band[2],band[1]]);
   const mk=trMarkers(th,th.team,null);
@@ -120,7 +121,8 @@ function trBoard(){
     if(trS.mode==='tz'&&(tz.h[k]||tz.a[k])&&!trAt(x,y)){const h=tz.h[k]||0,a=tz.a[k]||0;marks.push(`<text class="trn" x="${X*C+C/2}" y="${Y*C+C/2+5}">${h&&a?`${h}·${a}`:h||a}</text>`)}
     if(dodge&&dodge[k]){const d=dodge[k];marks.push(`<rect class="trdg${d.free?' free':d.t.roll>=5?' hard':d.t.roll>=4?' mid':''}${trS.sq&&trS.sq[0]===x&&trS.sq[1]===y?' on':''}" x="${X*C+3}" y="${Y*C+3}" width="${C-6}" height="${C-6}" rx="6"/><text class="trdn" x="${X*C+C/2}" y="${Y*C+C/2+5}">${d.free?'–':d.t.roll+'+'}</text>`)}}
   if(trS.mode==='pass'&&sel){const [sx,sy]=trXY(sel.x,sel.y);
-    for(const [r,n] of TR_RULES.bands.slice().reverse())over.push(`<circle class="trband" cx="${sx*C+C/2}" cy="${sy*C+C/2}" r="${r*C}"><title>${esc(n)}</title></circle>`);
+    for(let y=0;y<TR_H;y++)for(let x=0;x<TR_W;x++){const b=trBand(x-sel.x,y-sel.y);if(!b)continue;const [X,Y]=trXY(x,y);
+      over.push(`<rect class="trband ${b[0]}" x="${X*C+1}" y="${Y*C+1}" width="${C-2}" height="${C-2}"><title>${esc(b[1])}</title></rect><text class="trbl" x="${X*C+4}" y="${Y*C+12}">${b[0]}</text>`)}
     if(trS.sq){const [tx,ty]=trXY(trS.sq[0],trS.sq[1]),R=trPass(sel,trS.sq);
       for(const i of R.ints||[]){const [ix,iy]=trXY(i.p.x,i.p.y);over.push(`<rect class="trint" x="${ix*C+2}" y="${iy*C+2}" width="${C-4}" height="${C-4}" rx="8"/>`)}
       over.push(`<line class="trline${R.band?'':' far'}" x1="${sx*C+C/2}" y1="${sy*C+C/2}" x2="${tx*C+C/2}" y2="${ty*C+C/2}"/><rect class="trsq" x="${tx*C+4}" y="${ty*C+4}" width="${C-8}" height="${C-8}" rx="4"/>`)}}
@@ -154,11 +156,11 @@ function trExplain(){
     <p><b>Assists</b> are team-mates next to the opponent (or, for the defender, next to the blocker) who aren't marked by anyone else. ${trSkLink('Guard')} lets a player assist even when they are marked.</p>
     ${R.A.off.length?`<p class="small"><b>Helping ${esc(trName(sel))}:</b></p><ul class="trmods">${R.A.off.map(row).join('')}</ul>`:''}${R.A.def.length?`<p class="small"><b>Helping ${esc(trName(tgt))}:</b></p><ul class="trmods">${R.A.def.map(row).join('')}</ul>`:''}
     <p class="small mute">Equal strength: 1 die. Stronger: 2 dice, more than twice as strong: 3; the stronger side chooses which die counts.</p>`}
-  if(m==='pass'){if(!sel)return '<p>Tap the player who throws, then a team-mate or a square to throw to. The rings show the range bands.</p>';
-    if(!trS.sq)return `<p>${esc(trName(sel))} throws (tap them twice to pick another thrower). Tap a team-mate or a square to throw to. The rings round them are the range bands: quick, short, long and long bomb.</p>`;
-    const R=trPass(sel,trS.sq);if(!R.band)return `<p>That square is ${R.d.toFixed(1)} squares away: <b>out of range</b>. A long bomb reaches ${Math.floor(TR_RULES.bands[3][0])} squares.</p>`;
+  if(m==='pass'){if(!sel)return '<p>Tap the player who throws, then a team-mate or a square to throw to. The shaded squares show the ranges.</p>';
+    if(!trS.sq)return `<p>${esc(trName(sel))} throws (tap them twice to pick another thrower). Tap a team-mate or a square to throw to. The shaded squares round them are the ranges: Q quick pass, S short pass, L long pass, B long bomb (the same as the passing range chart).</p>`;
+    const R=trPass(sel,trS.sq);if(!R.band)return `<p>That square is ${trDist(R.d)}: <b>out of range</b>. The shaded squares are the ones in range (quick, short, long pass and long bomb).</p>`;
     const c=R.catcher;
-    return `<div class="trres"><p class="trbig"><b>${esc(R.band[1])}</b> (${R.d.toFixed(1)} squares)</p>${sel.pa?`<p>To throw it accurately ${esc(trName(sel))} needs ${trRoll(R.t,R.rr)} (PA ${sel.pa}+).</p>${li(R.mods)}`:`<p>${esc(trName(sel))} has no Passing Ability (PA –): they can't pass.</p>`}</div>
+    return `<div class="trres"><p class="trbig"><b>${esc(R.band[1])}</b> (${trDist(R.d)})</p>${sel.pa?`<p>To throw it accurately ${esc(trName(sel))} needs ${trRoll(R.t,R.rr)} (PA ${sel.pa}+).</p>${li(R.mods)}`:`<p>${esc(trName(sel))} has no Passing Ability (PA –): they can't pass.</p>`}</div>
     ${c?(c.down?`<p>${esc(trName(c.p))} is lying down and can't catch.</p>`:`<p>${esc(trName(c.p))} ${c.p.team===sel.team?'':'(an opponent!) '}catches an accurate pass on ${trRoll(c.t,c.rr)} (AG ${c.p.ag}+).</p>${li(c.mods)}`):'<p class="small">Nobody is in the target square: the ball would land there and bounce.</p>'}
     ${R.ints.length?`<p><b>Could intercept</b> (opponents under the range ruler, outlined on the pitch):</p><ul class="trmods">${R.ints.map(i=>`<li>${esc(trName(i.p))}: ${i.blocked?`not allowed: ${trSkLink('Cloud Burster')}`:`${trRoll(i.t,false)} (AG ${i.p.ag}+${i.mods.map(m=>`, ${trMod(m[0])} ${m[1]}`).join('')})`}</li>`).join('')}</ul>`:'<p class="small">No opponent is under the range ruler, so nobody can intercept.</p>'}
     <p class="small mute">Missing the roll makes the pass inaccurate (it scatters); a natural 1 is a fumble. With ${trSkLink('Pass')} the thrower may re-roll a failed pass.</p>`}
@@ -182,7 +184,7 @@ function vTraining(){
   <div class="trwrap"><div class="trleft">${trBoard()}
     <div class="row trtools"><button type="button" class="btn sm" data-act="trAdd" data-id="h"><span class="trdot" style="background:${TR_SIDE.h.c}"></span>Add a Red</button><button type="button" class="btn sm" data-act="trAdd" data-id="a"><span class="trdot" style="background:${TR_SIDE.a.c}"></span>Add a Blue</button><button type="button" class="btn sm" data-act="trReset">Start this practice again</button></div></div>
     <div class="trright"><section class="card trexp" aria-live="polite">${trExplain()}</section><section class="card treditor">${trEditor()}</section></div></div>
-  <p class="tiny mute sec">Rules: Blood Bowl Third Season. Skill effects follow the BB2025 skill texts. Not yet checked against the Third Season rulebook: the range bands (the same as the passing range chart; in a straight line ${TR_RULES.bands.map((b,i)=>`${b[1].toLowerCase()} ${i?Math.floor(TR_RULES.bands[i-1][0])+1:1}–${Math.floor(b[0])}`).join(', ')} squares) and the ${trMod(TR_RULES.intercept)} interception modifier for an accurate pass. Not covered: rushing, jumping, picking up the ball and the block results themselves.</p>`;
+  <p class="tiny mute sec">Rules: Blood Bowl Third Season. Skill effects follow the BB2025 skill texts. Pass ranges follow the league's range chart. Not yet checked against the Third Season rulebook: the ${trMod(TR_RULES.intercept)} interception modifier for an accurate pass. Not covered: rushing, jumping, picking up the ball and the block results themselves.</p>`;
 }
 /* ---- interaction ---- */
 function trTap(p){   // tapping a player always shows their settings. The first one tapped acts (dodges, blocks, throws); then an adjacent opponent
@@ -240,7 +242,7 @@ const TR_CSS=`
 .trn{font:700 12px Barlow,sans-serif;fill:#1b2630;text-anchor:middle;pointer-events:none}
 .trdg{fill:rgba(255,255,255,.82);stroke:#178a4a;stroke-width:2;pointer-events:none}.trdg.free{fill:rgba(255,255,255,.45);stroke:none}.trdg.mid{stroke:#c58a00}.trdg.hard{stroke:#c0262e;fill:rgba(255,235,235,.9)}.trdg.on{stroke-width:4;stroke:#111}
 .trdn{font:800 14px Barlow,sans-serif;fill:#14221a;text-anchor:middle;pointer-events:none}
-.trband{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.5;stroke-dasharray:5 5;pointer-events:none}
+.trband{pointer-events:none;opacity:.62}.trband.Q{fill:#93c47d}.trband.S{fill:#f4ef3a}.trband.L{fill:#ffa821}.trband.B{fill:#e35252}.trbl{font:700 9px Barlow,sans-serif;fill:rgba(0,0,0,.55);pointer-events:none}
 .trline{stroke:#ffd34d;stroke-width:4;stroke-linecap:round;pointer-events:none}.trline.far{stroke:#ff6b6b;stroke-dasharray:6 6}
 .trsq{fill:none;stroke:#ffd34d;stroke-width:3;pointer-events:none}.trint{fill:rgba(255,211,77,.35);stroke:#ffd34d;stroke-width:2;stroke-dasharray:4 3;pointer-events:none}
 .trblk{stroke:#fff;stroke-width:5;stroke-linecap:round;pointer-events:none}.trast{stroke:#ffd34d;stroke-width:3;stroke-dasharray:6 4;pointer-events:none}.trast.d{stroke:#ffb1b1}.trast.no{stroke:rgba(0,0,0,.45);stroke-dasharray:2 5}

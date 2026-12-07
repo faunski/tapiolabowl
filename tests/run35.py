@@ -9,6 +9,9 @@ import re, json
 from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
 errors = []
+# the league's Third Season range chart (row = squares up/down, column = squares across), as in src/data.js
+CHART = ['TQQQSSSLLLLBBB', 'QQQQSSSLLLLBBB', 'QQQSSSSLLLLBBB', 'QQSSSSSLLLBBB-', 'SSSSSSLLLLBBB-', 'SSSSSLLLLBBB--', 'SSSSLLLLLBBB--',
+         'LLLLLLLLBBB---', 'LLLLLLLBBBB---', 'LLLLLBBBBB----', 'LLLBBBBBB-----', 'BBBBBBB-------', 'BBBBB---------', 'BBB-----------']
 def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(300)
 def as_user(page, uid, owner, h='home'):
     st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
@@ -85,20 +88,34 @@ with sync_playwright() as p:
     assert '[' not in re.sub(r'<[^>]+>', '', html.split('<body>')[1]), 'glossary [links] left in the printout'
     p2 = ctx.new_page(); p2.set_content(html); p2.wait_for_timeout(150); p2.screenshot(path=OUT + '/print-skills.png', full_page=True); p2.close()
 
-    # ---------- passing range chart and Training ground agree
+    # ---------- passing range chart, printable chart, Rules diagram and Training ground all follow the league's Third Season chart
     go(page, 'home'); page.click('[data-act=passChart]'); page.wait_for_timeout(300)
-    cls = lambda dx, dy: page.get_attribute(f'#pcGrid td[data-dx="{dx}"][data-dy="{dy}"]', 'class')
-    for (dx, dy), c in {(3, 0): 'pcQ', (2, 2): 'pcQ', (4, 0): 'pcS', (7, 0): 'pcS', (5, 5): 'pcL', (10, 0): 'pcL', (11, 0): 'pcB', (13, 0): 'pcB', (9, 9): 'pcB', (10, 9): 'pcO', (13, 13): 'pcO', (0, 0): 'pcT'}.items():
-        assert cls(dx, dy) == c, (dx, dy, cls(dx, dy), c)
+    got = page.evaluate("[...Array(14).keys()].map(dy=>[...Array(14).keys()].map(dx=>document.querySelector(`#pcGrid td[data-dx='${dx}'][data-dy='${dy}']`).textContent).join(''))")
+    assert [r.replace('–', '-') for r in got] == CHART, got
     page.click('#pcGrid td[data-dx="7"][data-dy="0"]'); page.wait_for_timeout(150)
-    assert 'Short' in page.inner_text('#pcInfo'), page.inner_text('#pcInfo')
+    assert 'Long Pass' in page.inner_text('#pcInfo'), page.inner_text('#pcInfo')
+    page.click('#pcGrid td[data-dx="12"][data-dy="5"]'); page.wait_for_timeout(150)
+    assert 'Out of range' in page.inner_text('#pcInfo'), page.inner_text('#pcInfo')
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    tpl = page.evaluate("BBRules.DOWNLOAD_PACKS.find(p=>p.id==='templates').gen()")
+    cells = re.findall(r'<td class="c" style="background:[^"]*">([^<]*)</td>', tpl)
+    assert len(cells) == 196, len(cells)
+    printed = [''.join(cells[(13 - dy) * 14:(14 - dy) * 14]).replace('–', '-') for dy in range(14)]
+    assert printed == CHART, printed
+    go(page, 'rule-passing'); t = page.inner_text('#app')
+    assert 'SHORT (4–6 sq)' in t and 'LONG (7–10 sq)' in t and 'QUICK (1–3 sq)' in t, 'diagram labels'
     page.evaluate("localStorage.setItem('tbb-training',JSON.stringify({scen:'empty',mode:'pass',sel:'h1',ed:'h1',tgt:'',sq:[8,5],blitz:false,pl:[{id:'h1',team:'h',n:1,x:1,y:5,st:3,ag:3,pa:3,sk:[],down:false}]}))")
-    for x, want in [(8, 'Short pass (7.0 squares)'), (11, 'Long pass (10.0 squares)'), (12, 'Long bomb (11.0 squares)'), (14, 'Long bomb (13.0 squares)')]:
-        page.evaluate(f"(()=>{{const s=JSON.parse(localStorage.getItem('tbb-training'));s.sq=[{x},5];localStorage.setItem('tbb-training',JSON.stringify(s))}})()")
+    for sq, want in [((7, 5), 'Short pass (6 squares in a straight line)'), ((8, 5), 'Long pass (7 squares in a straight line)'), ((11, 5), 'Long pass (10 squares in a straight line)'),
+                     ((12, 5), 'Long bomb (11 squares in a straight line)'), ((14, 3), 'Long bomb (13 squares one way, 2 the other)'), ((14, 1), 'out of range'), ((5, 2), 'Short pass (4 squares one way, 3 the other)')]:
+        page.evaluate(f"(()=>{{const s=JSON.parse(localStorage.getItem('tbb-training'));s.sq=[{sq[0]},{sq[1]}];localStorage.setItem('tbb-training',JSON.stringify(s))}})()")
         go(page, 'training'); page.reload(); page.wait_for_timeout(500); t = page.inner_text('#app .trexp')
-        assert want in t, (x, t[:200])
-    assert '1–3' in page.inner_text('#app') and 'long bomb 11–13' in page.inner_text('#app'), 'footnote'
+        assert want in t, (sq, t[:200])
+    shaded = page.evaluate("Object.fromEntries([...document.querySelectorAll('.trband')].map(r=>{const t=r.nextElementSibling;return [Math.round(+r.getAttribute('x')/40)+','+Math.round(+r.getAttribute('y')/40),t.textContent]}))")
+    for x in range(15):
+        for y in range(11):
+            c = CHART[abs(y - 5)][abs(x - 1)] if abs(x - 1) <= 13 else '-'
+            assert shaded.get(f'{x},{y}', '-') == (c if c in 'QSLB' else '-'), (x, y, shaded.get(f'{x},{y}'), c)
+    assert "Pass ranges follow the league's range chart" in page.inner_text('#app'), 'footnote'
 
     # ---------- phone: Rules sub-menu with the glossary fits
     page.set_viewport_size({'width': 390, 'height': 800})

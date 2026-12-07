@@ -7,6 +7,9 @@ import re, json
 from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
 errors = []
+# the league's range chart (row = squares up/down, column = squares across), as in src/data.js
+CHART = ['TQQQSSSLLLLBBB', 'QQQQSSSLLLLBBB', 'QQQSSSSLLLLBBB', 'QQSSSSSLLLBBB-', 'SSSSSSLLLLBBB-', 'SSSSSLLLLBBB--', 'SSSSLLLLLBBB--',
+         'LLLLLLLLBBB---', 'LLLLLLLBBBB---', 'LLLLLBBBBB----', 'LLLBBBBBB-----', 'BBBBBBB-------', 'BBBBB---------', 'BBB-----------']
 def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
 def exp(page): return page.inner_text('#app .trexp')
 def st(page): return page.evaluate("JSON.parse(localStorage.getItem('tbb-training'))")
@@ -74,15 +77,16 @@ with sync_playwright() as p:
 
     # ---------- passing: range band, throw and catch rolls, interceptions, Cloud Burster
     page.select_option('#trScen', 'pass'); page.wait_for_timeout(250); t = exp(page)
-    assert 'Short pass (6.0 squares)' in t and 'needs 5+' in t and '−1 Short pass' in t and 'marked by 1 opposing player' in t, t
+    assert 'Short pass (6 squares in a straight line)' in t and 'needs 5+' in t and '−1 Short pass' in t and 'marked by 1 opposing player' in t, t
     assert 'Red 2 catches an accurate pass on 3+' in t and 'Blue 1: 6+' in t and 'Blue 2' not in t.split('Could intercept')[1], t
-    assert page.locator('.trint').count() == 1 and page.locator('.trband').count() == 4
+    assert page.locator('.trint').count() == 1 and page.locator('.trband').count() == sum(1 for x in range(15) for y in range(11) if CHART[abs(y - 5)][abs(x - 3)] in 'QSLB' if abs(x - 3) <= 13 and abs(y - 5) <= 13)
+    assert page.locator('.trband.Q').count() == sum(1 for x in range(15) for y in range(11) if abs(x - 3) <= 13 and CHART[abs(y - 5)][abs(x - 3)] == 'Q') == 36 and page.locator('.trband.B').count() > 0
     page.screenshot(path=OUT + '/training-pass.png')
     page.check('#app [data-trsk="Accurate"]'); page.check('#app [data-trsk="Nerves of Steel"]'); page.wait_for_timeout(200); t = exp(page)
     assert 'needs 3+' in t and '+1 Accurate' in t and 'no penalty for being marked' in t, t
     page.check('#app [data-trsk="Cloud Burster"]'); page.wait_for_timeout(200); assert 'not allowed: Cloud Burster' in exp(page)
-    page.click('.trc[data-x="14"][data-y="0"]'); page.wait_for_timeout(200); assert 'Long bomb (12.1 squares)' in exp(page), exp(page)
-    page.click('.trc[data-x="12"][data-y="7"]'); page.wait_for_timeout(200); assert 'Long pass (9.2 squares)' in exp(page), exp(page)
+    page.click('.trc[data-x="14"][data-y="0"]'); page.wait_for_timeout(200); assert 'Long bomb (11 squares one way, 5 the other)' in exp(page), exp(page)
+    page.click('.trc[data-x="12"][data-y="7"]'); page.wait_for_timeout(200); assert 'Long pass (9 squares one way, 2 the other)' in exp(page), exp(page)
     page.click('.trc[data-x="4"][data-y="4"]'); page.wait_for_timeout(200); assert 'Quick pass' in exp(page) and 'Nobody is in the target square' in exp(page)
     tap(page, 'h2'); t = exp(page)   # a team-mate tapped while Red 1 throws: the target
     assert 'Red 2 catches' in t and 'catching' in page.inner_text('#app .treditor'), t

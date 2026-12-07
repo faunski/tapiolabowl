@@ -259,6 +259,15 @@ const SKILLS={
  D:['Dirty Player','Eye Gouge','Fumblerooski','Lethal Flight','Lone Fouler','Pile Driver','Put the Boot In','Quick Foul','Saboteur','Shadowing','Sneaky Git','Violent Innovator']};
 const CATN={G:'General',A:'Agility',S:'Strength',P:'Passing',M:'Mutation',D:'Devious'};
 const ELITE=new Set(['Block','Dodge','Guard','Mighty Blow']);
+/* Passing ranges: the range ruler as a grid (the Third Season chart the commissioner supplied, December 2026).
+   Row = squares up or down from the thrower, column = squares across (0–13); the chart is the same both ways round.
+   T thrower, Q quick pass, S short pass, L long pass, B long bomb, - out of range. Used by the Training ground,
+   the passing range chart in the header and the Rules pages, so they always agree. */
+const PASS_CHART=[
+  'TQQQSSSLLLLBBB','QQQQSSSLLLLBBB','QQQSSSSLLLLBBB','QQSSSSSLLLBBB-','SSSSSSLLLLBBB-','SSSSSLLLLBBB--','SSSSLLLLLBBB--',
+  'LLLLLLLLBBB---','LLLLLLLBBBB---','LLLLLBBBBB----','LLLBBBBBB-----','BBBBBBB-------','BBBBB---------','BBB-----------'];
+const PASS_BANDS={Q:{n:'Quick pass',m:0},S:{n:'Short pass',m:-1},L:{n:'Long pass',m:-2},B:{n:'Long bomb',m:-3}};
+const passBand=(dx,dy)=>{const x=Math.abs(dx),y=Math.abs(dy);if(x>13||y>13)return '';const c=PASS_CHART[y][x];return c==='-'?'':c};   // 'T','Q','S','L','B' or '' (out of range)
 const normSk=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z]/g,'');
 const SKCAT={};for(const [c,l] of Object.entries(SKILLS))for(const s of l)SKCAT[normSk(s)]=c;
 const skAccess=(pos,s)=>{const c=SKCAT[normSk(s)];if(!c||!pos)return null;if((pos.pri||'').includes(c))return 'P';if((pos.sec||'').includes(c))return 'S';return null};

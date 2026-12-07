@@ -319,8 +319,8 @@ const DIAGRAMS = {
     let ex = '';
     const band = (c1, c2, fill) => `<rect x="${ox + c1 * sq}" y="${oy}" width="${(c2 - c1) * sq}" height="${rows * sq}" fill="${fill}"/>`;
     ex += band(1, 4, 'rgba(79,208,138,.28)');
-    ex += band(4, 8, 'rgba(242,201,76,.26)');
-    ex += band(8, 11, 'rgba(240,128,48,.28)');
+    ex += band(4, 7, 'rgba(242,201,76,.26)');
+    ex += band(7, 11, 'rgba(240,128,48,.28)');
     ex += band(11, 14, 'rgba(220,53,69,.28)');
     // Interception corridor
     ex += `<line x1="${ox + 0.5 * sq}" y1="${oy + 2.5 * sq}" x2="${ox + 9.5 * sq}" y2="${oy + 1.5 * sq}" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 4"/>`;
@@ -332,8 +332,8 @@ const DIAGRAMS = {
       <text x="${W / 2}" y="20" text-anchor="middle" font-family="Saira Condensed,sans-serif" font-weight="800" font-size="14" fill="currentColor">PASSING RANGE BANDS &amp; INTERCEPTION PATH</text>
       ${pitchGrid(cols, rows, sq, ox, oy, ex)}
       ${blbl(2.5, 'QUICK (1–3 sq)', '0 modifier')}
-      ${blbl(6, 'SHORT (4–7 sq)', '−1 modifier')}
-      ${blbl(9.5, 'LONG (8–10 sq)', '−2 modifier')}
+      ${blbl(5.5, 'SHORT (4–6 sq)', '−1 modifier')}
+      ${blbl(9, 'LONG (7–10 sq)', '−2 modifier')}
       ${blbl(12.5, 'LONG BOMB (11–13)', '−3 modifier')}
     </svg><figcaption>Measure from centre of Thrower's square to target square. Any Standing opponent whose square lies under the Range Ruler path between Thrower and landing square may attempt 1 Interception (−3 Accurate / −2 Inaccurate, −1 per Marking player).</figcaption></figure>`;
   },
@@ -1129,7 +1129,7 @@ function genCheatSheet() {
       <div>
         <h2>Passing, Catching &amp; Fouling</h2>
         <ul>
-          <li><b>Ranges:</b> Quick (1–3 sq) 0 · Short (4–7) −1 · Long (8–10) −2 · Long Bomb (11–13) −3 (straight line; see the range chart). Also −1 per Marking foe, −1 Very Sunny.</li>
+          <li><b>Ranges:</b> Quick (1–3 sq) 0 · Short (4–6) −1 · Long (7–10) −2 · Long Bomb (11–13) −3 (in a straight line; diagonals: see the range chart). Also −1 per Marking foe, −1 Very Sunny.</li>
           <li><b>Outcomes:</b> ≥ PA / nat 6 = Accurate · &lt; PA = Inaccurate (Scatter 3× D8) · nat 1 or mod ≤1 = Fumble (Bounce from thrower, TO).</li>
           <li><b>Interception:</b> 1 Standing foe under Range Ruler rolls AG: −3 Accurate / −2 Inaccurate, −1/Mark, −1 Rain; nat 6 succeeds (2 SPP + TO).</li>
           <li><b>Catching:</b> AG test, −1/Mark, −1 Rain, −1 Bounce (NO −1 for Kick-off or Inaccurate Pass!).</li>
@@ -1278,14 +1278,9 @@ function genTemplatesSheet() {
   </div>`;
 
   // Page 2: Universal Square-by-Square Passing Range Chart (works on ANY square size!)
-  const bandOf = (dx, dy) => {
-    if (dx === 0 && dy === 0) return ['T', '#13201a', '#fff'];
-    const d = Math.hypot(dx, dy);
-    if (d <= 3.55) return ['Q', '#d8f2e1', '#144a2b'];
-    if (d <= 7.05) return ['S', '#fdf1c8', '#7c5600'];
-    if (d <= 10.05) return ['L', '#fde0c2', '#8f3d00'];
-    if (d <= 13.05) return ['B', '#fad4d6', '#8f0d14'];
-    return ['–', '#f4f6f2', '#999'];
+  const bandOf = (dx, dy) => {   // PASS_CHART in data.js, the same as the chart popup and the Training ground
+    const c = passBand(dx, dy);
+    return { T: ['T', '#13201a', '#fff'], Q: ['Q', '#d8f2e1', '#144a2b'], S: ['S', '#fdf1c8', '#7c5600'], L: ['L', '#fde0c2', '#8f3d00'], B: ['B', '#fad4d6', '#8f0d14'] }[c] || ['–', '#f4f6f2', '#999'];
   };
   let gridRows = '';
   for (let dy = 13; dy >= 0; dy--) {
