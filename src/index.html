@@ -88,6 +88,7 @@ nav.tabs a{position:relative}.tlive{position:absolute;top:calc(50% - 15px);right
 @keyframes tpulse{50%{box-shadow:0 0 0 2px var(--card),0 0 0 6px color-mix(in srgb,var(--red) 25%,transparent)}}@media(prefers-reduced-motion:reduce){.tlive{animation:none}}
 .tcount{position:absolute;top:calc(50% - 19px);right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:var(--gold,#c99a2e);color:#1a1405;font:700 11px/17px Barlow,sans-serif;text-align:center}
 .top.mnav.mopen nav.tabs .tlive{top:10px;right:10px}.top.mnav.mopen nav.tabs .tcount{top:8px;right:8px}
+.top.t1 .top-in{column-gap:10px}.top.t1 nav.tabs a{padding:0 6px}.top.t1 .who .chip .nm,.top.t2 .who .chip .pill,.top.t2 .mybtn .nm{display:none}.top.t2 .mybtn{padding:0 10px}.top.t1 .who .chip{padding-right:8px}.top.t2 .who .chip{padding:4px}.top.t2 .hr{gap:6px}
 .top.two .top-in{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding-top:8px}.top.two nav.tabs{grid-column:1/-1;grid-row:2;margin:0 calc(-1*max(4vw,16px));padding:0 max(4vw,16px)}.top.two nav.tabs a{padding:12px clamp(7px,1vw,10px)}
 nav.tabs.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
 @media(max-width:480px){.chip .nm{display:none}.chip{padding:4px}}
@@ -187,7 +188,7 @@ table.sbt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--acc) 4%
       <button type="button" class="seasbtn" id="seasBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="seasMenu" title="Seasons: view an earlier one or start a new one" aria-label="Seasons"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <nav class="tabs" id="tabs" aria-label="Sections">
-      <a href="#standings">Standings</a><a href="#fixtures">Matches &amp; Results</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#leaders">Leaders</a><a href="#lists">Team lists</a><a href="#rules">Rules</a><a href="#training">Training</a><a href="#members">Coaches</a><a href="#league">League</a>
+      <a href="#standings">Standings</a><a href="#fixtures" title="Matches &amp; Results">Matches</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#leaders">Leaders</a><a href="#lists">Team lists</a><a href="#rules">Rules</a><a href="#training">Training</a><a href="#members">Coaches</a><a href="#league">League</a>
     </nav>
     <button type="button" class="navtoggle" id="navToggle" aria-expanded="false" aria-controls="tabs"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Menu</span><b id="navCur"></b><span class="tlive nl" title="A match is being played now"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="hr"><button type="button" class="btn sm srch" data-act="passChart" title="Passing range chart (quick reference)" aria-label="Passing range chart"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="5.6" transform="rotate(-32 12 12)"/><path d="m9.4 13.6 5.2-3.2M10.1 10.6l1.8 2.9M12.2 9.3l1.8 2.9M5.2 15.8l-1.5 1.1M18.8 8.2l1.5-1.1"/></svg></button><button type="button" class="btn sm srch" data-act="search" title="Find a player or team (press /)" aria-label="Find a player or team"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="who" id="who"></div></div>
@@ -1890,7 +1891,7 @@ function render(){
   {const r0=route();if((r0.v==='list'||r0.v==='block')&&S.data.lists.has(r0.id))varRemember(S.data.lists.get(r0.id))}   // this team's variant to open next time
   const c=cfg();$('#lgSeason').textContent=derive().view||c.season||'';document.title=(c.name||'Blood Bowl League');
   renderWho();renderSide();syncEvSub();
-  const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Matches &amp; Results'+(nLive?'<span class="tlive" title="A match is being played now"><span class="sr"> (live)</span></span>':'');const mt=$('#navToggle');if(mt)mt.classList.toggle('haslive',!!nLive);
+  const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Matches'+(nLive?'<span class="tlive" title="A match is being played now"><span class="sr"> (live)</span></span>':'');const mt=$('#navToggle');if(mt)mt.classList.toggle('haslive',!!nLive);
   const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?`<span class="tcount" title="${pend} sign-up${pend===1?'':'s'} waiting">${pend}</span>`:'');
   const r=route();
   if(phaseRedirect(r))return;
@@ -3303,8 +3304,9 @@ function setView(k){S.view=k||'';try{sessionStorage.setItem('tbb-view',S.view)}c
 function fitNav(){   // tabs beside Home if they fit; else on their own row; if even that is too narrow (phones, big zoom), a Menu bar that opens them all
   const top=$('.top'),n=$('#tabs');if(!top||!n)return;
   const cut=()=>{const l=n.querySelector('a:last-child');if(!l)return false;const pr=parseFloat(getComputedStyle(n).paddingRight)||0;return l.getBoundingClientRect().right>n.getBoundingClientRect().right-pr+1||n.scrollWidth>n.clientWidth+pr+1};
-  const was=top.classList.contains('mopen');top.classList.remove('two','mnav','mopen');
-  if(cut()){top.classList.add('two');if(cut()){top.classList.remove('two');top.classList.add('mnav');if(was)top.classList.add('mopen')}}
+  const was=top.classList.contains('mopen');top.classList.remove('two','mnav','mopen','t1','t2');
+  // before giving the tabs a row of their own, make room on the one row: t1 tighter tabs and no name by your initials, t2 also no Admin badge or "My teams" text
+  if(cut()){top.classList.add('t1');if(cut()){top.classList.add('t2');if(cut()){top.classList.remove('t1','t2');top.classList.add('two');if(cut()){top.classList.remove('two');top.classList.add('mnav');if(was)top.classList.add('mopen')}}}}
   const cur=n.querySelector('a[aria-current=page]'),nc=$('#navCur');if(nc)nc.textContent=cur?cur.firstChild.textContent:'Home';
   $('#navToggle')?.setAttribute('aria-expanded',top.classList.contains('mopen')?'true':'false');
   navFade();tabHiTo(tabHover);document.documentElement.style.setProperty('--toph',top.offsetHeight+'px')}   // the edge panels (My team, Match calendar) start below the header
@@ -3483,7 +3485,7 @@ function renderWho(){
   const m=memberOf(S.me.id),r=myRole();
   if(!m&&!S.me.owner){el.innerHTML=SA?'<a class="btn sm pri" href="#profile" title="Set up your coach, or manage your account">My account</a>':'<button class="btn sm pri" data-act="signUp">Sign up</button>';return}
   const nm=m?.name||'Commissioner';
-  el.innerHTML=(sideTeams().length||sideLists().length?`<button type="button" class="btn sm mybtn" id="myBtn" title="${sideLabel()}${sideTeams().length&&sideLists().length?' and team lists':''}" aria-label="${sideLabel()}" aria-controls="side" aria-expanded="${$('#side')?.classList.contains('open')?'true':'false'}">${SHIELD}<span class="nm">${sideLabel()}</span></button>`:'')+`<a class="chip" href="#profile" title="Your profile"><span class="av">${esc(initials(nm))}</span><span class="nm">${esc(nm)}</span>${r==='admin'?'<span class="pill grn">Admin</span>':r==='coach'?'':r==='pending'?'<span class="pill gold">Pending</span>':'<span class="pill red">View only</span>'}</a>`;
+  el.innerHTML=(sideTeams().length||sideLists().length?`<button type="button" class="btn sm mybtn" id="myBtn" title="${sideLabel()}${sideTeams().length&&sideLists().length?' and team lists':''}" aria-label="${sideLabel()}" aria-controls="side" aria-expanded="${$('#side')?.classList.contains('open')?'true':'false'}">${SHIELD}<span class="nm">${sideLabel()}</span></button>`:'')+`<a class="chip" href="#profile" title="${esc(nm)}${r==='admin'?' (admin)':''}: your profile"><span class="av">${esc(initials(nm))}</span><span class="nm">${esc(nm)}</span>${r==='admin'?'<span class="pill grn">Admin</span>':r==='coach'?'':r==='pending'?'<span class="pill gold">Pending</span>':'<span class="pill red">View only</span>'}</a>`;
 }
 function roleNote(){
   if(!S.db||S.ro)return '';const r=myRole(),cls=route().v==='home'?'note small slim':'note small';

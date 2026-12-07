@@ -72,7 +72,7 @@ try:
         page.click('#gIn'); after_auth(page)
         assert "You're the commissioner" in text(page) and "send your coaches this site's address" in text(page), text(page)[:300]
         page.click('#app [data-act=signUp]'); page.wait_for_timeout(150); fill(page, {'name': 'Samu'}); submit(page)
-        assert store(page, 'members')['g_bossexamplecom']['owner'] is True and 'Samu' in page.inner_text('#who')
+        assert store(page, 'members')['g_bossexamplecom']['owner'] is True and 'Samu' in page.text_content('#who')
         go(page, 'league'); page.click('[data-act=editLeague]'); page.wait_for_timeout(150); fill(page, {'name': 'Tapiola Blood Bowl'}); submit(page)
         assert not dlg(page), page.inner_text('#dmsg')
         assert store(page, 'league')['main']['name'] == 'Tapiola Blood Bowl'
@@ -97,7 +97,7 @@ try:
         assert page.evaluate("localStorage.getItem('__fkVerify')") == '1'
         page.wait_for_timeout(500); assert dlg(page) and 'Set up your coach' in page.inner_text('#dlg'), 'new account should be asked to set up a coach'
         fill(page, {'name': 'Coach Two'}); submit(page)
-        assert store(page, 'members')['e_coachexamplecom']['name'] == 'Coach Two' and 'Pending' in page.inner_text('#who')
+        assert store(page, 'members')['e_coachexamplecom']['name'] == 'Coach Two' and 'Pending' in page.text_content('#who')
         assert raw_write(page, 'teams/' + tid['Reds'], {'name': 'hack'}) == 'invalid_argument'
         assert raw_write(page, 'members/e_coachexamplecom', {'name': 'Coach Two', 'owner': True}) == 'invalid_argument'
         assert raw_write(page, 'roles/e_coachexamplecom', {'role': 'admin'}) == 'invalid_argument'
@@ -118,7 +118,7 @@ try:
         # 6. approved coach: email sign-in, hire with generated name, live match events, no league controls
         page.click('#who [data-act=authIn]'); page.wait_for_timeout(150)
         fill(page, {'email': 'coach@example.com', 'pw': 'abcdef'}); submit(page); after_auth(page)
-        assert 'Coach Two' in page.inner_text('#who') and 'Pending' not in page.inner_text('#who')
+        assert 'Coach Two' in page.text_content('#who') and 'Pending' not in page.text_content('#who')
         go(page, 'team-' + tid['Reds'])
         for _ in range(11):
             page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150); page.click('#nameGen'); page.wait_for_timeout(30)
@@ -174,7 +174,7 @@ try:
         page.click('#who [data-act=authIn]'); page.wait_for_timeout(150); page.click('#toUp'); page.wait_for_timeout(150)
         fill(page, {'email': 'late@example.com', 'pw': 'abcdef'}); submit(page); after_auth(page); page.wait_for_timeout(500)
         assert dlg(page) and 'Set up your coach' in page.inner_text('#dlg'); page.click('#dlgForm [data-close]'); page.wait_for_timeout(150)
-        assert 'My account' in page.inner_text('#who')
+        assert 'My account' in page.text_content('#who')
         page.click('#who a[href="#profile"]'); wait_ready(page); page.wait_for_timeout(300); assert not dlg(page)   # asked only once
         t = text(page); assert 'Signed in as late@example.com' in t and 'Set up my coach' in t and 'Delete my account' in t, t[:600]
         page.screenshot(path=OUT + '/fb-nocoach-profile.png')

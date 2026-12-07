@@ -40,7 +40,7 @@ with sync_playwright() as p:
     assert "You're the commissioner" in text(page)
     page.click('#who [data-act=signUp]') if page.locator('#who [data-act=signUp]').count() else page.click('#app [data-act=signUp]')
     page.wait_for_timeout(100); fill(page, {'name': 'Boss'}); submit(page)
-    assert store(page, 'members')['own']['owner'] is True and 'Boss' in page.inner_text('#who')
+    assert store(page, 'members')['own']['owner'] is True and 'Boss' in page.text_content('#who')
     for nm, k in [('Reds', 'human'), ('Blues', 'orc')]:
         go(page, 'teams'); page.click('[data-act=addTeam]'); page.wait_for_timeout(100); fill(page, {'name': nm, 'raceKey': k, 'ownerId': ''}); submit(page)
     tid = {v['name']: k for k, v in store(page, 'teams').items()}
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     assert 'Sign up as a coach' in text(page), (text(page)[:400], page.url, errors[-3:])
     page.click('#who [data-act=signUp]'); page.wait_for_timeout(100); fill(page, {'name': 'Coach Two'}); submit(page)
     assert store(page, 'members')['u2']['name'] == 'Coach Two' and 'owner' not in store(page, 'members')['u2']
-    assert 'Pending' in page.inner_text('#who') and 'waiting for approval' in text(page)
+    assert 'Pending' in page.text_content('#who') and 'waiting for approval' in text(page)
     go(page, 'teams'); assert page.locator('[data-act=addTeam]').count() == 0
     # cannot write someone else's profile (rules)
     r = page.evaluate("window.claude.use('db').then(db=>db.doc('members/own').set({name:'hacked'}).then(()=>'ok',e=>e.code))")
@@ -191,7 +191,7 @@ with sync_playwright() as p:
     page.click('[data-act=setRole][data-id=u3][data-role=admin]'); page.wait_for_timeout(150)
     assert store(page, 'roles')['u3']['role'] == 'admin'
     as_user(page, 'u3', False, 'league')
-    assert page.locator('[data-act=editLeague]').count() == 1 and 'Admin' in page.inner_text('#who')
+    assert page.locator('[data-act=editLeague]').count() == 1 and 'Admin' in page.text_content('#who')
     go(page, 'team-' + tid['Reds']); assert page.locator('#app [data-act=addPlayer]').count() == 1, (text(page)[:600], errors)
     go(page, 'members')
     assert page.locator('[data-act=setRole][data-role=admin]').count() == 0 and page.locator('[data-act=setRole][data-id=u2][data-role=removed]').count() == 1

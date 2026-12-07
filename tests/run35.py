@@ -44,6 +44,21 @@ with sync_playwright() as p:
     tabs = page.eval_on_selector_all('#tabs a', 'a=>a.map(x=>x.getAttribute("href"))')
     assert tabs == ['#standings', '#fixtures', '#teams', '#playoffs', '#leaders', '#lists', '#rules', '#training', '#members', '#league'], tabs
     assert 'mnav' not in (page.get_attribute('.top', 'class') or ''), 'menu folded at 1280 px'
+    # ... and on one row (beside Home) at every common laptop and desktop width, signed in with the My teams button showing:
+    # the header first drops the name by your initials, then the Admin badge and the "My teams" text, before it wraps
+    assert page.inner_text('#tabs a[href="#fixtures"]').strip() == 'Matches'
+    for w in (1200, 1280, 1366, 1440, 1536, 1600, 1920, 2560):
+        page.set_viewport_size({'width': w, 'height': 900}); page.wait_for_timeout(250)
+        c = page.get_attribute('.top', 'class') or ''
+        assert 'two' not in c and 'mnav' not in c, (w, c)
+        assert page.evaluate("(()=>{const n=document.querySelector('#tabs');return n.scrollWidth<=n.clientWidth+1})()"), w
+        assert page.evaluate("document.querySelector('.top').offsetHeight") < 80, w
+    page.set_viewport_size({'width': 1920, 'height': 900}); page.wait_for_timeout(250)
+    assert page.is_visible('.who .chip .pill') and not page.is_visible('.who .chip .nm')
+    page.set_viewport_size({'width': 1000, 'height': 900}); page.wait_for_timeout(250)
+    assert 'two' in (page.get_attribute('.top', 'class') or '') and page.is_visible('.who .chip .nm'), 'too narrow: tabs get their own row, and the name comes back'
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(250)
+    page.screenshot(path=OUT + '/merge-header-1280.png', clip={'x': 0, 'y': 0, 'width': 1280, 'height': 70})
 
     # ---------- home: latest league result as the big card; the list below mixes in the friendly
     t = page.inner_text('#app')

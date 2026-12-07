@@ -41,7 +41,7 @@ with sync_playwright() as p:
     as_user(page, 'own', True, 'home')
 
     # ---------- the drawer has "My team" and, below it, "My team lists" (own lists only, newest first)
-    assert page.inner_text('#myBtn').strip() == 'My team'
+    assert page.text_content('#myBtn').strip() == 'My team'
     page.click('#myBtn'); page.wait_for_timeout(350)
     boxes = page.eval_on_selector_all('#side .sbox h3', 'es=>es.map(e=>e.innerText.trim())'); assert [x.upper() for x in boxes] == ['MY TEAM', 'MY TEAM LISTS'], boxes
     lb = page.locator('#side .sbox').nth(1); t = lb.inner_text()
@@ -105,7 +105,7 @@ with sync_playwright() as p:
 
     # ---------- a coach with lists but no league team still gets the box, with its own close button
     as_user(page, 'c2', False, 'home')
-    assert page.inner_text('#myBtn').strip() == 'My team lists'
+    assert page.text_content('#myBtn').strip() == 'My team lists'
     page.click('#myBtn'); page.wait_for_timeout(350)
     assert page.locator('#side .sbox').count() == 1 and 'Rotters' in page.inner_text('#side') and 'Upcoming games' not in page.inner_text('#side')
     page.click('#sideX'); page.wait_for_timeout(300); assert not page.locator('#side').is_visible()

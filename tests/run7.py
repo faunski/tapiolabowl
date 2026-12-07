@@ -58,7 +58,7 @@ with sync_playwright() as p:
     assert not dlg(page)
     assert 'u2' not in store(page, 'members') and 'u2' not in store(page, 'roles') and 'l2' not in store(page, 'lists'), store(page, 'members')
     assert store(page, 'teams')['t2']['ownerId'] == '' and store(page, 'teams')['t2']['name'] == 'Twos'
-    assert '#home' in page.url and 'Sign up' in page.inner_text('#who')
+    assert '#home' in page.url and 'Sign up' in page.text_content('#who')
     # commissioner deletes another coach
     as_user(page, 'own', True, 'members')
     assert page.locator('[data-act=delMember]').count() == 1
