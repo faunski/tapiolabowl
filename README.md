@@ -35,7 +35,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run40.py
+cd tests && python3 run.py       # main suite; also run2.py … run41.py
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
