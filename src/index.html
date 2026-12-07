@@ -454,20 +454,23 @@ body{background-image:none}
 .big.night .wx{background:rgba(255,255,255,.12);border-radius:99px;padding:2px 10px 2px 4px}
 .lv .turn.on{box-shadow:inset 0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--soft))}.tnow{color:var(--acc)}
 .mvpres{margin:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.homeduo{margin-bottom:18px;align-items:start}
 /* home blocks (order chosen by each coach) */
-.hlist{display:flex;flex-direction:column;gap:26px}.hblk>*{margin-top:0!important;margin-bottom:0!important}.hpair{align-items:start;gap:18px;margin:0}
+.hlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px;align-items:start}.hblk{min-width:0}.hblk.w2{grid-column:1/-1}.hblk>*{margin-top:0!important;margin-bottom:0!important}
+@media(max-width:860px){.hlist{grid-template-columns:minmax(0,1fr)}}
 .harrbtn{display:flex;justify-content:center;margin:30px 0 0}.btn.ghost{background:none;border-color:transparent;color:var(--mute)}.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
 .harr{position:sticky;top:calc(var(--toph,60px) + 8px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 16px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--acc) 50%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.15)}
-.hlist.edit{gap:10px}
-.hblk.ed{border:1px dashed color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--card) 70%,transparent);overflow:hidden}
-.hblk.ed.off{opacity:.6}.hblk.ed.dragging{border-style:solid;border-color:var(--acc);box-shadow:0 12px 30px rgba(0,0,0,.25);position:relative;z-index:3;opacity:1}
-.hbar{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 4px;background:color-mix(in srgb,var(--acc) 9%,var(--card));min-height:48px}.hbar>b{font:700 17px/1.1 "Saira Condensed",sans-serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hbtns{margin-left:auto;display:flex;gap:4px;flex:none}.hbtns .btn{min-height:36px;padding:0 10px}.hbtns .btn:disabled{opacity:.35;cursor:default}
-.hgrip{display:grid;place-items:center;flex:none;width:36px;height:40px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mute);cursor:grab;touch-action:none;padding:0}.hgrip:hover,.hgrip:focus-visible{color:var(--ink);border-color:var(--line)}.dragging .hgrip{cursor:grabbing;color:var(--acc)}
-.hprev{max-height:170px;overflow:hidden;padding:12px;pointer-events:none;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}.hprev>*{margin:0!important}
+.hlist.edit{gap:56px 22px;padding-top:30px}
+.hblk.ed{position:relative;border-radius:12px;outline:2px dashed color-mix(in srgb,var(--acc) 50%,transparent);outline-offset:7px;transition:outline-color .15s}@media(pointer:fine){.hblk.ed{cursor:grab}}.hblk.ed:hover{outline-color:var(--acc)}
+.hblk.ed.off{outline-color:color-mix(in srgb,var(--mute) 45%,transparent)}.hblk.ed.dragging{cursor:grabbing;outline:2px solid var(--acc);z-index:5;box-shadow:0 18px 40px rgba(0,0,0,.28);background:color-mix(in srgb,var(--bg) 60%,transparent)}.hblk.ed.sizing{outline:2px solid var(--acc)}
+.htag,.htools{position:absolute;top:-37px;z-index:2;display:flex;align-items:center;gap:6px;padding:2px 8px 2px 2px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:999px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.12)}.htag{left:12px;max-width:calc(100% - 210px)}.htools{right:12px;padding:2px}.htag>b{font:700 15.5px/1.1 "Saira Condensed",sans-serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.htag .pill{flex:none}
+.htools .btn{min-height:28px;padding:0 10px;border-radius:999px}.hseg{display:flex;padding:2px;border-radius:999px;background:var(--soft)}.hseg .btn{border-color:transparent;background:none;min-height:26px}.hseg .btn[aria-pressed=true]{background:var(--pitch);color:#fff}
+.hgrip{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid transparent;border-radius:999px;background:none;color:var(--mute);cursor:grab;touch-action:none;padding:0}.hgrip:hover,.hgrip:focus-visible{color:var(--ink);border-color:var(--line)}.dragging .hgrip{cursor:grabbing;color:var(--acc)}
+.hprev{pointer-events:none}.hprev>*{margin:0!important}.hoff{display:grid;place-items:center;min-height:64px;border-radius:12px;background:color-mix(in srgb,var(--card) 55%,transparent);color:var(--mute);font-size:14px}
+.hsz{position:absolute;top:50%;width:12px;height:56px;margin-top:-28px;border-radius:999px;background:var(--acc);border:3px solid var(--card);box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:ew-resize;touch-action:none;opacity:0;transition:opacity .15s;z-index:2}.hsz.l{left:-14px}.hsz.r{right:-14px}.hblk.ed:hover>.hsz,.hblk.ed.sizing>.hsz{opacity:1}@media(hover:none){.hsz{opacity:.85}}.hblk.ed.dragging>.hsz{opacity:0}
+@media(max-width:860px){.hsz,.hseg{display:none}.htag{max-width:calc(100% - 100px)}}
+.harr>div:first-child{flex:1 1 320px;min-width:0}
 @media(max-width:600px){.harr{padding:8px 10px;flex-wrap:nowrap}.harr .small{display:none}.harr .row{flex:none;flex-wrap:nowrap}}
-@media(max-width:480px){.hbar>b{font-size:15.5px}.hbtns .btn{padding:0 8px}}.upm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;text-decoration:none;color:inherit;border-radius:8px;padding:4px 6px;margin:-4px -6px}.upm:hover,.upm:focus-visible{background:var(--soft)}.upm:hover b{text-decoration:underline}
+.upm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;text-decoration:none;color:inherit;border-radius:8px;padding:4px 6px;margin:-4px -6px}.upm:hover,.upm:focus-visible{background:var(--soft)}.upm:hover b{text-decoration:underline}
 .kickbar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));border-radius:12px;padding:12px 16px}
 .kickbar .lt{flex:1}
 .wxcard{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -878,32 +881,43 @@ function homeOrderOf(saved){   // the saved order, with blocks added to the site
   HDEF.forEach((k,i)=>{if(out.includes(k))return;const prev=HDEF.slice(0,i).reverse().find(x=>out.includes(x));out.splice(prev?out.indexOf(prev)+1:0,0,k)});
   return out;
 }
+const homeSizeOf=x=>{const o={};(Array.isArray(x.homeHalf)?x.homeHalf:[]).forEach(k=>o[k]='half');(Array.isArray(x.homeFull)?x.homeFull:[]).forEach(k=>o[k]='full');return o};   // saved as two lists (made half width, made full width), which a save replaces whole
+const homeSizeSave=size=>({homeHalf:HDEF.filter(k=>size[k]==='half'),homeFull:HDEF.filter(k=>size[k]==='full')});
 function homePrefs(){
   let o=homeLocal;const m=memberOf(S.me.id);
-  if(!o&&m&&Array.isArray(m.homeOrder))o={order:m.homeOrder,hide:m.homeHide};
-  if(!o)try{const x=JSON.parse(localStorage.getItem('tbb-home')||'null');if(x)o={order:x.homeOrder,hide:x.homeHide}}catch{}
-  return {order:homeOrderOf(o?.order),hide:(Array.isArray(o?.hide)?o.hide:[]).filter(k=>HB[k])};
+  if(!o&&m&&Array.isArray(m.homeOrder))o={order:m.homeOrder,hide:m.homeHide,size:homeSizeOf(m)};
+  if(!o)try{const x=JSON.parse(localStorage.getItem('tbb-home')||'null');if(x)o={order:x.homeOrder,hide:x.homeHide,size:homeSizeOf(x)}}catch{}
+  const sz=o?.size&&typeof o.size==='object'?o.size:{},size={};
+  for(const k of HDEF)if(sz[k]==='half'||sz[k]==='full')size[k]=sz[k];   // only the widths the coach changed; the rest follow the site's defaults
+  return {order:homeOrderOf(o?.order),hide:(Array.isArray(o?.hide)?o.hide:[]).filter(k=>HB[k]),size};
 }
-function homeSave(order,hide){
-  homeLocal={order,hide};
-  try{localStorage.setItem('tbb-home',JSON.stringify({homeOrder:order,homeHide:hide}))}catch{}
+const homeWide=(k,size)=>(size[k]||(HB[k].half?'half':'full'))==='full';
+function homeSave(order,hide,size=homePrefs().size){
+  homeLocal={order,hide,size};
+  try{localStorage.setItem('tbb-home',JSON.stringify({homeOrder:order,homeHide:hide,...homeSizeSave(size)}))}catch{}
   schedule();
   clearTimeout(homeSaveT);
   homeSaveT=setTimeout(async()=>{const m=memberOf(S.me.id);if(!m||!live())return;   // signed-out visitors keep it in this browser only
-    try{await patch('members',S.me.id,{homeOrder:order,homeHide:hide})}catch(e){console.warn('home layout not saved to the profile',e)}},700);
+    try{await patch('members',S.me.id,{homeOrder:order,homeHide:hide,...homeSizeSave(size)})}catch(e){console.warn('home layout not saved to the profile',e)}},700);
 }
-function homeShown(blk){const {order,hide}=homePrefs();return {order,hide,items:order.map(k=>[k,blk[k]?blk[k]():'']).filter(([,h])=>h)}}
+function homeShown(blk){const {order,hide,size}=homePrefs();return {order,hide,size,items:order.map(k=>[k,blk[k]?blk[k]():'']).filter(([,h])=>h)}}
+const GRIP='<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg>';
 function homeBlocks(blk){
-  const {hide,items}=homeShown(blk);homeBlocks.last=items.map(x=>x[0]);
+  const {hide,size,items}=homeShown(blk);homeBlocks.last=items.map(x=>x[0]);
   if(homeEdit){
-    const bar=k=>{const off=hide.includes(k),n=esc(HB[k].n),i=homeBlocks.last.indexOf(k);
-      return `<div class="hbar"><button type="button" class="hgrip" id="hg-${k}" data-hk="${k}" title="Drag to move" aria-label="Move ${n} (arrow keys move it up or down)"><svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg></button><b>${n}</b>${off?'<span class="pill">Hidden</span>':''}
-        <span class="hbtns"><button type="button" class="btn sm" id="hm-${k}-u" data-act="homeMove" data-id="${k}" data-d="-1" aria-label="Move ${n} up"${i===0?' disabled':''}>↑</button><button type="button" class="btn sm" id="hm-${k}-d" data-act="homeMove" data-id="${k}" data-d="1" aria-label="Move ${n} down"${i===homeBlocks.last.length-1?' disabled':''}>↓</button><button type="button" class="btn sm" id="hh-${k}" data-act="homeHide" data-id="${k}">${off?'Show':'Hide'}</button></span></div>`};
-    return `<div class="harr"><div><b>Arrange your home page</b><div class="small mute">Drag a block by its handle (or use the arrows) and hide the ones you don't need. Only you see this layout.</div></div><div class="row"><button type="button" class="btn sm" data-act="homeReset">Reset</button><button type="button" class="btn sm pri" data-act="homeDone">Done</button></div></div>
-    <div class="hlist edit" id="hList">${items.map(([k,h])=>`<div class="hblk ed${hide.includes(k)?' off':''}" data-k="${k}">${bar(k)}${hide.includes(k)?'':`<div class="hprev" inert>${h}</div>`}</div>`).join('')}</div>`;
+    const one=([k,h])=>{const off=hide.includes(k),n=esc(HB[k].n),w=homeWide(k,size);
+      return `<div class="hblk ed${w?' w2':''}${off?' off':''}" data-k="${k}">
+        <div class="htag"><button type="button" class="hgrip" id="hg-${k}" data-hk="${k}" title="Drag to move" aria-label="Move ${n} (arrow keys move it earlier or later)">${GRIP}</button><b>${n}</b>${off?'<span class="pill">Hidden</span>':''}</div>
+        <div class="htools"><span class="hseg" role="group" aria-label="Width of ${n}"><button type="button" class="btn sm" id="hw-${k}-1" data-act="homeWide" data-id="${k}" data-w="half" aria-pressed="${!w}" title="Half width: two fit side by side">Half</button><button type="button" class="btn sm" id="hw-${k}-2" data-act="homeWide" data-id="${k}" data-w="full" aria-pressed="${w}" title="Full width">Full</button></span><button type="button" class="btn sm" id="hh-${k}" data-act="homeHide" data-id="${k}">${off?'Show':'Hide'}</button></div>
+        ${off?'<div class="hoff">Hidden from your home page</div>':`<div class="hprev" inert>${h}</div>`}
+        <span class="hsz l" data-hk="${k}" title="Drag to make it wider or narrower" aria-hidden="true"></span><span class="hsz r" data-hk="${k}" title="Drag to make it wider or narrower" aria-hidden="true"></span></div>`};
+    return `<div class="harr"><div><b>Arrange your home page</b><div class="small mute">Drag a block to move it. Drag its side edge (or press Half / Full) to change its width: two half-width blocks sit side by side. Only you see this layout.</div></div><div class="row"><button type="button" class="btn sm" data-act="homeReset">Reset</button><button type="button" class="btn sm pri" data-act="homeDone">Done</button></div></div>
+    <div class="hlist edit" id="hList">${items.map(one).join('')}</div>`;
   }
-  const vis=items.filter(([k])=>!hide.includes(k)),wrap=([k,h])=>`<div class="hblk" data-k="${k}">${h}</div>`;let out='';
-  for(let i=0;i<vis.length;){if(HB[vis[i][0]].half&&vis[i+1]&&HB[vis[i+1][0]].half){out+=`<div class="grid g2 hpair${[vis[i][0],vis[i+1][0]].some(k=>k==='todo'||k==='mine')?' homeduo':''}">${wrap(vis[i])}${wrap(vis[i+1])}</div>`;i+=2}else out+=wrap(vis[i++])}   // two half-width blocks in a row sit side by side
+  const vis=items.filter(([k])=>!hide.includes(k));let col=0;
+  const out=vis.map(([k,h],i)=>{let w=homeWide(k,size);
+    if(!w&&col===0&&!(vis[i+1]&&!homeWide(vis[i+1][0],size)))w=true;   // a half-width block with nothing beside it fills its row
+    col=w?0:1-col;return `<div class="hblk${w?' w2':''}" data-k="${k}">${h}</div>`}).join('');
   return `<div class="hlist">${out}</div><p class="harrbtn"><button type="button" class="btn sm ghost" data-act="homeArrange"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6 3v14M6 3 3 6M6 3l3 3M14 17V3m0 14-3-3m3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Arrange this page</button></p>`;
 }
 function homeSetShown(keys){   // keys: the blocks on screen in their new order; blocks not on screen right now keep their places
@@ -911,28 +925,58 @@ function homeSetShown(keys){   // keys: the blocks on screen in their new order;
   slots.forEach((s,j)=>full[s]=keys[j]);homeSave(full,hide);
 }
 function homeMove(k,d){const a=(homeBlocks.last||[]).slice(),i=a.indexOf(k),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];homeSetShown(a)}
+function homeSetWide(k,full){const {order,hide,size}=homePrefs();if(homeWide(k,size)===full)return;homeSave(order,hide,{...size,[k]:full?'full':'half'})}
 const afterRender=f=>requestAnimationFrame(()=>requestAnimationFrame(f));   // runs once the redraw that schedule() queued is on screen
 const HOME_ACT={
   homeArrange(){homeEdit=true;schedule();afterRender(()=>{const l=$('#hList'),a=$('.harr'),h=$('header.top');if(!l)return;window.scrollTo({top:Math.max(0,window.scrollY+l.getBoundingClientRect().top-(h?.offsetHeight||60)-(a?.offsetHeight||0)-24),behavior:'smooth'})})},   // first block just under the menu and the arrange bar
   homeDone(){homeEdit=false;schedule()},
-  homeReset(){homeSave(HDEF.slice(),[]);toast('Home page back to the standard layout.')},
-  homeMove(k,el){const d=int0(el.dataset.d);homeMove(k,d);afterRender(()=>{const b=$(`#hList [data-act=homeMove][data-id="${k}"][data-d="${d}"]`);(b&&!b.disabled?b:$(`.hgrip[data-hk="${k}"]`))?.focus({preventScroll:true})})},
+  homeReset(){homeSave(HDEF.slice(),[],{});toast('Home page back to the standard layout.')},
+  homeWide(k,el){const w=el.dataset.w;homeSetWide(k,w==='full');afterRender(()=>$(`#hw-${k}-${w==='full'?2:1}`)?.focus({preventScroll:true}))},
   homeHide(k){const {order,hide}=homePrefs();homeSave(order,hide.includes(k)?hide.filter(x=>x!==k):[...hide,k]);afterRender(()=>$(`#hList [data-act=homeHide][data-id="${k}"]`)?.focus({preventScroll:true}))},
 };
+/* moving a block: with a mouse it can be picked up anywhere on the block, on a touch screen by its handle (so the page still scrolls).
+   It follows the pointer over the page; the block under the pointer makes room on the side the pointer is on. */
+const homeCols=l=>getComputedStyle(l).gridTemplateColumns.split(' ').length;
+function homeFlip(list,change){   // change the layout, then let every block glide from its old place to its new one
+  const kids=[...list.children],calm=calmMotion(),first=calm?null:kids.map(k=>layRect(k));change();if(calm)return;
+  kids.forEach(k=>flipAnims.get(k)?.cancel());
+  kids.forEach((k,i)=>{const b=k.getBoundingClientRect(),dx=first[i].left-b.left,dy=first[i].top-b.top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+    flipAnims.set(k,k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'}))});
+}
 document.addEventListener('pointerdown',e=>{
-  const g=e.target.closest?.('.hgrip');if(!g||e.button>0||dragSettling)return;const el=g.closest('.hblk'),list=$('#hList');if(!el||!list)return;
-  e.preventDefault();g.setPointerCapture?.(e.pointerId);homeDrag={el,list,it:el,par:list,pid:e.pointerId,y:e.clientY,moved:false};dragGrab(homeDrag,e);el.classList.add('dragging');
+  if(e.button>0||dragSettling||homeDrag)return;const t=e.target;if(!t.closest)return;
+  const list=$('#hList');if(!list||!list.contains(t))return;
+  const sz=t.closest('.hsz');
+  if(sz){const el=sz.closest('.hblk');e.preventDefault();sz.setPointerCapture?.(e.pointerId);
+    homeDrag={mode:'size',el,list,k:el.dataset.k,left:sz.classList.contains('l'),pid:e.pointerId,moved:false};el.classList.add('sizing');return}
+  const g=t.closest('.hgrip'),el=t.closest('.hblk.ed');if(!el)return;
+  if(!g&&(e.pointerType!=='mouse'||t.closest('button,.htools')))return;
+  e.preventDefault();(g||el).setPointerCapture?.(e.pointerId);
+  homeDrag={el,list,it:el,par:list,grid:true,pid:e.pointerId,x:e.clientX,y:e.clientY,moved:false};dragGrab(homeDrag,e);el.classList.add('dragging');
 });
 document.addEventListener('pointermove',e=>{
   const D=homeDrag;if(!D||e.pointerId!==D.pid)return;e.preventDefault();
-  if(Math.abs(e.clientY-D.y)>3)D.moved=true;
-  let before=null;for(const r of [...D.list.children].filter(r=>r!==D.el)){const b=layRect(r);if(e.clientY<b.top+b.height/2){before=r;break}}
-  dragFollow(D,e);dragShift(D,before);
-  if(e.clientY<90)window.scrollBy(0,-14);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,14);
+  if(D.mode==='size'){   // snaps between half and full width as the edge is pulled past about two thirds of the page
+    const L=D.list.getBoundingClientRect(),b=D.el.getBoundingClientRect(),span=Math.abs(e.clientX-(D.left?b.right:b.left)),wide=D.el.classList.contains('w2');
+    if(homeCols(D.list)<2)return;
+    if(wide?span<L.width*.62:span>L.width*.72){D.moved=true;homeFlip(D.list,()=>D.el.classList.toggle('w2'))}
+    return;
+  }
+  if(Math.abs(e.clientY-D.y)+Math.abs(e.clientX-D.x)>4)D.moved=true;
+  const x=e.clientX,y=e.clientY,inside=r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+  dragFollow(D,e);
+  if(!inside(layRect(D.el))){   // over its own slot it stays put, so it can't flip back and forth
+    const kids=[...D.list.children].filter(r=>r!==D.el);let best=null,bd=1e9;
+    for(const k of kids){const r=layRect(k),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}
+    if(best){const r=layRect(best),side=homeCols(D.list)>1&&!best.classList.contains('w2'),before=side?x<r.left+r.width/2:y<r.top+r.height/2;
+      dragShift(D,before?best:best.nextElementSibling)}
+  }
+  if(y<90)window.scrollBy(0,-14);else if(y>window.innerHeight-70)window.scrollBy(0,14);
   dragFollow(D);
 },{passive:false});
 const homeDragEnd=e=>{
   const D=homeDrag;if(!D||(e&&e.pointerId!==D.pid))return;homeDrag=null;if(D.moved)dragEndedAt=Date.now();
+  if(D.mode==='size'){D.el.classList.remove('sizing');if(D.moved)homeSetWide(D.k,D.el.classList.contains('w2'));else schedule();return}
   const keys=[...D.list.children].map(x=>x.dataset.k);
   dragLand(D,()=>{if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule()});
 };
@@ -940,8 +984,8 @@ try{new ResizeObserver(([e])=>document.documentElement.style.setProperty('--toph
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
 document.addEventListener('pointerup',homeDragEnd);document.addEventListener('pointercancel',homeDragEnd);
 document.addEventListener('keydown',e=>{
-  const g=e.target.closest?.('.hgrip');if(!g||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
-  const k=g.dataset.hk;homeMove(k,e.key==='ArrowUp'?-1:1);afterRender(()=>$(`.hgrip[data-hk="${k}"]`)?.focus({preventScroll:true}));
+  const g=e.target.closest?.('.hgrip');if(!g||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();
+  const k=g.dataset.hk;homeMove(k,e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1);afterRender(()=>$(`.hgrip[data-hk="${k}"]`)?.focus({preventScroll:true}));
 });
 
 /* ---------- views ---------- */
@@ -3210,7 +3254,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeMove:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
   editTeam:id=>canTeam(id),addPlayer:id=>canTeam(id),addLedger:id=>canTeam(id),staff:id=>canTeam(id),delInd:()=>isAdm(),clearInd:id=>canTeam(id),

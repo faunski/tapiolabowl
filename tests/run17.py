@@ -1,4 +1,4 @@
-# Home page arranging: each coach reorders (drag, arrows, keyboard) and hides home blocks; saved on their profile.
+# Home page arranging: each coach moves home blocks around the page as they look, makes them half or full width, and hides them; saved on their profile.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -29,22 +29,41 @@ def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(d
 def tiles(page): return page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
 
 
-def drag_to_top(page, k):   # phone-style long drag: hold near the top edge and the page scrolls along
+def drag_to_top(page, k):   # phone-style long drag by the handle: hold near the top edge and the page scrolls along
     g = page.locator(f'.hgrip[data-hk="{k}"]'); g.scroll_into_view_if_needed(); bb = g.bounding_box()
     page.mouse.move(bb['x'] + 15, bb['y'] + 15); page.mouse.down()
     for i in range(12): page.mouse.move(bb['x'] + 15, bb['y'] + 15 - (bb['y'] - 60) * (i + 1) / 12); page.wait_for_timeout(15)
     for i in range(220):
         page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(8)
         if page.evaluate('window.scrollY') == 0 and i > 20: break
-    page.mouse.up(); page.wait_for_timeout(300)
-def order(page): return page.eval_on_selector_all('#app .hlist > .hblk, #app .hlist > .hpair > .hblk', 'es=>es.map(e=>e.dataset.k)')
+    page.mouse.up(); page.wait_for_timeout(400)
+def order(page): return page.eval_on_selector_all('#app .hlist > .hblk', 'es=>es.map(e=>e.dataset.k)')
 def edit_order(page): return page.eval_on_selector_all('#hList > .hblk', 'es=>es.map(e=>e.dataset.k)')
-def drag(page, k, target_k, below=False):
-    g = page.locator(f'.hgrip[data-hk="{k}"]').bounding_box(); t = page.locator(f'#hList .hblk[data-k="{target_k}"]').bounding_box()
-    page.mouse.move(g['x'] + g['width'] / 2, g['y'] + g['height'] / 2); page.mouse.down()
-    ty = t['y'] + (t['height'] - 6 if below else 6)
-    for i in range(1, 13): page.mouse.move(g['x'] + 10, g['y'] + (ty - g['y']) * i / 12); page.wait_for_timeout(15)
-    page.mouse.up(); page.wait_for_timeout(300)
+def box(page, k, sel='#app .hlist'):   # waits out a redraw in progress
+    for i in range(40):
+        b = page.locator(f'{sel} > .hblk[data-k="{k}"]').bounding_box()
+        if b: return b
+        page.wait_for_timeout(50)
+def grab(page, k):   # with a mouse a block is picked up anywhere on it
+    page.locator(f'#hList > .hblk[data-k="{k}"]').scroll_into_view_if_needed(); b = box(page, k, '#hList')
+    x, y = b['x'] + b['width'] / 2, b['y'] + min(40, b['height'] / 2); page.mouse.move(x, y); page.mouse.down(); return x, y
+def settle(page):   # the dropped block has landed, the page is redrawn and nothing is still sliding
+    page.wait_for_function("!document.querySelector('.hblk.dragging,.hblk.sizing') && document.getAnimations().length === 0", timeout=10000); page.wait_for_timeout(250)
+def glide(page, x0, y0, x1, y1, n=14):
+    for i in range(1, n + 1): page.mouse.move(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); page.wait_for_timeout(16)
+def drag(page, k, target_k, where):   # where: 'top', 'bottom', 'left' or 'right' part of the target block
+    x, y = grab(page, k); t = box(page, target_k, '#hList')
+    tx = t['x'] + {'left': t['width'] * .2, 'right': t['width'] * .8}.get(where, t['width'] / 2)
+    ty = t['y'] + {'top': 8, 'bottom': t['height'] - 8}.get(where, t['height'] / 2)
+    glide(page, x, y, tx, ty); page.wait_for_timeout(120); page.mouse.up(); settle(page)
+def resize(page, k, to_frac, side='r'):   # pull a block's side edge to a point across the page
+    page.locator(f'#hList > .hblk[data-k="{k}"]').scroll_into_view_if_needed(); page.hover(f'#hList > .hblk[data-k="{k}"]'); page.wait_for_timeout(200)
+    h = page.locator(f'#hList > .hblk[data-k="{k}"] > .hsz.{side}').bounding_box(); L = page.locator('#hList').bounding_box()
+    x, y = h['x'] + h['width'] / 2, h['y'] + h['height'] / 2; page.mouse.move(x, y); page.mouse.down()
+    glide(page, x, y, L['x'] + L['width'] * to_frac, y, 10); page.wait_for_timeout(300); page.mouse.up(); settle(page)
+def wide(page, k, sel='#app .hlist'): return page.locator(f'{sel} > .hblk[data-k="{k}"]').evaluate("e=>e.classList.contains('w2')")
+def side_by_side(page, a, c, sel='#app .hlist'):
+    A, C = box(page, a, sel), box(page, c, sel); return abs(A['y'] - C['y']) < 2 and A['x'] + A['width'] < C['x'] + 1
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
@@ -66,45 +85,78 @@ with sync_playwright() as p:
     as_user(page, 'c1', False, 'home'); page.wait_for_timeout(300)
     std = ['todo', 'mine', 'news', 'notice', 'stats', 'standings', 'fixtures', 'leaders']   # no result yet, and "Recent changes" is admin-only
     assert order(page) == std, order(page)
-    assert page.locator('.hpair.homeduo [data-k=todo]').count() == 1 and page.locator('.hpair [data-k=standings] + [data-k=fixtures]').count() == 1   # halves side by side as before
+    assert side_by_side(page, 'todo', 'mine') and side_by_side(page, 'standings', 'fixtures')   # the half-width blocks pair up as before
+    assert all(wide(page, k) for k in ['news', 'notice', 'stats', 'leaders'])
     page.click('[data-act=homeArrange]'); page.wait_for_timeout(900)
     assert page.locator('.harr').is_visible() and edit_order(page) == std, edit_order(page)
-    assert page.locator('#hList .hprev[inert]').count() == len(std)   # previews can't be clicked while arranging
+    assert page.locator('#hList .hprev[inert]').count() == len(std)   # the blocks can't be clicked while arranging
+    assert side_by_side(page, 'todo', 'mine', '#hList') and side_by_side(page, 'standings', 'fixtures', '#hList')   # the page looks the same while arranging
+    L = page.locator('#hList').bounding_box(); n = box(page, 'news', '#hList')
+    assert abs(n['width'] - L['width']) < 2, (n, L)
+    st0 = box(page, 'standings', '#hList'); assert st0['height'] > 120   # whole blocks, not cut-off previews
     page.screenshot(path=OUT + '/arrange-light.png', full_page=True)
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.locator('#hList > .hblk[data-k=standings]').scroll_into_view_if_needed(); page.hover('#hList > .hblk[data-k=standings]'); page.wait_for_timeout(300)
+    assert page.locator('#hList > .hblk[data-k=standings] > .hsz.r').evaluate("e=>getComputedStyle(e).opacity") == '1'   # the resize handles show on the block under the mouse
+    page.screenshot(path=OUT + '/arrange-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
 
-    # drag "League news" to the very top with the mouse
-    drag(page, 'news', 'todo')
+    # drag "League news" onto the left part of "Your to-do": it goes first, the others make room
+    drag(page, 'news', 'todo', 'left')
     assert edit_order(page)[0] == 'news', edit_order(page)
-    # keyboard: "Leaders" up two places with the arrow keys on its handle
-    page.focus('.hgrip[data-hk=leaders]'); page.keyboard.press('ArrowUp'); page.wait_for_timeout(120); page.keyboard.press('ArrowUp'); page.wait_for_timeout(200)
-    eo = edit_order(page); assert eo.index('leaders') == std.index('leaders') - 2 + 0, eo
-    assert page.evaluate("document.activeElement.dataset.hk") == 'leaders'   # focus stays on the handle
-    # arrow buttons and hiding
-    page.click('#hList [data-act=homeMove][data-id=notice][data-d="1"]'); page.wait_for_timeout(200)
+    # make "Notice board" half width by pulling its right edge in, and "League numbers" half with the button: they now sit side by side
+    resize(page, 'notice', .45)
+    assert not wide(page, 'notice', '#hList'), 'notice still full width'
+    page.click('#hw-stats-1'); page.wait_for_timeout(300)
+    assert not wide(page, 'stats', '#hList') and page.get_attribute('#hw-stats-1', 'aria-pressed') == 'true'
+    assert side_by_side(page, 'notice', 'stats', '#hList')
+    # drop "League numbers" on the left part of "Notice board": they swap sides
+    drag(page, 'stats', 'notice', 'left')
+    eo = edit_order(page); assert eo.index('stats') == eo.index('notice') - 1, eo
+    assert side_by_side(page, 'stats', 'notice', '#hList')
+    # pulling an edge outwards makes a half block full again (in the right-hand column that's the left edge), and back
+    resize(page, 'notice', .02, 'l'); assert wide(page, 'notice', '#hList')
+    eo = edit_order(page); assert eo.index('stats') == eo.index('notice') - 1 and not side_by_side(page, 'stats', 'notice', '#hList')
+    resize(page, 'notice', .4, 'r'); assert not wide(page, 'notice', '#hList') and side_by_side(page, 'stats', 'notice', '#hList')
+    # while held still over a spot, nothing keeps jumping back and forth
+    x, y = grab(page, 'leaders'); t = box(page, 'standings', '#hList'); glide(page, x, y, t['x'] + t['width'] * .3, t['y'] + 20)
+    seen = set()
+    for i in range(20): page.mouse.move(t['x'] + t['width'] * .3 + (i % 2), t['y'] + 20); page.wait_for_timeout(20); seen.add(tuple(edit_order(page)))
+    assert len(seen) == 1, seen
+    page.screenshot(path=OUT + '/arrange-dragging.png')
+    page.mouse.up(); page.wait_for_timeout(450)
+    eo = edit_order(page); assert eo.index('leaders') == eo.index('standings') - 1, eo
+    # keyboard: "Leaders" back down one place with the arrow keys on its handle; focus stays there
+    page.focus('.hgrip[data-hk=leaders]'); page.keyboard.press('ArrowRight'); page.wait_for_timeout(250)
+    eo2 = edit_order(page); assert eo2.index('leaders') == eo.index('leaders') + 1, eo2
+    assert page.evaluate("document.activeElement.dataset.hk") == 'leaders'
+    # hiding
     page.click('#hList [data-act=homeHide][data-id=stats]'); page.wait_for_timeout(250)
-    assert page.locator('#hList .hblk.off[data-k=stats]').count() == 1 and page.locator('#hList .hblk[data-k=stats] .hprev').count() == 0
-    assert page.locator('#hList [data-act=homeMove][data-id=news][data-d="-1"]').is_disabled()   # the top block can't go higher
+    assert page.locator('#hList .hblk.off[data-k=stats] .hoff').count() == 1 and page.locator('#hList .hblk[data-k=stats] .hprev').count() == 0
     want = edit_order(page)
     page.click('[data-act=homeDone]'); page.wait_for_timeout(300)
     assert order(page) == [k for k in want if k != 'stats'], (order(page), want)
     assert page.locator('#app .tile').count() == 0   # hidden block is gone
+    assert side_by_side(page, 'notice', 'standings')   # the next half-width block moves up beside it
+    assert order(page)[-2:] == ['leaders', 'fixtures'] and wide(page, 'fixtures')   # half width with nothing beside it: it fills its row instead of leaving a gap
     page.screenshot(path=OUT + '/arranged-light.png', full_page=True)
 
     # saved on the coach's own profile (and only there)
     page.wait_for_timeout(900)
     me = store(page, 'members')['c1']
     assert me['homeOrder'][:1] == ['news'] and me['homeHide'] == ['stats'] and me['name'] == 'Coach One', me
+    assert me['homeHalf'] == ['notice', 'stats'] and me['homeFull'] == [], me
     assert set(me['homeOrder']) == {'todo', 'mine', 'news', 'notice', 'latest', 'stats', 'standings', 'fixtures', 'leaders', 'changes'}   # blocks not on screen keep a place too
     assert 'homeOrder' not in store(page, 'members')['own']
 
     # another device: no local copy, the profile brings it back
     page.evaluate("localStorage.clear()"); as_user(page, 'c1', False, 'home'); page.wait_for_timeout(300)
     assert order(page) == [k for k in want if k != 'stats'], order(page)
+    page.click('[data-act=homeArrange]'); page.wait_for_timeout(500)
+    assert not wide(page, 'notice', '#hList'); page.click('[data-act=homeDone]'); page.wait_for_timeout(200)
     # the commissioner still has the standard layout (plus the admin-only block at the end)
     as_user(page, 'own', True, 'home'); page.wait_for_timeout(300)
     assert order(page)[:2] != ['news'] and order(page)[-1] == 'changes', order(page)
 
-    # dark mode and phone: arranging still works
+    # dark mode and phone: one column, moving by the handle still works
     as_user(page, 'c1', False, 'home'); page.wait_for_timeout(300)
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200)
     page.click('[data-act=homeArrange]'); page.wait_for_timeout(900)
@@ -114,12 +166,15 @@ with sync_playwright() as p:
     bar = page.locator('.harr').bounding_box(); top = page.locator('header.top').bounding_box()
     assert bar['y'] >= top['y'] + top['height'] - 1, (bar, top)   # the arrange bar sits under the menu, not behind it
     assert page.evaluate("document.documentElement.scrollWidth") <= 390   # nothing sticks out sideways
+    assert not page.locator('.hseg').first.is_visible() and not page.locator('.hsz').first.is_visible()   # no widths on a phone
+    assert page.locator('#hList').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 1
     drag_to_top(page, 'fixtures')
     assert edit_order(page)[0] == 'fixtures', edit_order(page)
     page.click('[data-act=homeReset]'); page.wait_for_timeout(300)
     assert edit_order(page) == std, edit_order(page)
     page.click('[data-act=homeDone]'); page.wait_for_timeout(900)
-    assert order(page) == std and store(page, 'members')['c1']['homeHide'] == []
+    me = store(page, 'members')['c1']; assert order(page) == std and me['homeHide'] == [] and me['homeHalf'] == [] and me['homeFull'] == [], me
+    page.screenshot(path=OUT + '/home-dark-390.png', full_page=True)
     # leaving the page ends arranging
     page.click('[data-act=homeArrange]'); page.wait_for_timeout(200); go(page, 'standings'); go(page, 'home')
     assert page.locator('.harr').count() == 0
