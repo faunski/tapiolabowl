@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds the league site. Standard library only, so Netlify can run it as-is.
+"""Builds the league site. Standard library only, so Cloudflare can run it as-is.
 
-  site/              the live Firebase site (what Netlify publishes)
+  site/              the live Firebase site (what Cloudflare publishes)
   build/claude/      single-file version for the Claude artifact (tests use it too)
 """
 import os, shutil
@@ -19,7 +19,13 @@ def write(path, text):
         f.write(text)
 
 page = read('src', 'index.html')
-parts = [read('src', 'data.js'), read('src', 'names.js')]
+parts = [
+    read('src', 'data.js'),
+    read('src', 'skills.js'),
+    read('src', 'emblems.js'),
+    read('src', 'names.js'),
+    read('src', 'ics.js').replace('export function', 'function'),
+]
 if os.path.exists(P('src', 'rules.js')):
     parts.append(read('src', 'rules.js'))
 data = '\n'.join(parts).replace('</script', '<\\/script')
@@ -44,6 +50,9 @@ def copy_assets(src_dir, dst_dir, skip=()):
         sp = os.path.join(src_dir, name)
         dp = os.path.join(dst_dir, name)
         if os.path.isdir(sp):
+            entries = [x for x in os.listdir(sp) if x not in ('README.md', '.DS_Store')]
+            if not entries:
+                continue
             if os.path.exists(dp):
                 shutil.rmtree(dp)
             shutil.copytree(sp, dp, ignore=shutil.ignore_patterns('README.md', '.DS_Store'))

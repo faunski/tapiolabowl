@@ -5,7 +5,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tapiolabowl",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "site" },
+  // worker/index.js adds the calendar feeds (/calendar/…); every other address is a file from site/
+  "main": "worker/index.js",
+  "assets": { "directory": "site", "binding": "ASSETS" },
   // the league's own address, plus the free tapiolabowl.jaantila-samuel.workers.dev one
   "routes": [
     { "pattern": "tapiolabowl.org", "custom_domain": true },

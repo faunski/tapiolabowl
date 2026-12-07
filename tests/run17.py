@@ -33,9 +33,10 @@ def drag_to_top(page, k):   # phone-style long drag by the handle: hold near the
     g = page.locator(f'.hgrip[data-hk="{k}"]'); g.scroll_into_view_if_needed(); bb = g.bounding_box()
     page.mouse.move(bb['x'] + 15, bb['y'] + 15); page.mouse.down()
     for i in range(12): page.mouse.move(bb['x'] + 15, bb['y'] + 15 - (bb['y'] - 60) * (i + 1) / 12); page.wait_for_timeout(15)
-    for i in range(220):
+    for i in range(600):
         page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(8)
         if page.evaluate('window.scrollY') == 0 and i > 20: break
+    for i in range(8): page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(30)   # a moment at the top before letting go
     page.mouse.up(); page.wait_for_timeout(400)
 def order(page): return page.eval_on_selector_all('#app .hlist > .hblk', 'es=>es.map(e=>e.dataset.k)')
 def edit_order(page): return page.eval_on_selector_all('#hList > .hblk', 'es=>es.map(e=>e.dataset.k)')
@@ -89,7 +90,7 @@ with sync_playwright() as p:
 
     # ---------- a coach: standard layout first
     as_user(page, 'c1', False, 'home'); page.wait_for_timeout(300)
-    std = ['todo', 'mine', 'news', 'notice', 'stats', 'standings', 'fixtures', 'leaders']   # no result yet, and "Recent changes" is admin-only
+    std = ['todo', 'mine', 'news', 'notice', 'stats', 'standings', 'fixtures', 'cal', 'leaders']   # no result yet, and "Recent changes" is admin-only
     assert order(page) == std, order(page)
     assert side_by_side(page, 'todo', 'mine') and side_by_side(page, 'standings', 'fixtures')   # the half-width blocks pair up as before
     assert all(wide(page, k) for k in ['news', 'notice', 'stats', 'leaders'])
@@ -123,6 +124,7 @@ with sync_playwright() as p:
     eo = edit_order(page); assert eo.index('stats') == eo.index('notice') - 1 and not side_by_side(page, 'stats', 'notice', '#hList')
     resize(page, 'notice', .4, 'r'); assert not wide(page, 'notice', '#hList') and side_by_side(page, 'stats', 'notice', '#hList')
     # while held still over a spot, nothing keeps jumping back and forth
+    page.set_viewport_size({'width': 1280, 'height': 1500}); page.wait_for_timeout(200)   # both blocks on screen, so the page doesn't scroll by itself under the pointer
     x, y = grab(page, 'leaders'); t = box(page, 'standings', '#hList'); glide(page, x, y, t['x'] + t['width'] * .3, t['y'] + 20)
     seen = set()
     for i in range(20): page.mouse.move(t['x'] + t['width'] * .3 + (i % 2), t['y'] + 20); page.wait_for_timeout(20); seen.add(tuple(edit_order(page)))
@@ -130,6 +132,7 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/arrange-dragging.png')
     page.mouse.up(); page.wait_for_timeout(450)
     eo = edit_order(page); assert eo.index('leaders') == eo.index('standings') - 1, eo
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(200)
     # keyboard: "Leaders" back down one place with the arrow keys on its handle; focus stays there
     page.focus('.hgrip[data-hk=leaders]'); page.keyboard.press('ArrowRight'); page.wait_for_timeout(250)
     eo2 = edit_order(page); assert eo2.index('leaders') == eo.index('leaders') + 1, eo2
@@ -142,7 +145,7 @@ with sync_playwright() as p:
     assert order(page) == [k for k in want if k != 'stats'], (order(page), want)
     assert page.locator('#app .tile').count() == 0   # hidden block is gone
     assert side_by_side(page, 'notice', 'standings')   # the next half-width block moves up beside it
-    assert order(page)[-2:] == ['leaders', 'fixtures'] and wide(page, 'fixtures')   # half width with nothing beside it: it fills its row instead of leaving a gap
+    assert order(page)[-3:] == ['leaders', 'fixtures', 'cal'] and side_by_side(page, 'fixtures', 'cal')   # two half-width blocks share the last row
     page.screenshot(path=OUT + '/arranged-light.png', full_page=True)
 
     # saved on the coach's own profile (and only there)
@@ -150,7 +153,7 @@ with sync_playwright() as p:
     me = store(page, 'members')['c1']
     assert me['homeOrder'][:1] == ['news'] and me['homeHide'] == ['stats'] and me['name'] == 'Coach One', me
     assert me['homeHalf'] == ['notice', 'stats'] and me['homeFull'] == [], me
-    assert set(me['homeOrder']) == {'todo', 'mine', 'news', 'notice', 'latest', 'stats', 'standings', 'fixtures', 'leaders', 'changes'}   # blocks not on screen keep a place too
+    assert set(me['homeOrder']) == {'todo', 'mine', 'news', 'notice', 'latest', 'round', 'stats', 'standings', 'fixtures', 'cal', 'leaders', 'changes'}   # blocks not on screen keep a place too
     assert 'homeOrder' not in store(page, 'members')['own']
 
     # another device: no local copy, the profile brings it back

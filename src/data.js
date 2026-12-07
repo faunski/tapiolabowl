@@ -276,15 +276,21 @@ const EB={id:'eb26',name:'EuroBowl 2026',short:'EuroBowl 2026',
 const WC={id:'wc27',name:'World Cup 2027 (Rules Pack v3.0)',short:'World Cup 2027',
  teams:{'amazon':[1100,44],'black-orc':[1180,72],'bretonnian':[1160,66],'chaos-chosen':[1140,66],'chaos-dwarf':[1200,66],'chaos-renegade':[1160,72],'dark-elf':[1100,44],'dwarf':[1200,72],'elven-union':[1140,52],'gnome':[1180,60],'goblin':[1180,72],'halfling':[1180,72],'high-elf':[1100,44],'human':[1100,52],'imperial-nobility':[1140,66],'khorne':[1200,66],'lizardmen':[1140,44],'necromantic-horror':[1160,52],'norse':[1200,60],'nurgle':[1100,60],'ogre':[1200,72],'old-world-alliance':[1100,44],'orc':[1100,52],'shambling-undead':[1100,52],'skaven':[1100,52],'slann':[1160,52],'snotling':[1100,66],'tomb-kings':[1140,60],'underworld-denizens':[1100,52],'vampire':[1200,52],'wood-elf':[1100,44]},
  ind:['mascot','kegs','bribes','rookies','chef']};
+const BRIBERY=t=>hasRule(t,'Bribery and Corruption');
+/* Prices and limits checked against bbtc.pl (EuroBowl 2026 and World Cup 2027 v3.0 rulesets, December 2026).
+   Bribery and Corruption teams: Bribes 50k (up to 6) and the Dodgy League Rep for 80k. */
 const IND={
- dodgy:{n:'Biased Referee: Dodgy League Rep',c:()=>120,max:1},
+ dodgy:{n:'Biased Referee: Dodgy League Rep',c:t=>BRIBERY(t)?80:120,max:1},
  kegs:{n:"Blitzer's Best Kegs",c:()=>50,max:2},
- bribes:{n:'Bribes',c:t=>hasRule(t,'Bribery and Corruption')?50:100,max:3},
- chef:{n:'Halfling Master Chef',c:t=>t.leagues.includes('Halfling Thimble Cup')?100:300,max:1},
+ bribes:{n:'Bribes',c:t=>BRIBERY(t)?50:100,max:3,mx:t=>BRIBERY(t)?6:3},
+ chef:{n:'Halfling Master Chef',c:t=>t&&t.n==='Halfling'?100:300,max:1},
  mortuary:{n:'Mortuary Assistant',c:()=>100,max:1,ok:t=>hasRule(t,'Masters of Undeath'),why:'Masters of Undeath teams only'},
  plague:{n:'Plague Doctor',c:()=>100,max:1,ok:t=>hasRule(t,'Favoured of Nurgle')||hasRule(t,'Favoured of (choose)'),why:'Favoured of Nurgle teams only'},
- rookies:{n:'Riotous Rookies',c:()=>100,max:1,ok:t=>hasRule(t,'Low Cost Linemen'),why:'Low Cost Linemen teams (Ogres, Snotlings) only'},
+ rookies:{n:'Riotous Rookies',c:()=>150,max:1,ok:t=>hasRule(t,'Low Cost Linemen'),why:'Low Cost Linemen teams (Ogres, Snotlings) only'},
  mascot:{n:'Team Mascot',c:()=>25,max:1},
- wapo:{n:'Wandering Apothecaries',c:()=>100,max:2},
+ wapo:{n:'Wandering Apothecaries',c:()=>100,max:2,ok:t=>!t||t.apo!==0,why:'not for teams that can’t hire an Apothecary'},
  weather:{n:'Weather Mage',c:()=>25,max:1}};
-const RULESETS={eb26:EB,wc27:WC};
+const indMax=(d,t)=>d.mx&&t?d.mx(t):d.max;
+/* Custom budget: no tournament pack; the coach sets the treasury (e.g. 1600k) and extra skills are paid from it at the league's advancement values. */
+const CUSTOM={id:'custom',name:'Custom budget (set your own treasury)',short:'Custom budget',ind:Object.keys(IND),dflt:1000};
+const RULESETS={eb26:EB,wc27:WC,custom:CUSTOM};
