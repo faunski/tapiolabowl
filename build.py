@@ -21,6 +21,8 @@ def write(path, text):
 page = read('src', 'index.html')
 data = (read('src', 'data.js') + '\n' + read('src', 'skills.js') + '\n' + read('src', 'emblems.js') + '\n' + read('src', 'names.js') + '\n' + read('src', 'ics.js').replace('export function', 'function')).replace('</script', '<\\/script')
 assert '/*@DATA@*/' in page, 'src/index.html lost its /*@DATA@*/ marker'
+assert '/*@TRAINING@*/' in page, 'src/index.html lost its /*@TRAINING@*/ marker'
+page = page.replace('/*@TRAINING@*/', read('src', 'training.js').replace('</script', '<\\/script'))   # inside the main script, so it can use the app's helpers
 built = page.replace('/*@DATA@*/', data)
 
 # Claude artifact version (data and app inlined, talks to the Claude platform)

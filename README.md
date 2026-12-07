@@ -14,6 +14,7 @@ It's a plain single-page app with no framework and no npm packages.
 | `src/data.js` | Rules data: `TEAMS` (Third Season rosters), skills, EuroBowl and World Cup rulesets, inducements. |
 | `src/skills.js` | The skill glossary: a short summary of every Third Season skill and trait (`SKILL_INFO`), written for this site and checked against the BB2025 texts on bbtc.pl. `[Name]` in a summary links to that skill. |
 | `src/emblems.js` | Race emblems: one small vector badge per race (`RACE_EMBLEM`, colour + SVG drawing), drawn by `raceEmblem(race, size)`. Shown next to team-list names, on the Teams page, race pages and team-list friendlies. |
+| `src/training.js` | The Training ground (`#training`): a practice pitch with drag-and-drop players for tackle zones, dodging, blocking (assists, Guard) and passing (range bands, interceptions). `build.py` inlines it at `/*@TRAINING@*/` inside the main script, so it can use the app's helpers. |
 | `src/names.js` | The race- and position-aware player name generator (`NG`). |
 | `src/ics.js` | Builds calendar files (.ics) of matches. Used by the page (download buttons) and by the Worker. |
 | `worker/index.js` | The Cloudflare Worker: serves the calendar feeds `/calendar/league.ics` and `/calendar/<team id>.ics` (read from Firestore's public REST API, cached 15 minutes); every other address is a file from `site/`. |
@@ -32,7 +33,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run31.py
+cd tests && python3 run.py       # main suite; also run2.py … run31.py, run33.py
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
@@ -58,6 +59,7 @@ Rules of the road:
 - Custom ruleset (`rules: 'custom'`): the coach sets the treasury in `budget` (k). Everything — players, extra skills (primary 20k, secondary 40k, elite 30k/50k as in EuroBowl), staff, inducements, Star Players — comes out of it; no tiers or stack limits.
 - Match calendar: for coaches every day is clickable, and the chosen day shows "＋ Add a match", which opens the Add match form with that date filled in (`matchForm(null, date)`). Visitors only see days that have matches as buttons.
 - Stat blocks: `#block-<list id>` (team lists) and `#teamblock-<team id>` (league teams) show the roster to read at the table instead of a printout. They use the same data as the printable sheets (`listSheetData`, `teamSheetData`); on a phone each player becomes a small card with the stats in a row of boxes. A team list's stat block hides the site menu and side panels (`html[data-blk]`) and leaves out the extra-skill cost line; Back returns to the top of the list.
+- Training ground: `#training`, a menu tab open to everyone. Four practices (tackle zones, dodging, blocking, passing) plus an empty pitch; drag players or move them with the arrow keys, tap to choose who acts, tick skills per player. Nothing is written to Firestore; the pitch is kept per device in localStorage `tbb-training`. On phones the pitch turns upright. Not yet checked against the Third Season rulebook (marked on the page): the pass range bands (measured centre to centre: quick up to 3.5 squares, short 7, long 10.5, bomb 14) and the −3 interception modifier. Tested by `run33.py`.
 - Backups: "Download backup" stores the time in `league/main.lastBackup`; admins get a reminder on the home page once results pile up after it.
 - Run the tests before pushing. A push to `main` goes live straight away.
 
