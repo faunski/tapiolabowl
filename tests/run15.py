@@ -120,6 +120,6 @@ with sync_playwright() as p:
     assert page.evaluate("document.getElementById('rcFold').open"); page.click('#rcFold summary h3'); page.wait_for_timeout(150)
     go(page, 'home'); page.wait_for_timeout(200); assert not page.evaluate("document.getElementById('rcFold').open")
     page.click('#rcFold summary h3'); page.wait_for_timeout(150); assert page.evaluate("document.getElementById('rcFold').open")
-    assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('.newsbox')).marginBottom)") >= 20
+    assert page.evaluate("(()=>{const b=document.querySelector('.newsbox').closest('.hblk');return b.nextElementSibling.getBoundingClientRect().top-b.getBoundingClientRect().bottom})()") >= 20   # room under the news
     b.close()
 print('ERRORS', errors)
