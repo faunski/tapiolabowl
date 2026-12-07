@@ -344,6 +344,12 @@ body{background-image:none}
 .hb{position:relative;aspect-ratio:2400/694}   /* the artwork's height; the picture continues behind the bar below */
 .herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:12px 16px 12px;margin-top:-14px;background:linear-gradient(180deg,transparent,rgba(14,11,8,.6) 22px,rgba(14,11,8,.72));color:#f1ece3;font-size:15px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7);position:relative}
 .herobar .heronext{margin:0;align-self:center}
+/* next-match pill: always one line; it drops below the season text when it can't fit beside it, and long team names end in "…" only when even a full line is too narrow */
+.heronext{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;flex:0 0 auto;max-width:100%;min-width:0;box-sizing:border-box}
+.heronext b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.heronext .hnl,.heronext .hnv,.heronext .hnd{flex:none}.heronext .hnl{margin-right:1px}
+.heronext svg,.heronext img{margin:0}.heronext .ds{display:none}
+@media(max-width:600px){.herobar{padding-left:10px;padding-right:10px}.heronext{font-size:13px;padding:6px 10px;gap:4px}.heronext .crest{width:18px;height:auto}.heronext .dl{display:none}.heronext .ds{display:inline}}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:600px){.herowrap.logo{background-position:center top;background-size:165% auto}.hb{aspect-ratio:auto;height:37vw}.herobar{font-size:14px}}   /* phones: sized so the whole title fits; the picture still runs on behind the bar */
 .th{display:flex;gap:18px;align-items:center}.crest{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
@@ -376,6 +382,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+/* "30.12." / "12/30": the date without the year, for tight spots on phones */
+const fmtDay=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'numeric'})};
+/* team names in the hero "Next:" pill: when the line is too tight, the longer name gives up the space first, and a short name (12 letters or less) is never cut; two long names both give a little; a long name keeps at least about 4 letters */
+const pillNames=(a,b)=>{const L=[a,b].map(n=>String(n).length),long=L[0]>=L[1]?0:1,both=L[0]>12&&L[1]>12;return [a,b].map((n,i)=>`<b style="flex-shrink:${both?1:i===long?1000:0}${L[i]>8?';min-width:4em':''}">${esc(n)}</b>`)};
 const fmtDate=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
 const fmtK=k=>Math.round(num(k)).toLocaleString('en-US')+'k';
 const sign=n=>n>0?'+'+n:String(n);
@@ -750,7 +760,7 @@ function vHome(){
   if(writer()&&!S.data.league.get('main')&&adminUI())setup=`<div class="note" style="margin-bottom:18px"><b>Welcome, commissioner.</b> Name the league and check the points and SPP settings on the <a href="#league">League</a> tab, then add teams on the <a href="#teams">Teams</a> tab.</div>`;
   const feature=lastM?`<div class="big"><a class="tn r" href="#team-${esc(lastM.home)}">${esc(tname(lastM.home))}${crest(T(lastM.home),34)}</a><a class="sc" href="#match-${esc(lastM.id)}" style="text-decoration:none">${int0(lastM.hs)} – ${int0(lastM.as)}</a><a class="tn" href="#team-${esc(lastM.away)}">${crest(T(lastM.away),34)}${esc(tname(lastM.away))}</a><div class="meta">Latest result · ${mLabel(lastM)}${lastM.date?' · '+esc(fmtDate(lastM.date)):''}</div></div>`:'';
   const nx=up[0];
-  const hero=`<section class="herowrap logo"><h1 class="sr">${esc(c.name||'Blood Bowl League')}</h1><div class="hb" role="img" aria-label="Tapiola Blood Bowl"></div><div class="herobar"><span>${esc(d.view||c.season||'')}${d.view||c.season?' · ':''}${teams.length} team${teams.length===1?'':'s'} · ${done} of ${total} league games played</span>${nx?`<a class="heronext" href="#match-${esc(nx.id)}">Next: ${crest(T(nx.home),22)}<b>${esc(tname(nx.home))}</b> v ${crest(T(nx.away),22)}<b>${esc(tname(nx.away))}</b>${nx.date?' · '+esc(fmtDate(nx.date)):''}</a>`:''}</div></section>`;
+  const hero=`<section class="herowrap logo"><h1 class="sr">${esc(c.name||'Blood Bowl League')}</h1><div class="hb" role="img" aria-label="Tapiola Blood Bowl"></div><div class="herobar"><span>${esc(d.view||c.season||'')}${d.view||c.season?' · ':''}${teams.length} team${teams.length===1?'':'s'} · ${done} of ${total} league games played</span>${nx?`<a class="heronext" href="#match-${esc(nx.id)}" title="${esc(tname(nx.home))} v ${esc(tname(nx.away))}"><span class="hnl">Next:</span>${crest(T(nx.home),22)}${pillNames(tname(nx.home),tname(nx.away))[0]}<span class="hnv">v</span>${crest(T(nx.away),22)}${pillNames(tname(nx.home),tname(nx.away))[1]}${nx.date?`<span class="hnd">· <span class="dl">${esc(fmtDate(nx.date))}</span><span class="ds">${esc(fmtDay(nx.date))}</span></span>`:''}</a>`:''}</div></section>`;
   return `${liveBanner()}${hero}${setup}${(()=>{const a=todoCard(),b=myUpcomingCard();return a||b?`<div class="grid g2 homeduo">${a}${b}</div>`:''})()}${newsSection()}${c.notice?`<div class="note pre" style="margin-bottom:18px"><b>Notice board</b><br>${esc(c.notice)}</div>`:''}
   ${feature}
   <div class="hero sec"><div class="tile"><div class="v">${teams.length}</div><div class="k">Teams</div></div><div class="tile"><div class="v">${done}/${total}</div><div class="k">League games played</div></div><div class="tile"><div class="v">${tdTot}</div><div class="k">Touchdowns</div></div><div class="tile"><div class="v">${casTot}</div><div class="k">Casualties</div></div><div class="tile"><div class="v">${dead}</div><div class="k">Players killed</div></div></div>
