@@ -1,0 +1,16 @@
+// Cloudflare Workers settings. Cloudflare builds the site from this repository on
+// every push to main: it runs `python3 build.py` and then `npx wrangler deploy`,
+// which publishes the static files in site/ as the Worker "tapiolabowl".
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tapiolabowl",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "site" },
+  // the league's own address, plus the free tapiolabowl.jaantila-samuel.workers.dev one
+  "routes": [
+    { "pattern": "tapiolabowl.org", "custom_domain": true },
+    { "pattern": "www.tapiolabowl.org", "custom_domain": true }
+  ],
+  "workers_dev": true,
+  "preview_urls": true
+}

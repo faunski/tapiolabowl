@@ -3,4 +3,6 @@ build/
 tests/out/
 __pycache__/
 .netlify
+.wrangler
+node_modules/
 .DS_Store

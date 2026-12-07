@@ -2,7 +2,7 @@
 
 League site for the Tapiola Blood Bowl league: teams and rosters (Blood Bowl Third Season data for 32 races), fixtures, standings, playoffs, leaders, a live match screen with pre-game and post-game helpers, one-off EuroBowl 2026 / World Cup 2027 team lists, coach accounts with approval, team logos and per-race artwork.
 
-Live site: https://tapiolabowl.netlify.app (Firebase for data and sign-in, Netlify for hosting).
+Live site: https://tapiolabowl.org (Firebase for data and sign-in, Cloudflare Workers for hosting). The same site is also at https://tapiolabowl.jaantila-samuel.workers.dev.
 
 ## How it's built
 
@@ -17,10 +17,12 @@ It's a plain single-page app with no framework and no npm packages.
 | `firebase/fb-config.js` | Firebase project settings and the commissioner's email. Public by design; the rules protect the data. |
 | `firebase/fb-boot.js`, `fb-shim.js` | Give the app its storage, user and downloads API (`claude.use('db')`, `'user'`, `'downloads'`), implemented on Firebase. |
 | `firebase/firestore.rules` | Security rules. Paste into Firebase console → Firestore → Rules after any change. |
-| `build.py` | Builds `site/` (what Netlify publishes) and `build/claude/` (single-file version, also used by tests). Python standard library only. |
+| `build.py` | Builds `site/` (what Cloudflare publishes) and `build/claude/` (single-file version, also used by tests). Python standard library only. |
 | `tests/` | Browser tests (Playwright + Chrome). `mock.js` fakes the storage API, `fakefb.js` fakes the Firebase SDK, including a copy of the security rules. |
 
-Netlify runs `python3 build.py` and publishes `site/` on every push to `main` (see `netlify.toml`).
+| `wrangler.jsonc` | Cloudflare Worker settings: the Worker's name, `site/` as its static files, and the `tapiolabowl.org` / `www.tapiolabowl.org` custom domains. |
+
+Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.py` and then `npx wrangler deploy` on every push to `main`, which publishes `site/` as the Worker `tapiolabowl`. Pushes to other branches get a preview address instead. The free plan has 3,000 build minutes a month and a build takes well under a minute, so pushing is effectively free. Visitor requests for the static files are free and unlimited.
 
 ## Working on it
 
