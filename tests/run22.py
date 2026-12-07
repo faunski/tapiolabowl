@@ -50,7 +50,7 @@ with sync_playwright() as p:
     keys = re.findall(r"'([a-z-]+)'", re.search(r"const RACE_ART=new Set\(\[(.*?)\]\)", srcs).group(1))
     races = dict(re.findall(r"^'([a-z-]+)':R_\('([^']+)'", data, re.M))
     for k in keys: assert f'[data-art={k}]{{--art:url(art-{k}.jpg)' in srcs, k   # a CSS rule for each
-    assert len(keys) == 13 and all(k in races for k in keys), keys   # every key is a real race
+    assert len(keys) == 15 and all(k in races for k in keys), keys   # every key is a real race
     for k in keys: assert _os.path.exists(f'{REPO}/assets/art-{k}.jpg') and _os.path.exists(f'{REPO}/site/art-{k}.jpg'), k
     for i, k in enumerate(keys): put(page, f'teams/t{i}', {'name': races[k] + ' XI', 'raceKey': k, 'race': races[k], 'rerolls': 0, 'rerollCost': 50, 'fans': 1, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
     for i in range(0, len(keys) - 1, 2): put(page, f'matches/m{i}', {'kind': 'league', 'round': 1, 'date': '2026-12-20', 'home': f't{i}', 'away': f't{i+1}', 'status': 'scheduled', 'createdAt': i})
