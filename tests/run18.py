@@ -76,12 +76,24 @@ with sync_playwright() as p:
     go(page, 'team-vik'); x = bg(page); assert not x['duel'] and x['root'] == 'norse' and not x['lshow'], x
     go(page, 'home'); x = bg(page); assert not x['duel'] and x['root'] == '', x
 
-    # ---------- splatters: panels are numbered so neighbours differ, and the looks are drawn
-    go(page, 'home')
-    sp = page.eval_on_selector_all('#app .card, #app .round, #app .tile', 'es=>es.map(e=>[e.dataset.sp,getComputedStyle(e).backgroundImage.includes("data:image/svg")])')
-    assert len(sp) >= 5 and all(s[0] is not None for s in sp) and len({s[0] for s in sp}) >= 4 and sum(1 for s in sp if s[1]) >= 3, sp
-    assert 'data:image/svg' in page.evaluate("getComputedStyle(document.querySelector('header.top')).backgroundImage")
-    assert 'grain' not in open(REPO + '/src/index.html').read()   # the noise texture is gone for good
+    assert 'SPLATTERS' not in open(REPO + '/src/index.html').read() and 'grain' not in open(REPO + '/src/index.html').read()   # both decorations were taken off
+    # ---------- the race next to team names on match pages
+    go(page, 'match-m1')
+    big = page.inner_text('#app .big'); assert 'Vikings(Norse)' in big.replace(' ', '').replace('\n', '') and 'Gobbos(Goblin)' in big.replace(' ', '').replace('\n', ''), big
+    assert page.locator('#app .card h3 .trace').count() == 2
+    page.locator('#app .big').screenshot(path=OUT + '/race-tag-match.png')
+    go(page, 'pre-m1'); h = page.inner_text('#app h2.crh'); assert '(Norse)' in h and '(Goblin)' in h, h
+    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'match-m2'); page.wait_for_timeout(150)
+    page.locator('#app .big').screenshot(path=OUT + '/race-tag-390.png')
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    page.set_viewport_size({'width': 1280, 'height': 900})
+    go(page, 'home'); assert '(Norse)' not in page.inner_text('#app .hero, #app .round') if page.locator('#app .round').count() else True   # not on the lists, only on match pages
+    # ---------- home: an upcoming-match row opens the match page; its button still goes to the pre-game
+    put(page, 'teams/vik', {**store(page, 'teams')['vik'], 'ownerId': 'own'}); go(page, 'home'); page.wait_for_timeout(200)
+    row = page.locator('li:has(a.upm)').filter(has_text='Gobbos').first
+    assert row.locator('a.btn').get_attribute('href') == '#pre-m1', row.inner_html()
+    row.locator('a.upm').click(); page.wait_for_timeout(300)
+    assert page.evaluate('location.hash') == '#match-m1'
     # ---------- League page: Recent changes is the last box, folds away and stays folded
     go(page, 'league')
     last = page.evaluate("(()=>{const c=[...document.querySelectorAll('#app .card')];return c[c.length-1].id})()")

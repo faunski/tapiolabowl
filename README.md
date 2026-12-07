@@ -20,7 +20,6 @@ It's a plain single-page app with no framework and no npm packages.
 | `build.py` | Builds `site/` (what Cloudflare publishes) and `build/claude/` (single-file version, also used by tests). Python standard library only. |
 | `tests/` | Browser tests (Playwright + Chrome). `mock.js` fakes the storage API, `fakefb.js` fakes the Firebase SDK, including a copy of the security rules. |
 
-| `tools/splatters.py` | Draws the blood-splatter decorations and writes their CSS into `src/index.html`; `--remove` takes them off. |
 | `wrangler.jsonc` | Cloudflare Worker settings: the Worker's name, `site/` as its static files, and the `tapiolabowl.org` / `www.tapiolabowl.org` custom domains. |
 
 Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.py` and then `npx wrangler deploy` on every push to `main`, which publishes `site/` as the Worker `tapiolabowl`. Pushes to other branches get a preview address instead. The free plan has 3,000 build minutes a month and a build takes well under a minute, so pushing is effectively free. Visitor requests for the static files are free and unlimited.
