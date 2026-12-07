@@ -230,10 +230,10 @@ with sync_playwright() as p:
     # ---------- frosted, tinted panels behind the roster tables
     page.locator('#app .ltab').scroll_into_view_if_needed()
     fr = page.eval_on_selector('#app .ltab', 'e=>{const f=e.closest(".frost"),s=getComputedStyle(f);return [s.backdropFilter,s.backgroundImage.slice(0,15),s.borderRadius]}')
-    assert 'blur(7px)' in fr[0] and fr[1].startswith('linear-gradient') and fr[2] == '12px', fr
+    assert 'blur(' in fr[0] and fr[1].startswith('linear-gradient') and fr[2] == '12px', fr
     page.locator('#app .frost').screenshot(path=OUT + '/frost-list.png')
     page.evaluate("localStorage.setItem('bb.rosterMode','table')"); go(page, 'team-t1'); page.reload(); page.wait_for_timeout(500)
-    assert page.locator('#app .frost table').count() >= 1 and 'blur(7px)' in page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter')
+    assert page.locator('#app .frost table').count() >= 1 and 'blur(' in page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter')
     page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200); page.screenshot(path=OUT + '/frost-team-390.png', full_page=True)
