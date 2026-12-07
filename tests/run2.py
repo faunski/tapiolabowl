@@ -183,22 +183,41 @@ with sync_playwright() as p:
     assert 'Legal' in text(page), [x for x in text(page).split('\n') if 'fix' in x.lower()][:5]
     # numbers check via meters
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText)')
-    assert v[0].replace('\n', '') == '700/1080k' and v[1].replace('\n', '') == '130/190k', v
+    assert v[0].replace('\n', '') == '700/1080k' and v[1].replace('\n', '') == '130/160k', v
     # 4 secondaries -> error; stack with secondary -> error
     setsk(3, 0, 'Catch'); setsk(4, 0, 'Sidestep'); setsk(5, 0, 'Sprint')
     t = text(page); assert '4 players have a Secondary advancement' in t, t[:800]
     setsk(5, 0, ''); setsk(6, 0, 'Fend'); setsk(6, 1, 'Pro')
     assert '2 players have a Stack' not in text(page)
-    # flowing funds all to team budget -> skill budget 130 < spend
-    page.fill('#l-ff', '30'); page.dispatch_event('#l-ff', 'change'); page.wait_for_timeout(80)
-    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
-    assert v[0] == '700/1110k' and v[1].endswith('/160k'), v
-    assert 'Over the skill budget' in text(page)
-    page.fill('#l-ff', '0'); page.dispatch_event('#l-ff', 'change'); page.wait_for_timeout(80)
+    # Flowing Funds: one 30k pool that covers going over either budget, no manual split
+    tiles = lambda: page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    v = tiles(); g, sg = int(v[0].split('/')[0]), int(v[1].split('/')[0])
+    assert v[0].endswith('/1080k') and v[1].endswith('/160k') and v[2] == f"{max(0,g-1080)+max(0,sg-160)}/30k", v
+    assert page.locator('#l-ff').count() == 0 and 'shared reserve' in text(page)
+    for i in (6, 4, 3):  # back to Block, Dodge, Wrestle+Tackle = 130k Skill Gold
+        setsk(i, 1, ''); setsk(i, 0, '')
+    v = tiles(); assert v[1] == '130/160k' and v[2] == '0/30k', v
+    page.fill('#l-rr', '8'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(80)   # +250k = 950k
+    addpos(0, 3)                                                                                  # +150k = 1100k
+    v = tiles(); assert v[0] == '1100/1080k' and v[2] == '20/30k', v
+    t = text(page); assert 'Over budget' not in t and '20k of the 30k Flowing Funds used' in t and 'Legal' in t, t[:900]
+    assert 'Flowing Funds' in page.inner_text('#app .tile:nth-child(1) .k')
+    assert page.eval_on_selector('#app .tile .v', 'e=>e.style.color') == 'var(--gold)'
+    setsk(3, 0, 'Catch')                                                                          # +40k Skill Gold: 20+10 = 30, still fits
+    v = tiles(); assert v[1] == '170/160k' and v[2] == '30/30k' and 'Over budget' not in text(page), v
+    setsk(4, 0, 'Sidestep')                                                                       # 20 + 50 = 70 > 30
+    t = text(page); assert 'Over budget: 20k over the team budget and 50k over the Skill Gold, 70k in all, but Flowing Funds only cover 30k.' in t, t[:900]
+    assert page.eval_on_selector('#app .tile .v', 'e=>e.style.color') == 'var(--red)'
+    setsk(4, 0, ''); setsk(3, 0, '')
+    for i in (13, 12, 11): page.click(f'[data-act=lDel][data-i="{i}"]'); page.wait_for_timeout(60)
+    page.fill('#l-rr', '3'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(80)
+    v = tiles(); assert v[0] == '700/1080k' and v[1] == '130/160k', v
+    setsk(6, 0, 'Fend'); setsk(6, 1, 'Pro')
     # stars not allowed tier 3
     assert page.locator('[data-act=lStar]').count() == 0 and 'Tiers 1–4 can’t take Star Players' in text(page)
     # reorder by dragging the grip (row 0 -> after row 2), then with the keyboard, then renumber
     sk = lambda: [x.get('skills', []) for x in store(page, 'lists')[lid]['players']]
+    page.locator('#l-mv-0').scroll_into_view_if_needed(); page.evaluate('window.scrollBy(0, 150)'); page.wait_for_timeout(100)
     g0 = page.locator('#l-mv-0').bounding_box(); r2 = page.locator('#l-mv-2').bounding_box()
     page.mouse.move(g0['x'] + g0['width'] / 2, g0['y'] + g0['height'] / 2); page.mouse.down()
     for k in range(1, 9): page.mouse.move(g0['x'] + g0['width'] / 2, g0['y'] + (r2['y'] + r2['height'] * 0.8 - g0['y']) * k / 8); page.wait_for_timeout(20)
@@ -222,8 +241,8 @@ with sync_playwright() as p:
     # switch ruleset to World Cup -> Human 1100 / 52 SPP, 1 stack
     page.select_option('#l-rules', 'wc27'); page.wait_for_timeout(120)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
-    # skills: p0 Block 6+2=8; p1 Dodge sec 10+2=12; p2 Wrestle6+Tackle8=14; p3 Catch sec 10; p4 Sidestep sec10; p6 Fend6+Pro8=14 -> 68
-    assert v[0] == '700/1100k' and v[1] == '68/52 SPP', v
+    # skills: p0 Block 6+2=8; p1 Dodge sec 10+2=12; p2 Wrestle6+Tackle8=14; p6 Fend6+Pro8=14 -> 48
+    assert v[0] == '700/1100k' and v[1] == '48/52 SPP' and len(v) == 4, v
     t = text(page); assert '2 players have two skills: this team may stack on 1 player' in t, t[:900]
 
     # ---------- WC Black Orc with stars & tax
@@ -244,8 +263,16 @@ with sync_playwright() as p:
     # big guy / position max
     addpos(2); assert 'Trained Troll' in text(page)
     assert page.locator('[data-act=lAdd][data-i="2"]').is_disabled()
-    # inducement: bribes cheaper with Bribery and Corruption
-    assert 'Bribes (50k, 0-3)' in text(page)
+    # inducement: bribes cheaper (and up to 6) with Bribery and Corruption; no Wandering Apothecaries etc. at the World Cup
+    assert 'Bribes (50k, 0-6)' in text(page) and page.get_attribute('#l-ind-bribes', 'max') == '6'
+    page.fill('#l-ind-bribes', '6'); page.dispatch_event('#l-ind-bribes', 'change'); page.wait_for_timeout(100)
+    assert 'Bribes: at most' not in text(page)
+    page.fill('#l-ind-bribes', '7'); page.dispatch_event('#l-ind-bribes', 'change'); page.wait_for_timeout(100)
+    page.wait_for_timeout(1300); assert store(page, 'lists')[lid2]['ind']['bribes'] == 6   # the box keeps it to 6
+    page.fill('#l-ind-bribes', '0'); page.dispatch_event('#l-ind-bribes', 'change'); page.wait_for_timeout(100)
+    page.select_option('#l-rules', 'eb26'); page.wait_for_timeout(150)   # EuroBowl: Dodgy League Rep 80k for these teams
+    assert 'Dodgy League Rep (80k, 0-1)' in text(page) and 'Wandering Apothecaries (100k, 0-2)' in text(page)
+    page.select_option('#l-rules', 'wc27'); page.wait_for_timeout(150)
 
     # ---------- EB Ogre stars + Snotling insignificant
     go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)
@@ -258,7 +285,7 @@ with sync_playwright() as p:
     t = text(page); assert "A Legend can't be taken alongside a Veteran" in t, t[:900]
     page.select_option('#l-stk-1', 'vet'); page.wait_for_timeout(80)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
-    assert v[1] == '80/320k', v  # 2 veterans x 40k
+    assert v[1] == '80/270k' and v[2] == '0/50k', v  # 2 veterans x 40k; Flowing Funds are a separate pool
     page.fill('#l-stn-1', 'Griff Oberwald'); page.dispatch_event('#l-stn-1', 'change'); page.wait_for_timeout(80)
     assert 'Griff Oberwald is banned' in text(page)
     go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)

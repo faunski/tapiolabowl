@@ -1,0 +1,204 @@
+# Friendlies between team lists, the Flowing Funds pool, corrected inducements and the frosted roster tables.
+import os as _os
+REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
+CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json
+from playwright.sync_api import sync_playwright
+PAGE = 'file://' + REPO + '/build/claude/index.html'
+errors = []
+def fill(page, values):
+    for name, val in values.items():
+        loc = page.locator(f'#dlgForm [name="{name}"]'); t = loc.get_attribute('type'); tag = loc.evaluate('e=>e.tagName')
+        if t == 'checkbox':
+            if bool(val) != loc.is_checked(): loc.click()
+        elif tag == 'SELECT': loc.select_option(val)
+        else: loc.fill(str(val))
+def submit(page): page.click('#dsub'); page.wait_for_timeout(250)
+def dlg(page): return page.evaluate('document.getElementById("dlg").open')
+def text(page): return page.inner_text('#app')
+def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
+def as_user(page, uid, owner, h='home'):
+    st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
+    page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
+    page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
+def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
+
+def money(page, tid):   # the treasury as the team page shows it
+    if not page.url.endswith('#team-' + tid): go(page, 'team-' + tid); page.wait_for_timeout(150)
+    v = page.eval_on_selector_all('#app .tile', "ts=>ts.filter(t=>/Treasury/.test(t.querySelector('.k')?.innerText||'')).map(t=>t.querySelector('.v').innerText)")
+    assert len(v) == 1, v
+    return int(v[0].replace(',', '').replace('k', '').replace('−', '-').strip())
+def head(page): return page.eval_on_selector('#app .teamhead', '''e=>{const r=e.querySelector('.thrank'),b=e.getBoundingClientRect(),rb=r?.getBoundingClientRect(),tr=r?.querySelector('.trophy path');
+    return {rank:r?.querySelector('b').innerText||null,trophy:tr?tr.getAttribute('fill'):null,right:r?Math.round(b.right-rb.right):null,race:e.querySelector('.racelink')?.innerText.replace('›','').trim(),
+      href:e.querySelector('a.racelink')?.getAttribute('href')||null,raceFs:parseFloat(getComputedStyle(e.querySelector('.racelink')).fontSize)}}''')
+
+
+def txt(sel): return page.inner_text(sel)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
+    ctx.add_init_script(path=REPO + '/tests/mock.js')
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
+    page.goto(PAGE); as_user(page, 'own', True)
+    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
+    put(page, 'members/c1', {'name': 'Coach One', 'createdAt': 2}); put(page, 'roles/c1', {'role': 'coach'})
+    put(page, 'members/c2', {'name': 'Coach Two', 'createdAt': 3}); put(page, 'roles/c2', {'role': 'coach'})
+    put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1'})
+    from datetime import date, timedelta
+    D = lambda n: (date.today() + timedelta(days=n)).isoformat()
+    for i, (k, n, rk, r, o) in enumerate([('t1', 'Vikings', 'norse', 'Norse', 'own'), ('t2', 'Gobbos', 'goblin', 'Goblin', 'c1')]):
+        put(page, f'teams/{k}', {'name': n, 'raceKey': rk, 'race': r, 'rerolls': 0, 'rerollCost': 60, 'fans': 1, 'ownerId': o, 'c1': '#aa2222', 'c2': '#ffffff', 'createdAt': i})
+    for i, (pid, tid, n) in enumerate([('p1', 't1', 'Bjorn'), ('p2', 't2', 'Snik')]):
+        put(page, f'players/{pid}', {'teamId': tid, 'name': n, 'pos': 'Lineman', 'num': i + 1, 'cost': 50, 'createdAt': i})
+    put(page, 'matches/m1', {'kind': 'league', 'round': 1, 'date': D(-5), 'home': 't1', 'away': 't2', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 0, 'acas': 0, 'createdAt': 1})
+    put(page, 'matches/m2', {'kind': 'league', 'round': 2, 'date': D(4), 'home': 't2', 'away': 't1', 'status': 'scheduled', 'createdAt': 2})
+    LP = lambda n: [{'pos': n, 'name': f'P{i}', 'skills': []} for i in range(11)]
+    put(page, 'lists/l1', {'name': 'Euro Vikings', 'coach': 'Boss', 'race': 'norse', 'rules': 'eb26', 'players': LP('Norse Raider'), 'ownerId': 'own', 'createdAt': 1, 'updatedAt': 1})
+    put(page, 'lists/l2', {'name': 'Cup Gobbos', 'coach': 'Coach One', 'race': 'goblin', 'rules': 'wc27', 'players': LP('Goblin Lineman'), 'ownerId': 'c1', 'createdAt': 2, 'updatedAt': 2})
+    put(page, 'lists/l3', {'name': 'Rotters', 'coach': 'Coach Two', 'race': 'shambling-undead', 'rules': 'eb26', 'players': [], 'ownerId': 'c2', 'createdAt': 3, 'updatedAt': 3})
+    as_user(page, 'own', True, 'fixtures'); page.wait_for_timeout(300)
+
+    # ---------- the Matches page has its own, purple section for team-list friendlies
+    box = txt('#app .lfxbox'); assert 'Team-list friendlies' in box and 'not part of the league' in box and 'None logged yet' in box, box
+    page.click('#app .lfxbox [data-act=lfxAdd]'); page.wait_for_timeout(200); assert dlg(page)
+    opts = page.eval_on_selector_all('#dlgForm [name=home] option', 'os=>os.map(o=>o.textContent)')
+    assert opts[1].startswith('Euro Vikings — Norse (Boss)') and len(opts) == 4, opts   # your own lists first
+    fill(page, {'home': 'l1', 'away': 'l1'}); submit(page); assert dlg(page) and "A list can't play itself." in txt('#dmsg')
+    fill(page, {'away': 'l2', 'hs': '2'}); submit(page); assert 'Fill in both scores' in txt('#dmsg')
+    fill(page, {'date': D(-2), 'as': '1', 'hcas': '3', 'notes': 'Warm-up for the EuroBowl.'}); submit(page); page.wait_for_timeout(300)
+    assert not dlg(page) and '#lfx-' in page.url, page.url
+    fid = page.url.split('#lfx-')[1]
+    doc = store(page, 'matches')[fid]
+    assert doc['kind'] == 'lists' and doc['home'] == 'l1' and doc['away'] == 'l2' and doc['status'] == 'played' and doc['hs'] == 2 and doc['as'] == 1 and doc['hcas'] == 3 and doc['by'] == 'own', doc
+    assert doc['homeName'] == 'Euro Vikings' and doc['awayRace'] == 'goblin' and doc['awayCoach'] == 'Coach One', doc
+    t = text(page)
+    for want in ['Team-list friendly', "doesn't count for the league", 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'Casualties 3 – 0', 'Warm-up for the EuroBowl.']: assert want in t, (want, t[:900])
+    sc = page.eval_on_selector_all('#app .lfxhead .dsc', 'es=>es.map(e=>[e.innerText,getComputedStyle(e).backgroundColor])')
+    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(107, 63, 168)', sc   # purple score chips
+    assert page.evaluate("[...document.querySelectorAll('.bgart .bgs')].map(e=>e.dataset.art||'')") == ['norse', 'goblin']   # each side's race picture
+    assert page.locator('#tabs a[href="#fixtures"][aria-current=page]').count() == 1
+    page.screenshot(path=OUT + '/lfx-page.png', full_page=True)
+
+    # ---------- in the Matches list, apart from (and not mixed into) the league games
+    page.click('#app .back'); page.wait_for_timeout(300); assert page.url.endswith('#fixtures'), page.url
+    rows = page.locator('#app .lfxbox .fx.lfx'); assert rows.count() == 1
+    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'Team lists' in r0 and 'Friendly' in r0, r0
+    assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
+    assert page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor') == 'rgb(107, 63, 168)'
+    assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
+    page.locator('#app .lfxbox').screenshot(path=OUT + '/lfx-matches.png')
+    page.select_option('#fxStatus', 'scheduled'); page.wait_for_timeout(200); assert page.locator('#app .lfxbox .fx').count() == 0
+    page.select_option('#fxStatus', 'all'); page.select_option('#fxTeam', 't1'); page.wait_for_timeout(200); assert page.locator('#app .lfxbox').count() == 0   # a league team picked: league games only
+    page.select_option('#fxTeam', ''); page.wait_for_timeout(200)
+
+    # ---------- the league never sees them
+    go(page, 'standings'); t = text(page); assert 'Euro Vikings' not in t and 'Cup Gobbos' not in t
+    assert page.evaluate("[...document.querySelectorAll('#app table tbody tr')].map(r=>r.innerText).join('|')").count('Vikings') >= 1
+    for h in ['home', 'records', 'leaders', 'team-t1', 'teams']:
+        go(page, h); t = page.evaluate("(()=>{const a=document.querySelector('#app').cloneNode(true);a.querySelectorAll('.hblk').forEach(b=>{if(/Recent changes/.test(b.textContent))b.remove()});return a.textContent})()")   # the change log may name it
+        assert 'Euro Vikings' not in t and 'Something went wrong' not in t, h
+    nl = page.evaluate("document.querySelector('#tabs a[href=\"#fixtures\"]').innerText"); assert 'Matches' in nl
+
+    # ---------- the lists show their friendlies and record
+    go(page, 'list-l1'); t = text(page); assert 'Friendlies played: 1 won · 0 drawn · 0 lost' in t, t[-1500:]
+    assert page.locator('#app .lfxbox .fx.lfx').count() == 1
+    go(page, 'list-l2'); assert 'Friendlies played: 0 won · 0 drawn · 1 lost' in text(page)
+    go(page, 'list-l3'); t = text(page); assert 'Friendlies played' not in t and 'None logged yet' in t
+    page.click('#app .lfxbox [data-act=lfxAdd]'); page.wait_for_timeout(200)
+    assert page.eval_on_selector('#dlgForm [name=home]', 'e=>e.value') == 'l3'   # started from a list: that list is home
+    fill(page, {'away': 'l1', 'date': D(10)}); submit(page); page.wait_for_timeout(300)
+    fid2 = page.url.split('#lfx-')[1]; assert store(page, 'matches')[fid2]['status'] == 'scheduled'
+    assert 'not played yet' in text(page) and page.locator('#app .lfxhead .dsc.none').count() == 2
+
+    # ---------- edit: a draw now
+    go(page, 'lfx-' + fid); page.click('#app [data-act=lfxEdit]'); page.wait_for_timeout(200)
+    assert page.eval_on_selector('#dlgForm [name=hs]', 'e=>e.value') == '2'
+    fill(page, {'hs': '1'}); submit(page); page.wait_for_timeout(300)
+    go(page, 'list-l1'); assert 'Friendlies played: 0 won · 1 drawn · 0 lost' in text(page)
+
+    # ---------- who can change them: the person who logged it, either list's owner, admins
+    as_user(page, 'c1', False, 'lfx-' + fid)   # owns Cup Gobbos
+    assert page.locator('#app [data-act=lfxEdit]').count() == 1 and page.locator('#app [data-act=lfxDel]').count() == 1
+    as_user(page, 'c2', False, 'lfx-' + fid)   # owns neither list
+    assert page.locator('#app [data-act=lfxEdit]').count() == 0 and page.locator('#app [data-act=lfxDel]').count() == 0
+    go(page, 'fixtures'); assert page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 1   # every coach can log one
+    as_user(page, 'own', True, 'lfx-' + fid)
+
+    # ---------- delete, then undo
+    page.click('#app [data-act=lfxDel]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
+    assert fid not in store(page, 'matches') and page.url.endswith('#fixtures')
+    page.click('#undoBtn'); page.wait_for_timeout(400); assert store(page, 'matches')[fid]['kind'] == 'lists'
+
+    # ---------- a list that's deleted later still reads right in its games
+    page.evaluate("window.claude.use('db').then(db=>db.doc('lists/l2').delete())"); page.wait_for_timeout(200)
+    go(page, 'lfx-' + fid); t = text(page); assert 'Cup Gobbos' in t and 'This list has been deleted.' in t and '(Goblin)' in t, t[:900]
+    go(page, 'fixtures'); assert 'Cup Gobbos' in txt('#app .lfxbox')
+
+    # ---------- backups include them, the calendars don't
+    go(page, 'league'); page.locator('#app [data-act=export]').first.click(); page.wait_for_timeout(400)
+    bk = json.loads(page.evaluate('window.__saved[window.__saved.length-1].data'))
+    assert {fid, fid2} <= {m['id'] for m in bk['matches']} and 'm1' in {m['id'] for m in bk['matches']}
+    go(page, 'fixtures'); page.click('#app [data-act=calAdd][data-id="league"]'); page.wait_for_timeout(200)
+    page.locator('#dlgForm [data-act=calFile]').first.click(); page.wait_for_timeout(300)
+    ics = page.evaluate('window.__saved[window.__saved.length-1].data'); assert ics.count('BEGIN:VEVENT') == 2 and 'Euro Vikings' not in ics, ics
+    page.keyboard.press('Escape')
+
+    # ---------- dark mode and a phone
+    page.evaluate('document.documentElement.dataset.theme="dark"'); go(page, 'lfx-' + fid); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/lfx-page-dark.png', full_page=True)
+    go(page, 'fixtures'); page.locator('#app .lfxbox').screenshot(path=OUT + '/lfx-matches-dark.png')
+    page.evaluate('document.documentElement.dataset.theme="light"')
+    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'fixtures'); page.wait_for_timeout(250)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.locator('#app .lfxbox').screenshot(path=OUT + '/lfx-matches-390.png')
+    go(page, 'lfx-' + fid); page.wait_for_timeout(200); assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.screenshot(path=OUT + '/lfx-page-390.png', full_page=True)
+    page.set_viewport_size({'width': 1280, 'height': 900})
+
+    # ---------- inducements as checked against the rulesets
+    go(page, 'list-l3'); t = text(page)   # Shambling Undead, EuroBowl: Mortuary Assistant, but no Wandering Apothecaries
+    assert page.is_disabled('#l-ind-wapo') and 'not for teams that can’t hire an Apothecary' in t and not page.is_disabled('#l-ind-mortuary'), t[-1500:]
+    for race, want in [('ogre', 'Riotous Rookies (150k, 0-1)'), ('halfling', 'Halfling Master Chef (100k, 0-1)'), ('gnome', 'Halfling Master Chef (300k, 0-1)'), ('snotling', 'Bribes (50k, 0-6)'), ('human', 'Dodgy League Rep (120k, 0-1)')]:
+        put(page, 'lists/x', {'name': race, 'race': race, 'rules': 'eb26', 'players': [], 'ownerId': 'own', 'createdAt': 9, 'updatedAt': 9})
+        go(page, 'lists'); go(page, 'list-x'); assert want in text(page), (race, want)
+        if race == 'human': assert not page.is_disabled('#l-ind-wapo')
+
+    # ---------- Flowing Funds: one pool for both budgets (Norse: tier 4, 1100k + 190k Skill Gold + 30k)
+    go(page, 'list-l1')
+    tiles = lambda: page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    assert tiles()[:3] == ['550/1100k', '0/190k', '0/30k'], tiles()
+    assert page.locator('#l-ff').count() == 0
+    page.fill('#l-rr', '8'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(100)   # Norse re-rolls 60k: +480 = 1030k
+    page.fill('#l-ind-chef', '1'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(100)   # +300 = 1330k: 230 over
+    t = text(page); assert 'Over budget: 230k over the team budget, 230k in all, but Flowing Funds only cover 30k.' in t, t[:1500]
+    page.fill('#l-ind-chef', '0'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(100); page.fill('#l-ac', '6'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(100)   # +60 = 1090k
+    page.fill('#l-ind-kegs', '1'); page.dispatch_event('#l-ind-kegs', 'change'); page.wait_for_timeout(100)   # +50 = 1140k: 40 over
+    assert 'Flowing Funds only cover 30k' in text(page)
+    page.fill('#l-ch', '1'); page.dispatch_event('#l-ch', 'change'); page.wait_for_timeout(100); page.fill('#l-ac', '4'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(100)   # 1130k: 30 over
+    v = tiles(); t = text(page); assert v[0] == '1130/1100k' and v[2] == '30/30k' and 'Over budget' not in t and '30k of the 30k Flowing Funds used (30k over the team budget).' in t, (v, t[:1200])
+    page.wait_for_timeout(1300)
+    page.click('[data-act=lPrint]'); page.wait_for_timeout(300)
+    sh = page.evaluate('window.__saved[window.__saved.length-1].data'); assert '30k of 30k used' in sh
+    page.evaluate("navigator.clipboard.writeText=async t=>{window.__clip=t}")
+    page.click('[data-act=lCopy]'); page.wait_for_timeout(200); assert 'Flowing Funds 30/30k' in page.evaluate('window.__clip')
+
+    # ---------- frosted, tinted panels behind the roster tables
+    page.locator('#app .ltab').scroll_into_view_if_needed()
+    fr = page.eval_on_selector('#app .ltab', 'e=>{const f=e.closest(".frost"),s=getComputedStyle(f);return [s.backdropFilter,s.backgroundImage.slice(0,15),s.borderRadius]}')
+    assert 'blur(7px)' in fr[0] and fr[1].startswith('linear-gradient') and fr[2] == '12px', fr
+    page.locator('#app .frost').screenshot(path=OUT + '/frost-list.png')
+    page.evaluate("localStorage.setItem('bb.rosterMode','table')"); go(page, 'team-t1'); page.reload(); page.wait_for_timeout(500)
+    assert page.locator('#app .frost table').count() >= 1 and 'blur(7px)' in page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter')
+    page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team.png')
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200); page.screenshot(path=OUT + '/frost-team-390.png', full_page=True)
+    b.close()
+print('ERRORS', errors)

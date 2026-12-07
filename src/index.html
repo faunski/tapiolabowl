@@ -169,6 +169,10 @@ th{font:700 14px/1.2 "Saira Condensed",sans-serif;color:var(--mute);letter-spaci
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .scroll{overflow-x:auto}
+/* roster tables (team pages and team lists): a light frosted, tinted panel so they read well over the race pictures */
+.frost{background:linear-gradient(color-mix(in srgb,var(--acc) 7%,transparent),color-mix(in srgb,var(--acc) 3%,transparent)),color-mix(in srgb,var(--card) 66%,transparent);-webkit-backdrop-filter:blur(7px) saturate(1.15);backdrop-filter:blur(7px) saturate(1.15);border:1px solid var(--line);border-radius:12px;padding:0}
+.frost thead th{background:color-mix(in srgb,var(--acc) 9%,transparent)}.frost thead th:first-child{border-top-left-radius:10px}.frost thead th:last-child{border-top-right-radius:10px}
+.frost tbody tr:last-child td{border-bottom:0}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--sec,#fff);background:var(--pri,#888);vertical-align:-2px;box-shadow:0 0 0 1px var(--line)}
 .tlink{display:inline-flex;gap:8px;align-items:center;text-decoration:none;font-weight:600}.tlink .crest{flex:none}.crest{user-select:none;-webkit-user-select:none}@media(max-width:600px){td .tlink{min-width:170px}}.tl2{display:flex;align-items:center;gap:5px}.tl2 .crest{flex:none}
 .tlink:hover span{text-decoration:underline}
@@ -243,6 +247,12 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 .round h3{padding:10px 12px;background:var(--soft);border-radius:10px 10px 0 0;font-size:19px}
 .round{border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:16px;overflow:hidden}
 .round .fx:last-child{border-bottom:0}
+/* friendlies between team lists: purple, so they can't be mixed up with league games */
+:root{--lfx:light-dark(#6b3fa8,#b58cf2)}
+.lfxbox{border-color:color-mix(in srgb,var(--lfx) 45%,var(--line))}.lfxbox>.row{padding:8px 12px;background:color-mix(in srgb,var(--lfx) 11%,var(--card));gap:8px}.lfxbox h3{background:none;padding:2px 0;border-radius:0}
+.lfxbox>p{padding:0 12px}.lfx{box-shadow:inset 4px 0 0 var(--lfx)}.lfx .fxs:not(.none){background:var(--lfx);color:light-dark(#fff,#1d1030)}
+.pill.lfxtag{background:color-mix(in srgb,var(--lfx) 16%,transparent);color:var(--lfx);margin-right:4px}
+.big.mhead.lfxhead .dsc{background:var(--lfx);color:light-dark(#fff,#1d1030)}.lfxcard{border-top:3px solid var(--lfx)}
 .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .tile .v{font:800 clamp(26px,3.4vw,36px)/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -623,7 +633,7 @@ const KINDS={league:'League',playoff:'Playoff',friendly:'Friendly'};
 
 /* ---------- state ---------- */
 const COLS=['league','teams','players','matches','ledger','brackets','lists','members','roles'];
-const S={me:{id:null,owner:false},dl:null,db:null,user:null,canWrite:null,admin:null,ro:false,ready:new Set(),failed:false,slow:false,data:{}};
+const S={lfx:new Map(),me:{id:null,owner:false},dl:null,db:null,user:null,canWrite:null,admin:null,ro:false,ready:new Set(),failed:false,slow:false,data:{}};
 for(const c of COLS)S.data[c]=new Map();
 S.log=new Map();S.news=new Map();
 let ver=0,D=null,dVer=-1;
@@ -1219,6 +1229,7 @@ function vFixtures(){
   <div class="row sec" style="margin-top:14px"><label class="f" style="width:min(100%,260px)">Team<select id="fxTeam"><option value="">All teams</option>${teams.map(t=>`<option value="${esc(t.id)}"${fxFilter.team===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label class="f" style="width:min(100%,200px)">Show<select id="fxStatus">${[['all','Everything'],['scheduled','Still to play'],['played','Results']].map(([v,l])=>`<option value="${v}"${fxFilter.status===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
   <div class="sec">${keys.length?keys.map(k=>`<div class="round"><h3>${title(k)}</h3>${groups.get(k).map(m=>fxRow(m)).join('')}</div>`).join(''):`<div class="empty">No matches here yet.${adminUI()?' Use “Generate schedule” to create a round-robin, or add matches one by one.':''}</div>`}</div>
+  ${fxFilter.team||d.view?'':`<div class="sec">${lfxSection(lfxAll().filter(m=>fxFilter.status==='all'||(fxFilter.status==='played')===(m.status==='played')))}</div>`}
   ${adminUI()&&d.ms.some(m=>kindOf(m)==='league'&&m.status!=='played')?'<p class="sec"><button class="btn dng sm" data-act="clearSched">Delete all unplayed league fixtures</button></p>':''}`;
 }
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};
@@ -1332,7 +1343,7 @@ function vTeams(){
 function rosterTable(list,tid,drag){
   const c=cfg();drag=!!drag&&canTeam(tid)&&list.length>1;
   if(!list.length)return '<div class="empty">No players on the roster yet.</div>';
-  return `<div class="scroll"><table${drag?` data-rorder="${esc(tid)}"`:''}><thead><tr>${drag?'<th class="gripc"><span class="sr">Move</span></th>':''}<th class="n">#</th><th>Position</th><th>Player</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th class="n">SPP</th><th class="n">Value</th><th>Status</th></tr></thead><tbody>${list.map(p=>{const s=pStats(p),x=pst(p.id),free=pSppFree(p);
+  return `<div class="scroll frost"><table${drag?` data-rorder="${esc(tid)}"`:''}><thead><tr>${drag?'<th class="gripc"><span class="sr">Move</span></th>':''}<th class="n">#</th><th>Position</th><th>Player</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th class="n">SPP</th><th class="n">Value</th><th>Status</th></tr></thead><tbody>${list.map(p=>{const s=pStats(p),x=pst(p.id),free=pSppFree(p);
   const ch=k=>s[k]!==s.base[k]?' style="color:var(--red);font-weight:700"':'';
   const flags=[pDead(p)?'<span class="pill red">Dead</span>':'',x.mng&&!pDead(p)?'<span class="pill red">Misses next game</span>':'',x.ni?`<span class="pill">NI ×${x.ni}</span>`:'',p.status==='retired'?'<span class="pill">Retired</span>':'',p.status==='released'?'<span class="pill">Released</span>':'',p.status==='unsigned'?'<span class="pill gold">Not re-signed</span>':'',free<0?'<span class="pill red">SPP overspent</span>':''].filter(Boolean).join(' ');
   return `<tr data-pid="${esc(p.id)}">${drag?`<td class="gripc">${rGrip(p)}</td>`:''}<td class="n">${esc(p.num??'')}</td><td>${esc(p.pos||'')}</td><td><a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a>${p.journeyman?' <span class="pill" title="Free for one game; can be hired permanently after it">Journeyman</span>':''}</td><td class="n"${ch('ma')}>${s.ma}</td><td class="n"${ch('st')}>${s.st}</td><td class="n"${ch('ag')}>${tgt(s.ag)}</td><td class="n"${ch('pa')}>${tgt(s.pa)}</td><td class="n"${ch('av')}>${s.av}+</td><td class="skills">${skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]))||'<span class="mute">–</span>'}</td><td class="n" title="Unspent / earned">${free} <span class="mute tiny">/ ${x.spp+num(p.sppAdj)}</span></td><td class="n">${fmtK(pValue(p))}</td><td>${flags||'<span class="pill grn">Ready</span>'}</td></tr>`}).join('')}</tbody></table></div>`;
@@ -1626,13 +1637,14 @@ function navLabel(h){   // what to call the page at hash h on a back button ('' 
   if(r=m.match(/^player-(.+)$/))return P(r[1])?.name||'';
   if(r=m.match(/^news-(.+)$/))return 'News';
   if(r=m.match(/^list-(.+)$/))return 'Team list';
+  if(r=m.match(/^lfx-(.+)$/))return S.lfx.has(r[1])?'Friendly':'';
   return NAV_NAMES[m||'home']||'';
 }
 function backBtn(href,label){   // back to the page you came from; href/label: where it goes when you arrived here directly
   const prev=navStack[navStack.length-2],cur=navStack[navStack.length-1],l=prev&&navKey(cur.h)===navKey(location.hash||'#home')?navLabel(prev.h):'';
   return `<p><a href="${esc(l?prev.h:href)}" class="btn sm back">← ${esc(l||label)}</a></p>`;
 }
-function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const m=h.match(/^(team|roster|games|match|player|list|pre|live|post|news)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
+function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag||homeDrag||rosterDrag||dragSettling){schedule.later=true;return}
   if(homeEdit&&route().v!=='home')homeEdit=false;
@@ -1643,12 +1655,13 @@ function render(){
   const r=route();
   if(phaseRedirect(r))return;
   {let race='',duel=null;try{if(r.v==='team'||r.v==='roster'||r.v==='games')race=T(r.id)?.raceKey;else if(r.v==='race')race=r.id;else if(r.v==='player')race=T(P(r.id)?.teamId)?.raceKey;else if(r.v==='list')race=draftOf(r.id)?.race;
-     else if(['match','pre','live','post'].includes(r.v)){const m=M(r.id);if(m)duel=[T(m.home)?.raceKey,T(m.away)?.raceKey].map(k=>RACE_ART.has(k)?k:'')}}catch{}
+     else if(['match','pre','live','post'].includes(r.v)){const m=M(r.id);if(m)duel=[T(m.home)?.raceKey,T(m.away)?.raceKey].map(k=>RACE_ART.has(k)?k:'')}
+     else if(r.v==='lfx'){const m=S.lfx.get(r.id);if(m)duel=[lfxSide(m,'home').rk,lfxSide(m,'away').rk].map(k=>RACE_ART.has(k)?k:'')}}catch{}
    const art=RACE_ART.has(race)?race:'';if((document.documentElement.dataset.art||'')!==art){if(art)document.documentElement.dataset.art=art;else delete document.documentElement.dataset.art}
    setDuelArt(duel&&(duel[0]||duel[1])?duel:null)}
   // phones: the match-flow layout (see .fbar) on the pre-game, live and post-game pages
   {const fm=['pre','live','post'].includes(r.v)&&M(r.id),fl=fm&&T(fm.home)&&T(fm.away)?r.v:'';if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}}
-  const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'?'teams':r.v==='match'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'?'lists':r.v==='records'?'leaders':r.v==='profile'?'members':r.v==='news'?'home':r.v;
+  const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'?'lists':r.v==='records'?'leaders':r.v==='profile'?'members':r.v==='news'?'home':r.v;
   for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   fitNav();
   const app=$('#app');
@@ -1657,7 +1670,7 @@ function render(){
   const y=window.scrollY,same=render.last===location.hash;
   let html;
   try{
-    html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):
+    html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='lfx'?vLfx(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):
       ({news:vNews,profile:vProfile,members:vMembers,home:vHome,standings:vStandings,fixtures:vFixtures,teams:vTeams,playoffs:vPlayoffs,leaders:vLeaders,lists:vLists,league:vLeague}[r.v]||vHome)();
     if(['home','standings','fixtures','playoffs'].includes(r.v))html=pastNote()+html;
     if(SA&&S.me.id&&!S.me.owner&&!memberOf(S.me.id)&&!dlg.open){let asked=false;try{asked=sessionStorage.getItem('tbb-asked-'+S.me.id)==='1';sessionStorage.setItem('tbb-asked-'+S.me.id,'1')}catch{}
@@ -2265,8 +2278,7 @@ function checkList(L){
   if(isEB&&!tier){o.err.push(`${t.n} teams aren't in the EuroBowl 2026 tier list.`);return o}
   if(!isEB&&!wc){o.err.push(`${t.n} teams aren't in the World Cup 2027 tier table.`);return o}
   const stars=(L.stars||[]).filter(s=>s&&(s.name||num(s.cost)));
-  let ffTeam=0;
-  if(isEB){ffTeam=Math.min(tier.ff,Math.max(0,num(L.ff)));o.budget=tier.tb+ffTeam;o.skillBudget=tier.sg+(tier.ff-ffTeam);o.tierText=`Tier ${tier.n}: team budget ${tier.tb}k, Skill Gold ${tier.sg}k, Flowing Funds ${tier.ff}k`}
+  if(isEB){o.budget=tier.tb;o.skillBudget=tier.sg;o.ff=tier.ff;o.tierText=`Tier ${tier.n}: team budget ${tier.tb}k, Skill Gold ${tier.sg}k, Flowing Funds ${tier.ff}k`}
   else{o.budget=wc[0];o.skillBudget=wc[1];o.stacks=(wc[1]>=60?2:1);o.starsOk=wc[1]>=60;o.tierText=`${wc[0]}k gold and ${wc[1]} SPP; ${o.stacks===2?'two skills on up to two players':'two skills on one player'}; Star Players ${o.starsOk?'allowed':'not allowed'}`}
   const P=L.players||[],counts={};let bgc=0,insig=0,secN=0,stackN=0;
   P.forEach((pl,i)=>{
@@ -2301,7 +2313,7 @@ function checkList(L){
   o.ind=0;
   for(const [k,v] of Object.entries(L.ind||{})){const n=int0(v);if(!n)continue;const d=IND[k];
     if(!d||!R.ind.includes(k)){o.err.push(`${d?d.n:k} isn't allowed in ${R.short}.`);continue}
-    if(d.ok&&!d.ok(t))o.err.push(`${d.n}: ${d.why}.`);if(n>d.max)o.err.push(`${d.n}: at most ${d.max}.`);
+    if(d.ok&&!d.ok(t))o.err.push(`${d.n}: ${d.why}.`);if(n>indMax(d,t))o.err.push(`${d.n}: at most ${indMax(d,t)}.`);
     o.ind+=n*d.c(t)}
   o.gold+=o.ind;
   // stars
@@ -2328,10 +2340,20 @@ function checkList(L){
   o.skill+=o.starSkill;
   if(isEB){if(secN>3)o.err.push(`${secN} players have a Secondary advancement: the maximum is 3.`);if(stackN>3)o.err.push(`${stackN} players have a Stack: the maximum is 3.`)}
   else if(stackN>o.stacks)o.err.push(`${stackN} players have two skills: this team may stack on ${o.stacks} player${o.stacks===1?'':'s'}${stars.length?' (each Star Player uses one)':''}.`);
-  if(o.gold>o.budget)o.err.push(`Over budget: ${o.gold}k spent of ${o.budget}k.`);
-  if(o.skill>o.skillBudget)o.err.push(`Over the skill budget: ${o.skill}${o.unit==='k'?'k':' SPP'} of ${o.skillBudget}${o.unit==='k'?'k':' SPP'}.`);
-  if(o.gold<o.budget)o.note.push(`${o.budget-o.gold}k of the team budget is unspent and will be lost.`);
-  if(o.skill<o.skillBudget)o.note.push(`${o.skillBudget-o.skill}${o.unit==='k'?'k Skill Gold':' SPP'} unspent and will be lost.`);
+  if(isEB){   // Flowing Funds: one shared pool that covers going over the team budget, the Skill Gold, or both
+    o.ffGold=Math.max(0,o.gold-o.budget);o.ffSkill=Math.max(0,o.skill-o.skillBudget);o.ffUsed=o.ffGold+o.ffSkill;
+    const over=[o.ffGold?`${o.ffGold}k over the team budget`:'',o.ffSkill?`${o.ffSkill}k over the Skill Gold`:''].filter(Boolean).join(' and ');
+    if(o.ffUsed>o.ff)o.err.push(`Over budget: ${over}, ${o.ffUsed}k in all, but Flowing Funds only cover ${o.ff}k.`);
+    else if(o.ffUsed)o.note.push(`${o.ffUsed}k of the ${o.ff}k Flowing Funds used (${over}).`);
+    if(o.gold<o.budget)o.note.push(`${o.budget-o.gold}k of the team budget is unspent and will be lost.`);
+    if(o.skill<o.skillBudget)o.note.push(`${o.skillBudget-o.skill}k Skill Gold unspent and will be lost.`);
+    if(o.ffUsed<o.ff&&(o.gold<o.budget||o.skill<o.skillBudget))o.note.push(`${o.ff-o.ffUsed}k Flowing Funds unused (they only cover going over a budget).`);
+  } else {
+    if(o.gold>o.budget)o.err.push(`Over budget: ${o.gold}k spent of ${o.budget}k.`);
+    if(o.skill>o.skillBudget)o.err.push(`Over the skill budget: ${o.skill} SPP of ${o.skillBudget} SPP.`);
+    if(o.gold<o.budget)o.note.push(`${o.budget-o.gold}k of the team budget is unspent and will be lost.`);
+    if(o.skill<o.skillBudget)o.note.push(`${o.skillBudget-o.skill} SPP unspent and will be lost.`);
+  }
   o.secN=secN;o.stackN=stackN;o.ok=!o.err.length;return o;
 }
 function skillOptions(pos,cur,slot,rules,first){
@@ -2350,7 +2372,9 @@ function vList(id){
   const L=draftOf(id);if(!L)return `<div class="empty">This team list doesn't exist (it may have been deleted). <a class="btn sm" href="#lists">Back to team lists</a></div>`;
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',ro=!canList(L),dis=ro?' disabled':'';
   const st=saving[id]?'Saving…':dirty[id]?'Unsaved changes':'All changes saved';
-  const meter=(used,max,unit,label)=>`<div class="tile"><div class="v"${used>max?' style="color:var(--red)"':''}>${used}<span class="mute" style="font-size:.55em">/${max}${unit}</span></div><div class="k">${label}</div><div class="bar"><i style="width:${Math.min(100,max?used/max*100:0)}%;${used>max?'background:var(--red)':''}"></i></div></div>`;
+  // over the limit: red; over but covered by Flowing Funds (cov): gold
+  const meter=(used,max,unit,label,cov)=>{const c=used<=max?'':cov?'var(--gold)':'var(--red)';return `<div class="tile"><div class="v"${c?` style="color:${c}"`:''}>${used}<span class="mute" style="font-size:.55em">/${max}${unit}</span></div><div class="k">${label}</div><div class="bar"><i style="width:${Math.min(100,max?used/max*100:0)}%;${c?'background:'+c:''}"></i></div></div>`};
+  const ffOk=isEB&&r.ffUsed<=r.ff;
   if(!t||!r.R)return `<p><a href="#lists" class="btn sm back">← Team lists</a></p><div class="empty">${esc(r.err[0]||'This list can’t be shown.')}</div>`;
   const P=L.players||[];
   return `<p><a href="#lists" class="btn sm back">← Team lists</a></p>
@@ -2358,12 +2382,12 @@ function vList(id){
   <div style="flex:1 1 200px"><label class="f">Coach<input id="l-coach" data-lf="coach" value="${esc(L.coach||'')}" maxlength="60"${dis}></label></div>
   <div style="flex:1 1 240px"><label class="f">Ruleset<select id="l-rules" data-lf="rules"${dis}>${Object.values(RULESETS).map(x=>`<option value="${x.id}"${x.id===L.rules?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div></div>
   <p class="small" style="margin-top:10px"><b>${esc(t.n)}</b> · ${esc(r.tierText||'')}${t.rules?' · '+esc(t.rules):''} <span class="mute savest">· ${st}</span></p>
-  <div class="hero sec" style="margin-top:12px">${meter(r.gold,r.budget,'k','Team budget')}${meter(r.skill,r.skillBudget,r.unit==='k'?'k':' SPP',isEB?'Skill Gold':'SPP for skills')}<div class="tile"><div class="v">${P.length}${(L.stars||[]).length?`<span class="mute" style="font-size:.55em"> +${(L.stars||[]).length}★</span>`:''}</div><div class="k">Players (11–16)</div></div><div class="tile"><div class="v" style="color:${r.ok?'var(--win)':'var(--red)'}">${r.ok?'Legal':r.err.length+' to fix'}</div><div class="k">${isEB?`Secondary ${r.secN}/3 · Stacks ${r.stackN}/3`:`Stacks ${r.stackN}/${r.stacks}`}</div></div></div>
-  ${isEB?`<div class="row sec" style="margin-top:12px"><label class="f" style="width:min(100%,340px)">Flowing Funds: put into team budget (k)<input id="l-ff" type="number" min="0" max="${ebTier(L.race).ff}" step="5" data-lf="ff" value="${int0(L.ff)}"${dis}></label><span class="small mute">The rest of the ${ebTier(L.race).ff}k goes to Skill Gold.</span></div>`:''}
+  <div class="hero sec" style="margin-top:12px">${meter(r.gold,r.budget,'k',isEB&&r.ffGold?`Team budget · +${r.ffGold}k from Flowing Funds`:'Team budget',ffOk)}${meter(r.skill,r.skillBudget,r.unit==='k'?'k':' SPP',isEB?(r.ffSkill?`Skill Gold · +${r.ffSkill}k from Flowing Funds`:'Skill Gold'):'SPP for skills',ffOk)}${isEB?meter(r.ffUsed,r.ff,'k','Flowing Funds used'):''}<div class="tile"><div class="v">${P.length}${(L.stars||[]).length?`<span class="mute" style="font-size:.55em"> +${(L.stars||[]).length}★</span>`:''}</div><div class="k">Players (11–16)</div></div><div class="tile"><div class="v" style="color:${r.ok?'var(--win)':'var(--red)'}">${r.ok?'Legal':r.err.length+' to fix'}</div><div class="k">${isEB?`Secondary ${r.secN}/3 · Stacks ${r.stackN}/3`:`Stacks ${r.stackN}/${r.stacks}`}</div></div></div>
+  ${isEB?`<p class="tiny mute" style="margin:6px 0 0">Flowing Funds (${r.ff}k) are a shared reserve: going over the team budget or the Skill Gold draws on them automatically.</p>`:''}
   ${r.err.length?`<div class="note warn sec small"><b>To fix</b><ul style="margin:6px 0 0">${r.err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}
   ${r.note.length?`<div class="note small" style="margin-top:10px">${r.note.map(esc).join('<br>')}</div>`:''}
   <section class="sec"><h3 style="margin-bottom:10px">Add players</h3><div class="posgrid">${t.p.map((pos,i)=>{const n=P.filter(p=>p.pos===pos.n).length;return `<button class="btn posb" data-act="lAdd" data-id="${esc(id)}" data-i="${i}"${ro||n>=pos.max?' disabled':''}><b>${esc(pos.n)}</b><span class="mute tiny">${pos.cost}k · ${n}/${pos.max}${pos.bg?' · Big Guy':''}</span></button>`}).join('')}</div></section>
-  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster</h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip at the start of a row to change the order (or focus it and use the arrow keys). The printable roster follows this order.</p>':''}${P.length?`<div class="scroll"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
+  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster</h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip at the start of a row to change the order (or focus it and use the arrow keys). The printable roster follows this order.</p>':''}${P.length?`<div class="scroll frost"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
     const sk=p.skills||[];
     return `<tr data-row="${i}">${ro?'':`<td class="gripc"><button type="button" class="grip" id="l-mv-${i}" data-mv="${i}" title="Drag to move" aria-label="Move ${esc(p.name||pos.n)} (arrow keys move it up or down)"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></g></svg></button></td>`}<td class="n"><input id="l-num-${i}" class="nin" type="number" min="1" max="99" data-pf="num" data-i="${i}" value="${esc(p.num??'')}"${dis} aria-label="Number"></td><td><div class="inrow"><input id="l-pn-${i}" data-pf="name" data-i="${i}" value="${esc(p.name||'')}" placeholder="Name" maxlength="40"${dis} aria-label="Player name" style="min-width:130px">${ro?'':`<button class="btn sm ico" data-act="lName" data-id="${esc(id)}" data-i="${i}" title="Random name" aria-label="Random name for this player">${DIE}</button>`}</div></td><td style="white-space:nowrap">${esc(pos.n)}<div class="tiny mute">${esc(pos.pri||'–')} / ${esc(pos.sec||'–')}</div></td><td class="n">${pos.ma}</td><td class="n">${pos.st}</td><td class="n">${tgt(pos.ag)}</td><td class="n">${tgt(pos.pa)}</td><td class="n">${pos.av}+</td><td class="skills tiny">${esc(pos.sk||'—')}</td>
     <td><select id="l-s0-${i}" data-sk="0" data-i="${i}"${dis} aria-label="Extra skill">${skillOptions(pos,sk[0],0,L.rules)}</select>${sk[0]?`<select id="l-s1-${i}" data-sk="1" data-i="${i}"${dis} style="margin-top:4px" aria-label="Second skill">${skillOptions(pos,sk[1],1,L.rules)}</select>`:''}</td>
@@ -2372,15 +2396,81 @@ function vList(id){
     ${[['rr',`Team re-rolls (${t.rr}k)`,8],['ac','Assistant coaches (10k)',6],['ch','Cheerleaders (10k)',6],['fans','Extra dedicated fans (5k)',3]].map(([k,l,mx])=>`<label class="f">${l}<input id="l-${k}" type="number" min="0" max="${mx}" data-lf="${k}" value="${int0(L[k])}"${dis}></label>`).join('')}
     <label class="c full"><input id="l-apo" type="checkbox" data-lf="apo"${L.apo?' checked':''}${dis||!t.apo?' disabled':''}> Apothecary (50k)${t.apo?'':' — not available to this team'}</label></div>
     <p class="tiny mute">Staff, re-rolls and inducements come out of the team budget. Total: ${r.staff+r.ind}k.</p></section>
-  <section class="card"><h3 style="margin-bottom:10px">Inducements</h3><div class="fields">${r.R.ind.map(k=>{const d=IND[k],okT=!d.ok||d.ok(t);return `<label class="f">${esc(d.n)} (${d.c(t)}k, 0-${d.max})${okT?'':`<span class="tiny mute">${esc(d.why)}</span>`}<input id="l-ind-${k}" type="number" min="0" max="${d.max}" data-ind="${k}" value="${int0((L.ind||{})[k])}"${dis||!okT?' disabled':''}></label>`}).join('')}</div></section></div>
+  <section class="card"><h3 style="margin-bottom:10px">Inducements</h3><div class="fields">${r.R.ind.map(k=>{const d=IND[k],okT=!d.ok||d.ok(t);return `<label class="f">${esc(d.n)} (${d.c(t)}k, 0-${indMax(d,t)})${okT?'':`<span class="tiny mute">${esc(d.why)}</span>`}<input id="l-ind-${k}" type="number" min="0" max="${indMax(d,t)}" data-ind="${k}" value="${int0((L.ind||{})[k])}"${dis||!okT?' disabled':''}></label>`}).join('')}</div></section></div>
   <section class="card sec"><div class="row between"><h3>Star Players</h3>${ro||!(isEB?ebTier(L.race).n>=5:r.starsOk)?'':`<button class="btn sm" data-act="lStar" data-id="${esc(id)}">Add Star Player</button>`}</div>
   <p class="tiny mute">${isEB?(ebTier(L.race).n<5?'Tiers 1–4 can’t take Star Players.':`Tier ${ebTier(L.race).n}: one or two Veterans (+${ebTier(L.race).vet}k Skill Gold each) or one Legend (+${ebTier(L.race).leg}k). The Star's fee comes from the team budget. Teams with a Star can't take Secondary or Stack advancements.`):(r.starsOk?'Star fees come from the team budget. SPP tax on their combined cost: under 200k 18 SPP, 200–299k 24 SPP, 300k+ 32 SPP. Each Star Player uses one of your skill stacks. Check the pack for banned Star Players.':'This team can’t take Star Players at the World Cup.')}</p>
   ${(L.stars||[]).length?`<div class="fields" style="margin-top:8px">${(L.stars||[]).map((s,i)=>`<label class="f">Name<input id="l-stn-${i}" data-star="name" data-i="${i}" value="${esc(s.name||'')}" list="${isEB?'starlist':''}" maxlength="60"${dis}></label><label class="f">Cost (k)<input id="l-stc-${i}" type="number" min="0" step="5" data-star="cost" data-i="${i}" value="${esc(s.cost??'')}"${dis}></label>${isEB?`<label class="f">Type<select id="l-stk-${i}" data-star="kind" data-i="${i}"${dis}><option value="vet"${s.kind!=='leg'?' selected':''}>Veteran</option><option value="leg"${s.kind==='leg'?' selected':''}>Legend</option></select></label>`:''}<div class="f" style="justify-content:flex-end">${ro?'':`<button class="btn sm dng" data-act="lStarDel" data-id="${esc(id)}" data-i="${i}">Remove</button>`}</div>`).join('')}</div>${isEB?`<datalist id="starlist">${[...EB.vets,...EB.legs].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:''}`:''}
   </section>
+  <section class="sec">${(()=>{const g=lfxAll().filter(m=>m.home===id||m.away===id),rc=lfxRecord(id);return (rc.w+rc.d+rc.l?`<p class="small" style="margin:0 0 6px">Friendlies played: <b>${rc.w}</b> won · <b>${rc.d}</b> drawn · <b>${rc.l}</b> lost</p>`:'')+lfxSection(g,id)})()}</section>
   <label class="f sec">Notes (printed on the roster)<textarea id="l-notes" data-lf="notes" maxlength="2000"${dis}>${esc(L.notes||'')}</textarea></label>
   <div class="row sec"><button class="btn pri" data-act="lPrint" data-id="${esc(id)}">Download printable roster</button><button class="btn" data-act="lCopy" data-id="${esc(id)}">Copy as text</button>${ro?'':`<button class="btn" data-act="lDup" data-id="${esc(id)}">Duplicate</button><button class="btn dng" data-act="lDelList" data-id="${esc(id)}">Delete list</button>`}</div>
   <p class="tiny mute sec">Rules data: EuroBowl 2026 final ruleset (Oct 2026) and NAF World Cup 2027 Rules Pack v3.0 (draft, Oct 2026), with Third Season rosters. Check your event's own pack for anything it changes.</p>`;
 }
+/* ---------- friendlies between team lists ("one-off" rosters), just to keep a log of them.
+   They live in the matches collection with kind 'lists' (home and away are list ids), but are sorted out of S.data.matches
+   as they load (into S.lfx), so standings, records, calendars and everything else about the league never see them.
+   The list names, races and coaches are copied in, so a game still reads right after a list is renamed or deleted. ---------- */
+const lfxAll=()=>[...S.lfx.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||num(b.createdAt)-num(a.createdAt));
+const lfxSide=(m,k)=>{const L=S.data.lists.get(m[k]),rk=L?.race||m[k+'Race']||'',t=TEAMS[rk];return {id:m[k],L,name:(L?L.name:m[k+'Name'])||(L?'Untitled list':'Deleted list'),race:t?t.n:'',rk,coach:(L?L.coach:m[k+'Coach'])||''}};
+const canLfx=m=>!!m&&(isAdm()||(isCoach()&&(m.by===S.me.id||[m.home,m.away].some(id=>S.data.lists.get(id)?.ownerId===S.me.id))));
+const lfxScore=m=>m.status==='played'?[int0(m.hs),int0(m.as)]:null;
+function lfxRow(m){
+  const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away');
+  const num=v=>v==null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs">${v}</span>`;
+  const side=x=>{const inner=`<span class="fxn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`;return x.L?`<a class="fxt" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="fxt">${inner}</span>`};
+  const what=`${h.name} v ${a.name}${sc?`, ${sc[0]} – ${sc[1]}`:''}`;
+  return `<div class="fx lfx"><a class="fxm" href="#lfx-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(sc&&sc[0])}<span class="h">${side(h)}</span><span class="score tbd">vs</span><span class="a">${side(a)}</span>${num(sc&&sc[1])}<span class="meta"><span class="pill lfxtag">Team lists</span> Friendly${m.date?' · '+esc(fmtDate(m.date)):''}${sc?'':' · not played yet'}</span></div>`;
+}
+function lfxSection(ms,listId){
+  const add=isCoach()&&S.data.lists.size>=2?`<button class="btn sm" data-act="lfxAdd"${listId?` data-id="${esc(listId)}"`:''}>Log a team-list friendly</button>`:'';
+  return `<div class="round lfxbox"><div class="row between" style="align-items:center"><h3>Team-list friendlies <span class="tiny mute" style="font-weight:500">· one-off rosters, not part of the league</span></h3>${add}</div>${ms.length?ms.map(lfxRow).join(''):`<p class="small mute" style="margin:8px 0 4px">None logged yet.${add?' Games between two team lists can be logged here, just to keep a record.':''}</p>`}</div>`;
+}
+function lfxRecord(listId){const r={w:0,d:0,l:0};for(const m of S.lfx.values()){const sc=lfxScore(m);if(!sc)continue;const me=m.home===listId?0:m.away===listId?1:-1;if(me<0)continue;const d=sc[me]-sc[1-me];r[d>0?'w':d<0?'l':'d']++}return r}
+function vLfx(id){
+  const m=S.lfx.get(id);if(!m)return `<div class="empty">This friendly doesn't exist (it may have been deleted). <a class="btn sm" href="#fixtures">Back to matches</a></div>`;
+  const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away'),ed=canLfx(m);
+  const tn=(x,r)=>{const inner=`<span class="tnn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`;return x.L?`<a class="tn${r?' r':''}" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="tn${r?' r':''}">${inner}</span>`};
+  const card=(x,label)=>{const R=x.L&&RULESETS[x.L.rules];return `<div class="card lfxcard"><div class="row between"><h3>${x.L?`<a href="#list-${esc(x.id)}">${esc(x.name)}</a>`:esc(x.name)}</h3><span class="pill">${label}</span></div><p class="small">${[x.race,x.coach?'Coach '+esc(x.coach):'',R?esc(R.short||R.name):''].filter(Boolean).join(' · ')}</p>${!x.L?'<p class="tiny mute">This list has been deleted.</p>':''}</div>`};
+  return `${backBtn('#fixtures','Matches')}
+  <p class="lfxnote"><span class="pill lfxtag">Team-list friendly</span> <span class="small mute">A game between two one-off team lists, logged for the record. It doesn't count for the league.</span></p>
+  <div class="big mhead lfxhead">${sc?`<span class="dsc">${sc[0]}</span>`:'<span class="dsc none"></span>'}${tn(h,true)}<span class="sc tbd">vs</span>${tn(a,false)}${sc?`<span class="dsc">${sc[1]}</span>`:'<span class="dsc none"></span>'}</div>
+  <p class="small mute" style="text-align:center;margin-top:6px">${m.date?esc(fmtDate(m.date)):'No date set'}${sc?'':' · not played yet'}${sc&&(m.hcas||m.acas)?` · Casualties ${int0(m.hcas)} – ${int0(m.acas)}`:''}</p>
+  <div class="grid g2 sec">${card(h,'Home')}${card(a,'Away')}</div>
+  ${m.notes?`<section class="card sec"><h3 style="margin-bottom:6px">Notes</h3><p class="small" style="white-space:pre-wrap">${esc(m.notes)}</p></section>`:''}
+  ${ed?`<div class="row sec"><button class="btn" data-act="lfxEdit" data-id="${esc(id)}">Edit</button><button class="btn dng" data-act="lfxDel" data-id="${esc(id)}">Delete</button></div>`:''}`;
+}
+function lfxForm(m,pre){
+  const n=!m;m=m||{home:pre||'',away:'',date:today(),status:'scheduled'};
+  const mine=L=>L.ownerId===S.me.id?0:1;
+  const lists=[...S.data.lists.entries()].map(([id,L])=>({id,...L})).sort((x,y)=>mine(x)-mine(y)||String(x.name||'').localeCompare(String(y.name||'')));
+  const opts=[['','Choose a team list'],...lists.map(L=>[L.id,`${L.name||'Untitled'} — ${TEAMS[L.race]?.n||'?'}${L.coach?' ('+L.coach+')':''}`])];
+  for(const k of ['home','away'])if(m[k]&&!S.data.lists.has(m[k]))opts.push([m[k],(m[k+'Name']||'Deleted list')+' (deleted)']);
+  const sc=lfxScore(m);
+  openDlg(n?'Log a team-list friendly':'Edit team-list friendly',`<p class="small mute">For games between two one-off team lists. They're kept apart from the league: no standings, SPP or treasury.</p><div class="fields">
+  ${sel('Home list','home',opts,m.home,'full')}${sel('Away list','away',opts,m.away,'full')}
+  ${fld('Date','date',m.date||'','type="date"')}
+  <p class="full tiny mute" style="margin:0">Result: leave the touchdowns empty if the game hasn't been played yet.</p>
+  ${fld('Home touchdowns','hs',sc?sc[0]:'','type="number" min="0" max="20" inputmode="numeric"')}${fld('Away touchdowns','as',sc?sc[1]:'','type="number" min="0" max="20" inputmode="numeric"')}
+  ${fld('Home casualties (optional)','hcas',m.hcas||'','type="number" min="0" max="30" inputmode="numeric"')}${fld('Away casualties (optional)','acas',m.acas||'','type="number" min="0" max="30" inputmode="numeric"')}
+  <label class="f full">Notes<textarea name="notes" maxlength="2000">${esc(m.notes||'')}</textarea></label></div>`,{submit:n?'Log friendly':'Save',handler:async g=>{
+    const h=g('home'),a=g('away');if(!h||!a)bad('Pick both team lists.');if(h===a)bad('A list can\'t play itself.');
+    const date=g('date');if(date&&!isDate(date))bad('Use a valid date.');
+    const hs=String(g('hs')).trim(),as=String(g('as')).trim();if((hs==='')!==(as===''))bad('Fill in both scores, or leave both empty.');
+    const played=hs!=='';const o={...(n?{}:strip(m)),kind:'lists',home:h,away:a,date,status:played?'played':'scheduled',hs:played?Math.min(20,int0(hs)):0,as:played?Math.min(20,int0(as)):0,
+      hcas:Math.min(30,int0(g('hcas'))),acas:Math.min(30,int0(g('acas'))),notes:String(g('notes')||'').slice(0,2000),updatedAt:Date.now()};
+    for(const [k,id] of [['home',h],['away',a]]){const L=S.data.lists.get(id);if(L){o[k+'Name']=L.name||'Untitled';o[k+'Race']=L.race||'';o[k+'Coach']=L.coach||''}}
+    if(n)Object.assign(o,{by:S.me.id||'',createdAt:Date.now()});
+    const id=n?uid():m.id;await put('matches',id,o);logEv(`${n?'Logged':'Edited'} team-list friendly ${o.homeName||'?'} v ${o.awayName||'?'}`,'#lfx-'+id);closeDlg();if(n)location.hash='#lfx-'+id;toast('Friendly saved.');
+  }});
+}
+const LFX_ACT={
+  lfxAdd(id){lfxForm(null,id&&S.data.lists.has(id)?id:'')},
+  lfxEdit(id){const m=S.lfx.get(id);if(m)lfxForm(m)},
+  async lfxDel(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
+    if(!await confirmDlg('Delete friendly',`Delete the friendly ${h} v ${a}?`,'Delete'))return;closeDlg();
+    const prev=snap(m);await del('matches',id);if(location.hash==='#lfx-'+id)location.hash='#fixtures';logEv(`Deleted team-list friendly ${h} v ${a}`);undoToast('Friendly deleted.',[['matches',id,prev]],'deleting a team-list friendly')},
+};
+const LFX_PERM={lfxAdd:()=>isCoach(),lfxEdit:id=>canLfx(S.lfx.get(id)),lfxDel:id=>canLfx(S.lfx.get(id))};
 /* ---------- reorder a team's roster: drag the ⠿ grip on a player card or table row (mouse or touch), or focus it and use the arrow keys.
    Saves players.ord (0, 1, 2, ...) on the players whose place changed; shirt numbers are left alone. ---------- */
 const rGrip=p=>`<button type="button" class="rgrip" id="rg-${esc(p.id)}" data-pid="${esc(p.id)}" title="Drag to change the order" aria-label="Move ${esc(p.name||'player')} (arrow keys move it earlier or later)"><svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg></button>`;
@@ -2514,7 +2604,7 @@ document.addEventListener('change',e=>{const el=e.target,id=route().id;if(route(
   const cl=v=>{let x=int0(v);if(el.max!==''&&el.max!=null&&Number.isFinite(+el.max))x=Math.min(+el.max,x);if(el.min!==''&&el.min!=null&&Number.isFinite(+el.min))x=Math.max(+el.min,x);if(String(x)!==el.value)el.value=x;return x};   // keep numbers inside the box's limits
   if(el.dataset.lf==='rules')listEdit(id,L=>{L.rules=el.value;if(L.rules==='wc27')L.ind=Object.fromEntries(Object.entries(L.ind||{}).filter(([k])=>WC.ind.includes(k)))},true);
   else if(el.dataset.lf==='apo')listEdit(id,L=>{L.apo=el.checked},true);
-  else if(['rr','ac','ch','fans','ff'].includes(el.dataset.lf))listEdit(id,L=>{L[el.dataset.lf]=cl(el.value)},true);
+  else if(['rr','ac','ch','fans'].includes(el.dataset.lf))listEdit(id,L=>{L[el.dataset.lf]=cl(el.value)},true);
   else if(['name','coach','notes'].includes(el.dataset.lf))schedule();
   else if(el.dataset.pf==='num')listEdit(id,L=>{L.players[i].num=Math.min(99,Math.max(1,int0(el.value)||1))},true);
   else if(el.dataset.sk!==undefined)listEdit(id,L=>{const p=L.players[i],s=[...(p.skills||[])];s[+el.dataset.sk]=el.value;p.skills=s[0]?[s[0],s[1]].filter(Boolean):[]},true);
@@ -2536,7 +2626,7 @@ function newListForm(){
 }
 function listText(L){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',lines=[];
-  lines.push(`${L.name||'Untitled'} — ${t?t.n:'?'}${L.coach?' — Coach '+L.coach:''}`,`${r.R?r.R.name:''} · ${r.tierText||''}`,`Team budget ${r.gold}k / ${r.budget}k · ${isEB?'Skill Gold':'SPP'} ${r.skill}/${r.skillBudget}${isEB?'k':''} · ${r.ok?'Legal':'NOT LEGAL: '+r.err.join(' ')}`,'');
+  lines.push(`${L.name||'Untitled'} — ${t?t.n:'?'}${L.coach?' — Coach '+L.coach:''}`,`${r.R?r.R.name:''} · ${r.tierText||''}`,`Team budget ${r.gold}k / ${r.budget}k · ${isEB?'Skill Gold':'SPP'} ${r.skill}/${r.skillBudget}${isEB?'k':''}${isEB?` · Flowing Funds ${r.ffUsed}/${r.ff}k`:''} · ${r.ok?'Legal':'NOT LEGAL: '+r.err.join(' ')}`,'');
   (L.players||[]).forEach((p,i)=>{const pos=t&&t.p.find(x=>x.n===p.pos);if(!pos)return;lines.push(`#${p.num||i+1} ${p.name||''} — ${pos.n} — MA${pos.ma} ST${pos.st} AG${tgt(pos.ag)} PA${tgt(pos.pa)} AV${pos.av}+ — ${[pos.sk,...(p.skills||[]).map(s=>s+' (new)')].filter(Boolean).join(', ')||'no skills'} — ${pos.cost}k`)});
   lines.push('',`Re-rolls ${int0(L.rr)} · Apothecary ${L.apo?'yes':'no'} · Assistant coaches ${int0(L.ac)} · Cheerleaders ${int0(L.ch)} · Extra dedicated fans ${int0(L.fans)}`);
   const ind=Object.entries(L.ind||{}).filter(([,v])=>int0(v)).map(([k,v])=>`${int0(v)}× ${IND[k]?.n||k}`);if(ind.length)lines.push('Inducements: '+ind.join(', '));
@@ -2576,7 +2666,7 @@ function listSheet(L){
   for(const s of L.stars||[])rows.push(['★','Star Player'+(isEB?` (${s.kind==='leg'?'Legend':'Veteran'})`:''),e(s.name||''),'','','','','','See Star Player card',e(num(s.cost)+'k')]);
   const ind=Object.entries(L.ind||{}).filter(([,v])=>int0(v)).map(([k,v])=>`${int0(v)} × ${IND[k]?.n||k}`);
   return sheetHTML({title:L.name||'Untitled team',sub:`${t.n} · ${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
-    meta:[['Team budget',`${r.gold}k of ${r.budget}k`],[isEB?'Skill Gold':'SPP for skills',`${r.skill}${isEB?'k':''} of ${r.skillBudget}${isEB?'k':''}`],['Re-rolls',`${int0(L.rr)} (${t.rr}k each)`],['Apothecary',L.apo?'Yes':'No'],['Assistant coaches',int0(L.ac)],['Cheerleaders',int0(L.ch)],['Extra dedicated fans',int0(L.fans)]],
+    meta:[['Team budget',`${r.gold}k of ${r.budget}k`],[isEB?'Skill Gold':'SPP for skills',`${r.skill}${isEB?'k':''} of ${r.skillBudget}${isEB?'k':''}`],...(isEB?[['Flowing Funds',`${r.ffUsed}k of ${r.ff}k used`]]:[]),['Re-rolls',`${int0(L.rr)} (${t.rr}k each)`],['Apothecary',L.apo?'Yes':'No'],['Assistant coaches',int0(L.ac)],['Cheerleaders',int0(L.ch)],['Extra dedicated fans',int0(L.fans)]],
     cols:[{h:'#',n:1},{h:'Position',c:'pos'},{h:'Name'},{h:'MA',n:1},{h:'ST',n:1},{h:'AG',n:1},{h:'PA',n:1},{h:'AV',n:1},{h:'Skills & traits'},{h:'Cost',n:1}],rows,legend:SK_LEGEND,
     extra:[...(ind.length?[['Inducements',ind.join(', ')]]:[]),['Special rules',t.rules||'None'],['League',t.leagues]],notes:L.notes,
     foot:`${r.tierText}. Printed ${new Date().toLocaleDateString()}.`});
@@ -3045,7 +3135,7 @@ function indForm(tid,ctx){
   ${fld('Name','name',IND.kegs.n,'maxlength="60"','full')}${fld('How many','qty',1,'type="number" min="1" max="9" inputmode="numeric"')}${fld('Price each (k)','cost',IND.kegs.c(tt),'type="number" min="0" step="5" inputmode="numeric"')}
   ${srcOpts?sel('Paid with','src',srcOpts,srcOpts[0][0],'full'):`<div class="full">${chk(`Pay from the treasury (${fmtK(tr)} available)`,'pay',true)}</div>`}</div><p class="tiny mute" id="indWhy"></p>`,{submit:'Add',handler:async(g,fd)=>{
     const k=g('k'),qty=Math.min(9,Math.max(1,int0(g('qty')))),cost=IND[k]?IND[k].c(tt):Math.min(1000,Math.max(0,Math.round(num(g('cost'))/5)*5)),name=IND[k]?IND[k].n:(g('name')||'Inducement'),tot=cost*qty;
-    if(IND[k]){if(RT&&IND[k].ok&&!IND[k].ok(RT))bad(`${IND[k].n}: ${IND[k].why}.`);const have=(t.inducements||[]).filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0);if(have+qty>IND[k].max)bad(`${IND[k].n}: at most ${IND[k].max} per game.`)}
+    if(IND[k]){if(RT&&IND[k].ok&&!IND[k].ok(RT))bad(`${IND[k].n}: ${IND[k].why}.`);const have=(t.inducements||[]).filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0);if(have+qty>indMax(IND[k],RT))bad(`${IND[k].n}: at most ${indMax(IND[k],RT)} per game.`)}
     let src=srcOpts?g('src'):(fd.has('pay')?'treasury':'');
     if(ctx){if(src==='petty'&&I.pettySpent+tot>I.petty)bad(`That needs ${fmtK(tot)} but only ${fmtK(I.petty-I.pettySpent)} petty cash is left.`);
       if(src==='treasury'&&ctx.role==='dog'&&I.dogTreasury+tot>50)bad(`The underdog may add at most 50k from its treasury (${fmtK(50-I.dogTreasury)} left).`);
@@ -3610,7 +3700,7 @@ const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,calDay:()=>t
   lAdd:id=>canList(draftOf(id)),lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
 };
 
-const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...ROLE_ACT,...MD_ACT,...HOME_ACT,
+const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...ROLE_ACT,...MD_ACT,...HOME_ACT,
   addTeam:()=>teamForm(),editTeam:id=>teamForm(T(id)),addPlayer:id=>playerForm(id),editPlayer:id=>playerForm(P(id).teamId,P(id)),
   addAdv:id=>advForm(P(id)),addMatch:()=>matchForm(),editMatch:id=>matchForm(S.data.matches.get(id)),report:id=>reportForm(S.data.matches.get(id)),
   addLedger:id=>ledgerForm(id),genSched:()=>{setView('');genForm()},swiss:()=>{setView('');swissForm()},addBracket:()=>{setView('');bracketForm()},editLeague:leagueForm,
@@ -3682,12 +3772,12 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...ROLE_ACT,...M
       let n=0;for(const [c,d] of items){const {id,...rest}=d;await S.db.doc(c+'/'+id).set(rest);n++;if(n%10===0)dmsg(`<p class="small">Imported ${n} of ${items.length}…</p>`)}
       toast(`Imported ${n} item${n===1?'':'s'}.`)}});
   },
-  async export(){const o={exportedAt:new Date().toISOString()};for(const c of COLS)o[c]=[...S.data[c].values()];const txt=JSON.stringify(o,null,1);
+  async export(){const o={exportedAt:new Date().toISOString()};for(const c of COLS)o[c]=[...S.data[c].values()];o.matches.push(...S.lfx.values());const txt=JSON.stringify(o,null,1);
     if(S.dl){try{await S.dl.save({filename:safeName(cfg().name||'league')+' backup '+today()+'.json',data:txt});toast('Backup saved.');bkMark();return}catch{}}
     try{await navigator.clipboard.writeText(txt);toast('Backup copied to the clipboard.');bkMark()}catch{bkMark();openDlg('Backup',`<p class="small">Copy this text and keep it somewhere safe.</p><textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!document.body.contains(b))return;const f=ACT[b.dataset.act];if(!f)return;e.preventDefault();
-  const ok=(PERM[b.dataset.act]||MD_PERM[b.dataset.act]||isAdm)(b.dataset.id,b);
+  const ok=(PERM[b.dataset.act]||MD_PERM[b.dataset.act]||LFX_PERM[b.dataset.act]||isAdm)(b.dataset.id,b);
   if(!ok){toast(!live()?'You can view the league but not edit it.':myRole()==='none'?'Sign up as a coach to make changes.':myRole()==='pending'?'Your sign-up is waiting for approval.':'Only the commissioner or an admin can do that.');return}
   Promise.resolve(f(b.dataset.id,b)).catch(err=>{console.error(err);fail(err)})});
 document.addEventListener('change',e=>{if(e.target.id==='raceSel'&&TEAMS[e.target.value]){navReplace=true;location.replace('#race-'+e.target.value);return}if(e.target.id==='fxTeam'){fxFilter.team=e.target.value;schedule()}if(e.target.id==='fxStatus'){fxFilter.status=e.target.value;schedule()}});
@@ -3706,6 +3796,7 @@ render();
   for(const c of COLS){
     db.collection(c).onSnapshot(snap=>{
       const m=new Map();for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}
+      if(c==='matches'){const lf=new Map();for(const [k,v] of m)if(v.kind==='lists'){lf.set(k,v);m.delete(k)}S.lfx=lf}   // team-list friendlies stay out of the league's matches
       S.data[c]=m;S.ready.add(c);ver++;
       if(!snap.metadata?.fromCache&&S.ready.size===COLS.length&&!gotAll){gotAll=true;clearTimeout(timer);S.slow=false}
       schedule();

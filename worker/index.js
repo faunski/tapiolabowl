@@ -46,7 +46,7 @@ export async function calendar(url) {   // the calendar for a /calendar/… addr
   const name = league.name || 'Tapiola Blood Bowl', names = new Map(teams.map(t => [t.id, t.name || 'Team']));
   const team = m[1] === 'league' ? null : m[1];
   if (team && !names.has(team)) return { status: 404, body: 'There is no such team.' };
-  const ms = matches.filter(x => !x.archived && x.home && x.away && (!team || x.home === team || x.away === team))
+  const ms = matches.filter(x => !x.archived && x.kind !== 'lists' && x.home && x.away && (!team || x.home === team || x.away === team))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   return {
     status: 200, file: (team ? names.get(team) : name).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'matches',

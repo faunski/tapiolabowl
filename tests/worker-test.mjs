@@ -11,6 +11,7 @@ const docs = {
     ['m3', { home: S('t3'), away: S('t1'), date: S('2027-01-10'), status: S('scheduled'), kind: S('playoff'), roundLabel: S('Final') }],
     ['m4', { home: S('t1'), away: S('t3'), date: S('2026-06-01'), status: S('played'), hs: I(0), as: I(0), archived: S('Season 0') }],
     ['m5', { home: S('t1'), away: S('t3'), status: S('scheduled') }],   // no date: left out
+    ['m6', { home: S('l1'), away: S('l2'), date: S('2026-12-20'), status: S('scheduled'), kind: S('lists') }],   // a team-list friendly: left out
   ],
 };
 const calls = [];
