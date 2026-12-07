@@ -161,7 +161,7 @@ with sync_playwright() as p:
     # fixtures: friendly only, must include own team
     go(page, 'fixtures'); assert page.locator('[data-act=genSched]').count() == 0 and page.locator('[data-act=swiss]').count() == 0
     page.click('[data-act=addMatch]'); page.wait_for_timeout(100)
-    assert page.eval_on_selector_all('#dlgForm [name=kind] option', 'os=>os.map(o=>o.value)') == ['friendly']
+    assert page.eval_on_selector_all('#dlgForm [name=kind] option', 'os=>os.map(o=>o.value)') == ['friendly', 'lists']
     fill(page, {'home': tid['Blues'], 'away': tid['Blues']}); submit(page); assert dlg(page)
     page.click('#dlgForm [data-close]')
     page.click('[data-act=addMatch]'); page.wait_for_timeout(100); fill(page, {'home': tid['Reds'], 'away': tid['Blues']}); submit(page)

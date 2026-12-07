@@ -1,4 +1,4 @@
-# Friendlies between team lists, the Flowing Funds pool, corrected inducements and the frosted roster tables.
+# One-off friendlies between team lists (added with Add match, played on their own page), the Flowing Funds pool, corrected inducements and the frosted roster tables.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -66,31 +66,62 @@ with sync_playwright() as p:
     put(page, 'lists/l3', {'name': 'Rotters', 'coach': 'Coach Two', 'race': 'shambling-undead', 'rules': 'eb26', 'players': [], 'ownerId': 'c2', 'createdAt': 3, 'updatedAt': 3})
     as_user(page, 'own', True, 'fixtures'); page.wait_for_timeout(300)
 
-    # ---------- the Matches page has its own, purple section for team-list friendlies
-    box = txt('#app .lfxbox'); assert 'Team-list friendlies' in box and 'not part of the league' in box and 'None logged yet' in box, box
-    page.click('#app .lfxbox [data-act=lfxAdd]'); page.wait_for_timeout(200); assert dlg(page)
-    opts = page.eval_on_selector_all('#dlgForm [name=home] option', 'os=>os.map(o=>o.textContent)')
-    assert opts[1].startswith('Euro Vikings — Norse (Boss)') and len(opts) == 4, opts   # your own lists first
-    fill(page, {'home': 'l1', 'away': 'l1'}); submit(page); assert dlg(page) and "A list can't play itself." in txt('#dmsg')
-    fill(page, {'away': 'l2', 'hs': '2'}); submit(page); assert 'Fill in both scores' in txt('#dmsg')
-    fill(page, {'date': D(-2), 'as': '1', 'hcas': '3', 'notes': 'Warm-up for the EuroBowl.'}); submit(page); page.wait_for_timeout(300)
+    # ---------- one-off friendlies are added with "Add match", type "One-off friendly", and only team lists can be picked
+    assert page.locator('#app .lfxbox').count() == 0   # nothing to show yet
+    page.click('#app [data-act=addMatch]'); page.wait_for_timeout(200); assert dlg(page)
+    kinds = page.eval_on_selector_all('#dlgForm [name=kind] option', 'os=>os.map(o=>o.value)'); assert kinds == ['league', 'friendly', 'lists'], kinds
+    assert page.locator('#dlgForm [name=lhome]').is_hidden() and page.locator('#dlgForm [name=home]').is_visible()
+    fill(page, {'kind': 'lists'})
+    assert page.locator('#dlgForm [name=lhome]').is_visible() and page.locator('#dlgForm [name=home]').is_hidden() and page.locator('#dlgForm [name=round]').is_hidden()
+    opts = page.eval_on_selector_all('#dlgForm [name=lhome] option', 'os=>os.map(o=>o.textContent)')
+    assert opts[1].startswith('Euro Vikings — Norse, EuroBowl 2026 (Boss)') and len(opts) == 4 and not any('Vikings' == o or 'Gobbos' == o for o in opts), opts   # your own lists first, no league teams
+    fill(page, {'lhome': 'l1', 'laway': 'l1'}); submit(page); assert dlg(page) and "A list can't play itself." in txt('#dmsg')
+    fill(page, {'laway': 'l2', 'date': D(-2)}); submit(page); page.wait_for_timeout(300)
     assert not dlg(page) and '#lfx-' in page.url, page.url
     fid = page.url.split('#lfx-')[1]
     doc = store(page, 'matches')[fid]
-    assert doc['kind'] == 'lists' and doc['home'] == 'l1' and doc['away'] == 'l2' and doc['status'] == 'played' and doc['hs'] == 2 and doc['as'] == 1 and doc['hcas'] == 3 and doc['by'] == 'own', doc
+    assert doc['kind'] == 'lists' and doc['home'] == 'l1' and doc['away'] == 'l2' and doc['status'] == 'scheduled' and doc['by'] == 'own' and doc['date'] == D(-2), doc
     assert doc['homeName'] == 'Euro Vikings' and doc['awayRace'] == 'goblin' and doc['awayCoach'] == 'Coach One', doc
     t = text(page)
-    for want in ['Team-list friendly', "doesn't count for the league", 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'Casualties 3 – 0', 'Warm-up for the EuroBowl.']: assert want in t, (want, t[:900])
-    sc = page.eval_on_selector_all('#app .lfxhead .dsc', 'es=>es.map(e=>[e.innerText,getComputedStyle(e).backgroundColor])')
-    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(107, 63, 168)', sc   # purple score chips
+    for want in ['One-off friendly', "doesn't count for the league", 'no MVP, injuries', 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'not played yet']: assert want in t, (want, t[:900])
+    assert page.locator('#app .lfxhead .dsc.none').count() == 2 and page.locator('#app [data-act=lfxStart]').count() == 1
+    assert page.locator('#app .lfxcard a[href="#block-l1"]').count() == 1   # each side's stat block, one tap away
     assert page.evaluate("[...document.querySelectorAll('.bgart .bgs')].map(e=>e.dataset.art||'')") == ['norse', 'goblin']   # each side's race picture
     assert page.locator('#tabs a[href="#fixtures"][aria-current=page]').count() == 1
+
+    # ---------- play it: touchdowns and casualties as they happen, then end it (no post-game sequence)
+    page.click('#app [data-act=lfxStart]'); page.wait_for_timeout(300)
+    assert store(page, 'matches')[fid]['status'] == 'live' and page.locator('#app .lfxhead .livepill, #app .livepill').count() >= 1
+    page.click('#app [data-act=lfxEv][data-k=td][data-s=h]'); page.wait_for_timeout(200)
+    po = page.eval_on_selector_all('#dlgForm [name=p] option', 'os=>os.map(o=>o.textContent)'); assert po[0].startswith('Unknown') and po[1] == '#1 P0' and len(po) == 12, po
+    fill(page, {'p': '#4 P3'}); submit(page); page.wait_for_timeout(250)
+    page.click('#app [data-act=lfxEv][data-k=td][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)   # unknown scorer
+    page.click('#app [data-act=lfxEv][data-k=td][data-s=a]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    page.click('#app [data-act=lfxEv][data-k=cas][data-s=h]'); page.wait_for_timeout(200); fill(page, {'p': '#2 P1'}); submit(page); page.wait_for_timeout(250)
+    page.click('#app [data-act=lfxEv][data-k=cas][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    doc = store(page, 'matches')[fid]; assert (doc['hs'], doc['as'], doc['hcas'], doc['acas']) == (2, 1, 2, 0) and len(doc['ev']) == 5, doc
+    sc = page.eval_on_selector_all('#app .lfxhead .dsc', 'es=>es.map(e=>[e.innerText,getComputedStyle(e).backgroundColor])')
+    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(107, 63, 168)', sc   # purple score chips
+    assert 'Touchdown · Euro Vikings · #4 P3' in txt('#app .feed')
+    page.screenshot(path=OUT + '/lfx-live.png', full_page=True)
+    page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390; page.screenshot(path=OUT + '/lfx-live-390-dark.png', full_page=True)
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.evaluate('document.documentElement.dataset.theme="light"')
+    # a mistake: remove the last casualty from the feed (newest first)
+    page.locator('#app .feed [data-act=lfxEvDel]').first.click(); page.wait_for_timeout(250)
+    doc = store(page, 'matches')[fid]; assert doc['hcas'] == 1 and len(doc['ev']) == 4, doc
+    # it's on the Matches page and the home page as being played
+    go(page, 'fixtures'); assert 'being played' in txt('#app .lfxbox') and page.locator('#app .lfxbox .livepill').count() == 1
+    go(page, 'lfx-' + fid); page.click('#app [data-act=lfxEnd]'); page.wait_for_timeout(200); assert 'no post-game sequence' in txt('#dlgForm'); submit(page); page.wait_for_timeout(300)
+    doc = store(page, 'matches')[fid]; assert doc['status'] == 'played' and doc['hs'] == 2 and doc['as'] == 1, doc
+    t = text(page); assert 'Final' in t and 'Casualties 1 – 0' in t and '#4 P3' in t and page.locator('#app [data-act=lfxEv]').count() == 0, t[:1200]
     page.screenshot(path=OUT + '/lfx-page.png', full_page=True)
 
     # ---------- in the Matches list, apart from (and not mixed into) the league games
     page.click('#app .back'); page.wait_for_timeout(300); assert page.url.endswith('#fixtures'), page.url
     rows = page.locator('#app .lfxbox .fx.lfx'); assert rows.count() == 1
-    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'Team lists' in r0 and 'Friendly' in r0, r0
+    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'One-off' in r0 and 'Friendly' in r0, r0
+    assert 'One-off friendlies' in txt('#app .lfxbox') and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
     assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
     assert page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor') == 'rgb(107, 63, 168)'
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
@@ -99,37 +130,43 @@ with sync_playwright() as p:
     page.select_option('#fxStatus', 'all'); page.select_option('#fxTeam', 't1'); page.wait_for_timeout(200); assert page.locator('#app .lfxbox').count() == 0   # a league team picked: league games only
     page.select_option('#fxTeam', ''); page.wait_for_timeout(200)
 
-    # ---------- the league never sees them
+    # ---------- the league's numbers never see them; the home page lists the game among the latest results
     go(page, 'standings'); t = text(page); assert 'Euro Vikings' not in t and 'Cup Gobbos' not in t
     assert page.evaluate("[...document.querySelectorAll('#app table tbody tr')].map(r=>r.innerText).join('|')").count('Vikings') >= 1
-    for h in ['home', 'records', 'leaders', 'team-t1', 'teams']:
+    for h in ['records', 'leaders', 'team-t1', 'teams']:
         go(page, h); t = page.evaluate("(()=>{const a=document.querySelector('#app').cloneNode(true);a.querySelectorAll('.hblk').forEach(b=>{if(/Recent changes/.test(b.textContent))b.remove()});return a.textContent})()")   # the change log may name it
         assert 'Euro Vikings' not in t and 'Something went wrong' not in t, h
+    go(page, 'home')   # the league's touchdown and casualty tiles count m1 only (2+1 and 0)
+    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Touchdowns/.test(t.innerText)).querySelector('.v').innerText") == '3'
+    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Casualties/.test(t.innerText)).querySelector('.v').innerText") == '0'
+    assert page.locator('#app .fx.lfx').count() == 1 and 'Euro Vikings' in page.inner_text('#app .fx.lfx')
     nl = page.evaluate("document.querySelector('#tabs a[href=\"#fixtures\"]').innerText"); assert 'Matches' in nl
 
-    # ---------- the lists show their friendlies and record
-    go(page, 'list-l1'); t = text(page); assert 'Friendlies played: 1 won · 0 drawn · 0 lost' in t, t[-1500:]
-    assert page.locator('#app .lfxbox .fx.lfx').count() == 1
-    go(page, 'list-l2'); assert 'Friendlies played: 0 won · 0 drawn · 1 lost' in text(page)
-    go(page, 'list-l3'); t = text(page); assert 'Friendlies played' not in t and 'None logged yet' in t
-    page.click('#app .lfxbox [data-act=lfxAdd]'); page.wait_for_timeout(200)
-    assert page.eval_on_selector('#dlgForm [name=home]', 'e=>e.value') == 'l3'   # started from a list: that list is home
-    fill(page, {'away': 'l1', 'date': D(10)}); submit(page); page.wait_for_timeout(300)
+    # ---------- the list pages don't carry a friendlies section any more
+    go(page, 'list-l1'); t = text(page); assert 'Friendlies played' not in t and 'friendl' not in t.lower() and page.locator('#app .lfxbox').count() == 0, t[-1500:]
+
+    # ---------- a second one, entered straight as a final score from the match page
+    go(page, 'fixtures'); page.click('#app [data-act=addMatch]'); page.wait_for_timeout(200)
+    fill(page, {'kind': 'lists', 'lhome': 'l3', 'laway': 'l1', 'date': D(10)}); submit(page); page.wait_for_timeout(300)
     fid2 = page.url.split('#lfx-')[1]; assert store(page, 'matches')[fid2]['status'] == 'scheduled'
-    assert 'not played yet' in text(page) and page.locator('#app .lfxhead .dsc.none').count() == 2
+    go(page, 'home'); assert page.locator('#app .fx.lfx').count() == 2   # coming up and latest results
+    go(page, 'lfx-' + fid2); page.click('#app [data-act=lfxEdit]'); page.wait_for_timeout(200)
+    fill(page, {'hs': '2'}); submit(page); assert 'Fill in both scores' in txt('#dmsg')
+    fill(page, {'as': '2', 'hcas': '1', 'notes': 'Warm-up for the EuroBowl.'}); submit(page); page.wait_for_timeout(300)
+    doc = store(page, 'matches')[fid2]; assert doc['status'] == 'played' and (doc['hs'], doc['as'], doc['hcas']) == (2, 2, 1), doc
+    assert 'Warm-up for the EuroBowl.' in text(page)
+    # and back to "not played" by clearing the score
+    page.click('#app [data-act=lfxEdit]'); page.wait_for_timeout(200); fill(page, {'hs': '', 'as': ''}); submit(page); page.wait_for_timeout(300)
+    assert store(page, 'matches')[fid2]['status'] == 'scheduled' and page.locator('#app [data-act=lfxStart]').count() == 1
 
-    # ---------- edit: a draw now
-    go(page, 'lfx-' + fid); page.click('#app [data-act=lfxEdit]'); page.wait_for_timeout(200)
-    assert page.eval_on_selector('#dlgForm [name=hs]', 'e=>e.value') == '2'
-    fill(page, {'hs': '1'}); submit(page); page.wait_for_timeout(300)
-    go(page, 'list-l1'); assert 'Friendlies played: 0 won · 1 drawn · 0 lost' in text(page)
-
-    # ---------- who can change them: the person who logged it, either list's owner, admins
+    # ---------- who can play and change them: the person who added it, either list's owner, admins
     as_user(page, 'c1', False, 'lfx-' + fid)   # owns Cup Gobbos
     assert page.locator('#app [data-act=lfxEdit]').count() == 1 and page.locator('#app [data-act=lfxDel]').count() == 1
     as_user(page, 'c2', False, 'lfx-' + fid)   # owns neither list
     assert page.locator('#app [data-act=lfxEdit]').count() == 0 and page.locator('#app [data-act=lfxDel]').count() == 0
-    go(page, 'fixtures'); assert page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 1   # every coach can log one
+    go(page, 'lfx-' + fid2); assert page.locator('#app [data-act=lfxStart]').count() == 1   # owns Rotters (home)
+    go(page, 'fixtures'); page.click('#app [data-act=addMatch]'); page.wait_for_timeout(200)   # every coach can add one
+    assert page.eval_on_selector_all('#dlgForm [name=kind] option', 'os=>os.map(o=>o.value)') == ['friendly', 'lists']; page.keyboard.press('Escape'); page.wait_for_timeout(200)
     as_user(page, 'own', True, 'lfx-' + fid)
 
     # ---------- delete, then undo

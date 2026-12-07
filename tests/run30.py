@@ -64,23 +64,47 @@ with sync_playwright() as p:
     # every race has one, and they are all different
     em = page.evaluate("TEAM_KEYS.map(k=>RACE_EMBLEM[k]?RACE_EMBLEM[k][1]:null)"); assert None not in em and len(set(em)) == len(em) == 32
 
-    # ---------- variants: the menu at the top of a list makes a new one (a copy here), for another ruleset
+    # ---------- variants: a list starts with none (no menu, no variant name, nothing called "EuroBowl 2026"), just a button that explains itself
     go(page, 'list-l1')
-    opts = page.eval_on_selector_all('#l-variant option', 'os=>os.map(o=>o.textContent)'); assert opts == ['EuroBowl 2026', '＋ New variant…'], opts
-    page.select_option('#l-variant', '__new'); page.wait_for_timeout(300)
-    assert page.evaluate('document.getElementById("dlg").open') and page.input_value('#l-variant') == 'l1'
-    fill(page, {'rules': 'wc27', 'vname': 'Cup build', 'from': 'copy'}); submit(page)
+    assert page.locator('#l-variant').count() == 0 and page.locator('#l-vname').count() == 0
+    vb = page.locator('#app [data-act=lVariant]'); assert vb.count() == 1 and 'Variants are other versions' in vb.get_attribute('title')
+    assert 'EuroBowl 2026' not in page.inner_text('#app .lhead')
+    page.click('#app .lhead [data-act=varHelp]'); page.wait_for_timeout(200); assert 'Variants are other versions' in page.inner_text('#dlg'); page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    vb.click(); page.wait_for_timeout(300)
+    assert page.evaluate('document.getElementById("dlg").open') and 'Start from a copy of this list' in page.inner_text('#dlgForm')
+    # the two choices are small round buttons, side by side with their text
+    rb = page.eval_on_selector_all('#dlgForm input[type=radio]', 'es=>es.map(e=>{const r=e.getBoundingClientRect(),t=e.nextElementSibling.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),Math.round(t.left-r.right),Math.round(Math.abs(r.top-t.top))]})')
+    assert all(w <= 22 and h <= 22 and 0 <= gap <= 14 and dy <= 6 for w, h, gap, dy in rb), rb
+    page.screenshot(path=OUT + '/variant-dialog.png')
+    fill(page, {'rules': 'wc27', 'vname': 'Cup build', 'curname': 'Euro build', 'from': 'copy'}); submit(page)
     L = store(page, 'lists'); new = [k for k, v in L.items() if v.get('vname') == 'Cup build']; assert len(new) == 1, L.keys()
     nid = new[0]; assert page.url.endswith('#list-' + nid)
-    assert L[nid]['group'] == 'l1' and L['l1']['group'] == 'l1' and L[nid]['rules'] == 'wc27' and len(L[nid]['players']) == 11 and L[nid]['players'][0]['skills'] == ['Tackle'] and L[nid]['name'] == 'Euro Vikings'
-    opts = page.eval_on_selector_all('#l-variant option', 'os=>os.map(o=>o.textContent)'); assert opts == ['EuroBowl 2026', 'Cup build · World Cup 2027', '＋ New variant…'], opts
+    assert L[nid]['group'] == 'l1' and L['l1']['group'] == 'l1' and L['l1']['vname'] == 'Euro build' and L[nid]['rules'] == 'wc27' and len(L[nid]['players']) == 11 and L[nid]['players'][0]['skills'] == ['Tackle'] and L[nid]['name'] == 'Euro Vikings'
+    opts = page.eval_on_selector_all('#l-variant option', 'os=>os.map(o=>o.textContent)'); assert opts == ['Euro build · EuroBowl 2026', 'Cup build · World Cup 2027', '＋ New variant…'], opts
+    assert 'Variants are other versions' in page.get_attribute('#app .vpick', 'title') and page.locator('#l-vname').count() == 1
     assert page.input_value('#l-rules') == 'wc27' and 'SPP for skills' in page.inner_text('#app .hero')
     # switching goes straight to the other one; Back still returns to where we came from
     page.select_option('#l-variant', 'l1'); page.wait_for_timeout(300); assert page.url.endswith('#list-l1')
     assert 'Team lists' in page.inner_text('#app .back') or 'Home' in page.inner_text('#app .back')
+    assert store(page, 'lists')['l1'].get('pickedAt', 0) > store(page, 'lists')[nid].get('pickedAt', 0)   # remembered on the list, for your other devices
+    # ... and the site remembers it: the overview, the side panel and the stat block link open the variant you were last on
+    go(page, 'lists'); assert page.get_attribute('#app .tcard:has-text("Euro Vikings")', 'href') == '#list-l1'
+    go(page, 'list-' + nid); go(page, 'home'); page.click('#myBtn'); page.wait_for_timeout(300)
+    assert page.locator(f'#side a[href="#block-{nid}"]').count() == 1 and page.locator('#side a[href="#block-l1"]').count() == 0
+    page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    go(page, 'lists'); assert page.get_attribute('#app .tcard:has-text("Euro Vikings")', 'href') == '#list-' + nid
+    as_user(page, 'own', True, 'lists'); assert page.get_attribute('#app .tcard:has-text("Euro Vikings")', 'href') == '#list-' + nid   # still after a reload
+    # another device (nothing remembered there) follows the choice saved on the list: the last one picked from the menu
+    page.evaluate("localStorage.removeItem('tbb-variant')"); go(page, 'teams'); go(page, 'lists'); assert page.get_attribute('#app .tcard:has-text("Euro Vikings")', 'href') == '#list-l1'
+    go(page, 'list-l1')
     # renaming the team renames every variant
     page.fill('#l-name', 'Fjord Raiders'); page.wait_for_timeout(1600)
     L = store(page, 'lists'); assert L['l1']['name'] == 'Fjord Raiders' and L[nid]['name'] == 'Fjord Raiders', (L['l1']['name'], L[nid]['name'])
+    # edits are never lost when switching quickly: change one variant, switch at once, change the other
+    page.fill('#l-coach', 'Boss A'); page.select_option('#l-variant', nid); page.wait_for_timeout(250)
+    page.fill('#app [data-lf=notes]', 'Cup notes'); page.wait_for_timeout(1800)
+    L = store(page, 'lists'); assert L['l1']['coach'] == 'Boss A' and L[nid]['notes'] == 'Cup notes', (L['l1']['coach'], L[nid]['notes'])
+    page.fill('#l-coach', 'Boss'); page.wait_for_timeout(1600)
     # one card per team on the overview and in the side panel, with the variants named
     go(page, 'lists'); cards = page.locator('#app .tcard'); assert cards.count() == 4
     c = page.locator('#app .tcard', has_text='Fjord Raiders'); assert c.count() == 1 and '2 variants' in c.inner_text() and 'Cup build' in c.inner_text(), c.inner_text()
@@ -88,6 +112,8 @@ with sync_playwright() as p:
     page.click('#myBtn'); page.wait_for_timeout(300); t = page.locator('#side .sbox').nth(1).inner_text()
     assert t.count('Fjord Raiders') == 1 and '2 variants' in t, t
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    # a list without variants shows its ruleset, not a variant name
+    c = page.locator('#app .tcard', has_text='Cup Raiders').inner_text(); assert 'World Cup 2027' in c and 'variant' not in c.lower(), c
 
     # ---------- custom budget: a third variant with a 1600k treasury
     go(page, 'list-l1'); page.select_option('#l-variant', '__new'); page.wait_for_timeout(300)
@@ -122,8 +148,6 @@ with sync_playwright() as p:
     go(page, 'fixtures'); assert page.locator('#app .lfx svg.remb').count() == 2
     go(page, 'lfx-f1'); assert page.locator('#app .lfxhead svg.remb').count() == 2
     page.screenshot(path=OUT + '/lfx-emblems.png')
-    page.click('#app [data-act=lfxEdit]') if page.locator('#app [data-act=lfxEdit]').count() else None
-    go(page, 'lists'); page.click('#app [data-act=lfxAdd]') if page.locator('#app [data-act=lfxAdd]').count() else None
 
     # ---------- deleting a variant goes to another one; the last one deletes the list
     go(page, 'list-' + cid); page.click('#app [data-act=lDelList]'); page.wait_for_timeout(250)
@@ -131,7 +155,7 @@ with sync_playwright() as p:
     submit(page); page.wait_for_timeout(300); L = store(page, 'lists'); assert cid not in L and page.url.endswith('#list-' + nid)
     # duplicate makes a separate team, not a variant
     go(page, 'list-' + nid); page.click('#app [data-act=lDup]'); page.wait_for_timeout(500)
-    L = store(page, 'lists'); dup = [k for k, v in L.items() if v.get('name') == 'Fjord Raiders (copy)'][0]; assert L[dup]['group'] == dup
+    L = store(page, 'lists'); dup = [k for k, v in L.items() if v.get('name') == 'Fjord Raiders (copy)'][0]; assert L[dup]['group'] == dup and L[dup]['vname'] == ''
 
     # ---------- someone else's list: the variant menu is there to switch, but not to create
     as_user(page, 'c2', False, 'list-l1')
@@ -155,6 +179,7 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/block-nomenu-390.png')
 
     # ---------- looks: light, dark and a phone
+    go(page, 'list-l2'); page.screenshot(path=OUT + '/list-novariant.png')
     as_user(page, 'own', True, 'list-l1')
     for theme in ['light', 'dark']:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"')
@@ -164,5 +189,6 @@ with sync_playwright() as p:
         for h in ['list-l1', 'lists', 'teams', 'block-l1']:
             go(page, h); no_overflow(page)
         go(page, 'list-l1'); page.screenshot(path=OUT + f'/list-variant-390-{theme}.png')
+        go(page, 'list-l2'); no_overflow(page); page.screenshot(path=OUT + f'/list-novariant-390-{theme}.png')
     b.close()
 print('ERRORS', errors)

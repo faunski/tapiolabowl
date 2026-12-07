@@ -46,6 +46,8 @@ with sync_playwright() as p:
     put(page, 'teams/t1', {'name': 'Vikings', 'raceKey': 'norse', 'race': 'Norse', 'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'ownerId': 'own', 'createdAt': 1})
     put(page, 'teams/t2', {'name': 'Gobbos', 'raceKey': 'goblin', 'race': 'Goblin', 'rerolls': 0, 'rerollCost': 60, 'fans': 1, 'ownerId': 'c1', 'createdAt': 2})
     put(page, 'teams/t3', {'name': 'Rotters', 'raceKey': 'shambling-undead', 'race': 'Shambling Undead', 'rerolls': 0, 'rerollCost': 70, 'fans': 1, 'ownerId': 'c2', 'createdAt': 3})
+    put(page, 'lists/l1', {'name': 'Euro Vikings', 'coach': 'Boss', 'race': 'norse', 'rules': 'eb26', 'players': [], 'ownerId': 'own', 'createdAt': 1, 'updatedAt': 1})
+    put(page, 'lists/l2', {'name': 'Cup Gobbos', 'coach': 'Coach One', 'race': 'goblin', 'rules': 'wc27', 'players': [], 'ownerId': 'c1', 'createdAt': 2, 'updatedAt': 2})
     as_user(page, 'own', True, 'home')
     import datetime as _dt; _t = _dt.date.today(); days = [_t.replace(day=10).isoformat(), _t.replace(day=20).isoformat()]
     put(page, 'matches/m1', {'kind': 'league', 'round': 1, 'home': 't1', 'away': 't2', 'date': days[0], 'status': 'scheduled', 'createdAt': 1})
@@ -70,13 +72,21 @@ with sync_playwright() as p:
     page.click(f'{cal} [data-act=calDay][data-id="{days[0]}"]'); page.wait_for_timeout(250)
     page.click(f'{cal} .calday [data-act=addMatch]'); page.wait_for_timeout(300); assert page.input_value('#dlgForm [name=date]') == days[0]
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    # a one-off friendly between two team lists, from the calendar
+    page.click(f'{cal} [data-act=calDay][data-id="{days[1]}"]'); page.wait_for_timeout(250); page.click(f'{cal} .calday [data-act=addMatch]'); page.wait_for_timeout(300)
+    fill(page, {'kind': 'lists', 'lhome': 'l1', 'laway': 'l2'}); assert page.input_value('#dlgForm [name=date]') == days[1]; submit(page)
+    M = store(page, 'matches'); lf = [k for k, v in M.items() if v.get('kind') == 'lists']; assert len(lf) == 1 and M[lf[0]]['date'] == days[1] and page.url.endswith('#lfx-' + lf[0])
+    go(page, 'home'); page.click(f'{cal} [data-act=calDay][data-id="{days[1]}"]'); page.wait_for_timeout(250)
+    g = page.locator(f'{cal} .calday a.cgame.lfx'); assert g.count() == 1 and 'Euro Vikings' in g.inner_text() and 'One-off friendly' in g.inner_text() and g.get_attribute('href') == '#lfx-' + lf[0]
+    assert page.locator(f'{cal} #cd-blk-{days[1]} .dots i').count() == 2
+    page.locator(f'{cal}').screenshot(path=OUT + '/cal-oneoff.png')
     # the "Add match" button on the Matches page still starts with no date
     go(page, 'fixtures'); page.click('#app [data-act=addMatch]'); page.wait_for_timeout(300); assert page.input_value('#dlgForm [name=date]') == ''
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
-    # a coach gets it too (friendlies only, as before)
+    # a coach gets it too (friendlies and one-off friendlies, no league games)
     as_user(page, 'c1', False, 'home'); page.click(f'{cal} [data-act=calDay][data-id="{days[1]}"]'); page.wait_for_timeout(250)
     page.click(f'{cal} .calday [data-act=addMatch]'); page.wait_for_timeout(300)
-    assert page.input_value('#dlgForm [name=date]') == days[1] and page.eval_on_selector_all('#dlgForm [name=kind] option', 'os=>os.map(o=>o.value)') == ['friendly']
+    assert page.input_value('#dlgForm [name=date]') == days[1] and page.eval_on_selector_all('#dlgForm [name=kind] option', 'os=>os.map(o=>o.value)') == ['friendly', 'lists']
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     # a visitor: no button, and empty days stay plain
     as_user(page, '', False, 'home')
