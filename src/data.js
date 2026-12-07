@@ -291,4 +291,6 @@ const IND={
  wapo:{n:'Wandering Apothecaries',c:()=>100,max:2,ok:t=>!t||t.apo!==0,why:'not for teams that can’t hire an Apothecary'},
  weather:{n:'Weather Mage',c:()=>25,max:1}};
 const indMax=(d,t)=>d.mx&&t?d.mx(t):d.max;
-const RULESETS={eb26:EB,wc27:WC};
+/* Custom budget: no tournament pack; the coach sets the treasury (e.g. 1600k) and extra skills are paid from it at the league's advancement values. */
+const CUSTOM={id:'custom',name:'Custom budget (set your own treasury)',short:'Custom budget',ind:Object.keys(IND),dflt:1000};
+const RULESETS={eb26:EB,wc27:WC,custom:CUSTOM};

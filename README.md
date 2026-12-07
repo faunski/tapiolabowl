@@ -1,6 +1,6 @@
 # Tapiola Blood Bowl
 
-League site for the Tapiola Blood Bowl league: teams and rosters (Blood Bowl Third Season data for 32 races), fixtures, standings, playoffs, leaders, a live match screen with pre-game and post-game helpers, one-off EuroBowl 2026 / World Cup 2027 team lists, coach accounts with approval, team logos and per-race artwork.
+League site for the Tapiola Blood Bowl league: teams and rosters (Blood Bowl Third Season data for 32 races), fixtures, standings, playoffs, leaders, a live match screen with pre-game and post-game helpers, one-off EuroBowl 2026 / World Cup 2027 / custom-budget team lists (with variants), coach accounts with approval, team logos and per-race artwork.
 
 Live site: https://tapiolabowl.org (Firebase for data and sign-in, Cloudflare Workers for hosting). The same site is also at https://tapiolabowl.jaantila-samuel.workers.dev.
 
@@ -13,6 +13,7 @@ It's a plain single-page app with no framework and no npm packages.
 | `src/index.html` | The whole app: CSS, markup and the main script. `/*@DATA@*/` marks where the data files get inlined. |
 | `src/data.js` | Rules data: `TEAMS` (Third Season rosters), skills, EuroBowl and World Cup rulesets, inducements. |
 | `src/skills.js` | The skill glossary: a short summary of every Third Season skill and trait (`SKILL_INFO`), written for this site and checked against the BB2025 texts on bbtc.pl. `[Name]` in a summary links to that skill. |
+| `src/emblems.js` | Race emblems: one small vector badge per race (`RACE_EMBLEM`, colour + SVG drawing), drawn by `raceEmblem(race, size)`. Shown next to team-list names, on the Teams page, race pages and team-list friendlies. |
 | `src/names.js` | The race- and position-aware player name generator (`NG`). |
 | `src/ics.js` | Builds calendar files (.ics) of matches. Used by the page (download buttons) and by the Worker. |
 | `worker/index.js` | The Cloudflare Worker: serves the calendar feeds `/calendar/league.ics` and `/calendar/<team id>.ics` (read from Firestore's public REST API, cached 15 minutes); every other address is a file from `site/`. |
@@ -31,7 +32,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run29.py
+cd tests && python3 run.py       # main suite; also run2.py … run30.py
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
@@ -53,6 +54,8 @@ Rules of the road:
 - Team-list friendlies: games between two team lists are stored in `matches` with `kind: 'lists'` (home and away are list ids, with `homeName`/`homeRace`/`homeCoach` copied in so they survive a list being deleted). The loader moves them out of `S.data.matches` into `S.lfx`, so the league (standings, records, calendars, the Worker's feeds) never counts them. Backups include them. They show in purple on the Matches page, on the lists' pages and at `#lfx-<id>`.
 - "My team" panel: the signed-in coach's league teams (with upcoming games) and, in a second box below, their team lists. On screens 1760 px and wider both boxes sit at the left edge; otherwise the "My team" button in the header opens them as a drawer (it reads "My team lists" for a coach with lists only).
 - Skill glossary: `#skills` (search and category filter) and `#skill-<key>` (one entry, key = `normSk` of the name). After each page is drawn, `skillPass()` turns skill names in `.skills`, `.rsk`, `.b-sk` and player-page chips into links; a click opens a small card (`#skPop`, a popover, so it also works over dialogs). The site search finds skills, and the advancement picker shows what the chosen skill does. Not in the menu yet: it is meant to go under the Rules tab.
+- Team-list variants: lists sharing a `group` (the id of the first list) are variants of one team; `vname` is the variant's own name (empty = the ruleset's short name). The menu at the top of a list switches between them and makes new ones (copy or empty roster, any ruleset). Renaming the team or coach renames every variant. The overview and the side panel show one card per team.
+- Custom ruleset (`rules: 'custom'`): the coach sets the treasury in `budget` (k). Everything — players, extra skills (primary 20k, secondary 40k, elite 30k/50k as in EuroBowl), staff, inducements, Star Players — comes out of it; no tiers or stack limits.
 - Stat blocks: `#block-<list id>` (team lists) and `#teamblock-<team id>` (league teams) show the roster to read at the table instead of a printout. They use the same data as the printable sheets (`listSheetData`, `teamSheetData`); on a phone each player becomes a small card with the stats in a row of boxes.
 - Backups: "Download backup" stores the time in `league/main.lastBackup`; admins get a reminder on the home page once results pile up after it.
 - Run the tests before pushing. A push to `main` goes live straight away.

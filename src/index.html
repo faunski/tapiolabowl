@@ -128,12 +128,16 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .steam:hover{border-color:var(--mute)}.steam b{display:block;font:700 18px/1.1 "Saira Condensed",sans-serif}.steam span{font-size:13px;color:var(--mute)}
 .slinks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 4px}.slinks a{font-size:14px;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:99px;border:1px solid var(--line);text-align:center;white-space:nowrap}
 .sbox+.sbox{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}.sbox .smore{display:block;margin-top:10px;font-size:14px}
-.steam .lmark{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 Barlow,sans-serif;color:#fff;background:var(--pitch)}.steam .lmark.bad{background:var(--red)}
+.steam i.bad{color:var(--red);font-style:normal}
 .slinks a:hover,.smatch:hover{border-color:var(--mute)}.slinks a[aria-current=page],.smatch[aria-current=page]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .smatch{display:block;text-decoration:none;padding:8px 10px;border-radius:10px;border:1px solid var(--line);margin-bottom:6px}
 .smatch .vs{font-weight:600;display:flex;align-items:center;gap:6px}.smatch .meta{font-size:13px;color:var(--mute)}
 @media(min-width:1760px){.side .slinks{gap:4px}.side .slinks a{padding:5px 8px;font-size:13.5px}.side{top:calc(var(--toph,60px) + 16px);bottom:auto;max-height:calc(100vh - var(--toph,60px) - 32px);left:max(16px,calc((100vw - 1240px) / 2 - 262px));width:250px;transform:none;visibility:visible;box-shadow:none;border:0;padding:0;background:none;z-index:5;scrollbar-width:thin}
   .side .sbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.side .sbox+.sbox{margin-top:12px}.side .sx,.mybtn,.sideback{display:none!important}}
+/* race emblems (emblems.js) and the team-list header with its variant menu */
+.remb{flex:none;display:inline-block;vertical-align:middle}.rlab{display:inline-flex;align-items:center;gap:5px}
+.lhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 4px}.lhead h2{margin:0}.lhead .vpick{margin-left:auto;min-width:min(100%,260px);flex:0 1 320px}.lhead .vpick .tiny{display:inline;font-weight:500}@media (max-width:600px){.lhead .vpick{flex:1 1 100%;margin-left:0}}
+.racehead .remb{margin-right:4px}
 /* skill names link to the glossary; a click shows a small card (#skPop) */
 a.skl{color:inherit;text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 50%,transparent);text-underline-offset:3px}a.skl:hover{text-decoration-style:solid;text-decoration-color:currentColor}
 #skPop{position:fixed;inset:auto;margin:0;width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.28)}
@@ -1289,7 +1293,7 @@ function vRace(k){   // a race: short background, how the team plays, its rules 
   const acc=x=>x?[...x].map(c=>`<abbr title="${esc(CATN[c]||c)}">${esc(c)}</abbr>`).join(''):'–';
   const fact=(n,v)=>`<div class="rfact"><dt>${n}</dt><dd>${v}</dd></div>`;
   return `${backBtn('#teams','Teams')}
-  <div class="racehead"><div><span class="tag">Race</span><h1>${esc(R.n)}</h1><div class="sub">${esc(R.leagues)}</div></div>
+  <div class="racehead"><div><span class="tag">Race</span><h1>${raceEmblem(k,44)}${esc(R.n)}</h1><div class="sub">${esc(R.leagues)}</div></div>
     <label class="f racesel">Other races<select id="raceSel">${TEAM_KEYS.map(x=>`<option value="${esc(x)}"${x===k?' selected':''}>${esc(TEAMS[x].n)}</option>`).join('')}</select></label></div>
   <div class="grid g2 sec racegrid"><section class="card"><h3>Background</h3><p>${esc(L[0])}</p><h3 style="margin-top:14px">How they play</h3><p>${esc(L[1])}</p></section>
   <section class="card"><h3>The team</h3><dl class="rfacts">${fact('Team re-rolls',`${fmtK(R.rr)} each`)}${fact('Apothecary',R.apo?'Allowed':'Not allowed')}${fact('Special rules',esc(R.rules||'None'))}${fact('Regional leagues',esc(R.leagues))}${R.bg?fact('Big Guys',`Up to ${R.bg} in total from the positions marked Big Guy`):''}${fact('Players',`11 to ${cfg().rosterMax}`)}</dl>
@@ -1375,7 +1379,7 @@ function vTeams(){
   const d=derive(),all=[...S.data.teams.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const teams=all.filter(t=>showRetired||!t.retired),nRet=all.filter(t=>t.retired).length;
   return `<div class="row between"><h2>Teams</h2><div class="row">${nRet?`<button class="btn sm" data-act="toggleRetired">${showRetired?'Hide':'Show'} ${nRet} retired</button>`:''}${(started()?adminUI():writer())?'<button class="btn pri" data-act="addTeam">Add team</button>':''}</div></div>
-  <div class="grid g3 sec">${teams.length?teams.map(t=>{const x=d.ts[t.id],$m=teamMoney(t);return `<a class="tcard" href="#team-${esc(t.id)}" style="--pri:${col(t.c1,'#777777')};--sec:${col(t.c2,'#ffffff')}"><div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px">${crest(t,40)}<div><h3>${esc(t.name)}</h3><div class="mute small">${esc(t.race||'Race not set')}${t.coach?' · Coach '+esc(t.coach):''}</div></div></div><div class="row small" style="margin-top:10px"><span class="pill">${x.w}-${x.d}-${x.l} league</span><span class="pill">TV ${fmtK($m.tv)}</span><span class="pill">${$m.count} players</span>${seedOf(t.id)?`<span class="pill">Seed ${seedOf(t.id)}</span>`:''}${t.retired?'<span class="pill red">Retired</span>':''}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No teams yet.${writer()?' Press “Add team” to create the first one.':''}</div>`}</div>`;
+  <div class="grid g3 sec">${teams.length?teams.map(t=>{const x=d.ts[t.id],$m=teamMoney(t);return `<a class="tcard" href="#team-${esc(t.id)}" style="--pri:${col(t.c1,'#777777')};--sec:${col(t.c2,'#ffffff')}"><div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px">${crest(t,40)}<div><h3>${esc(t.name)}</h3><div class="mute small"><span class="rlab">${raceEmblem(t.raceKey,16)}${esc(t.race||'Race not set')}</span>${t.coach?' · Coach '+esc(t.coach):''}</div></div></div><div class="row small" style="margin-top:10px"><span class="pill">${x.w}-${x.d}-${x.l} league</span><span class="pill">TV ${fmtK($m.tv)}</span><span class="pill">${$m.count} players</span>${seedOf(t.id)?`<span class="pill">Seed ${seedOf(t.id)}</span>`:''}${t.retired?'<span class="pill red">Retired</span>':''}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No teams yet.${writer()?' Press “Add team” to create the first one.':''}</div>`}</div>`;
 }
 function rosterTable(list,tid,drag){
   const c=cfg();drag=!!drag&&canTeam(tid)&&list.length>1;
@@ -1451,7 +1455,7 @@ function vTeam(id,tab='team'){
   led.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||num(b.at)-num(a.at));
   const pos=d.table.findIndex(r=>r.id===id);
   const top=`${backBtn('#teams','Teams')}
-  <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
+  <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
   <div class="row sec" style="margin-top:16px">${canTeam(id)?`<button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">Hire player</button><button class="btn" data-act="editTeam" data-id="${esc(id)}">Edit team</button><button class="btn" data-act="logo" data-id="${esc(id)}">Team logo</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button>`:''}${calBtn(id)}<a class="btn" href="#teamblock-${esc(id)}">Stat block</a><button class="btn" data-act="teamPrint" data-id="${esc(id)}">Printable roster</button><button class="btn" data-act="copyRoster" data-id="${esc(id)}">Copy roster as text</button>${adminUI()?`<button class="btn dng" data-act="delTeam" data-id="${esc(id)}">Delete team</button>`:''}</div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
@@ -2309,16 +2313,27 @@ async function deleteMany(col,ids,label){
 const drafts={},dirty={},saving={};let saveTimer=null;
 const LIST_MAX={rr:8,ac:6,ch:6,fans:3};
 function draftOf(id){const doc=S.data.lists.get(id);if(!doc)return drafts[id]||null;if(!drafts[id]||(!dirty[id]&&!saving[id]))drafts[id]=JSON.parse(JSON.stringify(strip(doc)));return drafts[id]}
+const listBudget=L=>L.budget==null||L.budget===''?CUSTOM.dflt:Math.min(5000,Math.max(0,int0(L.budget)));   // custom ruleset: the treasury the coach set, in k
+/* variants: lists for the same team share a group id (an old list's group is its own id); each variant is its own list */
+const lgrp=L=>L.group||L.id;
+const vLabel=L=>String(L.vname||'').trim()||RULESETS[L.rules]?.short||'Variant';
+function variantsOf(L){const g=lgrp(L),cur=L.id&&drafts[L.id]?{...drafts[L.id],id:L.id}:L;
+  return [...S.data.lists.values()].filter(x=>lgrp(x)===g).map(x=>x.id===cur.id?cur:x).sort((a,b)=>num(a.createdAt)-num(b.createdAt)||String(a.id).localeCompare(String(b.id)))}
+function listGroups(ls){   // one entry per team: its newest variant first, then the others
+  const m=new Map();for(const L of ls){const g=lgrp(L);if(!m.has(g))m.set(g,[]);m.get(g).push(L)}
+  return [...m.values()].map(a=>a.sort((x,y)=>num(y.updatedAt)-num(x.updatedAt))).sort((a,b)=>num(b[0].updatedAt)-num(a[0].updatedAt));
+}
 function ebTier(k){const n=EB.tierOf[k];return n?{n,...EB.tiers[n]}:null}
 function listLabel(p,i){return p.name?p.name:`#${p.num||i+1} ${p.pos}`}
 function checkList(L){
   const t=TEAMS[L.race],R=RULESETS[L.rules],o={err:[],note:[],rows:[],gold:0,skill:0,budget:0,skillBudget:0,unit:L.rules==='wc27'?'SPP':'k',t,R};
   if(!t||!R){o.err.push('This list has an unknown team or ruleset.');return o}
-  const isEB=R===EB,tier=isEB?ebTier(L.race):null,wc=isEB?null:WC.teams[L.race];
+  const isEB=R===EB,isCU=R===CUSTOM,tier=isEB?ebTier(L.race):null,wc=isEB||isCU?null:WC.teams[L.race];
   if(isEB&&!tier){o.err.push(`${t.n} teams aren't in the EuroBowl 2026 tier list.`);return o}
-  if(!isEB&&!wc){o.err.push(`${t.n} teams aren't in the World Cup 2027 tier table.`);return o}
+  if(!isEB&&!isCU&&!wc){o.err.push(`${t.n} teams aren't in the World Cup 2027 tier table.`);return o}
   const stars=(L.stars||[]).filter(s=>s&&(s.name||num(s.cost)));
   if(isEB){o.budget=tier.tb;o.skillBudget=tier.sg;o.ff=tier.ff;o.tierText=`Tier ${tier.n}: team budget ${tier.tb}k, Skill Gold ${tier.sg}k, Flowing Funds ${tier.ff}k`}
+  else if(isCU){const v=cfg().val;o.budget=listBudget(L);o.skillBudget=0;o.tierText=`Treasury ${o.budget}k, set by you; extra skills are paid from it (primary ${v.p}k, secondary ${v.s}k; elite ${v.pe}k / ${v.se}k)`}
   else{o.budget=wc[0];o.skillBudget=wc[1];o.stacks=(wc[1]>=60?2:1);o.starsOk=wc[1]>=60;o.tierText=`${wc[0]}k gold and ${wc[1]} SPP; ${o.stacks===2?'two skills on up to two players':'two skills on one player'}; Star Players ${o.starsOk?'allowed':'not allowed'}`}
   const P=L.players||[],counts={};let bgc=0,insig=0,secN=0,stackN=0;
   P.forEach((pl,i)=>{
@@ -2334,11 +2349,13 @@ function checkList(L){
     if(isEB){
       if(sks.length===1){const e=ELITE.has(sks[0]);row.sc=row.kinds[0]==='S'?(e?50:40):(e?30:20);if(row.kinds[0]==='S')secN++}
       else if(sks.length===2){if(row.kinds.some(k=>k!=='P'))o.err.push(`${row.label}: a stack must be two primary skills.`);row.sc=50+10*sks.filter(x=>ELITE.has(x)).length;stackN++}
+    } else if(isCU){const v=cfg().val;   // custom budget: each skill costs its league value, out of the treasury
+      sks.slice(0,2).forEach((sk,j)=>{const e=ELITE.has(sk);row.sc+=num(row.kinds[j]==='S'?(e?v.se:v.s):(e?v.pe:v.p))});
     } else {
       sks.slice(0,2).forEach((sk,j)=>{row.sc+=(row.kinds[j]==='S'?(j?12:10):(j?8:6))+(ELITE.has(sk)?2:0)});
       if(sks.length===2)stackN++;if(sks.some((_,j)=>row.kinds[j]==='S'))secN++;
     }
-    o.gold+=row.gold;o.skill+=row.sc;
+    o.gold+=row.gold+(isCU?row.sc:0);o.skill+=row.sc;
   });
   for(const [nm,cn] of Object.entries(counts)){const d=t.p.find(x=>x.n===nm);if(cn>d.max)o.err.push(`Too many ${nm}s: ${cn} (maximum ${d.max}).`)}
   if(t.bg&&bgc>t.bg)o.err.push(`${t.n} teams may include ${t.bg} Big Guy${t.bg===1?'':'s'} in total; this list has ${bgc}.`);
@@ -2370,6 +2387,8 @@ function checkList(L){
         else if(s.name&&!(s.kind==='leg'?EB.legs:EB.vets).some(b=>normSk(b)===nm))o.note.push(`${s.name} isn't on the EuroBowl ${s.kind==='leg'?'Legends':'Veterans'} list; check the name.`)}
       if(secN||stackN)o.err.push("Teams with a Star Player can't take Secondary or Stack advancements.");
       if(P.length+stars.length<11)o.err.push(`${P.length+stars.length} players including Star Players: the minimum is 11.`);
+    } else if(isCU){
+      if(P.length+stars.length<11)o.err.push(`${P.length+stars.length} players including Star Players: the minimum is 11.`);
     } else {
       if(!o.starsOk)o.err.push(`${t.n} teams can't take Star Players at the World Cup.`);
       o.starSkill=starCost<200?18:starCost<300?24:32;
@@ -2379,7 +2398,7 @@ function checkList(L){
   } else if(P.length<11)o.err.push(`${P.length} player${P.length===1?'':'s'}: the minimum is 11.`);
   o.skill+=o.starSkill;
   if(isEB){if(secN>3)o.err.push(`${secN} players have a Secondary advancement: the maximum is 3.`);if(stackN>3)o.err.push(`${stackN} players have a Stack: the maximum is 3.`)}
-  else if(stackN>o.stacks)o.err.push(`${stackN} players have two skills: this team may stack on ${o.stacks} player${o.stacks===1?'':'s'}${stars.length?' (each Star Player uses one)':''}.`);
+  else if(!isCU&&stackN>o.stacks)o.err.push(`${stackN} players have two skills: this team may stack on ${o.stacks} player${o.stacks===1?'':'s'}${stars.length?' (each Star Player uses one)':''}.`);
   if(isEB){   // Flowing Funds: one shared pool that covers going over the team budget, the Skill Gold, or both
     o.ffGold=Math.max(0,o.gold-o.budget);o.ffSkill=Math.max(0,o.skill-o.skillBudget);o.ffUsed=o.ffGold+o.ffSkill;
     const over=[o.ffGold?`${o.ffGold}k over the team budget`:'',o.ffSkill?`${o.ffSkill}k over the Skill Gold`:''].filter(Boolean).join(' and ');
@@ -2388,6 +2407,9 @@ function checkList(L){
     if(o.gold<o.budget)o.note.push(`${o.budget-o.gold}k of the team budget is unspent and will be lost.`);
     if(o.skill<o.skillBudget)o.note.push(`${o.skillBudget-o.skill}k Skill Gold unspent and will be lost.`);
     if(o.ffUsed<o.ff&&(o.gold<o.budget||o.skill<o.skillBudget))o.note.push(`${o.ff-o.ffUsed}k Flowing Funds unused (they only cover going over a budget).`);
+  } else if(isCU){
+    if(o.gold>o.budget)o.err.push(`Over the treasury: ${o.gold}k spent of ${o.budget}k.`);
+    else if(o.gold<o.budget)o.note.push(`${o.budget-o.gold}k of the treasury is left.`);
   } else {
     if(o.gold>o.budget)o.err.push(`Over budget: ${o.gold}k spent of ${o.budget}k.`);
     if(o.skill>o.skillBudget)o.err.push(`Over the skill budget: ${o.skill} SPP of ${o.skillBudget} SPP.`);
@@ -2406,11 +2428,12 @@ function vLists(){
   const ls=[...S.data.lists.values()].sort((a,b)=>num(b.updatedAt)-num(a.updatedAt));
   return `<div class="row between"><h2>Team lists for one-off games</h2>${writer()?'<button class="btn pri" data-act="newList">New team list</button>':''}</div>
   <p class="mute small" style="max-width:70ch">Build a team for a single game or a tournament under the EuroBowl 2026 or World Cup 2027 (Rules Pack v3.0) rules. Budgets, skill costs and limits are checked as you go, and you can download a print-ready roster. These lists are separate from your league teams.</p>
-  <div class="grid g3 sec">${ls.length?ls.map(L=>{const r=checkList(L),t=TEAMS[L.race];return `<a class="tcard" href="#list-${esc(L.id)}" style="--pri:#1b5a35;--sec:${r.ok?'#4fd08a':'#ff6166'}"><div class="band"></div><div class="in"><h3>${esc(L.name||'Untitled list')}</h3><div class="mute small">${esc(t?t.n:'?')} · ${esc(RULESETS[L.rules]?.short||'?')}${L.coach?' · '+esc(L.coach):''}</div><div class="row small" style="margin-top:10px"><span class="pill">${(L.players||[]).length} players</span><span class="pill">${r.gold}k / ${r.budget}k</span>${r.ok?'<span class="pill grn">Legal</span>':`<span class="pill red">${r.err.length} problem${r.err.length===1?'':'s'}</span>`}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No team lists yet.${writer()?' Press “New team list” to build one.':''}</div>`}</div>`;
+  <div class="grid g3 sec">${ls.length?listGroups(ls).map(G=>{const L=G[0],r=checkList(L),t=TEAMS[L.race];return `<a class="tcard" href="#list-${esc(L.id)}" style="--pri:${RACE_EMBLEM[L.race]?.[0]||'#1b5a35'};--sec:${r.ok?'#4fd08a':'#ff6166'}"><div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px">${raceEmblem(L.race,40)}<div><h3>${esc(L.name||'Untitled list')}</h3><div class="mute small">${esc(t?t.n:'?')} · ${esc(vLabel(L))}${L.coach?' · '+esc(L.coach):''}</div></div></div>${G.length>1?`<div class="tiny mute" style="margin-top:8px">${G.length} variants: ${G.map(x=>esc(vLabel(x))).join(' · ')}</div>`:''}<div class="row small" style="margin-top:10px"><span class="pill">${(L.players||[]).length} players</span><span class="pill">${r.gold}k / ${r.budget}k</span>${r.ok?'<span class="pill grn">Legal</span>':`<span class="pill red">${r.err.length} problem${r.err.length===1?'':'s'}</span>`}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No team lists yet.${writer()?' Press “New team list” to build one.':''}</div>`}</div>`;
 }
 function vList(id){
   const L=draftOf(id);if(!L)return `<div class="empty">This team list doesn't exist (it may have been deleted). <a class="btn sm" href="#lists">Back to team lists</a></div>`;
-  const r=checkList(L),t=r.t,isEB=L.rules==='eb26',ro=!canList(L),dis=ro?' disabled':'';
+  const r=checkList(L),t=r.t,isEB=L.rules==='eb26',isCU=L.rules==='custom',ro=!canList(L),dis=ro?' disabled':'';
+  const vs=variantsOf({...L,id});
   const st=saving[id]?'Saving…':dirty[id]?'Unsaved changes':'All changes saved';
   // over the limit: red; over but covered by Flowing Funds (cov): gold
   const meter=(used,max,unit,label,cov)=>{const c=used<=max?'':cov?'var(--gold)':'var(--red)';return `<div class="tile"><div class="v"${c?` style="color:${c}"`:''}>${used}<span class="mute" style="font-size:.55em">/${max}${unit}</span></div><div class="k">${label}</div><div class="bar"><i style="width:${Math.min(100,max?used/max*100:0)}%;${c?'background:'+c:''}"></i></div></div>`};
@@ -2418,32 +2441,36 @@ function vList(id){
   if(!t||!r.R)return `<p><a href="#lists" class="btn sm back">← Team lists</a></p><div class="empty">${esc(r.err[0]||'This list can’t be shown.')}</div>`;
   const P=L.players||[];
   return `<p><a href="#lists" class="btn sm back">← Team lists</a></p>
-  <div class="row between" style="align-items:flex-end"><div style="flex:1 1 320px"><label class="f">Team name<input id="l-name" data-lf="name" value="${esc(L.name||'')}" maxlength="80"${dis}></label></div>
+  <div class="lhead">${raceEmblem(L.race,52,t.n)}<div><h2>${esc(L.name||'Untitled list')}</h2><div class="mute small">${esc(t.n)}${L.coach?' · Coach '+esc(L.coach):''}</div></div>
+    <label class="f vpick"><span>Variant${vs.length>1?` <span class="tiny mute">· ${vs.length} in total</span>`:''}</span><select id="l-variant" aria-label="Variant of this team">${vs.map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(vLabel(x))}${String(x.vname||'').trim()&&String(x.vname).trim()!==RULESETS[x.rules]?.short?' · '+esc(RULESETS[x.rules]?.short||''):''}${x.rules==='custom'?' '+listBudget(x)+'k':''}</option>`).join('')}${ro?'':'<option value="__new">＋ New variant…</option>'}</select></label></div>
+  <div class="row between" style="align-items:flex-end;margin-top:12px"><div style="flex:1 1 320px"><label class="f">Team name<input id="l-name" data-lf="name" value="${esc(L.name||'')}" maxlength="80"${dis}></label></div>
   <div style="flex:1 1 200px"><label class="f">Coach<input id="l-coach" data-lf="coach" value="${esc(L.coach||'')}" maxlength="60"${dis}></label></div>
-  <div style="flex:1 1 240px"><label class="f">Ruleset<select id="l-rules" data-lf="rules"${dis}>${Object.values(RULESETS).map(x=>`<option value="${x.id}"${x.id===L.rules?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div></div>
+  <div style="flex:1 1 240px"><label class="f">Ruleset<select id="l-rules" data-lf="rules"${dis}>${Object.values(RULESETS).map(x=>`<option value="${x.id}"${x.id===L.rules?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
+  ${isCU?`<div style="flex:0 1 150px"><label class="f">Treasury (k)<input id="l-budget" type="number" min="0" max="5000" step="10" data-lf="budget" value="${r.budget}"${dis}></label></div>`:''}
+  <div style="flex:1 1 200px"><label class="f">Variant name<input id="l-vname" data-lf="vname" value="${esc(L.vname||'')}" maxlength="40" placeholder="${esc(RULESETS[L.rules]?.short||'')}"${dis}></label></div></div>
   <p class="small" style="margin-top:10px"><b>${esc(t.n)}</b> · ${esc(r.tierText||'')}${t.rules?' · '+esc(t.rules):''} <span class="mute savest">· ${st}</span></p>
-  <div class="hero sec" style="margin-top:12px">${meter(r.gold,r.budget,'k',isEB&&r.ffGold?`Team budget · +${r.ffGold}k from Flowing Funds`:'Team budget',ffOk)}${meter(r.skill,r.skillBudget,r.unit==='k'?'k':' SPP',isEB?(r.ffSkill?`Skill Gold · +${r.ffSkill}k from Flowing Funds`:'Skill Gold'):'SPP for skills',ffOk)}${isEB?meter(r.ffUsed,r.ff,'k','Flowing Funds used'):''}<div class="tile"><div class="v">${P.length}${(L.stars||[]).length?`<span class="mute" style="font-size:.55em"> +${(L.stars||[]).length}★</span>`:''}</div><div class="k">Players (11–16)</div></div><div class="tile"><div class="v" style="color:${r.ok?'var(--win)':'var(--red)'}">${r.ok?'Legal':r.err.length+' to fix'}</div><div class="k">${isEB?`Secondary ${r.secN}/3 · Stacks ${r.stackN}/3`:`Stacks ${r.stackN}/${r.stacks}`}</div></div></div>
+  <div class="hero sec" style="margin-top:12px">${isCU?`${meter(r.gold,r.budget,'k','Treasury spent')}<div class="tile"><div class="v">${r.skill}k</div><div class="k">Of it on extra skills</div></div>`:`${meter(r.gold,r.budget,'k',isEB&&r.ffGold?`Team budget · +${r.ffGold}k from Flowing Funds`:'Team budget',ffOk)}${meter(r.skill,r.skillBudget,r.unit==='k'?'k':' SPP',isEB?(r.ffSkill?`Skill Gold · +${r.ffSkill}k from Flowing Funds`:'Skill Gold'):'SPP for skills',ffOk)}`}${isEB?meter(r.ffUsed,r.ff,'k','Flowing Funds used'):''}<div class="tile"><div class="v">${P.length}${(L.stars||[]).length?`<span class="mute" style="font-size:.55em"> +${(L.stars||[]).length}★</span>`:''}</div><div class="k">Players (11–16)</div></div><div class="tile"><div class="v" style="color:${r.ok?'var(--win)':'var(--red)'}">${r.ok?'Legal':r.err.length+' to fix'}</div><div class="k">${isEB?`Secondary ${r.secN}/3 · Stacks ${r.stackN}/3`:isCU?'Custom budget':`Stacks ${r.stackN}/${r.stacks}`}</div></div></div>
   ${isEB?`<p class="tiny mute" style="margin:6px 0 0">Flowing Funds (${r.ff}k) are a shared reserve: going over the team budget or the Skill Gold draws on them automatically.</p>`:''}
   ${r.err.length?`<div class="note warn sec small"><b>To fix</b><ul style="margin:6px 0 0">${r.err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}
   ${r.note.length?`<div class="note small" style="margin-top:10px">${r.note.map(esc).join('<br>')}</div>`:''}
   <section class="sec"><h3 style="margin-bottom:10px">Add players</h3><div class="posgrid">${t.p.map((pos,i)=>{const n=P.filter(p=>p.pos===pos.n).length;return `<button class="btn posb" data-act="lAdd" data-id="${esc(id)}" data-i="${i}"${ro||n>=pos.max?' disabled':''}><b>${esc(pos.n)}</b><span class="mute tiny">${pos.cost}k · ${n}/${pos.max}${pos.bg?' · Big Guy':''}</span></button>`}).join('')}</div></section>
-  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster <a class="small" href="#skills" style="font-family:Barlow,sans-serif;font-weight:600;text-transform:none;letter-spacing:0;margin-left:8px">Skill glossary →</a></h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip at the start of a row to change the order (or focus it and use the arrow keys). The printable roster follows this order.</p>':''}${P.length?`<div class="scroll frost"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
+  <section class="sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster <a class="small" href="#skills" style="font-family:Barlow,sans-serif;font-weight:600;text-transform:none;letter-spacing:0;margin-left:8px">Skill glossary →</a></h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip at the start of a row to change the order (or focus it and use the arrow keys). The printable roster follows this order.</p>':''}${P.length?`<div class="scroll frost"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':isCU?'Skills':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
     const sk=p.skills||[];
     return `<tr data-row="${i}">${ro?'':`<td class="gripc"><button type="button" class="grip" id="l-mv-${i}" data-mv="${i}" title="Drag to move" aria-label="Move ${esc(p.name||pos.n)} (arrow keys move it up or down)"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></g></svg></button></td>`}<td class="n"><input id="l-num-${i}" class="nin" type="number" min="1" max="99" data-pf="num" data-i="${i}" value="${esc(p.num??'')}"${dis} aria-label="Number"></td><td><div class="inrow"><input id="l-pn-${i}" data-pf="name" data-i="${i}" value="${esc(p.name||'')}" placeholder="Name" maxlength="40"${dis} aria-label="Player name" style="min-width:130px">${ro?'':`<button class="btn sm ico" data-act="lName" data-id="${esc(id)}" data-i="${i}" title="Random name" aria-label="Random name for this player">${DIE}</button>`}</div></td><td style="white-space:nowrap">${esc(pos.n)}<div class="tiny mute">${esc(pos.pri||'–')} / ${esc(pos.sec||'–')}</div></td><td class="n">${pos.ma}</td><td class="n">${pos.st}</td><td class="n">${tgt(pos.ag)}</td><td class="n">${tgt(pos.pa)}</td><td class="n">${pos.av}+</td><td class="skills tiny">${esc(pos.sk||'—')}</td>
     <td><select id="l-s0-${i}" data-sk="0" data-i="${i}"${dis} aria-label="Extra skill">${skillOptions(pos,sk[0],0,L.rules)}</select>${sk[0]?`<select id="l-s1-${i}" data-sk="1" data-i="${i}"${dis} style="margin-top:4px" aria-label="Second skill">${skillOptions(pos,sk[1],1,L.rules)}</select>`:''}</td>
-    <td class="n">${row.sc?(isEB?row.sc+'k':row.sc):''}</td><td class="n">${pos.cost}k</td><td>${ro?'':`<button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove player">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No players yet. Use the buttons above to add them.</div>'}</section>
+    <td class="n">${row.sc?(isEB||isCU?row.sc+'k':row.sc):''}</td><td class="n">${pos.cost}k</td><td>${ro?'':`<button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove player">✕</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No players yet. Use the buttons above to add them.</div>'}</section>
   <div class="grid g2 sec"><section class="card"><h3 style="margin-bottom:10px">Re-rolls &amp; sideline staff</h3><div class="fields">
     ${[['rr',`Team re-rolls (${t.rr}k)`,8],['ac','Assistant coaches (10k)',6],['ch','Cheerleaders (10k)',6],['fans','Extra dedicated fans (5k)',3]].map(([k,l,mx])=>`<label class="f">${l}<input id="l-${k}" type="number" min="0" max="${mx}" data-lf="${k}" value="${int0(L[k])}"${dis}></label>`).join('')}
     <label class="c full"><input id="l-apo" type="checkbox" data-lf="apo"${L.apo?' checked':''}${dis||!t.apo?' disabled':''}> Apothecary (50k)${t.apo?'':' — not available to this team'}</label></div>
     <p class="tiny mute">Staff, re-rolls and inducements come out of the team budget. Total: ${r.staff+r.ind}k.</p></section>
   <section class="card"><h3 style="margin-bottom:10px">Inducements</h3><div class="fields">${r.R.ind.map(k=>{const d=IND[k],okT=!d.ok||d.ok(t);return `<label class="f">${esc(d.n)} (${d.c(t)}k, 0-${indMax(d,t)})${okT?'':`<span class="tiny mute">${esc(d.why)}</span>`}<input id="l-ind-${k}" type="number" min="0" max="${indMax(d,t)}" data-ind="${k}" value="${int0((L.ind||{})[k])}"${dis||!okT?' disabled':''}></label>`}).join('')}</div></section></div>
-  <section class="card sec"><div class="row between"><h3>Star Players</h3>${ro||!(isEB?ebTier(L.race).n>=5:r.starsOk)?'':`<button class="btn sm" data-act="lStar" data-id="${esc(id)}">Add Star Player</button>`}</div>
-  <p class="tiny mute">${isEB?(ebTier(L.race).n<5?'Tiers 1–4 can’t take Star Players.':`Tier ${ebTier(L.race).n}: one or two Veterans (+${ebTier(L.race).vet}k Skill Gold each) or one Legend (+${ebTier(L.race).leg}k). The Star's fee comes from the team budget. Teams with a Star can't take Secondary or Stack advancements.`):(r.starsOk?'Star fees come from the team budget. SPP tax on their combined cost: under 200k 18 SPP, 200–299k 24 SPP, 300k+ 32 SPP. Each Star Player uses one of your skill stacks. Check the pack for banned Star Players.':'This team can’t take Star Players at the World Cup.')}</p>
+  <section class="card sec"><div class="row between"><h3>Star Players</h3>${ro||!(isEB?ebTier(L.race).n>=5:isCU||r.starsOk)?'':`<button class="btn sm" data-act="lStar" data-id="${esc(id)}">Add Star Player</button>`}</div>
+  <p class="tiny mute">${isCU?'Star fees come out of the treasury.':isEB?(ebTier(L.race).n<5?'Tiers 1–4 can’t take Star Players.':`Tier ${ebTier(L.race).n}: one or two Veterans (+${ebTier(L.race).vet}k Skill Gold each) or one Legend (+${ebTier(L.race).leg}k). The Star's fee comes from the team budget. Teams with a Star can't take Secondary or Stack advancements.`):(r.starsOk?'Star fees come from the team budget. SPP tax on their combined cost: under 200k 18 SPP, 200–299k 24 SPP, 300k+ 32 SPP. Each Star Player uses one of your skill stacks. Check the pack for banned Star Players.':'This team can’t take Star Players at the World Cup.')}</p>
   ${(L.stars||[]).length?`<div class="fields" style="margin-top:8px">${(L.stars||[]).map((s,i)=>`<label class="f">Name<input id="l-stn-${i}" data-star="name" data-i="${i}" value="${esc(s.name||'')}" list="${isEB?'starlist':''}" maxlength="60"${dis}></label><label class="f">Cost (k)<input id="l-stc-${i}" type="number" min="0" step="5" data-star="cost" data-i="${i}" value="${esc(s.cost??'')}"${dis}></label>${isEB?`<label class="f">Type<select id="l-stk-${i}" data-star="kind" data-i="${i}"${dis}><option value="vet"${s.kind!=='leg'?' selected':''}>Veteran</option><option value="leg"${s.kind==='leg'?' selected':''}>Legend</option></select></label>`:''}<div class="f" style="justify-content:flex-end">${ro?'':`<button class="btn sm dng" data-act="lStarDel" data-id="${esc(id)}" data-i="${i}">Remove</button>`}</div>`).join('')}</div>${isEB?`<datalist id="starlist">${[...EB.vets,...EB.legs].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:''}`:''}
   </section>
   <section class="sec">${(()=>{const g=lfxAll().filter(m=>m.home===id||m.away===id),rc=lfxRecord(id);return (rc.w+rc.d+rc.l?`<p class="small" style="margin:0 0 6px">Friendlies played: <b>${rc.w}</b> won · <b>${rc.d}</b> drawn · <b>${rc.l}</b> lost</p>`:'')+lfxSection(g,id)})()}</section>
   <label class="f sec">Notes (printed on the roster)<textarea id="l-notes" data-lf="notes" maxlength="2000"${dis}>${esc(L.notes||'')}</textarea></label>
-  <div class="row sec"><a class="btn pri" href="#block-${esc(id)}">Stat block</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">Download printable roster</button><button class="btn" data-act="lCopy" data-id="${esc(id)}">Copy as text</button>${ro?'':`<button class="btn" data-act="lDup" data-id="${esc(id)}">Duplicate</button><button class="btn dng" data-act="lDelList" data-id="${esc(id)}">Delete list</button>`}</div>
+  <div class="row sec"><a class="btn pri" href="#block-${esc(id)}">Stat block</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">Download printable roster</button><button class="btn" data-act="lCopy" data-id="${esc(id)}">Copy as text</button>${ro?'':`<button class="btn" data-act="lDup" data-id="${esc(id)}">Duplicate</button><button class="btn dng" data-act="lDelList" data-id="${esc(id)}">${vs.length>1?'Delete this variant':'Delete list'}</button>`}</div>
   <p class="tiny mute sec">Rules data: EuroBowl 2026 final ruleset (Oct 2026) and NAF World Cup 2027 Rules Pack v3.0 (draft, Oct 2026), with Third Season rosters. Check your event's own pack for anything it changes.</p>`;
 }
 /* ---------- friendlies between team lists ("one-off" rosters), just to keep a log of them.
@@ -2457,9 +2484,9 @@ const lfxScore=m=>m.status==='played'?[int0(m.hs),int0(m.as)]:null;
 function lfxRow(m){
   const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away');
   const num=v=>v==null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs">${v}</span>`;
-  const side=x=>{const inner=`<span class="fxn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`;return x.L?`<a class="fxt" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="fxt">${inner}</span>`};
+  const side=(x,home)=>{const e=raceEmblem(x.rk,30),inner=(home?'':e)+`<span class="fxn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(home?e:'');return x.L?`<a class="fxt" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="fxt">${inner}</span>`};
   const what=`${h.name} v ${a.name}${sc?`, ${sc[0]} – ${sc[1]}`:''}`;
-  return `<div class="fx lfx"><a class="fxm" href="#lfx-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(sc&&sc[0])}<span class="h">${side(h)}</span><span class="score tbd">vs</span><span class="a">${side(a)}</span>${num(sc&&sc[1])}<span class="meta"><span class="pill lfxtag">Team lists</span> Friendly${m.date?' · '+esc(fmtDate(m.date)):''}${sc?'':' · not played yet'}</span></div>`;
+  return `<div class="fx lfx"><a class="fxm" href="#lfx-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(sc&&sc[0])}<span class="h">${side(h,true)}</span><span class="score tbd">vs</span><span class="a">${side(a)}</span>${num(sc&&sc[1])}<span class="meta"><span class="pill lfxtag">Team lists</span> Friendly${m.date?' · '+esc(fmtDate(m.date)):''}${sc?'':' · not played yet'}</span></div>`;
 }
 function lfxSection(ms,listId){
   const add=isCoach()&&S.data.lists.size>=2?`<button class="btn sm" data-act="lfxAdd"${listId?` data-id="${esc(listId)}"`:''}>Log a team-list friendly</button>`:'';
@@ -2469,7 +2496,7 @@ function lfxRecord(listId){const r={w:0,d:0,l:0};for(const m of S.lfx.values()){
 function vLfx(id){
   const m=S.lfx.get(id);if(!m)return `<div class="empty">This friendly doesn't exist (it may have been deleted). <a class="btn sm" href="#fixtures">Back to matches</a></div>`;
   const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away'),ed=canLfx(m);
-  const tn=(x,r)=>{const inner=`<span class="tnn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`;return x.L?`<a class="tn${r?' r':''}" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="tn${r?' r':''}">${inner}</span>`};
+  const tn=(x,r)=>{const e=raceEmblem(x.rk,34),inner=(r?'':e)+`<span class="tnn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(r?e:'');return x.L?`<a class="tn${r?' r':''}" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="tn${r?' r':''}">${inner}</span>`};
   const card=(x,label)=>{const R=x.L&&RULESETS[x.L.rules];return `<div class="card lfxcard"><div class="row between"><h3>${x.L?`<a href="#list-${esc(x.id)}">${esc(x.name)}</a>`:esc(x.name)}</h3><span class="pill">${label}</span></div><p class="small">${[x.race,x.coach?'Coach '+esc(x.coach):'',R?esc(R.short||R.name):''].filter(Boolean).join(' · ')}</p>${!x.L?'<p class="tiny mute">This list has been deleted.</p>':''}</div>`};
   return `${backBtn('#fixtures','Matches')}
   <p class="lfxnote"><span class="pill lfxtag">Team-list friendly</span> <span class="small mute">A game between two one-off team lists, logged for the record. It doesn't count for the league.</span></p>
@@ -2483,7 +2510,7 @@ function lfxForm(m,pre){
   const n=!m;m=m||{home:pre||'',away:'',date:today(),status:'scheduled'};
   const mine=L=>L.ownerId===S.me.id?0:1;
   const lists=[...S.data.lists.entries()].map(([id,L])=>({id,...L})).sort((x,y)=>mine(x)-mine(y)||String(x.name||'').localeCompare(String(y.name||'')));
-  const opts=[['','Choose a team list'],...lists.map(L=>[L.id,`${L.name||'Untitled'} — ${TEAMS[L.race]?.n||'?'}${L.coach?' ('+L.coach+')':''}`])];
+  const opts=[['','Choose a team list'],...lists.map(L=>[L.id,`${L.name||'Untitled'}${variantsOf(L).length>1?' · '+vLabel(L):''} — ${TEAMS[L.race]?.n||'?'}${L.coach?' ('+L.coach+')':''}`])];
   for(const k of ['home','away'])if(m[k]&&!S.data.lists.has(m[k]))opts.push([m[k],(m[k+'Name']||'Deleted list')+' (deleted)']);
   const sc=lfxScore(m);
   openDlg(n?'Log a team-list friendly':'Edit team-list friendly',`<p class="small mute">For games between two one-off team lists. They're kept apart from the league: no standings, SPP or treasury.</p><div class="fields">
@@ -2632,11 +2659,13 @@ async function flushList(id){
   if(saving[id]){clearTimeout(saveTimer);saveTimer=setTimeout(()=>flushList(id),600);return}
   if(!dirty[id]||!drafts[id])return;
   saving[id]=true;dirty[id]=false;schedule();
-  try{await put('lists',id,{...drafts[id]})}catch(e){dirty[id]=true;fail(e)}
+  try{const d=drafts[id];await put('lists',id,{...d});
+    for(const x of variantsOf({...d,id}))if(x.id!==id&&(x.name!==d.name||x.coach!==d.coach)&&canList(x)&&!dirty[x.id]){delete drafts[x.id];await put('lists',x.id,{...strip(x),name:d.name,coach:d.coach})}}
+  catch(e){dirty[id]=true;fail(e)}
   finally{saving[id]=false;schedule()}
 }
 document.addEventListener('input',e=>{const el=e.target,id=route().id;if(route().v!=='list'||!id)return;
-  if(el.dataset.lf==='name'||el.dataset.lf==='coach'||el.dataset.lf==='notes')listEdit(id,L=>{L[el.dataset.lf]=el.value},false);
+  if(['name','coach','notes','vname'].includes(el.dataset.lf))listEdit(id,L=>{L[el.dataset.lf]=el.value},false);
   else if(el.dataset.pf==='name')listEdit(id,L=>{L.players[+el.dataset.i].name=el.value},false);
   else if(el.dataset.star==='name')listEdit(id,L=>{L.stars[+el.dataset.i].name=el.value},false);
 });
@@ -2644,8 +2673,10 @@ document.addEventListener('change',e=>{const el=e.target,id=route().id;if(route(
   const cl=v=>{let x=int0(v);if(el.max!==''&&el.max!=null&&Number.isFinite(+el.max))x=Math.min(+el.max,x);if(el.min!==''&&el.min!=null&&Number.isFinite(+el.min))x=Math.max(+el.min,x);if(String(x)!==el.value)el.value=x;return x};   // keep numbers inside the box's limits
   if(el.dataset.lf==='rules')listEdit(id,L=>{L.rules=el.value;if(L.rules==='wc27')L.ind=Object.fromEntries(Object.entries(L.ind||{}).filter(([k])=>WC.ind.includes(k)))},true);
   else if(el.dataset.lf==='apo')listEdit(id,L=>{L.apo=el.checked},true);
+  else if(el.dataset.lf==='budget')listEdit(id,L=>{L.budget=Math.round(cl(el.value)/5)*5},true);
+  else if(el.id==='l-variant'){if(el.value==='__new'){el.value=id;variantForm(id)}else if(el.value!==id){navReplace=true;location.hash='#list-'+el.value}}
   else if(['rr','ac','ch','fans'].includes(el.dataset.lf))listEdit(id,L=>{L[el.dataset.lf]=cl(el.value)},true);
-  else if(['name','coach','notes'].includes(el.dataset.lf))schedule();
+  else if(['name','coach','notes','vname'].includes(el.dataset.lf))schedule();
   else if(el.dataset.pf==='num')listEdit(id,L=>{L.players[i].num=Math.min(99,Math.max(1,int0(el.value)||1))},true);
   else if(el.dataset.sk!==undefined)listEdit(id,L=>{const p=L.players[i],s=[...(p.skills||[])];s[+el.dataset.sk]=el.value;p.skills=s[0]?[s[0],s[1]].filter(Boolean):[]},true);
   else if(el.dataset.ind)listEdit(id,L=>{L.ind={...(L.ind||{}),[el.dataset.ind]:cl(el.value)}},true);
@@ -2655,18 +2686,38 @@ document.addEventListener('change',e=>{const el=e.target,id=route().id;if(route(
 });
 function newListForm(){
   openDlg('New team list',`<div class="fields">${fld('Team name','name','','maxlength="80" required','full')}${fld('Coach','coach',memberOf(S.me.id)?.name||'','maxlength="60"')}
-  ${sel('Ruleset','rules',Object.values(RULESETS).map(x=>[x.id,x.name]),'eb26')}${sel('Team','race',TEAM_KEYS.map(k=>[k,TEAMS[k].n]),'human','full')}</div><p class="tiny mute" id="tierHint"></p>`,{submit:'Create list',handler:async g=>{
+  ${sel('Ruleset','rules',Object.values(RULESETS).map(x=>[x.id,x.name]),'eb26')}${fld('Treasury (k)','budget',CUSTOM.dflt,'type="number" min="0" max="5000" step="10"')}${sel('Team','race',TEAM_KEYS.map(k=>[k,TEAMS[k].n]),'human','full')}</div><p class="tiny mute" id="tierHint"></p>`,{submit:'Create list',handler:async g=>{
     if(!g('name'))bad('Name the team.');const R=RULESETS[g('rules')],k=g('race');if(!R||!TEAMS[k])bad('Pick a ruleset and team.');
     if(R===EB&&!ebTier(k))bad(`${TEAMS[k].n} teams aren't in the EuroBowl 2026 tier list.`);if(R===WC&&!WC.teams[k])bad(`${TEAMS[k].n} teams aren't in the World Cup 2027 tier table.`);
-    const id=uid();await put('lists',id,{name:g('name'),coach:g('coach'),rules:R.id,race:k,players:[],rr:0,apo:false,ac:0,ch:0,fans:0,ff:0,ind:{},stars:[],notes:'',ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});
+    const id=uid();await put('lists',id,{name:g('name'),coach:g('coach'),rules:R.id,race:k,players:[],rr:0,apo:false,ac:0,ch:0,fans:0,ff:0,ind:{},stars:[],notes:'',...(R===CUSTOM?{budget:Math.min(5000,Math.max(0,int0(g('budget'))))}:{}),group:id,vname:'',ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});
     location.hash='#list-'+id;
   }});
-  const hint=()=>{const R=RULESETS[dform.rules.value],k=dform.race.value;let h='';if(R===EB){const t=ebTier(k);h=t?`EuroBowl tier ${t.n}: ${t.tb}k team budget, ${t.sg}k Skill Gold, ${t.ff}k Flowing Funds.`:'Not in the EuroBowl 2026 tier list.'}else{const w=WC.teams[k];h=w?`World Cup: ${w[0]}k gold, ${w[1]} SPP for skills${w[1]>=60?', Star Players allowed':''}.`:'Not in the World Cup 2027 tier table.'}$('#tierHint').textContent=h};
+  const hint=()=>{const R=RULESETS[dform.rules.value],k=dform.race.value;let h='';dform.budget.closest('label').style.display=R===CUSTOM?'':'none';if(R===CUSTOM){const v=cfg().val;h=`Set the treasury yourself (for example 1600k). Players, staff, inducements and Star Players come out of it, and extra skills cost primary ${v.p}k, secondary ${v.s}k (elite ${v.pe}k / ${v.se}k).`}else if(R===EB){const t=ebTier(k);h=t?`EuroBowl tier ${t.n}: ${t.tb}k team budget, ${t.sg}k Skill Gold, ${t.ff}k Flowing Funds.`:'Not in the EuroBowl 2026 tier list.'}else{const w=WC.teams[k];h=w?`World Cup: ${w[0]}k gold, ${w[1]} SPP for skills${w[1]>=60?', Star Players allowed':''}.`:'Not in the World Cup 2027 tier table.'}$('#tierHint').textContent=h};
   dform.rules.addEventListener('change',hint);dform.race.addEventListener('change',hint);hint();
+}
+function variantForm(id){   // another version of the same team (same race), e.g. one for EuroBowl and one for the World Cup
+  const L=draftOf(id);if(!L||!canList(L))return;const t=TEAMS[L.race];
+  const n=variantsOf({...L,id}).length;
+  openDlg('New variant of '+(L.name||'this team'),`<p class="small" style="margin-top:0">A variant is another version of this ${esc(t?.n||'')} team with its own roster and ruleset. Switch between them with the Variant menu at the top of the list.</p>
+  <div class="fields">${sel('Ruleset','rules',Object.values(RULESETS).map(x=>[x.id,x.name]),L.rules==='eb26'?'wc27':'eb26','full')}${fld('Variant name','vname','','maxlength="40" placeholder="For example: EuroBowl, safe build"')}${fld('Treasury (k)','budget',listBudget(L),'type="number" min="0" max="5000" step="10"')}
+  <label class="c full"><input type="radio" name="from" value="copy" checked> Start from a copy of “${esc(vLabel(L))}” (players, skills, staff and notes)</label><label class="c full"><input type="radio" name="from" value="empty"> Start with an empty roster</label></div><p class="tiny mute" id="vHint"></p>`,{submit:'Create variant',handler:async g=>{
+    const R=RULESETS[g('rules')];if(!R)bad('Pick a ruleset.');
+    if(R===EB&&!ebTier(L.race))bad(`${t.n} teams aren't in the EuroBowl 2026 tier list.`);if(R===WC&&!WC.teams[L.race])bad(`${t.n} teams aren't in the World Cup 2027 tier table.`);
+    const copy=dform.querySelector('[name=from]:checked')?.value!=='empty',src=JSON.parse(JSON.stringify(strip(L))),nid=uid(),grp=lgrp({...L,id});
+    const o={name:L.name||'',coach:L.coach||'',race:L.race,rules:R.id,group:grp,vname:String(g('vname')||'').trim(),ownerId:S.me.id||L.ownerId||'',createdAt:Date.now(),updatedAt:Date.now(),
+      ...(copy?{players:src.players||[],rr:int0(src.rr),apo:!!src.apo,ac:int0(src.ac),ch:int0(src.ch),fans:int0(src.fans),ff:0,ind:Object.fromEntries(Object.entries(src.ind||{}).filter(([k])=>R.ind.includes(k))),stars:src.stars||[],notes:src.notes||''}
+        :{players:[],rr:0,apo:false,ac:0,ch:0,fans:0,ff:0,ind:{},stars:[],notes:''}),
+      ...(R===CUSTOM?{budget:Math.min(5000,Math.max(0,int0(g('budget'))))}:{})};
+    await flushList(id);if(!L.group)await put('lists',id,{...strip(draftOf(id)),group:grp});
+    await put('lists',nid,o);navReplace=true;location.hash='#list-'+nid;toast(`Variant ${n+1} of ${L.name||'this team'} created.`);
+  }});
+  const hint=()=>{const R=RULESETS[dform.rules.value];dform.budget.closest('label').style.display=R===CUSTOM?'':'none';
+    $('#vHint').textContent=R===EB?(ebTier(L.race)?'':`${t.n} teams aren't in the EuroBowl 2026 tier list.`):R===WC?(WC.teams[L.race]?'':`${t.n} teams aren't in the World Cup 2027 tier table.`):'Set the treasury, e.g. 1600 for 1600k.'};
+  dform.rules.addEventListener('change',hint);hint();
 }
 function listText(L){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',lines=[];
-  lines.push(`${L.name||'Untitled'} — ${t?t.n:'?'}${L.coach?' — Coach '+L.coach:''}`,`${r.R?r.R.name:''} · ${r.tierText||''}`,`Team budget ${r.gold}k / ${r.budget}k · ${isEB?'Skill Gold':'SPP'} ${r.skill}/${r.skillBudget}${isEB?'k':''}${isEB?` · Flowing Funds ${r.ffUsed}/${r.ff}k`:''} · ${r.ok?'Legal':'NOT LEGAL: '+r.err.join(' ')}`,'');
+  lines.push(`${L.name||'Untitled'} — ${t?t.n:'?'}${L.coach?' — Coach '+L.coach:''}`,`${r.R?r.R.name:''} · ${r.tierText||''}`,`${L.rules==='custom'?`Treasury ${r.gold}k / ${r.budget}k (extra skills ${r.skill}k)`:`Team budget ${r.gold}k / ${r.budget}k · ${isEB?'Skill Gold':'SPP'} ${r.skill}/${r.skillBudget}${isEB?'k':''}`}${isEB?` · Flowing Funds ${r.ffUsed}/${r.ff}k`:''} · ${r.ok?'Legal':'NOT LEGAL: '+r.err.join(' ')}`,'');
   (L.players||[]).forEach((p,i)=>{const pos=t&&t.p.find(x=>x.n===p.pos);if(!pos)return;lines.push(`#${p.num||i+1} ${p.name||''} — ${pos.n} — MA${pos.ma} ST${pos.st} AG${tgt(pos.ag)} PA${tgt(pos.pa)} AV${pos.av}+ — ${[pos.sk,...(p.skills||[]).map(s=>s+' (new)')].filter(Boolean).join(', ')||'no skills'} — ${pos.cost}k`)});
   lines.push('',`Re-rolls ${int0(L.rr)} · Apothecary ${L.apo?'yes':'no'} · Assistant coaches ${int0(L.ac)} · Cheerleaders ${int0(L.ch)} · Extra dedicated fans ${int0(L.fans)}`);
   const ind=Object.entries(L.ind||{}).filter(([,v])=>int0(v)).map(([k,v])=>`${int0(v)}× ${IND[k]?.n||k}`);if(ind.length)lines.push('Inducements: '+ind.join(', '));
@@ -2703,11 +2754,11 @@ ${o.extra.map(([k,v])=>`<p><b>${e(k)}:</b> ${e(v)}</p>`).join('')}${o.notes?`<p>
 function listSheet(L){return sheetHTML(listSheetData(L))}
 function listSheetData(L){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc;
-  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(r.rows[i]?.sc?`<br><small>+${r.rows[i].sc}${isEB?'k SG':' SPP'}</small>`:'')]});
+  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(r.rows[i]?.sc?`<br><small>+${r.rows[i].sc}${isEB?'k SG':L.rules==='custom'?'k skills':' SPP'}</small>`:'')]});
   for(const s of L.stars||[])rows.push(['★','Star Player'+(isEB?` (${s.kind==='leg'?'Legend':'Veteran'})`:''),e(s.name||''),'','','','','','See Star Player card',e(num(s.cost)+'k')]);
   const ind=Object.entries(L.ind||{}).filter(([,v])=>int0(v)).map(([k,v])=>`${int0(v)} × ${IND[k]?.n||k}`);
-  return ({title:L.name||'Untitled team',sub:`${t.n} · ${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
-    meta:[['Team budget',`${r.gold}k of ${r.budget}k`],[isEB?'Skill Gold':'SPP for skills',`${r.skill}${isEB?'k':''} of ${r.skillBudget}${isEB?'k':''}`],...(isEB?[['Flowing Funds',`${r.ffUsed}k of ${r.ff}k used`]]:[]),['Re-rolls',`${int0(L.rr)} (${t.rr}k each)`],['Apothecary',L.apo?'Yes':'No'],['Assistant coaches',int0(L.ac)],['Cheerleaders',int0(L.ch)],['Extra dedicated fans',int0(L.fans)]],
+  return ({title:L.name||'Untitled team',sub:`${t.n} · ${String(L.vname||'').trim()?L.vname.trim()+' · ':''}${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
+    meta:[...(L.rules==='custom'?[['Treasury',`${r.gold}k of ${r.budget}k`],['Extra skills',`${r.skill}k`]]:[['Team budget',`${r.gold}k of ${r.budget}k`],[isEB?'Skill Gold':'SPP for skills',`${r.skill}${isEB?'k':''} of ${r.skillBudget}${isEB?'k':''}`]]),...(isEB?[['Flowing Funds',`${r.ffUsed}k of ${r.ff}k used`]]:[]),['Re-rolls',`${int0(L.rr)} (${t.rr}k each)`],['Apothecary',L.apo?'Yes':'No'],['Assistant coaches',int0(L.ac)],['Cheerleaders',int0(L.ch)],['Extra dedicated fans',int0(L.fans)]],
     cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'Cost',n:1,k:'x'}],rows,legend:SK_LEGEND,stars:(L.stars||[]).length,
     extra:[...(ind.length?[['Inducements',ind.join(', ')]]:[]),['Special rules',t.rules||'None'],['League',t.leagues]],notes:L.notes,
     foot:`${r.tierText}. Printed ${new Date().toLocaleDateString()}.`});
@@ -2738,7 +2789,7 @@ function vListBlock(id){
   const L=draftOf(id);if(!L)return `<div class="empty">This team list doesn't exist (it may have been deleted). <a class="btn sm" href="#lists">Back to team lists</a></div>`;
   const r=checkList(L);if(!r.t||!r.R)return `${backBtn('#list-'+id,'Team list')}<div class="empty">${esc(r.err[0]||'This list can’t be shown.')}</div>`;
   const o=listSheetData(L);
-  return statBlock(o,{back:backBtn('#list-'+id,'Team list'),
+  return statBlock(o,{back:backBtn('#list-'+id,'Team list'),crestHtml:raceEmblem(L.race,56,r.t.n),
     acts:`<a class="btn" href="#list-${esc(id)}">${canList(L)?'Edit list':'Open list'}</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">Printable roster</button>`,
     status:`<p class="small" style="margin:0">${r.ok?'<span class="pill grn">Legal roster</span>':`<span class="pill red">Not legal</span> <a href="#list-${esc(id)}">${r.err.length} thing${r.err.length===1?'':'s'} to fix</a>`} <span class="mute">· ${(L.players||[]).length} players${o.stars?` + ${o.stars} Star Player${o.stars===1?'':'s'}`:''} · ${esc(r.tierText||'')}</span></p>`});
 }
@@ -2769,8 +2820,10 @@ const LIST_ACT={
   lStarDel(id,el){listEdit(id,L=>{L.stars=(L.stars||[]).filter((_,j)=>j!==int0(el.dataset.i))},true)},
   lPrint(id){const L=draftOf(id);return offerSheet(L.name||'team',listSheet(L),listText(L))},
   async lCopy(id){const txt=listText(draftOf(id));try{await navigator.clipboard.writeText(txt);toast('Team list copied.')}catch{openDlg('Team list',`<textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
-  async lDup(id){const L=draftOf(id);const nid=uid();try{await put('lists',nid,{...JSON.parse(JSON.stringify(L)),name:(L.name||'Team')+' (copy)',ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});location.hash='#list-'+nid;toast('List duplicated.')}catch(e){fail(e)}},
-  async lDelList(id){const L=draftOf(id);if(!await confirmDlg('Delete team list','Delete “'+(L.name||'Untitled')+'”? This can\'t be undone.','Delete'))return;try{clearTimeout(saveTimer);dirty[id]=false;await del('lists',id);delete drafts[id];closeDlg();location.hash='#lists';toast('List deleted.')}catch(e){closeDlg();fail(e)}},
+  async lDup(id){const L=draftOf(id);const nid=uid();try{await put('lists',nid,{...JSON.parse(JSON.stringify(L)),name:(L.name||'Team')+' (copy)',group:nid,ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});location.hash='#list-'+nid;toast('List duplicated.')}catch(e){fail(e)}},
+  async lDelList(id){const L=draftOf(id),other=variantsOf({...L,id}).filter(x=>x.id!==id);
+    if(!await confirmDlg(other.length?'Delete variant':'Delete team list',other.length?`Delete the “${vLabel(L)}” variant of ${L.name||'this team'}? The other ${other.length===1?'variant stays':other.length+' variants stay'}. This can't be undone.`:'Delete “'+(L.name||'Untitled')+'”? This can\'t be undone.','Delete'))return;
+    try{clearTimeout(saveTimer);dirty[id]=false;await del('lists',id);delete drafts[id];closeDlg();if(other.length){navReplace=true;location.hash='#list-'+other[other.length-1].id;toast('Variant deleted.')}else{location.hash='#lists';toast('List deleted.')}}catch(e){closeDlg();fail(e)}},
   teamPrint(id){return offerSheet(T(id).name,teamSheet(id),teamText(id))},
 };
 
@@ -2838,7 +2891,7 @@ function vProfile(){
   ${r==='pending'?'<div class="note sec small">Your sign-up is waiting for the commissioner or an admin to approve it. Until then you can view everything but not change anything.</div>':''}
   ${r==='removed'?'<div class="note warn sec small">Your sign-up wasn’t approved, so you can view the league but not change it. Talk to the commissioner if this is a mistake.</div>':''}
   <div class="grid g2 sec"><section><h3 style="margin-bottom:10px">Your teams</h3>${mine.length?`<div class="round">${mine.map(t=>`<a class="fx" style="grid-template-columns:1fr auto" href="#team-${esc(t.id)}"><span class="row">${crest(t,26)}<b>${esc(t.name)}</b><span class="mute small">${esc(t.race||'')}</span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`).join('')}</div>`:`<div class="empty">No teams linked to you yet.${isCoach()?' Create one on the Teams tab, or ask an admin to link an existing one.':''}</div>`}</section>
-  <section><h3 style="margin-bottom:10px">Your team lists</h3>${lists.length?`<div class="round">${lists.map(L=>`<a class="fx" style="grid-template-columns:1fr auto" href="#list-${esc(L.id)}"><b>${esc(L.name||'Untitled')}</b><span class="pill">${esc(RULESETS[L.rules]?.short||'')}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section></div>
+  <section><h3 style="margin-bottom:10px">Your team lists</h3>${lists.length?`<div class="round">${lists.map(L=>`<a class="fx" style="grid-template-columns:1fr auto" href="#list-${esc(L.id)}"><span class="row">${raceEmblem(L.race,26)}<b>${esc(L.name||'Untitled')}</b></span><span class="pill">${esc(vLabel(L))}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section></div>
   ${m?`<section class="card sec danger"><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}${S.me.owner?' You stay the commissioner, because that comes from '+(SA?'the owner email in the site settings':'owning this page')+'.':''}</p><button class="btn dng" data-act="delAccount">Delete my account…</button></section>`:''}`;
 }
 /* ---------- league news and match stories ----------
@@ -3085,15 +3138,15 @@ const sideLists=()=>S.me.id?[...S.data.lists.values()].filter(L=>L.ownerId===S.m
 const sideLabel=()=>{const n=sideTeams().length;return n?'My team'+(n>1?'s':''):'My team lists'};
 function renderSide(){
   const el=$('#side');if(!el)return;
-  const ok=S.db&&S.ready.size>=COLS.length,mine=ok?sideTeams():[],lists=ok?sideLists():[];
+  const ok=S.db&&S.ready.size>=COLS.length,mine=ok?sideTeams():[],lists=ok?listGroups(sideLists()):[];
   if(!mine.length&&!lists.length){el.hidden=true;el.innerHTML='';sideOpen(false);return}
   el.hidden=false;
   const ids=new Set(mine.map(t=>t.id)),h=location.hash||'#home',cur=x=>h===x?' aria-current="page"':'';
   const up=derive().allMs.filter(m=>!m.archived&&m.status!=='played'&&(ids.has(m.home)||ids.has(m.away))).sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)).slice(0,6);
   const team=t=>`<div class="sec" style="margin-top:12px"><a class="steam" href="#team-${esc(t.id)}">${crest(t,36)}<div><b>${esc(t.name)}</b><span>${esc(t.race||'')}</span></div></a>
     <div class="slinks"><a href="#roster-${esc(t.id)}"${cur('#roster-'+t.id)}>Roster</a><a href="#games-${esc(t.id)}"${cur('#games-'+t.id)}>Games</a><a href="#team-${esc(t.id)}"${cur('#team-'+t.id)}>Overview</a><a href="#teamblock-${esc(t.id)}"${cur('#teamblock-'+t.id)}>Stat block</a></div></div>`;
-  const list=L=>{const r=checkList(L),t=TEAMS[L.race];
-    return `<div class="sec" style="margin-top:12px"><a class="steam" href="#list-${esc(L.id)}"><span class="lmark${r.ok?'':' bad'}" title="${r.ok?'Legal roster':'Not legal yet'}">${L.rules==='wc27'?'WC':'EB'}</span><div><b>${esc(L.name||'Untitled list')}</b><span>${esc(t?t.n:'?')} · ${esc(RULESETS[L.rules]?.short||'?')}</span></div></a>
+  const list=G=>{const L=G[0],r=checkList(L),t=TEAMS[L.race];
+    return `<div class="sec" style="margin-top:12px"><a class="steam" href="#list-${esc(L.id)}">${raceEmblem(L.race,36,t?t.n:'')}<div><b>${esc(L.name||'Untitled list')}</b><span>${esc(vLabel(L))}${G.length>1?` · ${G.length} variants`:''}${r.ok?'':' · <i class="bad">not legal yet</i>'}</span></div></a>
     <div class="slinks"><a href="#block-${esc(L.id)}"${cur('#block-'+L.id)}>Stat block</a><a href="#list-${esc(L.id)}"${cur('#list-'+L.id)}>${canList(L)?'Edit':'Open'}</a></div></div>`};
   const X='<button type="button" class="btn sm sx" id="sideX" aria-label="Close">✕</button>';
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
