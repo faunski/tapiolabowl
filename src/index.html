@@ -141,7 +141,7 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
   .side .sbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.side .sbox+.sbox{margin-top:12px}.side .sx,.mybtn,.sideback{display:none!important}}
 /* race emblems (emblems.js) and the team-list header with its variant menu */
 .remb{flex:none;display:inline-block;vertical-align:middle}.rlab{display:inline-flex;align-items:center;gap:5px}
-html[data-blk] header.top,html[data-blk] #side,html[data-blk] #sideBack,html[data-blk] #calSide{display:none!important}   /* team-list stat block: the whole screen for the roster */
+html[data-blk] header.top,html[data-blk] #side,html[data-blk] #sideBack,html[data-blk] #calSide{display:none!important}   /* stat block (team lists & league teams): the whole screen for the roster */
 html[data-blk] main{padding-top:14px}
 .lhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 4px}.lhead h2{margin:0 0 2px;padding-bottom:9px}.lhead .vpick{margin-left:auto;min-width:min(100%,260px);flex:0 1 320px}.lhead .vpick .tiny{display:inline;font-weight:500}.lhead .vnew{display:flex;align-items:center;gap:8px}
 .vhelp{display:inline-grid;place-items:center;width:20px;height:20px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--mute);background:none;color:var(--mute);font:italic 700 12px/1 Georgia,serif;cursor:help;vertical-align:1px}.vhelp:hover{color:var(--ink);border-color:var(--ink)}@media (max-width:600px){.lhead .vpick{flex:1 1 100%;margin-left:0}}
@@ -2071,7 +2071,7 @@ window.addEventListener('pagehide',()=>flushAllLists());document.addEventListene
 window.addEventListener('hashchange',()=>{flushAllLists();const h=location.hash||'#home',top=navStack[navStack.length-1];
   if(navReplace||navKey(h)===navKey(top.h)){navReplace=false;top.h=h;return}
   const prev=navStack[navStack.length-2];
-  if(prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=/^#block-/.test(top.h)&&/^#list-/.test(h)?0:prev.y;return}   // (from a stat block back to its list: the top of the list)   // went back (the Back button, the browser's back or a link to it)
+  if(prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=(/^#block-/.test(top.h)&&/^#list-/.test(h))||(/^#teamblock-/.test(top.h)&&/^#(?:team|roster|games)-/.test(h))?0:prev.y;return}   // (from a stat block back to its list or team: the top of the page)   // went back (the Back button, the browser's back or a link to it)
   top.y=window.scrollY;navStack.push({h,y:0});if(navStack.length>60)navStack.splice(0,navStack.length-60)});
 const NAV_NAMES={home:'Home',standings:'Standings',fixtures:'Matches',teams:'Teams',playoffs:'Playoffs',leaders:'Leaders',records:'Records',lists:'Team lists',skills:'Skill glossary',rules:'Rules Guide','rules-naf':'NAF Competitive','rules-downloads':'Downloads',training:'Training ground',members:'Coaches',league:'League',news:'All news',profile:'Profile'};
 function navLabel(h){   // what to call the page at hash h on a back button ('' when it can't be named)
@@ -2108,7 +2108,8 @@ function render(){
      else if(r.v==='lfx'){const m=S.lfx.get(r.id);if(m)duel=[lfxSide(m,'home').rk,lfxSide(m,'away').rk].map(k=>RACE_ART.has(k)?k:'')}}catch{}
    const art=RACE_ART.has(race)?race:'';if((document.documentElement.dataset.art||'')!==art){if(art)document.documentElement.dataset.art=art;else delete document.documentElement.dataset.art}
    setDuelArt(duel&&(duel[0]||duel[1])?duel:null)}
-  {const b=r.v==='block'?'1':'';if((document.documentElement.dataset.blk||'')!==b){if(b)document.documentElement.dataset.blk=b;else delete document.documentElement.dataset.blk}}
+  const isBlk=r.v==='block'||r.v==='teamblock';
+  {const b=isBlk?'1':'';if((document.documentElement.dataset.blk||'')!==b){if(b)document.documentElement.dataset.blk=b;else delete document.documentElement.dataset.blk}}
   // phones: the match-flow layout (see .fbar) on the pre-game, live and post-game pages
   {const fm=['pre','live','post'].includes(r.v)&&M(r.id),fl=fm&&T(fm.home)&&T(fm.away)?r.v:'';if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}}
   const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'?'leaders':r.v==='profile'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'?'rules':r.v;
@@ -2129,7 +2130,7 @@ function render(){
   }catch(e){console.error(e);html='<div class="empty">Something went wrong drawing this page.</div>'}
   $('#seasBtn')?.classList.toggle('past',!!derive().view);
   const ae=document.activeElement,fid=ae&&app.contains(ae)&&ae.id?ae.id:null,sel0=fid&&typeof ae.selectionStart==='number'?[ae.selectionStart,ae.selectionEnd]:null;
-  app.innerHTML=(r.v==='home'?'':roleNote())+(S.slow?'<p class="note warn small" style="margin-bottom:14px">Showing saved data; the latest changes may not have arrived yet.</p>':'')+(S.ro?`<p class="note small" style="margin-bottom:14px">${SA?"You can view the league, but your account isn't allowed to change it. If you've just been approved, reload the page.":'You can view the league, but this page is view-only for you. Ask the commissioner to share it with you with edit access.'}</p>`:'')+html;
+  app.innerHTML=(r.v==='home'||isBlk?'':roleNote())+(S.slow?'<p class="note warn small" style="margin-bottom:14px">Showing saved data; the latest changes may not have arrived yet.</p>':'')+(!isBlk&&S.ro?`<p class="note small" style="margin-bottom:14px">${SA?"You can view the league, but your account isn't allowed to change it. If you've just been approved, reload the page.":'You can view the league, but this page is view-only for you. Ask the commissioner to share it with you with edit access.'}</p>`:'')+html;
   const by=render.backY;render.backY=null;if(same)window.scrollTo(0,y);else window.scrollTo(0,by??0);
   if(render.goto&&!same){const el=document.getElementById(render.goto);render.goto=null;if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'start'})}}
   if(same&&fid){const el=document.getElementById(fid);if(el){el.focus({preventScroll:true});if(sel0)try{el.setSelectionRange(sel0[0],sel0[1])}catch{}}}
