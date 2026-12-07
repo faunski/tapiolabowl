@@ -95,7 +95,7 @@ with sync_playwright() as p:
     # the race is under each name, on a line of its own
     assert page.locator('#app .fx .trace').count() == 8 and own_line(page, '#app .fx') == [], own_line(page, '#app .fx')
     # what is under the pointer: the names are team links, everything else is the match link
-    hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m1'])", '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
+    page.locator("#app .fx:has(a.fxm[href='#match-m1'])").scroll_into_view_if_needed(); hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m1'])", '''e=>{e.scrollIntoView({block:'center'});const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
       return {name:at(e.querySelector('.h .fxn')),crest:at(e.querySelector('.a .crest')),score:at(e.querySelector('.fxs')),vs:at(e.querySelector('.score')),meta:at(e.querySelector('.meta'))}}''')
     assert hit == {'name': '#team-vik', 'crest': '#team-gob', 'score': '#match-m1', 'vs': '#match-m1', 'meta': '#match-m1'}, hit
     page.screenshot(path=OUT + '/fx-light.png')
@@ -172,7 +172,7 @@ with sync_playwright() as p:
     go(page, 'fixtures'); page.wait_for_timeout(200)
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
     assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score']) and edges_ok(page, "#app .fx:has(a.fxm[href='#match-m1'])", '.fxs', 14) and edges_ok(page, "#app .fx:has(a.fxm[href='#match-m2'])", '.fxs', 14)
-    hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m2'])", '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
+    page.locator("#app .fx:has(a.fxm[href='#match-m2'])").scroll_into_view_if_needed(); hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m2'])", '''e=>{e.scrollIntoView({block:'center'});const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
       return [at(e.querySelector('.h .fxn')),at(e.querySelector('.a .crest')),at(e.querySelector('.meta'))]}''')
     assert hit == ['#team-long', '#team-red', '#match-m2'], hit
     assert own_line(page, '#app .fx') == [], own_line(page, '#app .fx')

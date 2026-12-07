@@ -111,7 +111,7 @@ with sync_playwright() as p:
     page.locator('#app .feed [data-act=lfxEvDel]').first.click(); page.wait_for_timeout(250)
     doc = store(page, 'matches')[fid]; assert doc['hcas'] == 1 and len(doc['ev']) == 4, doc
     # it's on the Matches page and the home page as being played
-    go(page, 'fixtures'); assert 'being played' in txt('#app .lfxbox') and page.locator('#app .lfxbox .livepill').count() == 1
+    go(page, 'fixtures'); assert 'being played' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox .livepill').count() == 1
     go(page, 'lfx-' + fid); page.click('#app [data-act=lfxEnd]'); page.wait_for_timeout(200); assert 'no post-game sequence' in txt('#dlgForm'); submit(page); page.wait_for_timeout(300)
     doc = store(page, 'matches')[fid]; assert doc['status'] == 'played' and doc['hs'] == 2 and doc['as'] == 1, doc
     t = text(page); assert 'Final' in t and 'Casualties 1 – 0' in t and '#4 P3' in t and page.locator('#app [data-act=lfxEv]').count() == 0, t[:1200]
@@ -121,11 +121,11 @@ with sync_playwright() as p:
     page.click('#app .back'); page.wait_for_timeout(300); assert page.url.endswith('#fixtures'), page.url
     rows = page.locator('#app .lfxbox .fx.lfx'); assert rows.count() == 1
     r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'One-off' in r0 and 'Friendly' in r0, r0
-    assert 'One-off friendlies' in txt('#app .lfxbox') and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
+    assert 'One-off friendlies' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
     assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
     assert page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor') == 'rgb(107, 63, 168)'
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
-    page.locator('#app .lfxbox').screenshot(path=OUT + '/lfx-matches.png')
+    page.locator('#app .lfxbox').first.screenshot(path=OUT + '/lfx-matches.png')
     page.select_option('#fxStatus', 'scheduled'); page.wait_for_timeout(200); assert page.locator('#app .lfxbox .fx').count() == 0
     page.select_option('#fxStatus', 'all'); page.select_option('#fxTeam', 't1'); page.wait_for_timeout(200); assert page.locator('#app .lfxbox').count() == 0   # a league team picked: league games only
     page.select_option('#fxTeam', ''); page.wait_for_timeout(200)
@@ -177,7 +177,7 @@ with sync_playwright() as p:
     # ---------- a list that's deleted later still reads right in its games
     page.evaluate("window.claude.use('db').then(db=>db.doc('lists/l2').delete())"); page.wait_for_timeout(200)
     go(page, 'lfx-' + fid); t = text(page); assert 'Cup Gobbos' in t and 'This list has been deleted.' in t and '(Goblin)' in t, t[:900]
-    go(page, 'fixtures'); assert 'Cup Gobbos' in txt('#app .lfxbox')
+    go(page, 'fixtures'); assert 'Cup Gobbos' in ' '.join(page.locator('#app .lfxbox').all_inner_texts())
 
     # ---------- backups include them, the calendars don't
     go(page, 'league'); page.locator('#app [data-act=export]').first.click(); page.wait_for_timeout(400)
@@ -191,11 +191,11 @@ with sync_playwright() as p:
     # ---------- dark mode and a phone
     page.evaluate('document.documentElement.dataset.theme="dark"'); go(page, 'lfx-' + fid); page.wait_for_timeout(200)
     page.screenshot(path=OUT + '/lfx-page-dark.png', full_page=True)
-    go(page, 'fixtures'); page.locator('#app .lfxbox').screenshot(path=OUT + '/lfx-matches-dark.png')
+    go(page, 'fixtures'); page.locator('#app .lfxbox').first.screenshot(path=OUT + '/lfx-matches-dark.png')
     page.evaluate('document.documentElement.dataset.theme="light"')
     page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'fixtures'); page.wait_for_timeout(250)
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
-    page.locator('#app .lfxbox').screenshot(path=OUT + '/lfx-matches-390.png')
+    page.locator('#app .lfxbox').first.screenshot(path=OUT + '/lfx-matches-390.png')
     go(page, 'lfx-' + fid); page.wait_for_timeout(200); assert page.evaluate('document.documentElement.scrollWidth') <= 390
     page.screenshot(path=OUT + '/lfx-page-390.png', full_page=True)
     page.set_viewport_size({'width': 1280, 'height': 900})
