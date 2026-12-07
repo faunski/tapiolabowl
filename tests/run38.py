@@ -82,7 +82,7 @@ with sync_playwright() as p:
     for ch in chs:
         go(page, 'rule-' + ch); page.wait_for_timeout(120)
         allc += [ch + ': ' + c for c in page.eval_on_selector_all('#app .rarticle a.skl', 'es=>es.map(e=>{const t=e.parentElement.textContent,i=t.indexOf(e.textContent);return "["+e.textContent+"] "+t.slice(Math.max(0,i-35),i).replace(/\\s+/g," ")+" ‹"+e.textContent+"› "+t.slice(i+e.textContent.length,i+e.textContent.length+35).replace(/\\s+/g," ")})')]
-    open('/tmp/claude-0/s/324074181485/scratchpad/sklinks.txt','w').write('\n'.join(allc))
+    open(OUT + '/sklinks.txt','w').write('\n'.join(allc))
     go(page, 'rule-passing'); page.screenshot(path=OUT + '/g2-rule-passing.png', clip={'x': 0, 'y': 60, 'width': 1280, 'height': 700})
     page.evaluate('document.documentElement.dataset.theme="dark"'); go(page, 'rules'); page.screenshot(path=OUT + '/g2-rules-dark.png', clip={'x': 0, 'y': 60, 'width': 1280, 'height': 500})
     page.evaluate('document.documentElement.dataset.theme="light"')

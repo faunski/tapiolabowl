@@ -167,7 +167,17 @@ with sync_playwright() as p:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(60)
         page.locator('.skchips').locator('xpath=..').screenshot(path=OUT + f'/skills-{theme}.png')
     page.evaluate('document.documentElement.dataset.theme="light"')
-    go(page, 'team-' + tid); assert page.locator('.tile .k:has-text("Treasury") svg.coin').count() == 1
+    go(page, 'team-' + tid); assert page.locator('.tile:has(.k:text-is("Treasury")) .tico svg.coin').count() == 1
+    # each team-page tile and card heading shows the icon meant for it
+    tiles = page.evaluate('[...document.querySelectorAll(".hero .tile")].map(t=>[t.querySelector(".k").textContent.trim(),t.querySelector(".tico")?.dataset.ico||""])')
+    want = {'Team value': 'tag', 'Current team value': 'scale', 'Treasury': 'coin', 'Players available or injured': 'helmet', 'Dedicated fans': 'fans'}
+    for k, v in want.items():
+        if [k, v] not in tiles: errors.append(f'team tile {k}: {tiles}')
+    heads = page.evaluate('Object.fromEntries([...document.querySelectorAll(".hico")].map(h=>[h.textContent.trim().split(/\\s+\\d/)[0],h.dataset.ico]))')
+    for k, v in {'Re-rolls & sideline staff': 'reroll', 'Inducements for the next game': 'potion'}.items():
+        if heads.get(k) != v: errors.append(f'team heading {k}: {heads}')
+    if page.locator('[data-act=teamPrint] svg.ico').count() and 'M7 9V3.5h10V9' not in page.locator('[data-act=teamPrint]').inner_html():
+        errors.append('printable roster should show the printer icon')
     page.locator('.hero').first.screenshot(path=OUT + '/coin-tile.png')
     go(page, 'games-' + tid); assert page.locator('h2 svg.coin').count() == 1
     b.close()
