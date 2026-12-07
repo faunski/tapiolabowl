@@ -118,8 +118,8 @@ with sync_playwright() as p:
     # ---------- Matches & Results: the live match opens the live page; the back arrow leaves the match flow
     page.click('#app .fbk'); page.wait_for_timeout(250)
     assert '#match-m1' in page.url and vis(page, 'header.top') and page.evaluate('document.documentElement.dataset.flow') is None
-    go(page, 'fixtures'); assert page.get_attribute('#app a.fx', 'href') == '#live-m1'
-    page.click('#app a.fx'); page.wait_for_timeout(300); assert '#live-m1' in page.url
+    go(page, 'fixtures'); assert page.get_attribute('#app a.fxm', 'href') == '#live-m1'
+    page.click('#app a.fxm'); page.wait_for_timeout(300); assert '#live-m1' in page.url
     # ---------- phone: post-game
     page.evaluate("window.claude.use('db').then(db=>db.doc('matches/m1').update({live:{half:2,turnH:8,turnA:8,active:''}}))"); page.wait_for_timeout(250)
     page.click('[data-act=endLive]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(400)
@@ -132,7 +132,7 @@ with sync_playwright() as p:
         if page.locator(f'[data-act=mvpRoll][data-k={s}]').count(): page.click(f'[data-act=mvpRoll][data-k={s}]'); page.wait_for_timeout(250)
     page.click('#app .flowact [data-act=postSave]'); page.wait_for_timeout(700)
     assert '#match-m1' in page.url and vis(page, 'header.top'), (page.url, page.inner_text('#toast'))
-    go(page, 'fixtures'); assert page.get_attribute('#app a.fx', 'href') == '#match-m1'   # played: back to the match page
+    go(page, 'fixtures'); assert page.get_attribute('#app a.fxm', 'href') == '#match-m1'   # played: back to the match page
     # ---------- desktop again: nothing of the phone layout shows
     page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'post-m1')
     assert vis(page, 'header.top') and not vis(page, '#app .fbar')

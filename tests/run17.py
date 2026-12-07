@@ -39,13 +39,19 @@ def drag_to_top(page, k):   # phone-style long drag by the handle: hold near the
     page.mouse.up(); page.wait_for_timeout(400)
 def order(page): return page.eval_on_selector_all('#app .hlist > .hblk', 'es=>es.map(e=>e.dataset.k)')
 def edit_order(page): return page.eval_on_selector_all('#hList > .hblk', 'es=>es.map(e=>e.dataset.k)')
+def into_view(page, sel):   # scrolls to it, trying again if the page happens to redraw meanwhile
+    for i in range(10):
+        try: page.locator(sel).scroll_into_view_if_needed(timeout=2000); return
+        except Exception:
+            if i == 9: raise
+            page.wait_for_timeout(150)
 def box(page, k, sel='#app .hlist'):   # waits out a redraw in progress
     for i in range(40):
         b = page.locator(f'{sel} > .hblk[data-k="{k}"]').bounding_box()
         if b: return b
         page.wait_for_timeout(50)
 def grab(page, k):   # with a mouse a block is picked up anywhere on it
-    page.locator(f'#hList > .hblk[data-k="{k}"]').scroll_into_view_if_needed(); b = box(page, k, '#hList')
+    into_view(page, f'#hList > .hblk[data-k="{k}"]'); b = box(page, k, '#hList')
     x, y = b['x'] + b['width'] / 2, b['y'] + min(40, b['height'] / 2); page.mouse.move(x, y); page.mouse.down(); return x, y
 def settle(page):   # the dropped block has landed, the page is redrawn and nothing is still sliding
     page.wait_for_function("!document.querySelector('.hblk.dragging,.hblk.sizing') && document.getAnimations().length === 0", timeout=10000); page.wait_for_timeout(250)
@@ -57,7 +63,7 @@ def drag(page, k, target_k, where):   # where: 'top', 'bottom', 'left' or 'right
     ty = t['y'] + {'top': 8, 'bottom': t['height'] - 8}.get(where, t['height'] / 2)
     glide(page, x, y, tx, ty); page.wait_for_timeout(120); page.mouse.up(); settle(page)
 def resize(page, k, to_frac, side='r'):   # pull a block's side edge to a point across the page
-    page.locator(f'#hList > .hblk[data-k="{k}"]').scroll_into_view_if_needed(); page.hover(f'#hList > .hblk[data-k="{k}"]'); page.wait_for_timeout(200)
+    into_view(page, f'#hList > .hblk[data-k="{k}"]'); page.hover(f'#hList > .hblk[data-k="{k}"]'); page.wait_for_timeout(200)
     h = page.locator(f'#hList > .hblk[data-k="{k}"] > .hsz.{side}').bounding_box(); L = page.locator('#hList').bounding_box()
     x, y = h['x'] + h['width'] / 2, h['y'] + h['height'] / 2; page.mouse.move(x, y); page.mouse.down()
     glide(page, x, y, L['x'] + L['width'] * to_frac, y, 10); page.wait_for_timeout(300); page.mouse.up(); settle(page)

@@ -172,15 +172,24 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 </style>
 <style>
 /* scoreboard rows for fixtures and results */
-.fx{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);text-decoration:none}
-.fx:hover{background:var(--soft)}
-.fx .h{justify-self:end;text-align:right}.fx .a{justify-self:start}
-.fx .h,.fx .a,.slot .tm .row{flex-wrap:nowrap;gap:8px}.fx .dot{flex:none}
-.fx .h>span:not(.dot),.fx .a>span:not(.dot){overflow-wrap:anywhere;hyphens:auto}
-@media(max-width:600px){.fx{gap:6px;padding:10px 8px;font-size:15px}.score{min-width:58px;font-size:19px;padding:6px 7px}}
+/* a match in a list: score | home team | vs | away team | score; the row opens the match, the names open the teams */
+.fx{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 16px 11px;border-bottom:1px solid var(--line)}
+.fxm{position:absolute;inset:0;z-index:1}.fxm:focus-visible{outline:2px solid var(--acc);outline-offset:-3px;border-radius:6px}
+.fx:hover{background:var(--soft)}.fx .meta{position:relative;z-index:0}
+.fx .h,.fx .a{display:flex;align-items:center;min-width:0}.fx .h{justify-self:end;justify-content:flex-end;text-align:right}.fx .a{justify-self:start}
+.slot .tm .row{flex-wrap:nowrap;gap:8px}
+.fxt{position:relative;z-index:2;display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:700 21px/1.1 "Saira Condensed",sans-serif;border-radius:6px}.fxt:hover .fxn,.fxt:focus-visible .fxn{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}.fxt .crest{flex:none}
+.fxn{overflow-wrap:break-word;hyphens:auto;min-width:0}
+.fxs{font:800 34px/1 "Saira Condensed",sans-serif;min-width:54px;padding:8px 8px 5px;border-radius:9px;text-align:center;background:light-dark(#10241a,#2a4234);color:#f2f6f0;font-variant-numeric:tabular-nums}.fxs.lv{background:var(--red)}.fxs.none{background:none;padding:0}
+.fx .score.tbd{font-size:19px;min-width:0;padding:8px 14px}.fxlive{color:var(--red)}
+@media(max-width:600px){.score{min-width:58px;font-size:19px;padding:6px 7px}}
+.round{container-type:inline-size}   /* match rows in a narrow box (a phone, or half the home page) put each logo above its name */
+@container (max-width:640px){.fx{gap:6px 8px;padding:12px 10px 10px}
+  .fx .h,.fx .a{justify-self:stretch;justify-content:center;text-align:center}.fxt{display:flex;flex-direction:column;gap:4px;font-size:18px;min-width:0;max-width:100%}.fx .h .fxt{flex-direction:column-reverse}
+  .fxs{font-size:28px;min-width:42px;padding:6px 5px 3px}.fx .score.tbd{font-size:15px;min-width:0;padding:6px 8px}.fxn{max-width:100%}.fxn .trace{display:block;margin:1px 0 0}}
 .score{font:800 22px/1 "Saira Condensed",sans-serif;background:light-dark(#10241a,#2a4234);color:#f2f6f0;padding:7px 10px;border-radius:7px;min-width:74px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .score.tbd{background:var(--soft);color:var(--mute);font-size:16px}
-.fx .meta{grid-column:1/-1;text-align:center;font-size:13px;color:var(--mute);margin-top:-4px}
+.fx .meta{grid-column:1/-1;text-align:center;font-size:13px;color:var(--mute)}
 .round h3{padding:10px 12px;background:var(--soft);border-radius:10px 10px 0 0;font-size:19px}
 .round{border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:16px;overflow:hidden}
 .round .fx:last-child{border-bottom:0}
@@ -237,7 +246,15 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .pc-flags{display:flex;flex-wrap:wrap;gap:4px;width:100%}
 .gonebox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.gonebox summary{cursor:pointer;font-weight:600}.inrow>input{flex:1 1 auto;min-width:0}.btn.ico{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
 .big .r{text-align:right}
+/* the match page header: score | home team | vs | away team | score */
+.big.mhead{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:12px 20px;padding:18px clamp(14px,2vw,20px)}
+.big.mhead .dsc{font:800 clamp(48px,6.4vw,76px)/1 "Saira Condensed",sans-serif;min-width:1.25em;padding:10px 14px 4px;border-radius:12px;text-align:center;background:light-dark(#10241a,#2a4234);color:#f2f6f0;font-variant-numeric:tabular-nums}.big.mhead .dsc.none{min-width:0;padding:0;background:none}
+.big.mhead .sc.tbd{font-size:clamp(20px,2.4vw,26px);padding:8px 18px;background:var(--soft);color:var(--mute)}
+.big.mhead .tn{font-size:clamp(22px,2.8vw,32px);min-width:0}.big.mhead .tnn{min-width:0;overflow-wrap:break-word;hyphens:auto}.big.mhead .tn .crest{width:40px;height:46px}
 @media(max-width:600px){.big{grid-template-columns:1fr;text-align:center}.big .r,.big .tn{text-align:center!important;justify-self:center}.big .sc{justify-self:center}}
+@media(max-width:600px){.big.mhead{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;padding:14px 10px}
+  .big.mhead .tn,.big.mhead .tn.r{flex-direction:column;justify-content:center;justify-self:stretch;gap:6px;font-size:18px;min-width:0}.big.mhead .tn.r{flex-direction:column-reverse}.big.mhead .tnn,.big.mhead .tn.r .tnn{display:block;max-width:100%;text-align:center;overflow-wrap:break-word;hyphens:auto}.big.mhead .tnn .trace{display:block;margin:2px 0 0}
+  .big.mhead .dsc{font-size:36px;min-width:1.3em;padding:7px 6px 3px}.big.mhead .sc.tbd{font-size:15px;padding:6px 9px}.big.mhead .tn .crest{width:34px;height:39px}}
 </style>
 <style>
 .teamhead{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--pri);border-radius:12px;padding:18px clamp(14px,3vw,24px)}
@@ -844,10 +861,14 @@ const tgt=v=>v==null?'–':v+'+';
 const formChips=f=>`<span class="form" aria-label="Last results">${f.slice(-5).map(r=>`<b class="f${r}">${r}</b>`).join('')}</span>`;
 function mLabel(m){if(m.archived)return esc(m.archived)+' · '+mLabel({...m,archived:''});const k=kindOf(m);if(k==='league')return m.round?'Round '+esc(m.round):'League';if(k==='playoff')return 'Playoff'+(m.roundLabel?' · '+esc(m.roundLabel):'');return 'Friendly'}
 function fxRow(m,race){   // race===true: show '(Norse)' after the names (the Matches & Results page)
-  const rt=id=>race===true?raceTag(id):'';
-  const sc=m.status==='played'?`<span class="score">${int0(m.hs)} – ${int0(m.as)}</span>`:m.live&&m.live.on?`<span class="score lvs">${int0(m.live.hs)} – ${int0(m.live.as)}</span>`:`<span class="score tbd">vs</span>`;
-  const w=m.status==='played'&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:m.status==='played'&&int0(m.hs)===int0(m.as)&&kindOf(m)==='playoff'&&mWinner(m)?` · ${esc(tname(mWinner(m)))} advance`:'';
-  return `<a class="fx" href="#${m.live&&m.live.on&&m.status!=='played'?'live':'match'}-${esc(m.id)}"><span class="h row">${T(m.home)?`<span>${esc(T(m.home).name)}${rt(m.home)}</span>${crest(T(m.home),26)}`:'<span class="mute">Deleted team</span>'}</span>${sc}<span class="a row">${T(m.away)?`${crest(T(m.away),26)}<span>${esc(T(m.away).name)}${rt(m.away)}</span>`:'<span class="mute">Deleted team</span>'}</span><span class="meta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></a>`;
+  // the whole row opens the match (a link stretched over it); the team names are links of their own on top of it, to the team pages
+  const rt=id=>race===true?raceTag(id):'',played=m.status==='played',lv=!played&&m.live&&m.live.on;
+  const hs=played?int0(m.hs):lv?int0(m.live.hs):null,as=played?int0(m.as):lv?int0(m.live.as):null;
+  const num=v=>v===null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs${lv?' lv':''}">${v}</span>`;
+  const team=(id,home)=>T(id)?`<a class="fxt" href="#team-${esc(id)}">${home?'':crest(T(id),32)}<span class="fxn">${esc(T(id).name)}${rt(id)}</span>${home?crest(T(id),32):''}</a>`:'<span class="mute">Deleted team</span>';
+  const w=played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&hs===as&&kindOf(m)==='playoff'&&mWinner(m)?` · ${esc(tname(mWinner(m)))} advance`:'';
+  const what=`${tname(m.home)} v ${tname(m.away)}${hs===null?'':`, ${hs} – ${as}${lv?' (live)':''}`}`;
+  return `<div class="fx"><a class="fxm" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(hs)}<span class="h">${team(m.home,true)}</span><span class="score tbd">vs</span><span class="a">${team(m.away,false)}</span>${num(as)}<span class="meta">${lv?'<b class="fxlive">Live now</b> · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></div>`;
 }
 function scoringText(c){
   const b=[];if(c.bTd)b.push(`+${c.bTd} for scoring ${c.bTdN}+ touchdowns`);if(c.bCas)b.push(`+${c.bCas} for causing ${c.bCasN}+ casualties`);if(c.bClose)b.push(`+${c.bClose} for losing by one touchdown`);
@@ -1066,8 +1087,8 @@ function vMatch(id){
   };
   const side=(tid,sc,cas,win,label)=>`<div class="card"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(T(tid),28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<p class="small">Score <b>${sc}</b> · Casualties caused <b>${cas}</b> · Winnings <b>${fmtK(win)}</b></p>${statTable(tid)}`:''}</div>`;
   return `<p><a href="#fixtures" class="btn sm back">← Matches</a></p>
-  <div class="big"><a class="tn r" href="#team-${esc(m.home)}"><span class="tnn">${esc(tname(m.home))}${raceTag(m.home)}</span>${crest(T(m.home),34)}</a><span class="sc${played?'':' tbd'}">${played?`${int0(m.hs)} – ${int0(m.as)}`:'Not played'}</span><a class="tn" href="#team-${esc(m.away)}">${crest(T(m.away),34)}<span class="tnn">${esc(tname(m.away))}${raceTag(m.away)}</span></a>
-  <div class="meta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&int0(m.hs)===int0(m.as)&&w?` · ${esc(tname(w))} win the tie-break`:''}${m.pre?.weather?` · ${wxBadge(m.pre.weather)}`:''}</div></div>
+  <div class="big mhead">${played?`<span class="dsc">${int0(m.hs)}</span>`:'<span class="dsc none"></span>'}<a class="tn r" href="#team-${esc(m.home)}"><span class="tnn">${esc(tname(m.home))}${raceTag(m.home)}</span>${crest(T(m.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(m.away)}">${crest(T(m.away),34)}<span class="tnn">${esc(tname(m.away))}${raceTag(m.away)}</span></a>${played?`<span class="dsc">${int0(m.as)}</span>`:'<span class="dsc none"></span>'}
+  <div class="meta">${played?'':'Not played yet · '}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&int0(m.hs)===int0(m.as)&&w?` · ${esc(tname(w))} win the tie-break`:''}${m.pre?.weather?` · ${wxBadge(m.pre.weather)}`:''}</div></div>
   ${m.live&&m.live.on?`<a class="livebar sec" href="#live-${esc(m.id)}"><span class="livepill">Live</span><span class="lt"><b>This match is being played now</b><span class="mute small">${m.live.last?esc(m.live.last):'Follow it live'}</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:''}
   ${m.post&&m.post.done?`<p class="small sec" style="margin-top:12px">Post-game sequence done. <a href="#post-${esc(m.id)}">See what changed</a>.</p>`:''}
   <div class="row sec" style="margin-top:16px">${played?`<button class="btn" data-act="copyResult" data-id="${esc(m.id)}">Copy result for group chat</button>`:''}${canMatch(m)&&mPhase(m)==='pre'?`<a class="btn pri" href="#pre-${esc(m.id)}">Pre-game &amp; play live</a>`:''}${mPhase(m)==='live'?`<a class="btn pri" href="#live-${esc(m.id)}">${canMatch(m)?'Back to the live match':'Watch live'}</a>`:''}${canMatch(m)&&mPhase(m)==='post'?`<a class="btn pri" href="#post-${esc(m.id)}">Continue the post-game</a>`:''}${canMatch(m)&&played&&!(m.post&&m.post.done)?`<a class="btn pri" href="#post-${esc(m.id)}">Post-game sequence</a>`:''}${canMatch(m)?`<button class="btn${played||!(m.live&&m.live.on)?'':' pri'}" data-act="report" data-id="${esc(m.id)}">${played?'Edit result':'Enter result by hand'}</button>${played?`<button class="btn" data-act="unplay" data-id="${esc(m.id)}">Clear result</button>`:''}`:''}${adminUI()?`<button class="btn" data-act="editMatch" data-id="${esc(m.id)}">Edit fixture</button>`:''}${adminUI()?`<button class="btn dng" data-act="delMatch" data-id="${esc(m.id)}">Delete match</button>`:''}</div>
