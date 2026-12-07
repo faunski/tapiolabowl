@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://tapiolabowl.org/og-image.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: an Old World Blood Bowl league ledger — warm parchment & aged brass in light, forged iron & tavern forest in dark, crisp and modern.
    IDEA: tactile fantasy character without clutter; bold condensed headings, frosted glass tables, stadium scoreboards, and clean scannable stats.
@@ -464,9 +464,16 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 <style>
 .teamhead{background:linear-gradient(125deg,var(--card) 58%,color-mix(in srgb,var(--pri) 10%,var(--card)));border:1px solid var(--line);border-left:8px solid var(--pri);border-radius:12px;padding:18px clamp(14px,3vw,24px);box-shadow:0 3px 12px var(--shad),inset 0 1px 0 var(--hi)}
 .teamhead .tag{display:inline-block;background:var(--soft);color:var(--mute);padding:4px 9px;border-radius:6px;font-weight:600;font-size:13px}
-.teamhead .sub{color:var(--mute)}
+.teamhead .sub{color:var(--mute)}a.ltm{color:inherit;text-decoration:none}a.ltm:hover,a.ltm:focus-visible{color:var(--ink);text-decoration:underline}
 .flock label:has(:disabled),.flock .chk:has(:disabled),.flock .tiny{opacity:.5}.flock :disabled{cursor:not-allowed}
-.thmain{flex:1;min-width:0}.thmain .tag{margin-left:8px;vertical-align:middle}
+.thmain{flex:1;min-width:0}.thmain .tag{margin-left:8px;vertical-align:middle}.pmain .tag{margin-left:0}.teamhead .sub a{color:inherit;font-weight:600}
+/* a team's or player's motto, at the right of the banner; coaches who can edit set it by clicking that space */
+.motto{flex:1 1 220px;align-self:stretch;display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0;margin:-8px 0}
+.motto .mq{margin:0;font:italic 600 clamp(24px,2.6vw,34px)/1.2 "Dancing Script",Georgia,serif;font-synthesis:none;color:var(--ink);max-width:30ch;text-align:right;text-wrap:balance;overflow-wrap:anywhere}
+.motto .mbtn{flex:1;align-self:stretch;min-height:56px;display:flex;align-items:center;justify-content:flex-end;padding:6px 10px;border:1px dashed transparent;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:right}
+.motto .mbtn:hover,.motto .mbtn:focus-visible{border-color:color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 7%,transparent)}
+.motto .mhint{font-size:13px;color:var(--mute);font-style:normal}.motto .mx{flex:none;align-self:center;border:0;background:none;color:var(--mute);font-size:13px;line-height:1;padding:6px;border-radius:6px;cursor:pointer}.motto .mx:hover{color:var(--ink);background:var(--soft)}
+@media(max-width:600px){.teamhead.th .motto{flex-basis:100%;margin:0}.motto .mbtn{min-height:40px}}
 .racelink{display:inline-flex;align-items:center;gap:6px;font:700 19px/1.1 "Saira Condensed",sans-serif;letter-spacing:.01em;color:var(--ink);background:color-mix(in srgb,var(--pri) 14%,var(--soft));border:1px solid color-mix(in srgb,var(--pri) 35%,var(--line));padding:5px 12px;border-radius:999px;text-decoration:none;vertical-align:middle;transition:background .12s,border-color .12s,color .12s}a.racelink:hover,a.racelink:focus-visible{background:color-mix(in srgb,var(--pri) 32%,var(--soft));border-color:var(--pri);text-decoration:none}a.racelink:hover span,a.racelink:focus-visible span{color:var(--ink)}.racelink span{font-size:22px;line-height:.8;color:var(--mute)}
 .thrank{flex:none;display:flex;align-items:center;gap:10px;margin-left:auto;padding:8px 14px;border-radius:12px;background:var(--soft);text-align:right}.thrank b{display:block;font:800 34px/1 "Saira Condensed",sans-serif}.thrank span{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
 .racehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;background:var(--card);border:1px solid var(--line);border-top:2px solid color-mix(in srgb,var(--brass) 50%,var(--line));border-radius:12px;padding:18px clamp(14px,3vw,24px);box-shadow:0 3px 12px var(--shad),inset 0 1px 0 var(--hi)}.racehead h1{margin:8px 0 4px}.racehead .sub{color:var(--mute)}.racehead .tag{display:inline-block;background:var(--soft);color:var(--mute);padding:4px 9px;border-radius:6px;font-weight:600;font-size:13px}.racesel{width:min(100%,240px);margin:0}
@@ -1198,7 +1205,7 @@ function leaders(key,n){
 const LMETA={spp:['star','gold-top',''],td:['ball','pitch-top','pitch-i'],cas:['skull','blood','blood-i'],cp:['ball','','pitch-i'],int:['shield','',''],mvp:['star','gold-top',''],gp:['whistle','','']};
 function leaderList(key,title,n){
   const L=leaders(key,n),[ik,cc,ic]=LMETA[key]||['star','',''];
-  return `<div class="card glass${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute tl2">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">Nothing recorded yet.</p>'}</div>`;
+  return `<div class="card glass${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute">${T(p.teamId)?`<a class="tl2 ltm" href="#team-${esc(p.teamId)}">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</a>`:`<span class="tl2">${esc(tname(p.teamId))}</span>`}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">Nothing recorded yet.</p>'}</div>`;
 }
 
 /* ---------- home page layout: every coach can put the home blocks in their own order and hide the ones they don't want.
@@ -1655,6 +1662,27 @@ function teamTabs(id,tab){
 }
 const TROPHY=['#d4a017','#a8b0b8','#b8733a'];   // gold, silver, bronze
 const trophySvg=(c,sz=34)=>`<svg class="trophy" viewBox="0 0 32 32" width="${sz}" height="${sz}" aria-hidden="true"><path d="M9 4h14v7a7 7 0 0 1-14 0z" fill="${c}"/><path d="M9 6H5v3a5 5 0 0 0 5 5M23 6h4v3a5 5 0 0 1-5 5" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M14 18h4v5h-4z" fill="${c}"/><path d="M10 24h12v4H10z" fill="${c}"/><path d="M12.5 7.5v3.5a3.5 3.5 0 0 0 2 3.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+function mottoBox(k,o,can){   // k 'team' or 'player'; o the team or player; can: the viewer may edit it
+  const m=String(o.motto||'').trim(),q=m?`<p class="mq">“${esc(m)}”</p>`:'';
+  if(!can)return m?`<div class="motto">${q}</div>`:'';
+  const hint=!m&&o.mottoHint!==false;
+  return `<div class="motto"><button type="button" class="mbtn" data-act="motto" data-k="${k}" data-id="${esc(o.id)}" title="${m?'Change the motto':'Set up a motto'}" aria-label="${m?'Change the motto':'Set up a motto'}">${q||(hint?'<span class="mhint">Set up a motto here</span>':'')}</button>${hint?`<button type="button" class="mx" data-act="mottoHint" data-k="${k}" data-id="${esc(o.id)}" title="Hide this text (you can still click here to set a motto)" aria-label="Hide the motto hint">✕</button>`:''}</div>`;
+}
+function mottoForm(k,id){
+  const col=k==='team'?'teams':'players',o=k==='team'?T(id):P(id);if(!o)return;
+  openDlg(k==='team'?'Team motto':'Player motto',`<div class="fields"><label class="f full">Motto<input name="motto" value="${esc(o.motto||'')}" maxlength="120" placeholder="${k==='team'?'e.g. Blood for the Blood Bowl!':'e.g. Nobody passes me twice.'}"></label>
+  <p class="tiny mute full" style="margin:-4px 0 0">Shown in quotation marks on the right of the ${k==='team'?'team':'player'}'s banner. Leave it empty to remove the motto.</p>
+  <div class="full">${chk('While there is no motto, show “Set up a motto here” on the banner','hint',o.mottoHint!==false)}</div></div>`,{handler:async(g,fd)=>{
+    const cur=k==='team'?T(id):P(id);if(!cur)bad('This '+k+' no longer exists.');
+    const m=g('motto').replace(/\s+/g,' ').trim().replace(/^["“”']+|["“”']+$/g,'').trim(),prev=snap(cur),o2={...strip(cur),mottoHint:fd.has('hint'),updatedAt:Date.now()};
+    if(m)o2.motto=m;else delete o2.motto;
+    await put(col,id,o2);const nm=cur.name||'Unnamed',what=m?`${nm}: motto set to “${m}”`:`${nm}: motto removed`;logEv(what,k==='team'?'#team-'+id:'#player-'+id);
+    undoToast(m?'Motto saved.':String(cur.motto||'').trim()?'Motto removed.':'Saved.',[[col,id,prev]],what)}});
+}
+async function mottoHintOff(k,id){
+  const col=k==='team'?'teams':'players',cur=k==='team'?T(id):P(id);if(!cur)return;
+  await put(col,id,{...strip(cur),mottoHint:false,updatedAt:Date.now()});toast('Hidden. You can still click that space on the banner to set a motto.');
+}
 function rankBadge(n){   // the team's place in the league table, at the right of the team title; a trophy for the top three
   const t=n<=3?TROPHY[n-1]:'';
   return `<div class="thrank${t?' medal':''}"${t?` style="--medal:${t}"`:''} title="${ord(n)} in the league table">${t?trophySvg(t,44):''}<div><b>${ord(n)}</b><span>in the league</span></div></div>`;
@@ -1669,7 +1697,7 @@ function vTeam(id,tab='team'){
   led.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||num(b.at)-num(a.at));
   const pos=d.table.findIndex(r=>r.id===id);
   const top=`${backBtn('#teams','Teams')}
-  <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
+  <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${mottoBox('team',t,canTeam(id))}${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
   <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.helmet}Hire player</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button></div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Team logo</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Add to calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}">${ICO.dl}Printable roster</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}">${ICO.copy}Copy roster as text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete team</button>`:''}</div></div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
@@ -1752,7 +1780,7 @@ function vPlayer(id){
   const t=T(p.teamId),s=pStats(p),x=pst(id),c=cfg(),free=pSppFree(p);
   const games=derive().allPlayed.filter(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
   return `${backBtn('#team-'+p.teamId,tname(p.teamId))}
-  <div class="teamhead th" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${crest(t,56)}<div><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}${p.journeyman?' · Journeyman':''}</span><h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${esc(tname(p.teamId))}${pDead(p)?' · <b class="injtag">Dead</b>':''}${x.mng&&!pDead(p)?' · <b class="injtag">Misses next game</b>':''}</div></div></div>
+  <div class="teamhead th" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${crest(t,56)}<div class="thmain pmain"><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}${p.journeyman?' · Journeyman':''}</span><h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${t?`<a href="#team-${esc(t.id)}">${esc(t.name)}</a>`:esc(tname(p.teamId))}${pDead(p)?' · <b class="injtag">Dead</b>':''}${x.mng&&!pDead(p)?' · <b class="injtag">Misses next game</b>':''}</div></div>${mottoBox('player',p,canTeam(p.teamId))}</div>
   ${injBanner(p,x)}
   ${p.journeyman&&pActive(p)?`<div class="note small row between" style="margin-top:16px"><span><b>Journeyman.</b> Free for one game, with Loner (4+). After the game the team can hire ${esc(p.name)} permanently for their current value, <b>${fmtK(pValue(p))}</b>; otherwise they leave.</span>${canTeam(p.teamId)?`<button class="btn sm pri" data-act="hireJm" data-id="${esc(id)}">${COIN}Hire for ${fmtK(pValue(p))}</button>`:''}</div>`:''}
   <div class="row sec" style="margin-top:16px">${canTeam(p.teamId)?`<button class="btn pri" data-act="addAdv" data-id="${esc(id)}">${ICO.star}Add advancement</button><button class="btn" data-act="addEv" data-id="${esc(id)}">${ICO.scroll}Add career event</button><button class="btn" data-act="addInj" data-id="${esc(id)}">${ICO.skull}Add injury</button><button class="btn" data-act="editPlayer" data-id="${esc(id)}">${ICO.edit}Edit player</button>${pActive(p)?`<button class="btn dng" data-act="firePlayer" data-id="${esc(id)}">Fire player</button>`:''}<button class="btn dng" data-act="delPlayer" data-id="${esc(id)}">${ICO.trash}Delete player</button>`:''}</div>
@@ -1812,7 +1840,7 @@ function vRecords(){   // all-time bests: every season and every kind of game
   const best=list=>{const L=list.filter(x=>x.v>0).sort((a,b)=>b.v-a.v);if(!L.length)return null;const all=L.filter(x=>x.v===L[0].v);return {v:L[0].v,L:all.slice(0,3),more:all.length-3}};
   const when=m=>`${m.date?esc(fmtDate(m.date)):''}${m.archived?' · '+esc(m.archived):''}`;
   const game=m=>`<a href="#match-${esc(m.id)}">${esc(tname(m.home))} ${int0(m.hs)}–${int0(m.as)} ${esc(tname(m.away))}</a> <span class="tiny mute">${when(m)}</span>`;
-  const who=pid=>`${plink(pid)} <span class="small mute">(${esc(tname(P(pid)?.teamId))})</span>`;
+  const who=pid=>{const tid=P(pid)?.teamId;return `${plink(pid)} <span class="small mute">(${T(tid)?`<a class="ltm" href="#team-${esc(tid)}">${esc(tname(tid))}</a>`:esc(tname(tid))})</span>`};
   const n=(w,ws)=>v=>v===1?w:ws;
   const card=(title,r,unit,cls='',ic='')=>`<div class="card rec${cls?' '+cls:''}"><h4>${ic?hico(ic,esc(title),cls==='blood'?'blood-i':cls==='pitch-top'?'pitch-i':''):esc(title)}</h4>${r?`<div class="recv"><b>${r.v}</b><span>${unit(r.v)}</span></div><ul>${r.L.map(x=>`<li>${x.h}</li>`).join('')}</ul>${r.more>0?`<p class="tiny mute" style="margin:4px 0 0">…and ${r.more} more on ${r.v}.</p>`:''}`:'<p class="small mute" style="margin:6px 0 0">Not set yet.</p>'}</div>`;
   // one player, one game
@@ -1879,10 +1907,12 @@ function setDuelArt(d){   // match pages: one race picture per side (null = the 
 const navStack=[{h:location.hash||'#home',y:0}];let navReplace=false;
 const navKey=h=>{const m=String(h).match(/^#(?:team|roster|games)-(.+)$/);return m?'#team-'+m[1]:/^#skill-/.test(h)?'#skills':h};   // the glossary is one page, whichever skill it shows
 window.addEventListener('pagehide',()=>flushAllLists());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAllLists()});
-window.addEventListener('hashchange',()=>{flushAllLists();const h=location.hash||'#home',top=navStack[navStack.length-1];
+let navFresh=false;   // a player link was clicked: always a new page, opened at the top (even if it's the page you were on before this one)
+document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#player-"]');if(a&&!a.classList.contains('back')&&a.getAttribute('href')!==location.hash)navFresh=true},true);
+window.addEventListener('hashchange',()=>{flushAllLists();const h=location.hash||'#home',top=navStack[navStack.length-1],fresh=navFresh;navFresh=false;
   if(navReplace||navKey(h)===navKey(top.h)){navReplace=false;top.h=h;return}
   const prev=navStack[navStack.length-2];
-  if(prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=/^#block-/.test(top.h)&&/^#list-/.test(h)?0:prev.y;return}   // (from a stat block back to its list: the top of the list)   // went back (the Back button, the browser's back or a link to it)
+  if(!fresh&&prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=/^#block-/.test(top.h)&&/^#list-/.test(h)?0:prev.y;return}   // (from a stat block back to its list: the top of the list)   // went back (the Back button, the browser's back or a link to it)
   top.y=window.scrollY;navStack.push({h,y:0});if(navStack.length>60)navStack.splice(0,navStack.length-60)});
 const NAV_NAMES={home:'Home',standings:'Standings',fixtures:'Matches',teams:'Teams',playoffs:'Playoffs',leaders:'Leaders',records:'Records',lists:'Team lists',skills:'Skill glossary',rules:'Rules Guide','rules-naf':'NAF Competitive','rules-downloads':'Downloads',training:'Training ground',members:'Coaches',league:'League',news:'All news',profile:'Profile'};
 function navLabel(h){   // what to call the page at hash h on a back button ('' when it can't be named)
@@ -4221,7 +4251,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,calDay:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,calDay:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
@@ -4272,7 +4302,7 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...TR_ACT,...LIST_ACT,...LFX
     if(!await confirmDlg('Delete player','Delete '+p.name+'? Use this only for players added by mistake. '+(back?fmtK(back)+' (the hire price) goes back to the treasury.':started()?'The league has started, so no money comes back; add a treasury entry if the hire was a mistake.':'Nothing was paid for this player, so nothing goes back.'),'Delete'))return;
     try{const prev=snap(p),lid=back?uid():null;await del('players',id);if(back)await put('ledger',lid,{teamId:p.teamId,amount:back,note:'Refund: deleted '+(p.name||'player'),date:today(),at:Date.now()});closeDlg();location.hash='#team-'+p.teamId;
       const what=`${tname(p.teamId)}: deleted ${p.name||'a player'}`;logEv(what,'#team-'+p.teamId);undoToast('Player deleted.'+(back?' '+fmtK(back)+' back in the treasury.':''),[['players',id,prev],...(lid?[['ledger',lid,null]]:[])],what)}catch(e){closeDlg();fail(e)}},
-  firePlayer:id=>firePlayer(id),addEv:id=>careerForm(id),addInj:id=>injForm(id),
+  firePlayer:id=>firePlayer(id),addEv:id=>careerForm(id),motto:(id,el)=>mottoForm(el.dataset.k,id),mottoHint:(id,el)=>mottoHintOff(el.dataset.k,id),addInj:id=>injForm(id),
   delEv(id,el){return delHandAdded(id,'ev',int0(el.dataset.i))},delInj(id,el){return delHandAdded(id,'inj',int0(el.dataset.i))},
   async copyResult(id){const m=S.data.matches.get(id);if(!m)return;const txt=resultText(m);try{await navigator.clipboard.writeText(txt);toast('Result copied. Paste it into your group chat.')}catch{openDlg('Result for the group chat',`<p class="small">Copy this text:</p><textarea readonly style="min-height:220px">${esc(txt)}</textarea>`,{submit:''})}},
   search:()=>searchDlg(),passChart:()=>passChartDlg(),
