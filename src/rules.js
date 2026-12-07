@@ -15,7 +15,7 @@ const norm = s => String(s || '').toLowerCase();
 /* Render inline cross-links like [[blocking|Block Actions]] or [[naf|NAF Rulings]] */
 function rich(txt) {
   return esc(txt).replace(/\[\[([a-z0-9-]+)\|([^\]]+)\]\]/gi, (_, slug, label) => {
-    const href = slug === 'naf' ? '#rules-naf' : slug === 'downloads' ? '#rules-downloads' : slug === 'lists' ? '#lists' : '#rule-' + slug;
+    const href = slug === 'skills-traits' ? '#skills' : slug === 'naf' ? '#rules-naf' : slug === 'downloads' ? '#rules-downloads' : slug === 'lists' ? '#lists' : '#rule-' + slug;
     return `<a class="rlink" href="${href}">${label}</a>`;
   });
 }
@@ -421,19 +421,6 @@ const SKILL_META = {
   'Violent Innovator': ['Active', 'Earns Casualty SPP (2 SPP) when causing a Casualty with a Special Action (e.g. Stab, Chainsaw, Projectile Vomit).'],
 };
 
-const CORE_TRAITS = [
-  ['Big Guy', 'Cannot declare Secure the Ball; usually paired with Loner and a negatrait (Bone Head, Really Stupid, etc.).'],
-  ['Loner (X+)', 'To use a Team Re-roll on this player, roll D6 first: only works on X+ (otherwise the Team Re-roll is still spent).'],
-  ['Regeneration', 'When suffering a Casualty, roll 4+ before the Casualty Roll to ignore it and move to Reserves (attacker still gets 2 SPP).'],
-  ['Right Stuff', 'Can be thrown by a teammate with Throw Team-mate.'],
-  ['Stunty*', 'Ignores enemy Tackle Zone penalties when Dodging, suffers −1 to Interceptions, and rolls on the fragile Stunty Injury Table (7–8 KO, 9 Badly Hurt, 10+ Casualty).'],
-  ['Secret Weapon', 'Sent-off automatically at the end of any Drive they took part in (Bribes and Argue the Call can save them!).'],
-  ['Unsteady', 'Cannot declare a Secure the Ball Action.'],
-  ['Bone Head / Really Stupid / Animal Savagery / Unchannelled Fury / Bloodlust', 'Activation traits rolled when declaring an action. Failing Bone Head or Really Stupid makes the player Distracted (loses Tackle Zone and ends activation).'],
-  ['Throw Team-mate', 'May throw an adjacent Standing teammate with Right Stuff (Quick or Short Pass range only).'],
-  ['Take Root', 'While Standing, roll 2+ on activation or become Rooted (MA 0 until end of Drive or Knocked Down).'],
-  ['Stab / Chainsaw / Projectile Vomit / Bombardier / Hypnotic Gaze', 'Special Actions that replace a Block or act as standalone actions; check Declare vs Perform and NAF rulings for exact timing.'],
-];
 
 /* The site's skill glossary (SKILL_INFO in src/skills.js, checked against the BB2025 skill texts) is the one
    source for skill summaries; SKILL_META is only the fallback. Skill names link to their glossary entry (#skill-<key>). */
@@ -444,9 +431,8 @@ function skillMeta(sk) {
   return m || ['Active', ''];
 }
 const skLink = (sk, html) => { const g = glossOf(sk); return g ? `<a class="rlink" href="#skill-${g.k}">${html}</a>` : html; };
-const traitLinks = name => name.split(' / ').map(t => skLink(t.replace(/\*$/, ''), esc(t))).join(' / ');
 
-/* ---------- 14 Complete Blood Bowl Third Season Chapters ---------- */
+/* ---------- 13 Blood Bowl Third Season chapters (skills and traits: the skill glossary, #skills) ---------- */
 const CHAPTERS = [
   {
     id: 'pitch-setup', num: 1, group: 'Basics',
@@ -837,24 +823,15 @@ const CHAPTERS = [
         ]
       }}
     ]
-  },
-  {
-    id: 'skills-traits', num: 14, group: 'League & Skills',
-    title: 'Skills & Traits Directory (All 72 BB2025 Skills)',
-    summary: 'Active vs Passive skills, Elite skills, the new Devious category, and a searchable reference of every Third Season skill & core trait.',
-    keywords: 'skills traits active passive mandatory elite block dodge guard mighty blow general agility strength passing mutation devious big guy loner stunty regeneration',
-    related: ['profiles-dice', 'blocking', 'passing', 'league-play'],
-    nafCats: ['Skills & Traits', 'Star Players'],
-    isSkillDir: true,
-    blocks: [
-      { h: 'How Skills & Traits Work in Third Season', ul: [
-        'Active Skills work while the player is Standing and NOT Distracted (unless the skill explicitly states otherwise, e.g. Jump Up). Passive Skills always apply regardless of status.',
-        'All skills are optional to use UNLESS marked with an asterisk (*), like Frenzy*, Disturbing Presence*, or Foul Appearance*, which are mandatory.',
-        'Elite Skills: Block, Dodge, Guard, and Mighty Blow carry an extra +10k Team Value surcharge in leagues and are typically capped in NAF / Matched Play tournaments.',
-        'New Category — Devious (D): Dirty Player, Sneaky Git, Shadowing, Pile Driver, Fumblerooski, plus brand-new Third Season skills like Eye Gouge, Lone Fouler, Put the Boot In, Quick Foul, Lethal Flight, Saboteur, and Violent Innovator!'
-      ]}
-    ]
   }
+];
+
+/* How skills and traits work: shown on the skill glossary page (#skills), which replaced the old "Skills & Traits Directory" chapter */
+const SKILL_BASICS = [
+  'Active skills work while the player is Standing and not Distracted (unless the skill says otherwise, e.g. [Jump Up]). Passive skills always apply, whatever the player\'s state.',
+  'Skills are optional to use, except those that always apply, such as [Frenzy], [Disturbing Presence] and [Foul Appearance].',
+  'Elite skills: [Block], [Dodge], [Guard] and [Mighty Blow] carry an extra +10k Team Value in leagues and are often capped in NAF / matched play tournaments.',
+  'New category, Devious (D): [Dirty Player], [Sneaky Git], [Shadowing], [Pile Driver], [Fumblerooski], plus the new Third Season skills [Eye Gouge], [Lone Fouler], [Put the Boot In], [Quick Foul], [Lethal Flight], [Saboteur] and [Violent Innovator].'
 ];
 
 /* ---------- NAF Competitive Play: League vs Tournament Differences ---------- */
@@ -1402,7 +1379,7 @@ const EXTERNAL_RESOURCES = [
 ];
 
 /* ---------- View State (search & filters, kept in memory) ---------- */
-const st = { ruleQ: '', ruleGroup: 'all', nafQ: '', nafType: 'all', nafCat: 'all', skQ: '', skCat: 'all' };
+const st = { ruleQ: '', ruleGroup: 'all', nafQ: '', nafType: 'all', nafCat: 'all' };
 
 function subNav(active) {
   return `<div class="rsub" role="tablist" aria-label="Rules sections">
@@ -1452,7 +1429,7 @@ function renderRulesGuide() {
     body = `<div class="rres">
       <p class="small mute" style="margin:0 0 12px">${total} result${total === 1 ? '' : 's'} for “${esc(q)}” <button type="button" class="btn sm ghost" data-act="rulesClear">Clear</button></p>
       ${chHits.length ? `<h3 style="margin-bottom:8px">Rule chapters</h3><div class="rgrid">${chHits.map(ch => chapterCard(ch)).join('')}</div>` : ''}
-      ${skHits.length ? `<h3 style="margin:18px 0 8px">Matching skills</h3><div class="rsklist">${skHits.map(s => `<a class="rskhit" href="${glossOf(s.sk) ? '#skill-' + glossOf(s.sk).k : '#rule-skills-traits'}"><b>${esc(s.sk)}${typeof ELITE !== 'undefined' && ELITE.has(s.sk) ? ' <span class="pill gold">Elite</span>' : ''}</b><span class="pill">${esc((typeof CATN !== 'undefined' ? CATN[s.cat] : s.cat) || '')}</span><p class="tiny mute">${esc(s.desc)}</p></a>`).join('')}</div>` : ''}
+      ${skHits.length ? `<h3 style="margin:18px 0 8px">Matching skills</h3><div class="rsklist">${skHits.map(s => `<a class="rskhit" href="${glossOf(s.sk) ? '#skill-' + glossOf(s.sk).k : '#skills'}"><b>${esc(s.sk)}${typeof ELITE !== 'undefined' && ELITE.has(s.sk) ? ' <span class="pill gold">Elite</span>' : ''}</b><span class="pill">${esc((typeof CATN !== 'undefined' ? CATN[s.cat] : s.cat) || '')}</span><p class="tiny mute">${esc(s.desc)}</p></a>`).join('')}</div>` : ''}
       ${nafHits.length ? `<h3 style="margin:18px 0 8px">Matching NAF rulings</h3><div class="rnafmini">${nafHits.map(r => `<a class="rnafhit" href="#rules-naf"><span class="rbadge ${NAF_TYPE_META[r.type].cls}">${esc(NAF_TYPE_META[r.type].label)}</span> <b>${esc(r.topic)}</b> <span class="tiny mute">— ${esc(r.text)}</span></a>`).join('')}</div>` : ''}
       ${!total ? '<div class="empty">No matching rules, skills, or NAF rulings found. Try shorter words like “dodge”, “stalling”, “assist”, or “kick-off”.</div>' : ''}
     </div>`;
@@ -1498,41 +1475,6 @@ function chapterCard(ch) {
   </a>`;
 }
 
-function renderSkillDirectory() {
-  const cats = Object.entries(typeof CATN !== 'undefined' ? CATN : { G: 'General', A: 'Agility', S: 'Strength', P: 'Passing', M: 'Mutation', D: 'Devious' });
-  const q = norm(st.skQ).trim();
-  const words = q ? q.split(/\s+/).filter(Boolean) : [];
-  const rows = [];
-  for (const [ck, cn] of cats) {
-    if (st.skCat !== 'all' && st.skCat !== ck) continue;
-    for (const sk of (typeof SKILLS !== 'undefined' && SKILLS[ck]) || []) {
-      const m = skillMeta(sk);
-      const mand = !SKILL_META[sk] && !!SKILL_META[sk + '*'];
-      const hay = norm(`${sk} ${cn} ${m[0]} ${m[1]} ${typeof ELITE !== 'undefined' && ELITE.has(sk) ? 'elite' : ''}`);
-      if (words.length && !words.every(w => hay.includes(w))) continue;
-      rows.push({ sk: mand ? sk + '*' : sk, raw: sk, cat: cn, kind: m[0], desc: m[1], elite: typeof ELITE !== 'undefined' && ELITE.has(sk) });
-    }
-  }
-  return `<div class="sec">
-    <h3>All 72 Third Season Skills</h3>
-    <p class="small mute" style="margin:4px 0 0">Tap a skill for its entry in the <a class="rlink" href="#skills">skill glossary</a>, with the teams and positions that start with it.</p>
-    <div class="row" style="margin:10px 0">
-      <input id="skDirSearch" type="search" value="${esc(st.skQ)}" placeholder="Filter skills (e.g. block, foul, reroll, elite)…" style="flex:1 1 220px;min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit">
-      <div class="rfbar" style="margin:0" role="group" aria-label="Filter skill category">
-        <button type="button" class="btn sm" data-act="skCat" data-c="all" aria-pressed="${st.skCat === 'all'}">All</button>
-        ${cats.map(([k, n]) => `<button type="button" class="btn sm" data-act="skCat" data-c="${k}" aria-pressed="${st.skCat === k}">${esc(n)}</button>`).join('')}
-      </div>
-    </div>
-    ${rows.length ? `<div class="scroll"><table><thead><tr><th>Skill</th><th>Category</th><th>Type</th><th>Effect (Third Season)</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td style="white-space:nowrap"><b>${skLink(r.raw, esc(r.sk))}</b>${r.elite ? ' <span class="pill gold">Elite</span>' : ''}</td><td><span class="pill">${esc(r.cat)}</span></td><td class="tiny mute">${esc(r.kind)}</td><td class="small">${esc(r.desc)}</td></tr>`).join('')}
-    </tbody></table></div>` : '<div class="empty">No skills match that filter.</div>'}
-    <h3 style="margin-top:22px">Key Player Traits</h3>
-    <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Trait</th><th>Summary</th></tr></thead><tbody>
-      ${CORE_TRAITS.map(([t, d]) => `<tr><td style="white-space:nowrap"><b>${traitLinks(t)}</b></td><td class="small">${esc(d)}</td></tr>`).join('')}
-    </tbody></table></div>
-  </div>`;
-}
-
 function renderRuleChapter(slug, backHtml) {
   const ch = CH_BY_ID[slug];
   if (!ch) return `${backHtml}<div class="empty">That rule chapter couldn't be found. <a href="#rules">Back to Rules Guide</a></div>`;
@@ -1564,7 +1506,6 @@ function renderRuleChapter(slug, backHtml) {
     ${ch.extraDiagram && DIAGRAMS[ch.extraDiagram] ? DIAGRAMS[ch.extraDiagram]() : ''}
     ${ch.blocks.slice(2).map(renderBlock).join('')}
     ${ch.thirdDiagram && DIAGRAMS[ch.thirdDiagram] ? DIAGRAMS[ch.thirdDiagram]() : ''}
-    ${ch.isSkillDir ? renderSkillDirectory() : ''}
   </article>
   ${nafMatches.length ? `<div class="card sec">
     <div class="row between"><h3>Related NAF Competitive Rulings (${nafMatches.length})</h3><a class="btn sm" href="#rules-naf">All NAF rulings →</a></div>
@@ -1572,7 +1513,7 @@ function renderRuleChapter(slug, backHtml) {
   </div>` : ''}
   <div class="card sec">
     <h3 style="margin-bottom:8px">Related Chapters</h3>
-    <div class="rchips">${(ch.related || []).map(id => CH_BY_ID[id]).filter(Boolean).map(c => `<a class="rchip" href="#rule-${esc(c.id)}">${c.num}. ${esc(c.title)}</a>`).join('')}<a class="rchip" href="#rules-naf">NAF Competitive Rules</a><a class="rchip" href="#rules-downloads">Printable Downloads</a></div>
+    <div class="rchips">${(ch.related || []).map(id => id === 'skills-traits' ? '<a class="rchip" href="#skills">Skill glossary</a>' : CH_BY_ID[id] ? `<a class="rchip" href="#rule-${esc(id)}">${CH_BY_ID[id].num}. ${esc(CH_BY_ID[id].title)}</a>` : '').join('')}<a class="rchip" href="#rules-naf">NAF Competitive Rules</a><a class="rchip" href="#rules-downloads">Printable Downloads</a></div>
   </div>
   <div class="row between sec">
     ${prev ? `<a class="btn" href="#rule-${esc(prev.id)}">← ${prev.num}. ${esc(prev.title)}</a>` : '<span></span>'}
@@ -1640,7 +1581,7 @@ function renderNaf() {
           <div class="rnafbody">
             <div class="row between" style="gap:8px">
               <b>${esc(r.topic)} <span class="tiny mute" style="font-weight:500">· ${esc(r.cat)} · p.${esc(r.pg)}</span></b>
-              ${ch ? `<a class="rlink tiny" href="#rule-${esc(ch.id)}">See ${esc(ch.title.split(',')[0])} →</a>` : ''}
+              ${ch ? `<a class="rlink tiny" href="#rule-${esc(ch.id)}">See ${esc(ch.title.split(',')[0])} →</a>` : r.rule === 'skills-traits' ? '<a class="rlink tiny" href="#skills">See the skill glossary →</a>' : ''}
             </div>
             <p class="small" style="margin:4px 0 0">${esc(r.text)}</p>
           </div>
@@ -1760,6 +1701,9 @@ return {
   renderNaf,
   renderDownloads,
   subNav,
+  SKILL_BASICS,
+  nafFor: rule => NAF_RULINGS.filter(r => r.rule === rule),
+  NAF_TYPE_META,
   searchAll,
   openOrDownload,
 };

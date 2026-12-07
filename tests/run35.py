@@ -80,15 +80,31 @@ with sync_playwright() as p:
     go(page, 'skill-guard'); assert page.locator('#tabs a[href="#rules"][aria-current=page]').count() == 1
     page.screenshot(path=OUT + '/merge-skills.png')
 
-    # ---------- the Rules skill directory uses the glossary's summaries and links to it
-    go(page, 'rule-skills-traits')
-    row = page.locator('#app tr', has=page.locator('a[href="#skill-mightyblow"]'))
-    assert row.count() == 1, row.count()
+    # ---------- one glossary, two views: cards (with starting positions) or a list; the old Rules skills chapter opens it
+    go(page, 'rules'); assert page.locator('#app .rcard').count() == 13 and page.locator('#app a.rcard[href="#rule-skills-traits"]').count() == 0
+    go(page, 'rule-skills-traits'); assert page.locator('#app .gsk').count() == 110 and page.locator('#app .rsub a[href="#skills"][aria-selected=true]').count() == 1
+    assert page.locator('#app article.gsk').count() == 110 and page.locator('#app [data-act=glossView][data-id=cards][aria-pressed=true]').count() == 1
+    page.click('#app [data-act=glossView][data-id=list]'); page.wait_for_timeout(300)
+    assert page.locator('#app .gsk.grow').count() == 110 and page.locator('#app article.gsk').count() == 0
+    row = page.locator('#app #skill-mightyblow.grow')
     want = page.evaluate("SKILL_INFO.mightyblow.d.replace(/\\[([^\\]]+)\\]/g,'$1')")
-    assert want in row.inner_text(), (want, row.inner_text())
-    assert page.locator('#app a[href="#skill-dodge"]').count() >= 1
-    page.click('#app a[href="#skill-mightyblow"]'); page.wait_for_timeout(300)
-    assert page.url.endswith('#skill-mightyblow')
+    assert want in row.inner_text() and 'Strength' in row.inner_text() and 'Active' in row.inner_text() and 'Elite' in row.inner_text(), row.inner_text()
+    page.fill('#skq', 'passive'); page.wait_for_timeout(200)
+    vis = page.locator('#app .gsk.grow:visible').count(); assert 10 < vis < 110, vis
+    page.fill('#skq', ''); page.click('#app button[data-gcat="M"]'); page.wait_for_timeout(200)
+    assert page.locator('#app .gsk.grow:visible').count() == 12 and '12 entries' in page.inner_text('#skCount')
+    page.click('#app button[data-gcat=""]'); page.wait_for_timeout(100)
+    page.reload(); page.wait_for_timeout(600)
+    assert page.locator('#app .gsk.grow').count() == 110, 'list view is remembered'
+    go(page, 'skill-guard'); page.wait_for_timeout(300)
+    assert page.locator('#app #skill-guard.grow.hit').count() == 1, 'a link to one skill highlights its row'
+    page.screenshot(path=OUT + '/glossary-list.png')
+    page.click('#app .gbasics summary'); page.wait_for_timeout(150)
+    assert 'Elite skills' in page.inner_text('#app .gbasics') and page.locator('#app .gbasics a[href="#skill-frenzy"]').count() == 1
+    page.click('#app [data-act=glossView][data-id=cards]'); page.wait_for_timeout(300)
+    assert page.locator('#app article.gsk').count() == 110
+    go(page, 'rule-blocking'); assert page.locator('#app .rchips a[href="#skills"]').count() == 1
+    go(page, 'rules-naf'); assert page.locator('#app a[href="#skills"]').count() >= 2   # sub-menu, and rulings about skills
     go(page, 'rules'); page.fill('#rulesSearch', 'guard'); page.wait_for_timeout(400)
     assert page.locator('#app a.rskhit[href="#skill-guard"]').count() == 1
 

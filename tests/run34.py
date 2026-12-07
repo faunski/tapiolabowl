@@ -1,4 +1,4 @@
-# (Gemini's run31.py, renamed when merged) Rules Guide (14 Third Season chapters + visual diagrams + search + cross-links + 72 skills), NAF Competitive rules & rulings, and Downloads (printable cheat sheets & 1:1 34mm throw templates).
+# (Gemini's run31.py, renamed when merged) Rules Guide (13 Third Season chapters + visual diagrams + search + cross-links; skills are in the skill glossary), NAF Competitive rules & rulings, and Downloads (printable cheat sheets & 1:1 34mm throw templates).
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -34,14 +34,14 @@ with sync_playwright() as p:
     page.click('#tabs a[href="#rules"]'); page.wait_for_timeout(300)
     assert page.url.endswith('#rules')
     assert page.locator('#tabs a[href="#rules"][aria-current=page]').count() == 1
-    assert page.locator('#app .rcard').count() == 14, page.locator('#app .rcard').count()
+    assert page.locator('#app .rcard').count() == 13, page.locator('#app .rcard').count()
     page.screenshot(path=OUT + '/rules-guide-light.png')
 
     # Filter chapters by group
     page.click('#app button[data-act="rulesGrp"][data-g="Combat & Ball"]'); page.wait_for_timeout(150)
     assert page.locator('#app .rcard').count() == 6, page.locator('#app .rcard').count()
     page.click('#app button[data-act="rulesGrp"][data-g="all"]'); page.wait_for_timeout(150)
-    assert page.locator('#app .rcard').count() == 14
+    assert page.locator('#app .rcard').count() == 13
 
     # Live search across chapters, skills, and NAF rulings
     page.fill('#rulesSearch', 'stalling'); page.wait_for_timeout(200)
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     page.fill('#rulesSearch', 'frenzy'); page.wait_for_timeout(200)
     assert 'Matching skills' in text(page) and 'Frenzy' in text(page)
     page.click('#app button[data-act="rulesClear"]'); page.wait_for_timeout(150)
-    assert page.locator('#app .rcard').count() == 14
+    assert page.locator('#app .rcard').count() == 13
 
     # ---------- 2. Rule chapters, visual SVG diagrams, cross-links & back button
     for slug in ['pitch-setup', 'tackle-zones', 'kickoff-weather', 'moving-dodging', 'ball-handling', 'blocking', 'passing']:
@@ -74,14 +74,14 @@ with sync_playwright() as p:
     page.click('#app a.btn.back'); page.wait_for_timeout(250)
     assert page.url.endswith('#rule-blocking')
 
-    # Skills directory inside chapter 14 (all 72 skills)
+    # The old skills chapter (#rule-skills-traits) is now the skill glossary
     go(page, 'rule-skills-traits')
-    sk_count = page.locator('#app table tbody tr').count()
-    assert sk_count >= 72, sk_count
-    page.click('#app button[data-act="skCat"][data-c="D"]'); page.wait_for_timeout(150)
+    assert page.locator('#app .gsk').count() == 110
+    page.click('#app button[data-gcat="D"]'); page.wait_for_timeout(150)
     assert 'Dirty Player' in text(page) and 'Eye Gouge' in text(page) and 'Violent Innovator' in text(page)
-    page.fill('#skDirSearch', 'eye gouge'); page.wait_for_timeout(150)
-    assert 'Eye Gouge' in text(page)
+    page.fill('#skq', 'eye gouge'); page.wait_for_timeout(150)
+    assert page.locator('#app .gsk:visible').count() == 1 and 'Eye Gouge' in text(page)
+    page.fill('#skq', ''); page.click('#app button[data-gcat=""]'); page.wait_for_timeout(150)
 
     # ---------- 3. NAF Competitive section
     go(page, 'rules-naf')

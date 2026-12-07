@@ -159,6 +159,16 @@ a.skl{color:inherit;text-decoration:underline dotted;text-decoration-color:color
 .gsk h3{font-size:22px;margin:0;display:flex;align-items:center;gap:8px}.gsk h3 a{text-decoration:none}.gsk p{margin:0;line-height:1.5}
 .gsk details{margin-top:8px;font-size:14px}.gsk summary{cursor:pointer;color:var(--mute)}.gsk details p{margin-top:6px}
 .gsk.hit{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.gbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}.gbar p{margin:0}.gview{display:inline-flex;gap:4px}.gview .btn[aria-pressed=true]{background:var(--pitch);border-color:var(--pitch);color:#fff}
+.gbasics{margin:10px 0 0;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--card) 92%,transparent)}.gbasics summary{cursor:pointer;font-weight:600}.gbasics ul{margin:8px 0 2px;padding-left:20px;line-height:1.5}.gbasics li+li{margin-top:4px}
+/* list view: one row per skill, the same columns as a table */
+.glist.rows{display:grid;grid-template-columns:none;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--card) 92%,transparent)}
+.glisthead,.gsk.grow{display:grid;grid-template-columns:minmax(170px,210px) 96px 70px minmax(0,1fr);gap:4px 14px;align-items:baseline}
+.glisthead{padding:0 14px 6px;font:700 14px/1.2 "Saira Condensed",sans-serif;color:var(--mute);letter-spacing:.03em}
+.gsk.grow{border:0;border-radius:0;border-bottom:1px solid var(--line);padding:9px 14px;background:transparent}.gsk.grow:last-child{border-bottom:0}
+.gsk.grow .gn{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.gsk.grow .gc,.gsk.grow .ga{font-size:14px;color:var(--mute)}.gsk.grow .gd{line-height:1.45}
+.gsk.grow.hit{box-shadow:inset 3px 0 0 var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+@media(max-width:700px){.glisthead{display:none}.gsk.grow{grid-template-columns:auto auto minmax(0,1fr)}.gsk.grow .gn{grid-column:1/-1}.gsk.grow .gd{grid-column:1/-1}.gsk.grow .gc::after{content:" ·"}}
 .skdesc{margin:4px 4px 8px;padding:8px 10px;border-radius:8px;background:var(--soft);line-height:1.45}
 /* stat block: a team list or a team's roster, laid out to be read at the table on a phone or a computer */
 .sbhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 10px}.sbhead h1{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.05}.sbhead .sub{color:var(--mute);margin-top:4px}.sbhead .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
@@ -1117,6 +1127,8 @@ function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;retur
 /* ---------- fantasy Blood Bowl icon set ---------- */
 const ico=(p,w=18)=>`<svg class="ico" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICO={
+  cards:ico('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),
+  rows:ico('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   ball:ico('<ellipse cx="12" cy="12" rx="9" ry="5.6" transform="rotate(-32 12 12)"/><path d="m9.4 13.6 5.2-3.2M10.1 10.6l1.8 2.9M12.2 9.3l1.8 2.9M5.2 15.8l-1.5 1.1M18.8 8.2l1.5-1.1"/>'),
   skull:ico('<path d="M5.5 11a6.5 6.5 0 0 1 13 0c0 2.1-1 3.4-2.3 4.2V19H7.8v-3.8C6.5 14.4 5.5 13.1 5.5 11z"/><circle cx="9.6" cy="11.2" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.2" r="1.4" fill="currentColor" stroke="none"/><path d="M10.5 19v-2M13.5 19v-2"/>'),
   star:ico('<path d="m12 2.8 2.6 5.4 6 .8-4.3 4.2 1 6-5.3-2.9-5.3 2.9 1-6L3.4 9l6-.8z"/>'),
@@ -1884,7 +1896,7 @@ function backBtn(href,label){   // back to the page you came from; href/label: w
   const prev=navStack[navStack.length-2],cur=navStack[navStack.length-1],l=prev&&navKey(cur.h)===navKey(location.hash||'#home')?navLabel(prev.h):'';
   return `<p><a href="${esc(l?prev.h:href)}" class="btn sm back">← ${esc(l||label)}</a></p>`;
 }
-function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const rl=h.match(/^rule-([a-z0-9-]+)$/);if(rl)return {v:'rule',id:rl[1]};const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
+function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const rl=h.match(/^rule-([a-z0-9-]+)$/);if(rl)return rl[1]==='skills-traits'?{v:'skills'}:{v:'rule',id:rl[1]};/* the old skills chapter is now the glossary */const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag||homeDrag||rosterDrag||dragSettling||trDrag){schedule.later=true;return}
   if(homeEdit&&route().v!=='home')homeEdit=false;
@@ -3802,7 +3814,7 @@ const SK_ICON={   // one simple icon per skill category
   T:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/>'};
 const skIcon=c=>`<svg class="ski" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[c]||SK_ICON.T}</svg>`;
 /* ---------- skill glossary (#skills, #skill-<key>): every skill and trait, searchable; SKILL_INFO is in skills.js ---------- */
-let glossQ='',glossCat='',skStart=null;
+let glossQ='',glossCat='',skStart=null,glossView=(()=>{try{return localStorage.getItem('tbb-gloss-view')==='list'?'list':'cards'}catch{return 'cards'}})();   // cards or list, remembered on this device
 const skPlain=s=>{const v=skInfo(s);return v?v.d.replace(/\[([^\]]+)\]/g,'$1'):''};
 const skDesc=d=>esc(d).replace(/\[([^\]]+)\]/g,(m,n)=>{const v=skInfo(n);return v?`<a class="skl" href="#skill-${v.k}">${n}</a>`:n});
 const skTags=v=>{const c=SKCAT[v.k]||'T';return `<div class="gtags"><span class="pill">${c==='T'?'Trait':esc(CATN[c])+' skill'}</span>${ELITE.has(v.n)?'<span class="pill gold" title="Elite skills cost more as advancements">Elite</span>':''}<span class="pill" title="${v.a==='A'?'Used by choice or when its moment comes':'Always in effect'}">${v.a==='A'?'Active':'Passive'}</span></div>`};
@@ -3812,15 +3824,21 @@ function skStarters(k){   // the positions that start with a skill, by race
 }
 function vSkills(focus){
   const cats=[['','All'],['G','General'],['A','Agility'],['S','Strength'],['P','Passing'],['M','Mutation'],['D','Devious'],['T','Traits']];
-  const all=Object.values(SKILL_INFO).slice().sort((a,b)=>a.n.localeCompare(b.n));
-  const entry=v=>{const c=SKCAT[v.k]||'T',st=skStarters(v.k),n=st.reduce((a,x)=>a+x.ps.length,0);
-    return `<article class="gsk${v.k===focus?' hit':''}" id="skill-${v.k}" data-c="${c}" data-n="${esc(v.n.toLowerCase())}" data-q="${esc((v.n+' '+skPlain(v.n)+' '+(c==='T'?'trait':CATN[c])).toLowerCase())}"><h3>${skIcon(c)}<a href="#skill-${v.k}">${esc(v.n)}</a></h3>${skTags(v)}<p>${skDesc(v.d)}</p>
+  const all=Object.values(SKILL_INFO).slice().sort((a,b)=>a.n.localeCompare(b.n)),list=glossView==='list';
+  const data=v=>{const c=SKCAT[v.k]||'T';return `id="skill-${v.k}" data-c="${c}" data-n="${esc(v.n.toLowerCase())}" data-q="${esc((v.n+' '+skPlain(v.n)+' '+(c==='T'?'trait':CATN[c])+(ELITE.has(v.n)?' elite':'')+(v.a==='A'?' active':' passive')).toLowerCase())}"`};
+  const card=v=>{const c=SKCAT[v.k]||'T',st=skStarters(v.k),n=st.reduce((a,x)=>a+x.ps.length,0);
+    return `<article class="gsk${v.k===focus?' hit':''}" ${data(v)}><h3>${skIcon(c)}<a href="#skill-${v.k}">${esc(v.n)}</a></h3>${skTags(v)}<p>${skDesc(v.d)}</p>
     ${n?`<details><summary>Starting ${c==='T'?'trait':'skill'} of ${n} position${n===1?'':'s'}</summary><p>${st.map(x=>`<a href="#race-${esc(x.rk)}">${esc(TEAMS[x.rk].n)}</a>: ${esc(x.ps.join(', '))}`).join('<br>')}</p></details>`:''}</article>`};
+  const row=v=>{const c=SKCAT[v.k]||'T';   // list view: one line per skill, like a table
+    return `<div class="gsk grow${v.k===focus?' hit':''}" role="row" ${data(v)}><b class="gn" role="cell">${skIcon(c)}${esc(v.n)}${ELITE.has(v.n)?' <span class="pill gold" title="Elite skills cost more as advancements">Elite</span>':''}</b><span class="gc" role="cell">${c==='T'?'Trait':esc(CATN[c])}</span><span class="ga" role="cell" title="${v.a==='A'?'Used by choice or when its moment comes':'Always in effect'}">${v.a==='A'?'Active':'Passive'}</span><span class="gd" role="cell">${skDesc(v.d)}</span></div>`};
+  const basics=typeof BBRules!=='undefined'?BBRules.SKILL_BASICS:[];
   return `<div class="rhead"><div><h2>Skills &amp; traits</h2>
   <p class="mute small" style="max-width:75ch;margin-top:4px">Every skill and trait in Blood Bowl Third Season, in brief. The summaries are written for this site; the rulebook has the full wording. Skill names on rosters, team lists, stat blocks, player pages and the rules open these too.</p></div>${typeof BBRules!=='undefined'?BBRules.subNav('skills'):''}</div>
-  <div class="gtools"><input id="skq" type="search" placeholder="Search, e.g. dodge, armour or foul" value="${esc(glossQ)}" aria-label="Search skills and traits" autocomplete="off"><div class="gcat" role="group" aria-label="Show">${cats.map(([c,l])=>`<button type="button" class="btn sm" data-gcat="${c}" aria-pressed="${glossCat===c?'true':'false'}">${c?skIcon(c):''}${l}</button>`).join('')}</div></div>
-  <p class="tiny mute" id="skCount" style="margin:0 0 10px"></p>
-  <div class="glist">${all.map(entry).join('')}</div><div class="empty" id="skNone" hidden>No skill or trait matches that.</div>`;
+  ${basics.length?`<details class="gbasics"><summary>How skills and traits work</summary><ul>${basics.map(t=>`<li>${skDesc(t)}</li>`).join('')}</ul></details>`:''}
+  <div class="gtools"><input id="skq" type="search" placeholder="Search, e.g. dodge, armour or foul" value="${esc(glossQ)}" aria-label="Search skills and traits" autocomplete="off"><div class="gcat" role="group" aria-label="Show">${cats.map(([c,l])=>`<button type="button" class="btn sm" data-gcat="${c}" aria-pressed="${glossCat===c?'true':'false'}">${c?skIcon(c):''}${l}</button>`).join('')}</div>
+</div>
+  <div class="gbar"><p class="tiny mute" id="skCount"></p><div class="gview" role="group" aria-label="View as"><button type="button" class="btn sm" data-act="glossView" data-id="cards" aria-pressed="${!list}" title="Cards, with the positions that start with each skill">${ICO.cards}Cards</button><button type="button" class="btn sm" data-act="glossView" data-id="list" aria-pressed="${list}" title="A compact list, one line per skill">${ICO.rows}List</button></div></div>
+  ${list?`<div class="glisthead" aria-hidden="true"><span>Skill</span><span>Category</span><span>Type</span><span>What it does</span></div><div class="glist rows" role="table" aria-label="Skills and traits">${all.map(row).join('')}</div>`:`<div class="glist">${all.map(card).join('')}</div>`}<div class="empty" id="skNone" hidden>No skill or trait matches that.</div>`;
 }
 function glossFilter(){   // search and category: hide what doesn't match, and put name matches first
   const ws=glossQ.toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0;
@@ -4197,7 +4215,7 @@ const ROLE_ACT={
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
 const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,calDay:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
-  rulesGrp:()=>true,rulesClear:()=>true,skCat:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
+  rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
   editTeam:id=>canTeam(id),addPlayer:id=>canTeam(id),addLedger:id=>canTeam(id),staff:id=>canTeam(id),delInd:()=>isAdm(),clearInd:id=>canTeam(id),
@@ -4210,7 +4228,6 @@ const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,calDay:()=>t
 const RULES_ACT={
   rulesGrp:(id,el)=>{BBRules.st.ruleGroup=el.dataset.g||'all';schedule()},
   rulesClear:()=>{BBRules.st.ruleQ='';schedule();afterRender(()=>$('#rulesSearch')?.focus())},
-  skCat:(id,el)=>{BBRules.st.skCat=el.dataset.c||'all';schedule()},
   nafType:(id,el)=>{BBRules.st.nafType=el.dataset.t||'all';schedule()},
   nafCat:(id,el)=>{BBRules.st.nafCat=el.dataset.c||'all';schedule()},
   nafReset:()=>{BBRules.st.nafQ='';BBRules.st.nafType='all';BBRules.st.nafCat='all';schedule()},
@@ -4252,6 +4269,7 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...TR_ACT,...LIST_ACT,...LFX
   delEv(id,el){return delHandAdded(id,'ev',int0(el.dataset.i))},delInj(id,el){return delHandAdded(id,'inj',int0(el.dataset.i))},
   async copyResult(id){const m=S.data.matches.get(id);if(!m)return;const txt=resultText(m);try{await navigator.clipboard.writeText(txt);toast('Result copied. Paste it into your group chat.')}catch{openDlg('Result for the group chat',`<p class="small">Copy this text:</p><textarea readonly style="min-height:220px">${esc(txt)}</textarea>`,{submit:''})}},
   search:()=>searchDlg(),passChart:()=>passChartDlg(),
+  glossView:id=>{glossView=id==='list'?'list':'cards';try{localStorage.setItem('tbb-gloss-view',glossView)}catch{}schedule()},
   newsWrite:(id,el)=>newsForm(null,el?.dataset.mid),newsEdit:id=>newsForm(id),newsDel:id=>newsDelete(id),picView:id=>picView(id),
   viewSeason(id,el){const k=el?.dataset.k||'';seasMenu(false);setView(k);if(!['home','standings','fixtures','playoffs'].includes(route().v))location.hash='#home';toast(k?`Showing ${k}. Use the Home menu to go back.`:'Back to the current season.')},
   startLeague:()=>{setView('');startForm()},newSeason:()=>{seasMenu(false);setView('');seasonForm()},resign:id=>resignPlayer(id),letGo:id=>letGo(id),
@@ -4298,7 +4316,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(!ok){toast(!live()?'You can view the league but not edit it.':myRole()==='none'?'Sign up as a coach to make changes.':myRole()==='pending'?'Your sign-up is waiting for approval.':'Only the commissioner or an admin can do that.');return}
   Promise.resolve(f(b.dataset.id,b)).catch(err=>{console.error(err);fail(err)})});
 document.addEventListener('change',e=>{if(e.target.id==='raceSel'&&TEAMS[e.target.value]){navReplace=true;location.replace('#race-'+e.target.value);return}if(e.target.id==='fxTeam'){fxFilter.team=e.target.value;schedule()}if(e.target.id==='fxStatus'){fxFilter.status=e.target.value;schedule()}});
-document.addEventListener('input',e=>{if(e.target.id==='rulesSearch'){BBRules.st.ruleQ=e.target.value;schedule()}else if(e.target.id==='nafSearch'){BBRules.st.nafQ=e.target.value;schedule()}else if(e.target.id==='skDirSearch'){BBRules.st.skQ=e.target.value;schedule()}});
+document.addEventListener('input',e=>{if(e.target.id==='rulesSearch'){BBRules.st.ruleQ=e.target.value;schedule()}else if(e.target.id==='nafSearch'){BBRules.st.nafQ=e.target.value;schedule()}});
 
 /* ---------- boot ---------- */
 
