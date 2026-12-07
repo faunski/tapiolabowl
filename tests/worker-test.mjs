@@ -14,6 +14,10 @@ const docs = {
     ['m6', { home: S('l1'), away: S('l2'), date: S('2026-12-20'), status: S('scheduled'), kind: S('lists') }],   // a team-list friendly: left out
   ],
 };
+// The last fixture must still reach subscribers when older games fill many pages.
+const olderMatches = Array.from({ length: 40 }, (_, i) =>
+  ['old' + i, { archived: S('Previous season') }]);
+docs.matches.unshift(...olderMatches);
 const calls = [];
 globalThis.fetch = async u => {
   u = String(u); calls.push(u);
@@ -60,3 +64,4 @@ globalThis.fetch = async () => new Response('down', { status: 503 });
 store.clear();
 ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 502, 'Firestore down: a clear error');
 console.log('ERRORS', JSON.stringify(errors));
+if (errors.length) process.exitCode = 1;

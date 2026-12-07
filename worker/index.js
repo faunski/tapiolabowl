@@ -24,7 +24,7 @@ const doc = d => { const o = { id: d.name.split('/').pop() }; for (const [k, x] 
 
 async function list(col, fields) {
   const out = []; let token = '';
-  for (let i = 0; i < 20; i++) {
+  do {
     const u = new URL(FS + col);
     u.searchParams.set('pageSize', '300');
     for (const f of fields) u.searchParams.append('mask.fieldPaths', f);
@@ -33,8 +33,8 @@ async function list(col, fields) {
     if (!r.ok) throw new Error(`Firestore ${col}: ${r.status}`);
     const j = await r.json();
     for (const d of j.documents || []) out.push(doc(d));
-    token = j.nextPageToken; if (!token) break;
-  }
+    token = j.nextPageToken;
+  } while (token);
   return out;
 }
 
