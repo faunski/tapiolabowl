@@ -173,8 +173,8 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/block-nomenu.png')
     page.click('#app .back'); page.wait_for_timeout(300)
     assert page.url.endswith('#list-l1') and page.evaluate('scrollY') == 0 and page.locator('header.top').is_visible()
-    # the league team's stat block keeps the menu
-    go(page, 'teamblock-t1'); assert page.locator('header.top').is_visible()
+    # the league team's stat block hides the menu too, matching team lists
+    go(page, 'teamblock-t1'); assert page.locator('header.top').is_hidden() and page.locator('#app .back').is_visible()
     page.set_viewport_size({'width': 390, 'height': 800}); go(page, 'block-l1'); assert page.locator('header.top').is_hidden(); no_overflow(page)
     page.screenshot(path=OUT + '/block-nomenu-390.png')
 

@@ -54,7 +54,7 @@ with sync_playwright() as p:
         assert page.evaluate("(()=>{const n=document.querySelector('#tabs');return n.scrollWidth<=n.clientWidth+1})()"), w
         assert page.evaluate("document.querySelector('.top').offsetHeight") < 80, w
     page.set_viewport_size({'width': 1920, 'height': 900}); page.wait_for_timeout(250)
-    assert page.is_visible('.who .chip .pill') and not page.is_visible('.who .chip .nm')
+    assert not page.is_visible('.who .chip .nm')   # the name by your initials goes first (with the Odds button in the header, the Admin badge goes too at this width)
     page.set_viewport_size({'width': 1000, 'height': 900}); page.wait_for_timeout(250)
     assert 'two' in (page.get_attribute('.top', 'class') or '') and page.is_visible('.who .chip .nm'), 'too narrow: tabs get their own row, and the name comes back'
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(250)

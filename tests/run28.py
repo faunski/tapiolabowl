@@ -93,13 +93,15 @@ with sync_playwright() as p:
             page.screenshot(path=OUT + f'/{h}-390-{theme}.png', full_page=True)
         go(page, 'home'); page.click('#myBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-lists-390-{theme}.png')
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
-        # wide screens: two boxes, one under the other, docked left of the page
-        page.set_viewport_size({'width': 1900, 'height': 1000}); go(page, 'teamblock-t1'); page.wait_for_timeout(200)   # (a team list's stat block hides the menu and panels)
+        # wide screens: two boxes, one under the other, docked left of the page; stat blocks hide the menu and panels
+        page.set_viewport_size({'width': 1900, 'height': 1000}); go(page, 'teamblock-t1'); page.wait_for_timeout(200)
+        assert page.locator('header.top').is_hidden() and page.locator('#side').is_hidden()
+        go(page, 'team-t1'); page.wait_for_timeout(200)
         assert page.locator('#side').is_visible() and not page.locator('#myBtn').is_visible()
         bx = page.eval_on_selector_all('#side .sbox', 'es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.bottom,r.right]})')
         main = page.evaluate('(()=>{const r=document.querySelector("#app").getBoundingClientRect(),cs=getComputedStyle(document.querySelector("#app"));return r.left+parseFloat(cs.paddingLeft)})()')
         assert len(bx) == 2 and bx[1][1] > bx[0][2] and bx[0][3] < main and abs(bx[0][0] - bx[1][0]) < 1, (bx, main)
-        assert page.locator('#side a[href="#teamblock-t1"]').get_attribute('aria-current') == 'page'
+        assert page.locator('#side .slinks a[href="#team-t1"]').get_attribute('aria-current') == 'page'
         page.screenshot(path=OUT + f'/side-lists-wide-{theme}.png')
     page.evaluate('document.documentElement.dataset.theme="light"'); page.set_viewport_size({'width': 1280, 'height': 900})
 

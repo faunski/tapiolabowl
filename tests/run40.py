@@ -84,14 +84,16 @@ with sync_playwright() as p:
     cas = page.locator('#dlgForm [data-qrp=inj]').inner_text(); assert '1–8' in cas and 'Badly Hurt' in cas, cas
     for k in ['pass', 'wx', 'pray']:
         page.click(f'#dlgForm [data-qrt={k}]'); assert page.locator(f'#dlgForm [data-qrp={k}]').is_visible()
-    page.click('#dlgForm [data-qrt=odds]'); page.click('#oddsBox [data-opre=dg]'); page.click('#oddsBox [data-orr=none]')
+    assert page.locator('#dlgForm [data-qrt=odds]').count() == 0   # the odds calculator has its own button now (header, live match, training)
+    page.click('#dlgForm [data-close]'); page.wait_for_timeout(150)
+    page.click('.hr [data-act=oddsCalc]'); page.wait_for_timeout(200); page.click('#oddsBox [data-opre=dg]'); page.click('#oddsBox [data-orr=none]')
     assert '55.6%' in page.inner_text('#oddsBox .odds-pct')
     page.click('#oddsBox [data-orr=rr]'); assert '83.3%' in page.inner_text('#oddsBox .odds-pct'), page.inner_text('#oddsBox .odds-pct')
     page.click('#oddsBox [data-opre=blk]'); page.click('#oddsBox [data-orr=none]'); assert '75.0%' in page.inner_text('#oddsBox .odds-pct')
     page.click('#oddsBox [data-opre=pass]'); assert '29.6%' in page.inner_text('#oddsBox .odds-pct')
     page.locator('#dlg').screenshot(path=f'{OUT}/r40_odds.png'); page.click('#dlgForm [data-close]')
-    go(page, 'training'); page.click('#app .trtools [data-act=passChart][data-tab=odds]'); page.wait_for_timeout(150)
-    assert page.locator('#dlgForm [data-qrp=odds]').is_visible(); page.click('#dlgForm [data-close]')
+    go(page, 'training'); page.click('#app .trtools [data-act=oddsCalc]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm #oddsBox .odds-pct').is_visible(); page.click('#dlgForm [data-close]')
 
     # ---------- live tracker: re-roll pips, the hired apothecary, Wandering Apothecaries and bribes from inducements
     put(page, 'matches/m1', {**store(page, 'matches')['m1'], 'phase': 'live', 'live': {'on': True, 'active': 'h', 'turnH': 1, 'turnA': 0, 'half': 1}})
