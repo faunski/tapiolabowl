@@ -264,14 +264,14 @@ with sync_playwright() as p:
     addpos(2); assert 'Trained Troll' in text(page)
     assert page.locator('[data-act=lAdd][data-i="2"]').is_disabled()
     # inducement: bribes cheaper (and up to 6) with Bribery and Corruption; no Wandering Apothecaries etc. at the World Cup
-    assert 'Bribes (50k, 0-6)' in text(page) and page.get_attribute('#l-ind-bribes', 'max') == '6'
+    assert 'Bribes\n50k · up to 6' in text(page) and page.get_attribute('#l-ind-bribes', 'max') == '6'
     page.fill('#l-ind-bribes', '6'); page.dispatch_event('#l-ind-bribes', 'change'); page.wait_for_timeout(100)
     assert 'Bribes: at most' not in text(page)
     page.fill('#l-ind-bribes', '7'); page.dispatch_event('#l-ind-bribes', 'change'); page.wait_for_timeout(100)
     page.wait_for_timeout(1300); assert store(page, 'lists')[lid2]['ind']['bribes'] == 6   # the box keeps it to 6
     page.fill('#l-ind-bribes', '0'); page.dispatch_event('#l-ind-bribes', 'change'); page.wait_for_timeout(100)
     page.select_option('#l-rules', 'eb26'); page.wait_for_timeout(150)   # EuroBowl: Dodgy League Rep 80k for these teams
-    assert 'Dodgy League Rep (80k, 0-1)' in text(page) and 'Wandering Apothecaries (100k, 0-2)' in text(page)
+    assert 'Dodgy League Rep\n80k · up to 1' in text(page) and 'Wandering Apothecaries\n100k · up to 2' in text(page)
     page.select_option('#l-rules', 'wc27'); page.wait_for_timeout(150)
 
     # ---------- EB Ogre stars + Snotling insignificant

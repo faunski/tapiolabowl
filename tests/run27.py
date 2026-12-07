@@ -202,8 +202,8 @@ with sync_playwright() as p:
 
     # ---------- inducements as checked against the rulesets
     go(page, 'list-l3'); t = text(page)   # Shambling Undead, EuroBowl: Mortuary Assistant, but no Wandering Apothecaries
-    assert page.is_disabled('#l-ind-wapo') and 'not for teams that can’t hire an Apothecary' in t and not page.is_disabled('#l-ind-mortuary'), t[-1500:]
-    for race, want in [('ogre', 'Riotous Rookies (150k, 0-1)'), ('halfling', 'Halfling Master Chef (100k, 0-1)'), ('gnome', 'Halfling Master Chef (300k, 0-1)'), ('snotling', 'Bribes (50k, 0-6)'), ('human', 'Dodgy League Rep (120k, 0-1)')]:
+    assert page.is_disabled('#l-ind-wapo') and 'not for teams that can’t hire an Apothecary' in page.text_content('#app') and not page.is_disabled('#l-ind-mortuary'), t[-1500:]
+    for race, want in [('ogre', 'Riotous Rookies\n150k · up to 1'), ('halfling', 'Halfling Master Chef\n100k · up to 1'), ('gnome', 'Halfling Master Chef\n300k · up to 1'), ('snotling', 'Bribes\n50k · up to 6'), ('human', 'Dodgy League Rep\n120k · up to 1')]:
         put(page, 'lists/x', {'name': race, 'race': race, 'rules': 'eb26', 'players': [], 'ownerId': 'own', 'createdAt': 9, 'updatedAt': 9})
         go(page, 'lists'); go(page, 'list-x'); assert want in text(page), (race, want)
         if race == 'human': assert not page.is_disabled('#l-ind-wapo')
