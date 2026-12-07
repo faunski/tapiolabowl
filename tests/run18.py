@@ -88,6 +88,15 @@ with sync_playwright() as p:
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     page.set_viewport_size({'width': 1280, 'height': 900})
     go(page, 'home'); assert '(Norse)' not in page.inner_text('#app .hero, #app .round') if page.locator('#app .round').count() else True   # not on the lists, only on match pages
+    # ... and on the Matches & Results page, after both names in every row
+    go(page, 'fixtures')
+    r1 = page.inner_text("#app a.fx[href='#match-m1']").replace('\n', ' ')
+    assert '(Norse)' in r1 and '(Goblin)' in r1, r1
+    assert page.locator('#app a.fx .trace').count() == 8   # 4 matches x 2 teams
+    page.screenshot(path=OUT + '/race-tag-fixtures.png')
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    page.screenshot(path=OUT + '/race-tag-fixtures-390.png'); page.set_viewport_size({'width': 1280, 'height': 900})
     # ---------- home: an upcoming-match row opens the match page; its button still goes to the pre-game
     put(page, 'teams/vik', {**store(page, 'teams')['vik'], 'ownerId': 'own'}); go(page, 'home'); page.wait_for_timeout(200)
     row = page.locator('li:has(a.upm)').filter(has_text='Gobbos').first

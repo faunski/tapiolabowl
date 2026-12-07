@@ -65,6 +65,7 @@ with sync_playwright() as p:
     # cards: drag Dag (#12) onto the left half of the first card -> first
     drag(page, 'p3', 'p0', .2)
     assert cards(page) == ['p3', 'p0', 'p1', 'p4', 'p2'], cards(page)
+    assert page.evaluate('location.hash') == '#roster-reds', page.evaluate('location.hash')   # letting go over another card doesn't open that player
     pl = store(page, 'players')
     assert [pl[x]['ord'] for x in ['p3', 'p0', 'p1', 'p4', 'p2']] == [0, 1, 2, 3, 4], pl
     assert [pl[f'p{i}']['num'] for i in range(5)] == [1, 2, 7, 12, 4] and 'ord' not in pl['dead']   # shirt numbers untouched
@@ -86,11 +87,28 @@ with sync_playwright() as p:
     assert rows(page) == ['p3', 'p1', 'p0', 'p4', 'p2'], rows(page)
     drag(page, 'p2', 'p3', .5, .2)   # table: drag the last row to the top
     assert rows(page) == ['p2', 'p3', 'p1', 'p0', 'p4'], rows(page)
+    assert page.evaluate('location.hash') == '#roster-reds'
+    # let go right on top of a player's name link: still no page change
+    page.evaluate("document.querySelector(`#app tr[data-pid='p4']`).scrollIntoView({block:'center'})"); page.wait_for_timeout(50)
+    g = page.locator('#rg-p4').bounding_box(); link = page.locator("#app tr[data-pid='p1'] a[href='#player-p1']").bounding_box()
+    page.mouse.move(g['x'] + 10, g['y'] + 10); page.mouse.down()
+    for i in range(1, 13): page.mouse.move(g['x'] + (link['x'] + 10 - g['x']) * i / 12, g['y'] + (link['y'] + 5 - g['y']) * i / 12); page.wait_for_timeout(15)
+    page.mouse.up(); page.wait_for_timeout(400)
+    assert page.evaluate('location.hash') == '#roster-reds' and rows(page).index('p4') < rows(page).index('p1') + 1, (page.evaluate('location.hash'), rows(page))
+    # some browsers send the click that ends a drag to whatever is under the pointer: that click must not open the player
+    g = page.locator('#rg-p0').bounding_box(); page.mouse.move(g['x'] + 10, g['y'] + 10); page.mouse.down()
+    for i in range(1, 8): page.mouse.move(g['x'] + 10, g['y'] + 10 - 12 * i); page.wait_for_timeout(15)
+    page.mouse.up(); page.evaluate("document.querySelector(`#app tr[data-pid='p1'] a[href='#player-p1']`).click()"); page.wait_for_timeout(300)
+    assert page.evaluate('location.hash') == '#roster-reds', page.evaluate('location.hash')
+    cur = rows(page)
+    # an ordinary click on a player still opens them
+    page.click("#app tr[data-pid='p1'] a[href='#player-p1']"); page.wait_for_timeout(250)
+    assert page.evaluate('location.hash') == '#player-p1'; go(page, 'roster-reds')
     page.screenshot(path=OUT + '/rorder-table-light.png')
-    go(page, 'team-reds'); assert rows(page) == ['p2', 'p3', 'p1', 'p0', 'p4'] and page.locator('#app table[data-rorder] .rgrip').count() == 5
+    go(page, 'team-reds'); assert rows(page) == cur and page.locator('#app table[data-rorder] .rgrip').count() == 5
     as_user(page, 'c2', False, 'roster-reds'); page.wait_for_timeout(300)   # another coach: sees the order, can't change it
     assert page.locator('#app .rgrip').count() == 0 and page.locator('#app [data-rorder]').count() == 0
-    assert page.eval_on_selector_all('#app tbody tr', 'es=>es.map(e=>e.dataset.pid)')[:5] == ['p2', 'p3', 'p1', 'p0', 'p4']
+    assert page.eval_on_selector_all('#app tbody tr', 'es=>es.map(e=>e.dataset.pid)')[:5] == cur
     # a new hire goes to the end
     put(page, 'players/p9', {'teamId': 'reds', 'num': 5, 'name': 'Newbie', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'status': 'active', 'adv': []})
     as_user(page, 'c1', False, 'roster-reds'); page.wait_for_timeout(300)
@@ -98,8 +116,9 @@ with sync_playwright() as p:
     # phone, cards in one column, dark
     page.click('[data-act=rMode][data-m=cards]'); page.evaluate('document.documentElement.dataset.theme="dark"')
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(250)
-    drag(page, 'p9', 'p4', .5, .2)
-    assert cards(page)[-2:] == ['p9', 'p4'], cards(page)
+    before = cards(page)[-2]; drag(page, 'p9', before, .5, .2)
+    assert cards(page)[-2:] == ['p9', before], cards(page)
+    assert page.evaluate('location.hash') == '#roster-reds'
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     page.evaluate('window.scrollTo(0,0)'); page.wait_for_timeout(100)
     page.screenshot(path=OUT + '/rorder-cards-dark-390.png', full_page=True)

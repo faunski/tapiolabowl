@@ -764,10 +764,11 @@ const plink=id=>{const p=P(id);return p?`<a href="#player-${esc(id)}">${esc(p.na
 const tgt=v=>v==null?'–':v+'+';
 const formChips=f=>`<span class="form" aria-label="Last results">${f.slice(-5).map(r=>`<b class="f${r}">${r}</b>`).join('')}</span>`;
 function mLabel(m){if(m.archived)return esc(m.archived)+' · '+mLabel({...m,archived:''});const k=kindOf(m);if(k==='league')return m.round?'Round '+esc(m.round):'League';if(k==='playoff')return 'Playoff'+(m.roundLabel?' · '+esc(m.roundLabel):'');return 'Friendly'}
-function fxRow(m){
+function fxRow(m,race){   // race===true: show '(Norse)' after the names (the Matches & Results page)
+  const rt=id=>race===true?raceTag(id):'';
   const sc=m.status==='played'?`<span class="score">${int0(m.hs)} – ${int0(m.as)}</span>`:m.live&&m.live.on?`<span class="score lvs">${int0(m.live.hs)} – ${int0(m.live.as)}</span>`:`<span class="score tbd">vs</span>`;
   const w=m.status==='played'&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:m.status==='played'&&int0(m.hs)===int0(m.as)&&kindOf(m)==='playoff'&&mWinner(m)?` · ${esc(tname(mWinner(m)))} advance`:'';
-  return `<a class="fx" href="#match-${esc(m.id)}"><span class="h row">${T(m.home)?`<span>${esc(T(m.home).name)}</span>${crest(T(m.home),26)}`:'<span class="mute">Deleted team</span>'}</span>${sc}<span class="a row">${T(m.away)?`${crest(T(m.away),26)}<span>${esc(T(m.away).name)}</span>`:'<span class="mute">Deleted team</span>'}</span><span class="meta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></a>`;
+  return `<a class="fx" href="#match-${esc(m.id)}"><span class="h row">${T(m.home)?`<span>${esc(T(m.home).name)}${rt(m.home)}</span>${crest(T(m.home),26)}`:'<span class="mute">Deleted team</span>'}</span>${sc}<span class="a row">${T(m.away)?`${crest(T(m.away),26)}<span>${esc(T(m.away).name)}${rt(m.away)}</span>`:'<span class="mute">Deleted team</span>'}</span><span class="meta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></a>`;
 }
 function scoringText(c){
   const b=[];if(c.bTd)b.push(`+${c.bTd} for scoring ${c.bTdN}+ touchdowns`);if(c.bCas)b.push(`+${c.bCas} for causing ${c.bCasN}+ casualties`);if(c.bClose)b.push(`+${c.bClose} for losing by one touchdown`);
@@ -854,7 +855,7 @@ document.addEventListener('pointermove',e=>{
   if(e.clientY<90)window.scrollBy(0,-14);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,14);
 },{passive:false});
 const homeDragEnd=e=>{
-  const D=homeDrag;if(!D||(e&&e.pointerId!==D.pid))return;homeDrag=null;D.el.classList.remove('dragging');
+  const D=homeDrag;if(!D||(e&&e.pointerId!==D.pid))return;homeDrag=null;D.el.classList.remove('dragging');if(D.moved)dragEndedAt=Date.now();
   const keys=[...D.list.children].map(x=>x.dataset.k);
   if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule();
 };
@@ -913,7 +914,7 @@ function vFixtures(){
   return `<div class="row between"><h2>Matches &amp; results</h2><div class="row">${writer()?'<button class="btn" data-act="addMatch">Add match</button>':''}${adminUI()?'<button class="btn" data-act="swiss">Swiss round</button><button class="btn pri" data-act="genSched">Generate schedule</button>':''}</div></div>
   <div class="row sec" style="margin-top:14px"><label class="f" style="width:min(100%,260px)">Team<select id="fxTeam"><option value="">All teams</option>${teams.map(t=>`<option value="${esc(t.id)}"${fxFilter.team===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label class="f" style="width:min(100%,200px)">Show<select id="fxStatus">${[['all','Everything'],['scheduled','Still to play'],['played','Results']].map(([v,l])=>`<option value="${v}"${fxFilter.status===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
-  <div class="sec">${keys.length?keys.map(k=>`<div class="round"><h3>${title(k)}</h3>${groups.get(k).map(fxRow).join('')}</div>`).join(''):`<div class="empty">No matches here yet.${adminUI()?' Use “Generate schedule” to create a round-robin, or add matches one by one.':''}</div>`}</div>
+  <div class="sec">${keys.length?keys.map(k=>`<div class="round"><h3>${title(k)}</h3>${groups.get(k).map(m=>fxRow(m,true)).join('')}</div>`).join(''):`<div class="empty">No matches here yet.${adminUI()?' Use “Generate schedule” to create a round-robin, or add matches one by one.':''}</div>`}</div>
   ${adminUI()&&d.ms.some(m=>kindOf(m)==='league'&&m.status!=='played')?'<p class="sec"><button class="btn dng sm" data-act="clearSched">Delete all unplayed league fixtures</button></p>':''}`;
 }
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};
@@ -1914,7 +1915,9 @@ function vList(id){
 /* ---------- reorder a team's roster: drag the ⠿ grip on a player card or table row (mouse or touch), or focus it and use the arrow keys.
    Saves players.ord (0, 1, 2, ...) on the players whose place changed; shirt numbers are left alone. ---------- */
 const rGrip=p=>`<button type="button" class="rgrip" id="rg-${esc(p.id)}" data-pid="${esc(p.id)}" title="Drag to change the order" aria-label="Move ${esc(p.name||'player')} (arrow keys move it earlier or later)"><svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg></button>`;
-let rosterDrag=null;
+let rosterDrag=null,dragEndedAt=0;
+document.addEventListener('click',e=>{if(dragEndedAt&&Date.now()-dragEndedAt<600){dragEndedAt=0;e.preventDefault();e.stopPropagation()}},true);   // the click some browsers send to whatever is under the pointer when a drag ends
+document.addEventListener('pointerdown',()=>{dragEndedAt=0},true);   // ...but only that one: a new press is a real click again
 async function saveRosterOrder(tid,ids){
   if(!canTeam(tid))return;const ch=[];
   ids.forEach((id,i)=>{const p=P(id);if(p&&p.teamId===tid&&p.ord!==i){p.ord=i;ch.push([id,i])}});   // shown straight away
@@ -1948,7 +1951,7 @@ document.addEventListener('pointermove',e=>{
   if(e.clientY<90)window.scrollBy(0,-14);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,14);
 },{passive:false});
 const rosterDragEnd=e=>{
-  const D=rosterDrag;if(!D||(e&&e.pointerId!==D.pid))return;rosterDrag=null;D.it.classList.remove('dragging');
+  const D=rosterDrag;if(!D||(e&&e.pointerId!==D.pid))return;rosterDrag=null;D.it.classList.remove('dragging');if(D.moved)dragEndedAt=Date.now();
   const ids=[...D.par.children].map(x=>x.dataset.pid).filter(Boolean);
   if(D.moved&&ids.join()!==D.before)saveRosterOrder(D.box.dataset.rorder,ids);else schedule();
 };
@@ -1973,7 +1976,7 @@ document.addEventListener('pointermove',e=>{
   if(e.clientY<70)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-70)window.scrollBy(0,12);
 },{passive:false});
 const endDrag=e=>{
-  const D=listDrag;if(!D||(e&&e.pointerId!==D.pid))return;listDrag=null;D.tr.classList.remove('dragging');schedule.later=false;
+  const D=listDrag;if(!D||(e&&e.pointerId!==D.pid))return;listDrag=null;D.tr.classList.remove('dragging');schedule.later=false;if(D.moved)dragEndedAt=Date.now();
   const to=[...D.body.children].indexOf(D.tr);
   if(D.moved&&to!==D.from){moveListPlayer(D.id,D.from,to);setTimeout(()=>$('#l-mv-'+to)?.focus({preventScroll:true}),60)}else schedule();
 };
