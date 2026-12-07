@@ -1643,6 +1643,7 @@ function renderDownloads() {
         <div class="row">
           <button type="button" class="btn sm pri" data-act="rulesPrint" data-id="${esc(d.id)}">Open &amp; Print</button>
           <button type="button" class="btn sm" data-act="rulesDl" data-id="${esc(d.id)}">Download file</button>
+          ${d.id === 'templates' ? '<button type="button" class="btn sm" data-act="passChart">Open quick popup</button>' : ''}
         </div>
       </div>`).join('')}
     </div>

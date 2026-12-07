@@ -140,6 +140,14 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/overhaul-team-dark.png')
     page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(100)
 
+    # Passing range chart quick popup (desktop)
+    page.click('header.top [data-act=passChart]'); page.wait_for_timeout(150)
+    assert page.evaluate('document.getElementById("dlg").open')
+    page.click('#pcGrid td[data-dx="5"][data-dy="4"]'); page.wait_for_timeout(80)
+    assert 'Short Pass' in page.inner_text('#pcInfo') and 'Across 5, Up 4' in page.inner_text('#pcInfo')
+    page.screenshot(path=OUT + '/overhaul-passchart-desktop.png')
+    page.click('#dlg .dh [data-close]'); page.wait_for_timeout(100)
+
     # 390px phone checks & screenshots
     page.set_viewport_size({'width': 390, 'height': 844})
     for h, fname in [('home', 'overhaul-home-390.png'), ('match-m3', 'overhaul-match-390.png'), ('team-t1', 'overhaul-team-390.png')]:
@@ -148,6 +156,14 @@ with sync_playwright() as p:
         page.screenshot(path=OUT + '/' + fname, full_page=(h != 'home'))
         if h == 'home':
             page.screenshot(path=OUT + '/' + fname, full_page=True)
+
+    # Passing range chart quick popup (390px phone)
+    page.click('header.top [data-act=passChart]'); page.wait_for_timeout(150)
+    page.click('#pcGrid td[data-dx="8"][data-dy="4"]'); page.wait_for_timeout(80)
+    assert 'Long Pass' in page.inner_text('#pcInfo')
+    check_no_x_overflow(page, 390, 'passchart-390')
+    page.screenshot(path=OUT + '/overhaul-passchart-390.png')
+    page.click('#dlg .dh [data-close]'); page.wait_for_timeout(100)
 
     b.close()
 

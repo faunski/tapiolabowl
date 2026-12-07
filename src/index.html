@@ -21,12 +21,12 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://tapiolabowl.org/og-image.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Saira+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: an Old World Blood Bowl league ledger — warm parchment & aged brass in light, forged iron & tavern forest in dark, crisp and modern.
-   IDEA: tactile fantasy character without clutter; chiseled display headings, stadium scoreboards, and clean scannable tables.
+   IDEA: tactile fantasy character without clutter; bold condensed headings, frosted glass tables, stadium scoreboards, and clean scannable stats.
    PICTURE: the working league itself (standings, fixtures, rosters) under a slim sticky app bar.
-   COLOUR and TYPE: warm parchment or deep forest-iron ground, pitch-green accent, blood red for danger, burnished brass/gold for trophies; Cinzel + Saira Condensed + Barlow.
+   COLOUR and TYPE: warm parchment or deep forest-iron ground, pitch-green accent, blood red for danger, burnished brass/gold for trophies; Saira Condensed + Barlow.
    LAYOUT: slim bar with brand, tabs and profile; one view at a time, max 1240px; tables scroll on phones. */
 :root{color-scheme:light dark;
 --bg:light-dark(#efe9dc,#0c120e);--card:light-dark(#faf7f0,#151e18);--ink:light-dark(#1a1e18,#efeae0);
@@ -34,18 +34,14 @@
 --pitch:#1b5a35;--pitch2:#21673e;--chalk:#f5f2e8;--acc:light-dark(#1b5a35,#47c07e);--red:light-dark(#a4161a,#ff6468);--gold:light-dark(#9e700c,#e2b342);--brass:light-dark(#b88a30,#c89c40);
 --win:light-dark(#1d7a45,#4fd08a);--draw:light-dark(#8a7426,#d7c46a);--loss:light-dark(#a4161a,#ff6468);
 --shad:light-dark(rgba(44,32,12,.07),rgba(0,0,0,.32));--hi:light-dark(rgba(255,255,255,.72),rgba(255,244,214,.05));
---parch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
---splat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 140'%3E%3Cg fill='%238c0c12' fill-opacity='.17'%3E%3Cpath d='M124 88c-9-4-16-14-12-23 3-8 14-12 22-8 7 3 10-4 15-8 6-4 16 1 14 9-2 6-10 7-8 14 2 8 13 11 10 19-4 10-18 8-25 14-6 5-7 16-15 15-9-1-6-12-13-17-7-4-16 3-21-4-4-6 5-12 12-12 6 0 11 5 21 1z'/%3E%3Cpath d='M78 104c-6-2-8-10-3-14 4-4 12-1 15 4 4 6-3 14-12 10z'/%3E%3Ccircle cx='58' cy='82' r='4.2'/%3E%3Ccircle cx='96' cy='46' r='5.1'/%3E%3Ccircle cx='146' cy='34' r='3.6'/%3E%3Ccircle cx='164' cy='58' r='2.8'/%3E%3Ccircle cx='72' cy='64' r='2.4'/%3E%3Ccircle cx='112' cy='116' r='3.3'/%3E%3Ccircle cx='44' cy='106' r='2.7'/%3E%3Ccircle cx='158' cy='112' r='4.4'/%3E%3Ccircle cx='88' cy='124' r='2.1'/%3E%3Cpath d='M132 54c4-7 11-16 14-20 1 6-5 15-9 22zM104 70c-8-4-17-10-22-14 7 1 17 6 24 10zM148 96c8 3 16 8 21 12-7-1-16-4-23-8z'/%3E%3C/g%3E%3C/svg%3E");
---splat-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 140'%3E%3Cg fill='%23d41c24' fill-opacity='.25'%3E%3Cpath d='M124 88c-9-4-16-14-12-23 3-8 14-12 22-8 7 3 10-4 15-8 6-4 16 1 14 9-2 6-10 7-8 14 2 8 13 11 10 19-4 10-18 8-25 14-6 5-7 16-15 15-9-1-6-12-13-17-7-4-16 3-21-4-4-6 5-12 12-12 6 0 11 5 21 1z'/%3E%3Cpath d='M78 104c-6-2-8-10-3-14 4-4 12-1 15 4 4 6-3 14-12 10z'/%3E%3Ccircle cx='58' cy='82' r='4.2'/%3E%3Ccircle cx='96' cy='46' r='5.1'/%3E%3Ccircle cx='146' cy='34' r='3.6'/%3E%3Ccircle cx='164' cy='58' r='2.8'/%3E%3Ccircle cx='72' cy='64' r='2.4'/%3E%3Ccircle cx='112' cy='116' r='3.3'/%3E%3Ccircle cx='44' cy='106' r='2.7'/%3E%3Ccircle cx='158' cy='112' r='4.4'/%3E%3Ccircle cx='88' cy='124' r='2.1'/%3E%3Cpath d='M132 54c4-7 11-16 14-20 1 6-5 15-9 22zM104 70c-8-4-17-10-22-14 7 1 17 6 24 10zM148 96c8 3 16 8 21 12-7-1-16-4-23-8z'/%3E%3C/g%3E%3C/svg%3E")}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--splat:var(--splat-d)}}
-:root[data-theme=dark]{--splat:var(--splat-d)}
+--parch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4,.cond{font-family:"Saira Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
-h1{font-family:"Cinzel","Saira Condensed",Georgia,serif;font-size:clamp(26px,3.8vw,38px);font-weight:700;letter-spacing:.015em;line-height:1.1}
-h2{font-family:"Cinzel","Saira Condensed",Georgia,serif;font-size:22px;font-weight:700;letter-spacing:.015em;line-height:1.15}
+h1{font-size:clamp(30px,4.5vw,44px);font-weight:800;letter-spacing:.01em}
+h2{font-size:26px;font-weight:700;letter-spacing:.01em}
 h3{font-size:20px;font-weight:700}
 a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -122,10 +118,10 @@ tr.dragging{background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:
 .lbimg{display:block;max-width:100%;max-height:75vh;margin:0 auto;border-radius:8px}
 ol.seeds{margin:0;padding-left:26px;columns:2 200px}ol.seeds li{padding:2px 0}
 #app .sk-add{font-style:italic}#app .sk-p{color:light-dark(#1f5fbf,#8ab6ff)}#app .sk-s{color:light-dark(#1d7a45,#5fd497)}
-.hr{display:flex;align-items:center;gap:8px;justify-self:end}.srch{padding:0 10px}@media(max-width:480px){.hr{gap:6px}}
+.hr{display:flex;align-items:center;gap:8px;justify-self:end}.srch{padding:0 10px}@media(max-width:480px){.top-in{column-gap:8px}.hr,.who{gap:5px}.srch{padding:0 8px}.seasbtn{padding:0 3px}.brandlink{padding-right:2px}}
 dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;align-content:start}
 #srchRes a{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:8px;text-decoration:none;border:1px solid transparent}#srchRes a:hover,#srchRes a:focus{border-color:var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--card))}#srchRes a span{color:var(--mute);font-size:13px;text-align:right}
-.mybtn{gap:6px}.mybtn svg{flex:none}@media(max-width:480px){.mybtn .nm{display:none}.mybtn{padding:0 10px}}
+.mybtn{gap:6px}.mybtn svg{flex:none}@media(max-width:480px){.mybtn .nm{display:none}.mybtn{padding:0 8px}}
 .side{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(320px,86vw);overflow-y:auto;background:var(--card);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.3);padding:14px 14px 28px;transform:translateX(-105%);transition:transform .22s ease;visibility:hidden}
 .side.open{transform:none;visibility:visible}
 .sideback{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.4)}
@@ -193,11 +189,13 @@ table.sbt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--acc) 4%
       <a href="#standings">Standings</a><a href="#fixtures">Matches &amp; Results</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#leaders">Leaders</a><a href="#lists">Team lists</a><a href="#rules">Rules</a><a href="#members">Coaches</a><a href="#league">League</a>
     </nav>
     <button type="button" class="navtoggle" id="navToggle" aria-expanded="false" aria-controls="tabs"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Menu</span><b id="navCur"></b><span class="tlive nl" title="A match is being played now"></span><svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="hr"><button type="button" class="btn sm srch" data-act="search" title="Find a player or team (press /)" aria-label="Find a player or team"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="who" id="who"></div></div>
+    <div class="hr"><button type="button" class="btn sm srch" data-act="passChart" title="Passing range chart (quick reference)" aria-label="Passing range chart"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="5.6" transform="rotate(-32 12 12)"/><path d="m9.4 13.6 5.2-3.2M10.1 10.6l1.8 2.9M12.2 9.3l1.8 2.9M5.2 15.8l-1.5 1.1M18.8 8.2l1.5-1.1"/></svg></button><button type="button" class="btn sm srch" data-act="search" title="Find a player or team (press /)" aria-label="Find a player or team"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div class="who" id="who"></div></div>
   </div>
 </header>
 <style>
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 2px 8px var(--shad),inset 0 1px 0 var(--hi)}
+.glass{background:linear-gradient(180deg,color-mix(in srgb,var(--card) 76%,transparent),color-mix(in srgb,var(--card) 68%,transparent));-webkit-backdrop-filter:blur(10px) saturate(1.16);backdrop-filter:blur(10px) saturate(1.16);border-color:color-mix(in srgb,var(--line) 85%,transparent);box-shadow:0 4px 16px var(--shad),inset 0 1px 0 var(--hi)}
+.glass tbody tr:has(a[href^="#"]):hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .between{justify-content:space-between}
 .mute{color:var(--mute)}.small{font-size:14px}.tiny{font-size:13px}
@@ -221,8 +219,8 @@ th{font:700 14px/1.2 "Saira Condensed",sans-serif;color:var(--mute);letter-spaci
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .scroll{overflow-x:auto}
-/* roster tables (team pages and team lists): a light frosted, tinted panel so they read well over the race pictures */
-.frost{background:linear-gradient(color-mix(in srgb,var(--acc) 7%,transparent),color-mix(in srgb,var(--acc) 3%,transparent)),color-mix(in srgb,var(--card) 66%,transparent);-webkit-backdrop-filter:blur(7px) saturate(1.15);backdrop-filter:blur(7px) saturate(1.15);border:1px solid var(--line);border-radius:12px;padding:0}
+/* frosted translucent tables: readable over the race and stadium artwork */
+.frost{background:linear-gradient(color-mix(in srgb,var(--acc) 7%,transparent),color-mix(in srgb,var(--acc) 2%,transparent)),color-mix(in srgb,var(--card) 64%,transparent);-webkit-backdrop-filter:blur(9px) saturate(1.18);backdrop-filter:blur(9px) saturate(1.18);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:12px;padding:0;box-shadow:0 3px 12px var(--shad),inset 0 1px 0 var(--hi)}
 .frost thead th{background:color-mix(in srgb,var(--acc) 9%,transparent)}.frost thead th:first-child{border-top-left-radius:10px}.frost thead th:last-child{border-top-right-radius:10px}
 .frost tbody tr:last-child td{border-bottom:0}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--sec,#fff);background:var(--pri,#888);vertical-align:-2px;box-shadow:0 0 0 1px var(--line)}
@@ -234,7 +232,7 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .rk-m.rk2{background:color-mix(in srgb,#9ea8b2 22%,transparent);color:light-dark(#4e5863,#cbd3dc)}
 .rk-m.rk3{background:color-mix(in srgb,#b8733a 20%,transparent);color:light-dark(#7c471b,#dda06b)}
 .legend{margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}
-.hstand{padding:16px 18px 14px}.hstand h2{font-size:21px}
+.hstand{padding:16px 18px 14px}.hstand h2{font-size:24px}
 .tbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-top:16px}
 .tbar-pri{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .tbar-sec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 82%,transparent)}
@@ -254,11 +252,37 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .hico>.ico{width:19px;height:19px;color:var(--brass);vertical-align:0}
 .hico.blood-i>.ico{color:var(--red)}
 .hico.pitch-i>.ico{color:var(--acc)}
-.card.blood{border-top:2px solid color-mix(in srgb,var(--red) 62%,var(--line));background-image:var(--splat);background-repeat:no-repeat;background-position:right -10px top -8px;background-size:150px auto}
+.card.blood{border-top:2px solid color-mix(in srgb,var(--red) 62%,var(--line))}
 .card.gold-top{border-top:2px solid color-mix(in srgb,var(--gold) 68%,var(--line))}
 .card.pitch-top{border-top:2px solid color-mix(in srgb,var(--acc) 62%,var(--line))}
 .note.notice-seal{position:relative;padding-right:58px;background-image:linear-gradient(120deg,color-mix(in srgb,var(--gold) 9%,var(--card)),var(--card) 75%)}
 .wax{position:absolute;top:10px;right:12px;width:36px;height:36px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.28));pointer-events:none}
+/* quick passing range chart popup */
+.pcinfo{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);margin-bottom:10px;font-size:14px;line-height:1.35}
+.pcinfo b{font-family:"Saira Condensed",sans-serif;font-size:18px;letter-spacing:.01em}
+.pcinfo .pcsub{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.pcgrid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px;user-select:none;-webkit-user-select:none}
+.pcgrid th,.pcgrid td{border:0;padding:0;text-align:center;vertical-align:middle;border-radius:4px;height:26px;font:700 12px/1 "Saira Condensed",sans-serif}
+.pcgrid th{background:transparent;color:var(--mute);font-size:11.5px;height:20px}
+.pcgrid th.hi{background:color-mix(in srgb,var(--gold) 28%,transparent);color:var(--ink)}
+.pcgrid td{cursor:pointer;transition:transform .08s,box-shadow .08s}
+.pcgrid td.pcT{background:#12241a;color:#f5d57a;cursor:default}
+.pcgrid td.pcQ{background:light-dark(#d4f0df,#18402a);color:light-dark(#104728,#8ef0b7)}
+.pcgrid td.pcS{background:light-dark(#fcefc2,#473912);color:light-dark(#765200,#f5d26c)}
+.pcgrid td.pcL{background:light-dark(#fbdab7,#4d2b11);color:light-dark(#873800,#ffb370)}
+.pcgrid td.pcB{background:light-dark(#f8cfd2,#4c181d);color:light-dark(#8c0f16,#ff8f95)}
+.pcgrid td.pcO{background:color-mix(in srgb,var(--soft) 80%,transparent);color:var(--mute)}
+.pcgrid td.sel{outline:2px solid var(--ink);outline-offset:-1px;transform:scale(1.12);position:relative;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pcleg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px;font-size:12.5px;font-weight:700}
+.pcleg span{padding:3px 8px;border-radius:6px}
+.pcleg .q{background:light-dark(#d4f0df,#18402a);color:light-dark(#104728,#8ef0b7)}
+.pcleg .s{background:light-dark(#fcefc2,#473912);color:light-dark(#765200,#f5d26c)}
+.pcleg .l{background:light-dark(#fbdab7,#4d2b11);color:light-dark(#873800,#ffb370)}
+.pcleg .b{background:light-dark(#f8cfd2,#4c181d);color:light-dark(#8c0f16,#ff8f95)}
+.pcleg .o{background:var(--soft);color:var(--mute)}
+.pcnotes{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mute);line-height:1.45}
+.pcnotes li{margin:3px 0}
+@media(max-width:440px){.pcgrid{border-spacing:1.5px}.pcgrid td{height:22px;font-size:11px;border-radius:3px}.pcgrid th{font-size:10px;height:18px}}
 .pill{display:inline-block;font:700 12px/1 Barlow,sans-serif;padding:4px 7px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .pill.red{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
 .pill.gold{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
@@ -339,7 +363,7 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 .big.mhead.lfxhead .dsc{background:var(--lfx);color:light-dark(#fff,#1d1030)}.lfxcard{border-top:3px solid var(--lfx)}
 .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
 .tile{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-top:2px solid color-mix(in srgb,var(--brass) 52%,var(--line));border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px var(--shad),inset 0 1px 0 var(--hi)}
-.tile.blood{border-top-color:color-mix(in srgb,var(--red) 68%,var(--line));background-image:var(--splat);background-repeat:no-repeat;background-position:right -14px bottom -14px;background-size:120px auto}
+.tile.blood{border-top-color:color-mix(in srgb,var(--red) 68%,var(--line))}
 .tile.pitch{border-top-color:color-mix(in srgb,var(--acc) 68%,var(--line))}
 .tile .tico{position:absolute;top:11px;right:12px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--brass) 14%,var(--soft));color:var(--brass);border:1px solid color-mix(in srgb,var(--brass) 28%,var(--line));pointer-events:none}
 .tile .tico svg{width:16px;height:16px}
@@ -377,7 +401,7 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .pcard{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px;text-decoration:none;color:var(--ink);position:relative;overflow:hidden;transition:transform .12s,box-shadow .12s}
 .pcard::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--pri) 0 60%,var(--sec) 60%)}
-.pcard:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.12)}.pcard.out{opacity:.78;background-image:var(--splat);background-repeat:no-repeat;background-position:right -10px bottom -12px;background-size:130px auto}
+.pcard:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.12)}.pcard.out{opacity:.74}
 .pc-top{display:flex;align-items:center;gap:10px}.pc-num{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:800 18px/1 "Saira Condensed",sans-serif;background:var(--pri);color:var(--sec);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
 .pc-id{flex:1;min-width:0;display:flex;flex-direction:column}.pc-id b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-id span{font-size:13px;color:var(--mute)}
 .pc-val{font-weight:700;font-size:14px;color:var(--mute)}
@@ -402,7 +426,6 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
  radial-gradient(circle at calc(100% - 10px) 10px,rgba(226,179,66,.55) 2.2px,transparent 2.8px),
  radial-gradient(circle at 10px calc(100% - 10px),rgba(226,179,66,.55) 2.2px,transparent 2.8px),
  radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),rgba(226,179,66,.55) 2.2px,transparent 2.8px),
- var(--splat-d) right -16px top -10px/175px auto no-repeat,
  linear-gradient(165deg,#1b2a21 0%,#101914 58%,#171310 100%);
  color:#f5efe1;border:1px solid color-mix(in srgb,var(--brass) 56%,#2a352c);box-shadow:0 10px 26px rgba(0,0,0,.24),inset 0 0 0 1px rgba(226,179,66,.18)}
 .big.mhead .fxm{position:absolute;inset:0;z-index:1;border-radius:inherit}.big.mhead .fxm:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}.big.mhead .tn{position:relative;z-index:2;color:#f7f1e3}
@@ -461,7 +484,7 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .slot .tm .sd{font-size:12px;color:var(--mute);min-width:18px}
 .slot .act{padding:6px 10px;border-top:1px dashed var(--line);font-size:13px}
 .champ{border:2px solid var(--gold);border-radius:14px;padding:18px;text-align:center;background:radial-gradient(circle at 50% 20%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--gold) 12%,var(--card)),var(--card));box-shadow:0 6px 20px var(--shad),inset 0 0 0 1px color-mix(in srgb,var(--gold) 30%,transparent)}
-.champ .cond{font-family:"Cinzel","Saira Condensed",Georgia,serif;font-size:25px;font-weight:700;letter-spacing:.02em}
+.champ .cond{font-size:28px;font-weight:800}
 </style>
 <main id="app"><p class="mute">Loading the league…</p></main>
 <div class="seasmenu" id="seasMenu" role="menu" aria-label="Seasons" hidden></div>
@@ -519,10 +542,10 @@ textarea{min-height:110px;resize:vertical}
 .coin{flex:none;vertical-align:-.3em;margin-right:.3em}
 .skchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.skc{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border-radius:7px;padding:4px 9px 4px 7px;font-size:14px}.ski{flex:none;opacity:.8}
 .sklegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 0}.sklegend span{display:inline-flex;align-items:center;gap:4px}.sklegend .ski{width:13px;height:13px}
-.injb{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:14px 16px;border-radius:12px;border:2px solid var(--red);background:var(--splat) right -8px bottom -10px/150px auto no-repeat,color-mix(in srgb,var(--red) 10%,var(--card));color:var(--red)}
+.injb{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:14px 16px;border-radius:12px;border:2px solid var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card));color:var(--red)}
 .injtag{color:var(--red)}
 .injb b{display:block;font:700 22px/1.15 'Saira Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}.injb span{color:var(--ink);font-size:15px}.injb .skull{flex:none;width:34px;height:34px}
-.injb.dead{background:var(--splat) right -6px bottom -8px/170px auto no-repeat,color-mix(in srgb,var(--red) 18%,var(--card))}.injb.dead b{font-size:26px}.injb.perm{border-width:1px;padding:10px 14px}.injb.perm b{font-size:17px}.injb.perm .skull{width:24px;height:24px}
+.injb.dead{background:color-mix(in srgb,var(--red) 18%,var(--card))}.injb.dead b{font-size:26px}.injb.perm{border-width:1px;padding:10px 14px}.injb.perm b{font-size:17px}.injb.perm .skull{width:24px;height:24px}
 .forf{color:var(--red)}.forfopts{display:grid;gap:8px;margin:12px 0}.forfopts input{width:auto;min-height:0;flex:none;margin:0;accent-color:var(--acc)}.forfopts label{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer}
 .feedlore{align-items:start}.feedarch summary{cursor:pointer;padding:2px 0}.lorelist{display:grid;gap:10px;margin-top:10px}.loreit{padding:12px 14px}.loreit .ntext{margin-top:6px}.loreit .ngal{margin-top:8px}
 .skopts{max-height:250px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;padding:4px;background:var(--card)}.skg{display:flex;align-items:center;gap:6px;font:700 12px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:10px 8px 6px}
@@ -1159,7 +1182,7 @@ function leaders(key,n){
 const LMETA={spp:['star','gold-top',''],td:['ball','pitch-top','pitch-i'],cas:['skull','blood','blood-i'],cp:['ball','','pitch-i'],int:['shield','',''],mvp:['star','gold-top',''],gp:['whistle','','']};
 function leaderList(key,title,n){
   const L=leaders(key,n),[ik,cc,ic]=LMETA[key]||['star','',''];
-  return `<div class="card${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute tl2">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">Nothing recorded yet.</p>'}</div>`;
+  return `<div class="card glass${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute tl2">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">Nothing recorded yet.</p>'}</div>`;
 }
 
 /* ---------- home page layout: every coach can put the home blocks in their own order and hide the ones they don't want.
@@ -1395,10 +1418,10 @@ function vHome(){
     round:()=>roundCard(),
     cal:()=>calBlock(),
     stats:()=>`<div class="hero">${tileHtml(teams.length,'Teams','shield')}${tileHtml(`${done}/${total}`,'League games played','whistle')}${tileHtml(tdTot,'Touchdowns','ball','pitch')}${tileHtml(casTot,'Casualties','skull','blood')}${tileHtml(dead,'Players killed','skull','blood')}</div>`,
-    standings:()=>`<section class="card hstand"><div class="row between" style="margin-bottom:10px"><h2>${hico('trophy','Standings')}</h2><a class="btn sm" href="#standings">Full table</a></div>${groupedStandings(d,true)}</section>`,
-    fixtures:()=>`<section><h2 style="margin-bottom:6px;font-size:21px">${hico('swords','Coming up')}</h2>${up.length?`<div class="round" style="margin-bottom:8px">${up.map(fxRow).join('')}</div>`:'<div class="empty" style="padding:14px 16px">No matches scheduled.</div>'}${recent.length?`
-  <h2 style="margin:10px 0 6px;font-size:21px">${hico('ball',showLatest?'Earlier results':'Latest results','pitch-i')}</h2><div class="round" style="margin-bottom:0">${recent.map(fxRow).join('')}</div>`:showLatest?'':`
-  <h2 style="margin:10px 0 6px;font-size:21px">${hico('ball','Latest results','pitch-i')}</h2><div class="empty" style="padding:14px 16px">No results yet.</div>`}</section>`,
+    standings:()=>`<section class="card glass hstand"><div class="row between" style="margin-bottom:10px"><h2>${hico('trophy','Standings')}</h2><a class="btn sm" href="#standings">Full table</a></div>${groupedStandings(d,true)}</section>`,
+    fixtures:()=>`<section><h2 style="margin-bottom:6px;font-size:24px">${hico('swords','Coming up')}</h2>${up.length?`<div class="round" style="margin-bottom:8px">${up.map(fxRow).join('')}</div>`:'<div class="empty" style="padding:14px 16px">No matches scheduled.</div>'}${recent.length?`
+  <h2 style="margin:10px 0 6px;font-size:24px">${hico('ball',showLatest?'Earlier results':'Latest results','pitch-i')}</h2><div class="round" style="margin-bottom:0">${recent.map(fxRow).join('')}</div>`:showLatest?'':`
+  <h2 style="margin:10px 0 6px;font-size:24px">${hico('ball','Latest results','pitch-i')}</h2><div class="empty" style="padding:14px 16px">No results yet.</div>`}</section>`,
     leaders:()=>`<div class="grid g3">${leaderList('spp','Most SPP',5)}${leaderList('td','Top scorers',5)}${leaderList('cas','Most casualties',5)}</div>`,
     changes:()=>adminUI()?`<details class="card rcfold" id="rcFold"${rcOpen()?' open':''}><summary><h3>${hico('clock','Recent changes')}</h3><a class="small" href="#league" data-goto="lgFold">All changes →</a></summary>${logList(8)}</details>`:'',
   };
@@ -1407,7 +1430,7 @@ function vHome(){
 function vStandings(){
   const d=derive(),c=d.c;
   return `<div class="row between"><h2>${hico('trophy','League standings')}</h2><span class="mute small">${esc(c.season||'')}</span></div>
-  <div class="card sec" style="margin-top:12px;padding:12px 16px 14px">${groupedStandings(d,false)}</div>
+  <div class="card glass sec" style="margin-top:12px;padding:12px 16px 14px">${groupedStandings(d,false)}</div>
   <p class="mute small" style="margin-top:12px">League games only (playoffs and friendlies don't count). ${esc(scoringText(c))} CAS counts the casualties entered on each match report. The commissioner can change the scoring on the League tab.</p>`;
 }
 let fxFilter={team:'',status:'all'};
@@ -1471,7 +1494,7 @@ function vMatch(id){
   const side=(tid,sc,cas,win,label)=>{
     const mvps=Object.entries(m.stats||{}).filter(([pid,s])=>P(pid)?.teamId===tid&&int0(s.mvp)>0).map(([pid])=>plink(pid));
     const sm=k=>ICO[k].replace(/width="18" height="18"/,'width="13" height="13"');
-    return `<div class="card"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(T(tid),28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>${statTable(tid)}`:''}</div>`;
+    return `<div class="card glass"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(T(tid),28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>${statTable(tid)}`:''}</div>`;
   };
   const stPill=played?'<span class="sb-st final">Final</span>':lv?'<span class="sb-st live">Live</span>':'<span class="sb-st up">Upcoming</span>';
   const mPri=[canMatch(m)&&mPhase(m)==='pre'?`<a class="btn pri" href="#pre-${esc(m.id)}">${ICO.whistle}Pre-game &amp; play live</a>`:'',mPhase(m)==='live'?`<a class="btn pri" href="#live-${esc(m.id)}">${ICO.whistle}${canMatch(m)?'Back to the live match':'Watch live'}</a>`:'',canMatch(m)&&mPhase(m)==='post'?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Continue the post-game</a>`:'',canMatch(m)&&played&&!(m.post&&m.post.done)?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Post-game sequence</a>`:'',!played&&canMatch(m)?`<button class="btn${lv?' pri':''}" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Enter result by hand</button>`:'',played?`<button class="btn" data-act="copyResult" data-id="${esc(m.id)}">${ICO.copy}Copy result for group chat</button>`:''].filter(Boolean).join('');
@@ -1586,7 +1609,7 @@ function ledgerBox(t,led){
   const rowH=(e,dim)=>`<tr${dim?' class="dim"':''}><td class="tiny mute" style="white-space:nowrap">${esc(fmtDate(e.date))}</td><td>${e.src==='match'?`<a href="#match-${esc(e.mid)}">${esc(e.note)}</a>`:esc(e.note||'')}</td><td class="n" style="color:${num(e.amount)<0?'var(--red)':'var(--win)'}">${num(e.amount)>0?'+':''}${fmtK(e.amount)}</td><td>${e.src==='ledger'&&ed&&adminUI()?`<button class="btn sm" data-act="delLedger" data-id="${esc(e.id)}" aria-label="Remove entry">✕</button>`:''}</td></tr>`;
   const fwd=old.length?`<tr class="fwd"><td class="tiny mute" style="white-space:nowrap">${esc(fmtDate(cut.date))}</td><td><b>Brought forward</b><div class="tiny mute">${old.length} earlier entr${old.length===1?'y':'ies'} combined · <a href="#" data-act="ledgerToggle" data-id="${esc(id)}">${open?'Hide':'Show'} them</a></div></td><td class="n" style="color:${sum<0?'var(--red)':'var(--win)'}"><b>${sum>0?'+':''}${fmtK(sum)}</b></td><td></td></tr>${open?old.map(e=>rowH(e,true)).join(''):''}`:'';
   return `<div class="row between" style="margin-bottom:12px"><h2>${COIN}Treasury <span class="mute" style="font-weight:600">${fmtK(teamMoney(t).treasury)}</span></h2><div class="row">${ed&&led.length?`<button class="btn sm" data-act="consolidate" data-id="${esc(id)}">${cut?'Consolidate again':'Consolidate'}</button>`:''}${ed&&cut?`<button class="btn sm" data-act="unconsolidate" data-id="${esc(id)}">Undo</button>`:''}</div></div>
-  ${led.length?`<div class="card" style="padding:6px 12px"><table class="ledger"><tbody>${recent.map(e=>rowH(e,false)).join('')}${fwd}</tbody></table></div>`:'<div class="empty">No treasury entries.</div>'}`;
+  ${led.length?`<div class="card glass" style="padding:6px 12px"><table class="ledger"><tbody>${recent.map(e=>rowH(e,false)).join('')}${fwd}</tbody></table></div>`:'<div class="empty">No treasury entries.</div>'}`;
 }
 function consolidateForm(id){
   const t=T(id);if(!t)return;
@@ -1623,7 +1646,7 @@ function vTeam(id,tab='team'){
   <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports. Add purchases and other income with “Treasury entry”.</p></section></div>`;
   return top+`<div class="hero sec">${tileHtml(fmtK($m.tv),'Team value','shield')}${tileHtml(fmtK($m.ctv),'Current team value','spark')}<div class="tile"><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">${COIN}Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','flag')}</div>
   ${!started()&&(canTeam(id)||adminUI())?checklistCard(t):''}${resignCard(t)}
-  <section class="sec card"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
+  <section class="sec card glass"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
   <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to team value. Current team value leaves out players who miss the next game.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${TEAMS[t.raceKey]?` Special rules: ${esc(TEAMS[t.raceKey].rules||'none')}. League: ${esc(TEAMS[t.raceKey].leagues)}.${TEAMS[t.raceKey].apo?'':' This team can’t hire an apothecary.'}`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
   ${t.notes?`<div class="sec card"><h3>${hico('scroll','Notes')}</h3><p class="pre">${esc(t.notes)}</p></div>`:''}`;
@@ -1802,10 +1825,10 @@ function vLeague(){
   <p class="mute">${esc(c.season)}${adminUI()?` · <span class="small">${bkLast()?'Last backup '+esc(ago(bkLast())):'No backup downloaded yet'}</span>`:''}</p>
   ${leagueStatusCard()}${pastSeasons()}
   ${c.rules?`<div class="card sec"><h3>${hico('book','League rules')}</h3><p class="pre">${esc(c.rules)}</p></div>`:''}
-  <div class="grid g3 sec"><div class="card"><h3>${hico('trophy','Format &amp; scoring')}</h3>${tbl(c,['ptsW','ptsD','ptsL','ptsConc'],{ptsW:'Win',ptsD:'Draw',ptsL:'Loss',ptsConc:'Conceded game'})}<p class="small">${esc(scoringText(c))}</p><p class="tiny mute">Roster limit: ${esc(c.rosterMax)} players.</p></div>
-  <div class="card"><h3>${hico('star','Star Player Points')}</h3>${tbl(c.spp,['td','cas','cp','int','ttm','land','mvp','bruteTd','bruteCas'],{td:'Touchdown',cas:'Casualty',cp:'Completed pass',int:'Interception',ttm:'Throw team-mate (thrower)',land:'Thrown player lands safely',mvp:'MVP',bruteTd:'Brawlin’ Brutes touchdown',bruteCas:'Brawlin’ Brutes casualty'})}</div>
-  <div class="card"><h3>${hico('spark','Value increases')}</h3>${tbl(c.val,Object.keys(VTYPES),VTYPES)}<h3 style="margin-top:12px">${hico('flag','Staff costs')}</h3>${tbl(c.staff,['apo','asst','cheer'],{apo:'Apothecary',asst:'Assistant coach',cheer:'Cheerleader'})}</div></div>
-  <div class="card sec"><h3>${hico('helmet','Advancement costs (SPP)')}</h3><div class="scroll"><table><thead><tr><th>Advancement</th>${['1st','2nd','3rd','4th','5th','6th'].map(x=>`<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${Object.keys(TRACKS).map(k=>`<tr><td>${TRACKS[k]}</td>${(c.adv[k]||[]).map(v=>`<td class="n">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="grid g3 sec"><div class="card glass"><h3>${hico('trophy','Format &amp; scoring')}</h3>${tbl(c,['ptsW','ptsD','ptsL','ptsConc'],{ptsW:'Win',ptsD:'Draw',ptsL:'Loss',ptsConc:'Conceded game'})}<p class="small">${esc(scoringText(c))}</p><p class="tiny mute">Roster limit: ${esc(c.rosterMax)} players.</p></div>
+  <div class="card glass"><h3>${hico('star','Star Player Points')}</h3>${tbl(c.spp,['td','cas','cp','int','ttm','land','mvp','bruteTd','bruteCas'],{td:'Touchdown',cas:'Casualty',cp:'Completed pass',int:'Interception',ttm:'Throw team-mate (thrower)',land:'Thrown player lands safely',mvp:'MVP',bruteTd:'Brawlin’ Brutes touchdown',bruteCas:'Brawlin’ Brutes casualty'})}</div>
+  <div class="card glass"><h3>${hico('spark','Value increases')}</h3>${tbl(c.val,Object.keys(VTYPES),VTYPES)}<h3 style="margin-top:12px">${hico('flag','Staff costs')}</h3>${tbl(c.staff,['apo','asst','cheer'],{apo:'Apothecary',asst:'Assistant coach',cheer:'Cheerleader'})}</div></div>
+  <div class="card glass sec"><h3>${hico('helmet','Advancement costs (SPP)')}</h3><div class="scroll"><table><thead><tr><th>Advancement</th>${['1st','2nd','3rd','4th','5th','6th'].map(x=>`<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${Object.keys(TRACKS).map(k=>`<tr><td>${TRACKS[k]}</td>${(c.adv[k]||[]).map(v=>`<td class="n">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="tiny mute">Defaults follow the Third Season Edition league rules as published in community references; your commissioner can change any value above if your rulebook or house rules differ. Values are in thousands of gold (k).</p></div>
   <div class="card sec"><h3>${hico('book','How this site works')}</h3><ul class="small"><li>Everything is shared live: anyone with editing access sees changes at once.</li><li>Commissioners (the page owner and Editors) can change league settings, generate schedules, run playoff brackets and delete things. Contributors can add teams and players and enter match results.</li><li>SPP, injuries, “misses next game”, standings, team value and treasury are all calculated from match reports, so correcting a report corrects everything.</li><li>Casualty results from the d16 table: Badly Hurt (no effect), Seriously Hurt (misses next game), Serious Injury (niggling injury + misses next game), Lasting Injury (−1 to one characteristic + misses next game), Dead.</li></ul></div>
   <details class="card sec rcfold" id="lgFold" data-fold="tbb-lgrc"${foldOpen('tbb-lgrc')?' open':''}><summary><h3>${hico('clock','Recent changes')}</h3><span class="small mute">${S.log.size?`${Math.min(S.log.size,250)} saved`:''}</span></summary>${logList(10)}${S.log.size>10?`<details style="margin-top:6px"><summary class="small">Show older changes (${Math.min(S.log.size,250)-10})</summary>${logList(240,10)}</details>`:''}</details>`;
@@ -3152,6 +3175,55 @@ function searchDlg(){
   q.addEventListener('input',run);q.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDlg();return}if(e.key==='Enter'){e.preventDefault();const a=res.querySelector('a');if(a)location.hash=a.getAttribute('href')}});run();
 }
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!dlg.open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.activeElement?.isContentEditable){e.preventDefault();searchDlg()}});
+/* ---------- instant passing range chart popup (mobile & desktop quick reference) ---------- */
+function passChartDlg(){
+  const band=(dx,dy)=>{
+    if(!dx&&!dy)return ['T','pcT','Thrower',null];
+    const d=Math.hypot(dx,dy);
+    if(d<=3.55)return ['Q','pcQ','Quick Pass',0];
+    if(d<=7.05)return ['S','pcS','Short Pass',-1];
+    if(d<=10.05)return ['L','pcL','Long Pass',-2];
+    if(d<=13.05)return ['B','pcB','Long Bomb',-3];
+    return ['–','pcO','Out of range',null];
+  };
+  let rows='';
+  for(let dy=13;dy>=0;dy--){
+    rows+=`<tr><th data-row="${dy}">${dy}</th>`;
+    for(let dx=0;dx<=13;dx++){
+      const [ch,cls,nm]=band(dx,dy);
+      rows+=`<td class="${cls}" data-dx="${dx}" data-dy="${dy}" title="Across ${dx}, Up ${dy}: ${nm}">${ch}</td>`;
+    }
+    rows+='</tr>';
+  }
+  const head=`<tr><th>Δ</th>${Array.from({length:14},(_,i)=>`<th data-col="${i}">${i}</th>`).join('')}</tr>`;
+  openDlg('Passing range chart',`<div class="pcinfo" id="pcInfo"><b>Tap any square</b> to check range &amp; modifiers<span class="pcsub">Count squares across and up/down from the Thrower (<b>T</b>) at bottom-left. Matches the 34 mm Range Ruler.</span></div>
+  <table class="pcgrid" id="pcGrid" role="grid" aria-label="Passing range chart"><tbody>${rows}</tbody><tfoot>${head}</tfoot></table>
+  <div class="pcleg"><span class="q">Q Quick (0)</span><span class="s">S Short (−1)</span><span class="l">L Long (−2)</span><span class="b">B Bomb (−3)</span><span class="o">– Out</span></div>
+  <ul class="pcnotes"><li><b>Modifiers:</b> −1 per opponent Marking the Thrower · −1 in Very Sunny · Blizzard = Quick &amp; Short only.</li>
+  <li><b>Result:</b> Meet PA (or nat 6) = Accurate · Fail = Inaccurate (3× D8 Scatter) · Nat 1 or modified ≤1 = Fumble (Turnover).</li>
+  <li><b>Interception:</b> AG test under ruler (−3 Accurate, −2 Inaccurate, −1/Mark, −1 Rain; nat 6 succeeds). <b>TTM:</b> Quick/Short only.</li></ul>
+  <div class="row" style="margin-top:12px"><a class="btn sm" href="#rule-passing" id="pcRules">${ICO.book}Full Passing rules →</a>${typeof BBRules!=='undefined'?`<button type="button" class="btn sm" data-act="rulesPrint" data-id="templates">${ICO.dl}Print A4 ruler &amp; chart</button>`:''}</div>`,{submit:'',top:true});
+  const grid=$('#pcGrid'),info=$('#pcInfo');
+  $('#pcRules')?.addEventListener('click',()=>closeDlg());
+  grid?.addEventListener('click',e=>{
+    const td=e.target.closest('td[data-dx]');if(!td)return;
+    const dx=int0(td.dataset.dx),dy=int0(td.dataset.dy);
+    if(!dx&&!dy)return;
+    grid.querySelectorAll('.sel,.hi').forEach(x=>x.classList.remove('sel','hi'));
+    td.classList.add('sel');
+    grid.querySelector(`th[data-row="${dy}"]`)?.classList.add('hi');
+    grid.querySelector(`th[data-col="${dx}"]`)?.classList.add('hi');
+    const [,cls,nm,mod]=band(dx,dy);
+    if(mod==null){
+      info.innerHTML=`<b>Across ${dx}, Up ${dy} → Out of range</b><span class="pcsub">More than 13 squares away — cannot attempt a Pass Action.</span>`;
+    }else{
+      const mStr=mod===0?'0':`−${Math.abs(mod)}`;
+      const rolls=[2,3,4,5].map(pa=>`PA ${pa}+ → <b>${Math.min(6,pa-mod)}+</b>`).join(' · ');
+      info.innerHTML=`<b>Across ${dx}, Up ${dy} → ${esc(nm)} (${mStr})</b><span class="pcsub">Needed (unmarked): ${rolls} <span class="mute">(nat 6 always Accurate)</span></span>`;
+    }
+    void cls;
+  });
+}
 /* ---------- seasons menu on the Home tab: look at an earlier season, or (admins) start a new one ---------- */
 try{S.view=sessionStorage.getItem('tbb-view')||''}catch{S.view=''}
 function seasonNames(){const c=cfg(),L=(Array.isArray(c.seasons)?c.seasons:[]).map(x=>x&&x.name).filter(Boolean);for(const m of S.data.matches.values())if(m.archived&&!L.includes(m.archived))L.push(m.archived);return L}
@@ -3596,7 +3668,7 @@ function vLive(id){
   <div class="big mhead live night"><span class="dsc">${tot.hs}</span><a class="tn r" href="#team-${esc(m.home)}"><span class="tnn">${esc(tname(m.home))}${raceTag(m.home)}</span>${crest(T(m.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(m.away)}">${crest(T(m.away),34)}<span class="tnn">${esc(tname(m.away))}${raceTag(m.away)}</span></a><span class="dsc">${tot.as}</span>
   <div class="meta row" style="justify-content:center;gap:10px">${on?'<span class="livepill">Live</span>':''}<span>${int0(L.half)===2?'2nd half':'1st half'} · casualties ${tot.hcas}–${tot.acas}${on?'':' · Finished'}</span>${wxBadge(m.pre?.weather)}${ed?`<button class="btn sm" data-act="wxChange" data-id="${esc(id)}">Change weather</button>`:''}</div></div>
   ${ed?kickPrompt(m,list):''}${ed?turnPrompt(m):''}
-  ${ed?`<div class="row sec lvtools" style="margin-top:14px"><button class="btn" data-act="kickoff" data-id="${esc(id)}">New kick-off</button>${int0(L.half)!==2?`<button class="btn" data-act="half" data-id="${esc(id)}">Start 2nd half</button>`:''}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="h">${evIcon('note')}<span>Add note</span></button><span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span style="flex:1"></span>${fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`}</div>`:''}
+  ${ed?`<div class="row sec lvtools" style="margin-top:14px"><button class="btn" data-act="kickoff" data-id="${esc(id)}">New kick-off</button>${int0(L.half)!==2?`<button class="btn" data-act="half" data-id="${esc(id)}">Start 2nd half</button>`:''}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="h">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart">${ICO.ball}Passing chart</button><span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span style="flex:1"></span>${fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`}</div>`:''}
   ${on?`<div class="grid g2 sec">${side('h')}${side('a')}</div>`:''}
   <div class="grid g2 sec feedlore"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
   ${feed.length?`<div class="card feed" style="padding:4px 14px;margin-top:10px">${feed.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span>${ed&&e.t!=='turn'?`<button class="btn sm ghost" data-act="evDel" data-id="${esc(id)}" data-i="${esc(e.id)}" aria-label="Undo">Undo</button>`:''}</div>`).join('')}</div>`:'<div class="empty" style="margin-top:10px">Nothing has happened yet.</div>'}</section>
@@ -4052,7 +4124,7 @@ const ROLE_ACT={
 };
 const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,calDay:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,skCat:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
-  copyRoster:()=>true,copyResult:()=>true,search:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
+  copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
   editTeam:id=>canTeam(id),addPlayer:id=>canTeam(id),addLedger:id=>canTeam(id),staff:id=>canTeam(id),delInd:()=>isAdm(),clearInd:id=>canTeam(id),
   delLedger:()=>isAdm(),
@@ -4105,7 +4177,7 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
   firePlayer:id=>firePlayer(id),addEv:id=>careerForm(id),addInj:id=>injForm(id),
   delEv(id,el){return delHandAdded(id,'ev',int0(el.dataset.i))},delInj(id,el){return delHandAdded(id,'inj',int0(el.dataset.i))},
   async copyResult(id){const m=S.data.matches.get(id);if(!m)return;const txt=resultText(m);try{await navigator.clipboard.writeText(txt);toast('Result copied. Paste it into your group chat.')}catch{openDlg('Result for the group chat',`<p class="small">Copy this text:</p><textarea readonly style="min-height:220px">${esc(txt)}</textarea>`,{submit:''})}},
-  search:()=>searchDlg(),
+  search:()=>searchDlg(),passChart:()=>passChartDlg(),
   newsWrite:(id,el)=>newsForm(null,el?.dataset.mid),newsEdit:id=>newsForm(id),newsDel:id=>newsDelete(id),picView:id=>picView(id),
   viewSeason(id,el){const k=el?.dataset.k||'';seasMenu(false);setView(k);if(!['home','standings','fixtures','playoffs'].includes(route().v))location.hash='#home';toast(k?`Showing ${k}. Use the Home menu to go back.`:'Back to the current season.')},
   startLeague:()=>{setView('');startForm()},newSeason:()=>{seasMenu(false);setView('');seasonForm()},resign:id=>resignPlayer(id),letGo:id=>letGo(id),
