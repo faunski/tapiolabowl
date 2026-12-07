@@ -412,6 +412,13 @@ body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gr
 [data-art=wood-elf]{--art:url(art-wood-elf.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:25%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
 [data-art=khorne]{--art:url(art-khorne.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
 [data-art=chaos-chosen]{--art:url(art-chaos-chosen.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=imperial-nobility]{--art:url(art-imperial-nobility.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=old-world-alliance]{--art:url(art-old-world-alliance.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=lizardmen]{--art:url(art-lizardmen.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=amazon]{--art:url(art-amazon.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=bretonnian]{--art:url(art-bretonnian.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=vampire]{--art:url(art-vampire.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
+[data-art=shambling-undead]{--art:url(art-shambling-undead.jpg);--iw:max(100vw,83.4vh);--ih:calc(var(--iw) * 1.198);--ay:30%;--wash:light-dark(rgba(244,246,242,.7),rgba(10,15,13,.72))}
 body{background-image:none}
 .bgart{position:fixed;inset:0;z-index:-1;pointer-events:none;transition:background-image .3s;background:
  linear-gradient(var(--wash),var(--wash)),
@@ -1243,7 +1250,7 @@ function vLeague(){
 /* ---------- render ---------- */
 let pend=false;
 function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
-const RACE_ART=new Set(['norse','goblin','skaven','dark-elf','nurgle','gnome','necromantic-horror','tomb-kings','chaos-dwarf','orc','underworld-denizens','chaos-renegade','wood-elf','khorne','chaos-chosen']);
+const RACE_ART=new Set(['norse','goblin','skaven','dark-elf','nurgle','gnome','necromantic-horror','tomb-kings','chaos-dwarf','orc','underworld-denizens','chaos-renegade','wood-elf','khorne','chaos-chosen','imperial-nobility','old-world-alliance','lizardmen','amazon','bretonnian','vampire','shambling-undead']);
 function setDuelArt(d){   // match pages: one race picture per side (null = the normal single background)
   const bg=document.querySelector('.bgart');if(!bg)return;const sides=bg.querySelectorAll('.bgs');
   bg.classList.toggle('duel',!!d);bg.classList.toggle('both',!!(d&&d[0]&&d[1]));
