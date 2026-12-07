@@ -9,7 +9,7 @@
    (localStorage 'tbb-training'), never in the league database. ---------- */
 const TR_W=15,TR_H=11,TR_C=40;   // board squares (wide x tall) and the drawing size of one square
 const TR_RULES={
-  bands:[[3.5,'Quick pass',0],[7,'Short pass',-1],[10.5,'Long pass',-2],[14,'Long bomb',-3]],   // up to this many squares (centre to centre), modifier
+  bands:[[3.55,'Quick pass',0],[7.05,'Short pass',-1],[10.05,'Long pass',-2],[13.05,'Long bomb',-3]],   // up to this many squares (centre to centre), modifier; the passing range chart (passChartDlg) uses these too
   intercept:-3,   // to the interceptor's Agility Test (Second Season value)
   ruler:.5,       // half the range ruler's width, in squares
 };
@@ -156,7 +156,7 @@ function trExplain(){
     <p class="small mute">Equal strength: 1 die. Stronger: 2 dice, more than twice as strong: 3; the stronger side chooses which die counts.</p>`}
   if(m==='pass'){if(!sel)return '<p>Tap the player who throws, then a team-mate or a square to throw to. The rings show the range bands.</p>';
     if(!trS.sq)return `<p>${esc(trName(sel))} throws (tap them twice to pick another thrower). Tap a team-mate or a square to throw to. The rings round them are the range bands: quick, short, long and long bomb.</p>`;
-    const R=trPass(sel,trS.sq);if(!R.band)return `<p>That square is ${R.d.toFixed(1)} squares away: <b>out of range</b>. A long bomb reaches about ${TR_RULES.bands[3][0]} squares.</p>`;
+    const R=trPass(sel,trS.sq);if(!R.band)return `<p>That square is ${R.d.toFixed(1)} squares away: <b>out of range</b>. A long bomb reaches ${Math.floor(TR_RULES.bands[3][0])} squares.</p>`;
     const c=R.catcher;
     return `<div class="trres"><p class="trbig"><b>${esc(R.band[1])}</b> (${R.d.toFixed(1)} squares)</p>${sel.pa?`<p>To throw it accurately ${esc(trName(sel))} needs ${trRoll(R.t,R.rr)} (PA ${sel.pa}+).</p>${li(R.mods)}`:`<p>${esc(trName(sel))} has no Passing Ability (PA –): they can't pass.</p>`}</div>
     ${c?(c.down?`<p>${esc(trName(c.p))} is lying down and can't catch.</p>`:`<p>${esc(trName(c.p))} ${c.p.team===sel.team?'':'(an opponent!) '}catches an accurate pass on ${trRoll(c.t,c.rr)} (AG ${c.p.ag}+).</p>${li(c.mods)}`):'<p class="small">Nobody is in the target square: the ball would land there and bounce.</p>'}
@@ -182,7 +182,7 @@ function vTraining(){
   <div class="trwrap"><div class="trleft">${trBoard()}
     <div class="row trtools"><button type="button" class="btn sm" data-act="trAdd" data-id="h"><span class="trdot" style="background:${TR_SIDE.h.c}"></span>Add a Red</button><button type="button" class="btn sm" data-act="trAdd" data-id="a"><span class="trdot" style="background:${TR_SIDE.a.c}"></span>Add a Blue</button><button type="button" class="btn sm" data-act="trReset">Start this practice again</button></div></div>
     <div class="trright"><section class="card trexp" aria-live="polite">${trExplain()}</section><section class="card treditor">${trEditor()}</section></div></div>
-  <p class="tiny mute sec">Rules: Blood Bowl Third Season. Skill effects follow the BB2025 skill texts. Not yet checked against the Third Season rulebook: the range bands (measured centre to centre here, ${TR_RULES.bands.map(b=>`${b[1].toLowerCase()} up to ${b[0]}`).join(', ')} squares) and the ${trMod(TR_RULES.intercept)} interception modifier (the Second Season value). Not covered: rushing, jumping, picking up the ball and the block results themselves.</p>`;
+  <p class="tiny mute sec">Rules: Blood Bowl Third Season. Skill effects follow the BB2025 skill texts. Not yet checked against the Third Season rulebook: the range bands (the same as the passing range chart; in a straight line ${TR_RULES.bands.map((b,i)=>`${b[1].toLowerCase()} ${i?Math.floor(TR_RULES.bands[i-1][0])+1:1}–${Math.floor(b[0])}`).join(', ')} squares) and the ${trMod(TR_RULES.intercept)} interception modifier for an accurate pass. Not covered: rushing, jumping, picking up the ball and the block results themselves.</p>`;
 }
 /* ---- interaction ---- */
 function trTap(p){   // tapping a player always shows their settings. The first one tapped acts (dodges, blocks, throws); then an adjacent opponent
