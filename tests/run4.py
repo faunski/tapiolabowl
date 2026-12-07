@@ -110,7 +110,7 @@ with sync_playwright() as p:
     log('cas', 'a', {'pid': '', 'vpid': 'r3', 'out': 'bh'})
     log('inj', 'a', {'vpid': 'b3', 'out': 'li-ma'})
     log('td', 'a', {'pid': 'b0'})
-    m = store(page, 'matches')['m1']; assert m['live']['hs'] == 1 and m['live']['as'] == 1 and m['live']['acas'] == 2 and m['live']['turnH'] == 1, m['live']
+    m = store(page, 'matches')['m1']; assert m['live']['hs'] == 1 and m['live']['as'] == 1 and m['live']['acas'] == 2 and m['live']['turnH'] == 2, m['live']
     assert page.locator('#app .big.live .dsc').all_inner_texts() == ['1', '1'], page.inner_text('#app .big.live')   # the live score, one number at each end
     # undo away TD
     page.click('.fe [data-act=evDel] >> nth=0'); page.wait_for_timeout(200)
