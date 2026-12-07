@@ -179,14 +179,14 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .fx .h,.fx .a{display:flex;align-items:center;min-width:0}.fx .h{justify-self:end;justify-content:flex-end;text-align:right}.fx .a{justify-self:start}
 .slot .tm .row{flex-wrap:nowrap;gap:8px}
 .fxt{position:relative;z-index:2;display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:700 21px/1.1 "Saira Condensed",sans-serif;border-radius:6px}.fxt:hover .fxn,.fxt:focus-visible .fxn{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}.fxt .crest{flex:none}
-.fxn{overflow-wrap:break-word;hyphens:auto;min-width:0}
+.fxn{overflow-wrap:break-word;hyphens:auto;min-width:0}.fxn .trace{display:block;margin:1px 0 0}
 .fxs{font:800 34px/1 "Saira Condensed",sans-serif;min-width:54px;padding:8px 8px 5px;border-radius:9px;text-align:center;background:light-dark(#10241a,#2a4234);color:#f2f6f0;font-variant-numeric:tabular-nums}.fxs.lv{background:var(--red)}.fxs.none{background:none;padding:0}
 .fx .score.tbd{font-size:19px;min-width:0;padding:8px 14px}.fxlive{color:var(--red)}
 @media(max-width:600px){.score{min-width:58px;font-size:19px;padding:6px 7px}}
 .round{container-type:inline-size}   /* match rows in a narrow box (a phone, or half the home page) put each logo above its name */
 @container (max-width:640px){.fx{gap:6px 8px;padding:12px 10px 10px}
   .fx .h,.fx .a{justify-self:stretch;justify-content:center;text-align:center}.fxt{display:flex;flex-direction:column;gap:4px;font-size:18px;min-width:0;max-width:100%}.fx .h .fxt{flex-direction:column-reverse}
-  .fxs{font-size:28px;min-width:42px;padding:6px 5px 3px}.fx .score.tbd{font-size:15px;min-width:0;padding:6px 8px}.fxn{max-width:100%}.fxn .trace{display:block;margin:1px 0 0}}
+  .fxs{font-size:28px;min-width:42px;padding:6px 5px 3px}.fx .score.tbd{font-size:15px;min-width:0;padding:6px 8px}.fxn{max-width:100%}}
 .score{font:800 22px/1 "Saira Condensed",sans-serif;background:light-dark(#10241a,#2a4234);color:#f2f6f0;padding:7px 10px;border-radius:7px;min-width:74px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .score.tbd{background:var(--soft);color:var(--mute);font-size:16px}
 .fx .meta{grid-column:1/-1;text-align:center;font-size:13px;color:var(--mute)}
@@ -252,7 +252,7 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .big.mhead{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:12px 20px;padding:18px clamp(14px,2vw,20px)}
 .big.mhead .dsc{font:800 clamp(48px,6.4vw,76px)/1 "Saira Condensed",sans-serif;min-width:1.25em;padding:10px 14px 4px;border-radius:12px;text-align:center;background:light-dark(#10241a,#2a4234);color:#f2f6f0;font-variant-numeric:tabular-nums}.big.mhead .dsc.none{min-width:0;padding:0;background:none}
 .big.mhead .sc.tbd{font-size:clamp(20px,2.4vw,26px);padding:8px 18px;background:var(--soft);color:var(--mute)}
-.big.mhead .tn{font-size:clamp(22px,2.8vw,32px);min-width:0}.big.mhead .tnn{min-width:0;overflow-wrap:break-word;hyphens:auto}.big.mhead .tn .crest{width:40px;height:46px}
+.big.mhead .tn{font-size:clamp(22px,2.8vw,32px);min-width:0}.big.mhead .tnn,.big.mhead .tn.r .tnn{display:block;min-width:0;overflow-wrap:break-word;hyphens:auto}.big.mhead .tnn .trace{display:block;margin:3px 0 0}.big.mhead .tn .crest{width:40px;height:46px}
 @media(max-width:600px){.big{grid-template-columns:1fr;text-align:center}.big .r,.big .tn{text-align:center!important;justify-self:center}.big .sc{justify-self:center}}
 @media(max-width:600px){.big.mhead{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;padding:14px 10px}
   .big.mhead .tn,.big.mhead .tn.r{flex-direction:column;justify-content:center;justify-self:stretch;gap:6px;font-size:18px;min-width:0}.big.mhead .tn.r{flex-direction:column-reverse}.big.mhead .tnn,.big.mhead .tn.r .tnn{display:block;max-width:100%;text-align:center;overflow-wrap:break-word;hyphens:auto}.big.mhead .tnn .trace{display:block;margin:2px 0 0}
@@ -364,7 +364,7 @@ textarea{min-height:110px;resize:vertical}
 @media(max-width:560px){.tgrid,.tgrid.tgw{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}.tgrid.tgw{--cols:1}.tgrid>span:first-child{display:none}.tgrid>.tgn{grid-column:1/-1;margin-top:8px}}   /* phones: team name on its own line, boxes under it */
 .tgrid.tgw{grid-template-columns:minmax(0,1fr) minmax(0,auto)}.rollbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.rollbox select{width:auto}
 .rolled{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.rolled>b{display:inline-grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:9px;background:var(--soft);border:1px solid var(--line);font:700 20px/1 'Saira Condensed',sans-serif}
-.postnote{margin:0 0 16px}.crh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.crh .crest{flex:none}
+.postnote{margin:0 0 16px}.crh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.crh .crest{flex:none}.tlink.crh .trace{display:block;margin:1px 0 0}
 .nmatch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);text-decoration:none;color:inherit}.nmatch:hover{border-color:var(--acc)}.nmatch .crest{flex:none}
 .nsc{font:800 18px/1 'Saira Condensed',sans-serif;background:light-dark(#10241a,#2a4234);color:#f2f6f0;border-radius:6px;padding:3px 8px}.nmgo{margin-left:auto;font-weight:700;color:var(--acc);font-size:14px}
 .rcfold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.rcfold>summary::-webkit-details-marker{display:none}
@@ -602,7 +602,7 @@ const T=id=>S.data.teams.get(id);
 const P=id=>S.data.players.get(id);
 const tname=id=>T(id)?.name||'Deleted team';
 const raceOf=id=>{const t=T(id);return t?String(t.race||TEAMS[t.raceKey]?.n||''):''};
-const raceTag=id=>{const r=raceOf(id);return r?`<span class="trace">(${esc(r)})</span>`:''};   // "(Norse)" after a team name on match pages, where nothing else shows the race
+const raceTag=id=>{const r=raceOf(id);return r?`<span class="trace">(${esc(r)})</span>`:''};   // "(Norse)" with a team name where nothing else shows the race; on its own line under the name in match rows and scoreboards
 const kindOf=m=>m.kind||'league';
 
 function toast(msg,o={}){const t=$('#toast');t.textContent=msg;toast.undo=o.undo||null;
@@ -873,9 +873,9 @@ const plink=id=>{const p=P(id);return p?`<a href="#player-${esc(id)}">${esc(p.na
 const tgt=v=>v==null?'–':v+'+';
 const formChips=f=>`<span class="form" aria-label="Last results">${f.slice(-5).map(r=>`<b class="f${r}">${r}</b>`).join('')}</span>`;
 function mLabel(m){if(m.archived)return esc(m.archived)+' · '+mLabel({...m,archived:''});const k=kindOf(m);if(k==='league')return m.round?'Round '+esc(m.round):'League';if(k==='playoff')return 'Playoff'+(m.roundLabel?' · '+esc(m.roundLabel):'');return 'Friendly'}
-function fxRow(m,race){   // race===true: show '(Norse)' after the names (the Matches & Results page)
+function fxRow(m){   // each team's race, e.g. '(Norse)', on a line of its own under the name
   // the whole row opens the match (a link stretched over it); the team names are links of their own on top of it, to the team pages
-  const rt=id=>race===true?raceTag(id):'',played=m.status==='played',lv=!played&&m.live&&m.live.on;
+  const rt=raceTag,played=m.status==='played',lv=!played&&m.live&&m.live.on;
   const hs=played?int0(m.hs):lv?int0(m.live.hs):null,as=played?int0(m.as):lv?int0(m.live.as):null;
   const num=v=>v===null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs${lv?' lv':''}">${v}</span>`;
   const team=(id,home)=>T(id)?`<a class="fxt" href="#team-${esc(id)}">${home?'':crest(T(id),32)}<span class="fxn">${esc(T(id).name)}${rt(id)}</span>${home?crest(T(id),32):''}</a>`:'<span class="mute">Deleted team</span>';
@@ -1033,7 +1033,7 @@ function vHome(){
   const dead=Object.entries(d.ps).filter(([id,x])=>x.dead&&P(id)).length;
   let setup='';
   if(writer()&&!S.data.league.get('main')&&adminUI())setup=`<div class="note" style="margin-bottom:18px"><b>Welcome, commissioner.</b> Name the league and check the points and SPP settings on the <a href="#league">League</a> tab, then add teams on the <a href="#teams">Teams</a> tab.</div>`;
-  const feature=lastM?`<div class="big mhead hres"><a class="fxm" href="#match-${esc(lastM.id)}"><span class="sr">Latest result: ${esc(tname(lastM.home))} ${int0(lastM.hs)} – ${int0(lastM.as)} ${esc(tname(lastM.away))}</span></a><span class="dsc">${int0(lastM.hs)}</span><a class="tn r" href="#team-${esc(lastM.home)}"><span class="tnn">${esc(tname(lastM.home))}</span>${crest(T(lastM.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(lastM.away)}">${crest(T(lastM.away),34)}<span class="tnn">${esc(tname(lastM.away))}</span></a><span class="dsc">${int0(lastM.as)}</span><div class="meta">Latest result · ${mLabel(lastM)}${lastM.date?' · '+esc(fmtDate(lastM.date)):''}</div></div>`:'';
+  const feature=lastM?`<div class="big mhead hres"><a class="fxm" href="#match-${esc(lastM.id)}"><span class="sr">Latest result: ${esc(tname(lastM.home))} ${int0(lastM.hs)} – ${int0(lastM.as)} ${esc(tname(lastM.away))}</span></a><span class="dsc">${int0(lastM.hs)}</span><a class="tn r" href="#team-${esc(lastM.home)}"><span class="tnn">${esc(tname(lastM.home))}${raceTag(lastM.home)}</span>${crest(T(lastM.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(lastM.away)}">${crest(T(lastM.away),34)}<span class="tnn">${esc(tname(lastM.away))}${raceTag(lastM.away)}</span></a><span class="dsc">${int0(lastM.as)}</span><div class="meta">Latest result · ${mLabel(lastM)}${lastM.date?' · '+esc(fmtDate(lastM.date)):''}</div></div>`:'';
   const nx=up[0];
   const hero=`<section class="herowrap logo"><h1 class="sr">${esc(c.name||'Blood Bowl League')}</h1><div class="hb" role="img" aria-label="Tapiola Blood Bowl"></div><div class="herobar"><span>${esc(d.view||c.season||'')}${d.view||c.season?' · ':''}${teams.length} team${teams.length===1?'':'s'} · ${done} of ${total} league games played</span>${nx?`<a class="heronext" href="#match-${esc(nx.id)}" title="${esc(tname(nx.home))} v ${esc(tname(nx.away))}"><span class="hnl">Next:</span>${crest(T(nx.home),22)}${pillNames(tname(nx.home),tname(nx.away))[0]}<span class="hnv">v</span>${crest(T(nx.away),22)}${pillNames(tname(nx.home),tname(nx.away))[1]}${nx.date?`<span class="hnd">· <span class="dl">${esc(fmtDate(nx.date))}</span><span class="ds">${esc(fmtDay(nx.date))}</span></span>`:''}</a>`:''}</div></section>`;
   const blk={
@@ -1069,7 +1069,7 @@ function vFixtures(){
   return `<div class="row between"><h2>Matches &amp; results</h2><div class="row">${writer()?'<button class="btn" data-act="addMatch">Add match</button>':''}${adminUI()?'<button class="btn" data-act="swiss">Swiss round</button><button class="btn pri" data-act="genSched">Generate schedule</button>':''}</div></div>
   <div class="row sec" style="margin-top:14px"><label class="f" style="width:min(100%,260px)">Team<select id="fxTeam"><option value="">All teams</option>${teams.map(t=>`<option value="${esc(t.id)}"${fxFilter.team===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label class="f" style="width:min(100%,200px)">Show<select id="fxStatus">${[['all','Everything'],['scheduled','Still to play'],['played','Results']].map(([v,l])=>`<option value="${v}"${fxFilter.status===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
-  <div class="sec">${keys.length?keys.map(k=>`<div class="round"><h3>${title(k)}</h3>${groups.get(k).map(m=>fxRow(m,true)).join('')}</div>`).join(''):`<div class="empty">No matches here yet.${adminUI()?' Use “Generate schedule” to create a round-robin, or add matches one by one.':''}</div>`}</div>
+  <div class="sec">${keys.length?keys.map(k=>`<div class="round"><h3>${title(k)}</h3>${groups.get(k).map(m=>fxRow(m)).join('')}</div>`).join(''):`<div class="empty">No matches here yet.${adminUI()?' Use “Generate schedule” to create a round-robin, or add matches one by one.':''}</div>`}</div>
   ${adminUI()&&d.ms.some(m=>kindOf(m)==='league'&&m.status!=='played')?'<p class="sec"><button class="btn dng sm" data-act="clearSched">Delete all unplayed league fixtures</button></p>':''}`;
 }
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};

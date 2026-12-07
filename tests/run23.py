@@ -47,6 +47,12 @@ def apart(page, sel, parts):   # the given parts of each box never overlap, and 
         for(let j=0;j<P.length;j++){{if(i===j)continue;const b=P[j].getBoundingClientRect();if(j>i&&hit(a,b))bad.push(P[i].className+' / '+P[j].className);
           for(const d of drawn(P[i]))if(hit(d,b))bad.push(P[i].className+' text on '+P[j].className)}}}}
       return [...new Set(bad)]}}).flat()''')
+def own_line(page, sel):   # every "(Race)" in sel sits on a line of its own, under the whole team name, lined up with it
+    return page.eval_on_selector_all(sel, """es=>es.flatMap(e=>[...e.querySelectorAll('.trace')]).filter(t=>t.getBoundingClientRect().width>0).map(t=>{
+      const n=t.parentElement,r=document.createRange();r.setStart(n,0);r.setEndBefore(t);const name=[...r.getClientRects()].filter(x=>x.width>0),tr=t.getBoundingClientRect();
+      const nb=Math.max(...name.map(x=>x.bottom)),nl=Math.min(...name.map(x=>x.left)),nr=Math.max(...name.map(x=>x.right));
+      const align=getComputedStyle(n).textAlign,lined=align==='center'?Math.abs((nl+nr)/2-(tr.left+tr.width/2))<2:align==='right'||align==='end'?Math.abs(nr-tr.right)<2:Math.abs(nl-tr.left)<2;
+      return name.length&&tr.top>=nb-1&&lined?'':n.textContent+' '+align+' '+JSON.stringify([nb,tr.top,nl,nr,tr.left,tr.right])}).filter(Boolean)""")
 def click_at(page, loc, fx, fy):
     b = loc.bounding_box(); page.mouse.click(b['x'] + b['width'] * fx, b['y'] + b['height'] * fy); page.wait_for_timeout(300)
 
@@ -86,8 +92,8 @@ with sync_playwright() as p:
     level = page.eval_on_selector_all('#app .fx', "es=>es.map(e=>{const c=[...e.querySelectorAll('.fxt .crest')].map(x=>{const b=x.getBoundingClientRect();return b.top+b.height/2});return c.length===2?Math.abs(c[0]-c[1]):0})")
     assert max(level) < 1.5, level   # both teams' logos on one level
     assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score'])
-    # the race after each name is still there (Matches & Results only)
-    assert page.locator('#app .fx .trace').count() == 8
+    # the race is under each name, on a line of its own
+    assert page.locator('#app .fx .trace').count() == 8 and own_line(page, '#app .fx') == [], own_line(page, '#app .fx')
     # what is under the pointer: the names are team links, everything else is the match link
     hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m1'])", '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
       return {name:at(e.querySelector('.h .fxn')),crest:at(e.querySelector('.a .crest')),score:at(e.querySelector('.fxs')),vs:at(e.querySelector('.score')),meta:at(e.querySelector('.meta'))}}''')
@@ -110,7 +116,7 @@ with sync_playwright() as p:
     # ---------- the same rows on the home page and on a team page
     go(page, 'home'); page.wait_for_timeout(200)
     hr = rows(page); assert hr and all(r['mid'] == 'vs' and len(r['teams']) == 2 for r in hr), hr
-    assert any(r['nums'] == ['3', '1'] for r in hr) and page.locator('#app .fx .trace').count() == 0   # no race tags off the Matches page
+    assert any(r['nums'] == ['3', '1'] for r in hr) and page.locator('#app .fx .trace').count() == 2 * len(hr) and own_line(page, '#app .fx') == []   # the home lists show the races too
     assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score'])
     page.locator('#app .fx').first.scroll_into_view_if_needed(); page.screenshot(path=OUT + '/fx-home.png')
     go(page, 'games-vik'); page.wait_for_timeout(200)   # the team's "Matches & treasury" tab
@@ -125,11 +131,13 @@ with sync_playwright() as p:
     assert edges_ok(page, '#app .big.mhead', '.dsc', 22)
     big = page.eval_on_selector('#app .big.mhead', "e=>[parseFloat(getComputedStyle(e.querySelector('.dsc')).fontSize),parseFloat(getComputedStyle(e.querySelector('.tn')).fontSize)]")
     assert big[0] >= 60 and big[1] >= 28, big
+    assert h.locator('.trace').count() == 2 and own_line(page, '#app .big.mhead, #app .card h3') == [], own_line(page, '#app .big.mhead, #app .card h3')   # the race under each name
     assert no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
     h.screenshot(path=OUT + '/mhead-light.png'); page.screenshot(path=OUT + '/match-light.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.screenshot(path=OUT + '/match-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
     h.locator('a.tn').nth(1).click(); page.wait_for_timeout(300); assert page.url.endswith('#team-gob'), page.url
     go(page, 'match-m2'); assert page.locator('#app .big.mhead .dsc:not(.none)').all_inner_texts() == ['10', '12'] and no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
+    assert own_line(page, '#app .big.mhead') == [], own_line(page, '#app .big.mhead')   # a long name wraps, then the race
     page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-long.png')
     go(page, 'match-m3'); page.wait_for_timeout(200)   # not played yet: no numbers, and it says so
     assert page.locator('#app .big.mhead .dsc:not(.none)').count() == 0 and 'Not played yet' in page.inner_text('#app .big.mhead .meta') and page.inner_text('#app .big.mhead .sc').strip() == 'vs'
@@ -141,6 +149,7 @@ with sync_playwright() as p:
     assert hb.locator('.dsc').all_inner_texts() == ['10', '12'] and hb.locator('.sc').inner_text().strip() == 'vs', hb.inner_text()
     assert [a.get_attribute('href') for a in hb.locator('a.tn').all()] == ['#team-long', '#team-red'] and hb.locator('a.fxm').get_attribute('href') == '#match-m2'
     assert edges_ok(page, '#app .big.hres', '.dsc', 22) and no_overflow(page, '#app .big.hres') and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
+    assert hb.locator('.trace').all_inner_texts() == ['(Orc)', '(Human)'] and own_line(page, '#app .big.hres') == [], own_line(page, '#app .big.hres')
     hit = page.eval_on_selector('#app .big.hres', '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
       return [at(e.querySelector('.tn.r .tnn')),at(e.querySelector('.tn:not(.r) .crest')),at(e.querySelector('.dsc')),at(e.querySelector('.sc')),at(e.querySelector('.meta'))]}''')
     assert hit == ['#team-long', '#team-red', '#match-m2', '#match-m2', '#match-m2'], hit
@@ -155,6 +164,7 @@ with sync_playwright() as p:
     assert lb.locator('.dsc').all_inner_texts() == ['0', '2'] and lb.locator('.sc').inner_text().strip() == 'vs', lb.inner_text()
     assert [a.get_attribute('href') for a in lb.locator('a.tn').all()] == ['#team-red', '#team-vik']
     assert edges_ok(page, '#app .big.live', '.dsc', 22) and no_overflow(page, '#app .big.live') and not apart(page, '#app .big.live', ['.dsc', '.tn', '.sc'])
+    assert lb.locator('.trace').count() == 2 and own_line(page, '#app .big.live') == [], own_line(page, '#app .big.live')
     lb.screenshot(path=OUT + '/live-board.png')
 
     # ---------- phone
@@ -165,19 +175,21 @@ with sync_playwright() as p:
     hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m2'])", '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
       return [at(e.querySelector('.h .fxn')),at(e.querySelector('.a .crest')),at(e.querySelector('.meta'))]}''')
     assert hit == ['#team-long', '#team-red', '#match-m2'], hit
+    assert own_line(page, '#app .fx') == [], own_line(page, '#app .fx')
     page.screenshot(path=OUT + '/fx-390.png', full_page=True)
     for mid in ['m1', 'm2', 'm3']:
         go(page, f'match-{mid}'); page.wait_for_timeout(150)
-        assert page.evaluate('document.documentElement.scrollWidth') <= 390 and no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc']), mid
+        assert page.evaluate('document.documentElement.scrollWidth') <= 390 and no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc']) and own_line(page, '#app .big.mhead, #app .card h3') == [], mid
         cols = page.eval_on_selector('#app .big.mhead', "e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"); assert cols == 5, cols   # still side by side on a phone
     go(page, 'match-m1'); assert edges_ok(page, '#app .big.mhead', '.dsc', 14)
     go(page, 'home'); page.wait_for_timeout(200); assert edges_ok(page, '#app .big.hres', '.dsc', 14) and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
+    assert own_line(page, '#app .big.hres, #app .fx') == [], own_line(page, '#app .big.hres, #app .fx')
     page.locator('#app .big.hres').screenshot(path=OUT + '/home-latest-390.png')
     go(page, 'live-m4'); page.wait_for_timeout(400)   # the phone match-flow layout
     assert page.evaluate('document.documentElement.dataset.flow') == 'live'
     assert page.eval_on_selector('#app .big.live', "e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 5
     assert edges_ok(page, '#app .big.live', '.dsc', 14) and no_overflow(page, '#app .big.live') and not apart(page, '#app .big.live', ['.dsc', '.tn', '.sc'])
-    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390 and own_line(page, '#app .big.live') == []
     page.locator('#app .big.live').screenshot(path=OUT + '/live-board-390.png')
     page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-390.png')
     go(page, 'match-m2'); page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-long-390.png')

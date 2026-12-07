@@ -87,7 +87,7 @@ with sync_playwright() as p:
     page.locator('#app .big').screenshot(path=OUT + '/race-tag-390.png')
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     page.set_viewport_size({'width': 1280, 'height': 900})
-    go(page, 'home'); assert '(Norse)' not in page.inner_text('#app .hero, #app .round') if page.locator('#app .round').count() else True   # not on the lists, only on match pages
+    go(page, 'home'); assert '(Norse)' in page.inner_text('#app') and '(Goblin)' in page.inner_text('#app')   # the home lists and the latest result show the races too
     # ... and on the Matches & Results page, after both names in every row
     go(page, 'fixtures')
     r1 = page.inner_text("#app .fx:has(a.fxm[href='#match-m1'])").replace('\n', ' ')
