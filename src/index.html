@@ -2949,12 +2949,13 @@ function statsData(){
     const tr=pTier(totSpp);tierCnt[tr?tr.lvl:0]++;
     const st=pStats(p);lgMa+=num(st.ma);lgSt+=num(st.st);lgAg+=num(st.ag);lgAv+=num(st.av);
     if(st.pa!=null&&st.pa!==''){lgPa+=num(st.pa);lgPaN++}
-    const seen=new Set(),gainedSet=new Set((p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>{const v=skInfo(a.skill);return v?v.n:String(a.skill).trim()}));
-    for(const raw of pSkills(p)){
-      const info=skInfo(raw),nm=info?info.n:raw.trim();if(!nm||seen.has(nm))continue;
+    const seen=new Set();
+    for(const a of (p.adv||[])){
+      if(STAT_VT.has(a.vt)||!a.skill)continue;
+      const raw=String(a.skill).trim(),info=skInfo(raw),nm=info?info.n:raw;if(!nm||seen.has(nm))continue;
       seen.add(nm);
-      const cur=rosterSk.get(nm)||{n:nm,tot:0,adv:0};
-      cur.tot++;if(gainedSet.has(nm))cur.adv++;
+      const cur=rosterSk.get(nm)||{n:nm,tot:0};
+      cur.tot++;
       rosterSk.set(nm,cur);
     }
   }
@@ -2965,7 +2966,7 @@ function statsData(){
   const totStatDn=Object.values(statDec).reduce((a,b)=>a+b,0);
   const topChosen=[...chosenSk.values()].sort((a,b)=>b.tot-a.tot||a.n.localeCompare(b.n));
   const topRand=[...randSk.values()].sort((a,b)=>b.tot-a.tot||a.n.localeCompare(b.n));
-  const topRosterSk=[...rosterSk.values()].sort((a,b)=>b.tot-a.tot||b.adv-a.adv||a.n.localeCompare(b.n));
+  const topRosterSk=[...rosterSk.values()].sort((a,b)=>b.tot-a.tot||a.n.localeCompare(b.n));
   const topValPs=activePs.slice().sort((a,b)=>pValue(b)-pValue(a)||(pst(b.id).spp+num(b.sppAdj))-(pst(a.id).spp+num(a.sppAdj))).slice(0,8);
   const pend=allMs.filter(m=>m.status!=='played').length,gp=G.length;
   const weathers=[...wxMap.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
@@ -2996,8 +2997,8 @@ function vStats(sub='overview'){
         ${X.topChosen.length?`<div class="sbars">${X.topChosen.slice(0,12).map(s=>skBar(s,cMax,`${s.tot}${s.sec?` <span class="tiny mute">(${s.sec}S)</span>`:''}`)).join('')}</div>`:'<p class="mute small" style="margin:10px 0 0">No chosen skill advancements recorded yet.</p>'}
       </section>
       <section class="card glass"><h3>${hico('shield','Most common skills in the league')}</h3>
-        <p class="tiny mute" style="margin:2px 0 0">All active players carrying each skill (starting + gained combined).</p>
-        ${X.topRosterSk.length?`<div class="sbars">${X.topRosterSk.slice(0,12).map(s=>skBar(s,allMax,`${s.tot} <span class="tiny mute">(${Math.round(s.tot/(X.nP||1)*100)}%)</span>`)).join('')}</div>`:'<p class="mute small" style="margin:10px 0 0">No active players on rosters yet.</p>'}
+        <p class="tiny mute" style="margin:2px 0 0">Gained skills (chosen + random) currently on active rosters, excluding innate starting skills.</p>
+        ${X.topRosterSk.length?`<div class="sbars">${X.topRosterSk.slice(0,12).map(s=>skBar(s,allMax,`${s.tot} <span class="tiny mute">(${Math.round(s.tot/(X.nP||1)*100)}%)</span>`)).join('')}</div>`:'<p class="mute small" style="margin:10px 0 0">No gained skills on active rosters yet.</p>'}
       </section>
     </div>
     <div class="grid g2 sec">
@@ -3100,7 +3101,7 @@ function vStats(sub='overview'){
   <div class="grid g2 sec">
     <section class="card glass"><div class="row between"><h3>${hico('spark','Top skills snapshot')}</h3><a class="tiny" href="#stats-skills">Full skill meta →</a></div>
       ${X.topChosen.length?`<p class="tiny mute" style="margin:2px 0 0">Most-picked advancements (chosen):</p><div class="sbars">${X.topChosen.slice(0,6).map(s=>skBar(s,X.topChosen[0].tot,s.tot)).join('')}</div>`:''}
-      ${X.topRosterSk.length?`<p class="tiny mute" style="margin:${X.topChosen.length?'12px':'2px'} 0 0">Most common on active rosters:</p><div class="sbars">${X.topRosterSk.slice(0,X.topChosen.length?5:8).map(s=>skBar(s,X.topRosterSk[0].tot,`${s.tot} <span class="tiny mute">(${Math.round(s.tot/(X.nP||1)*100)}%)</span>`)).join('')}</div>`:'<p class="mute small" style="margin:8px 0 0">No skills recorded yet.</p>'}
+      ${X.topRosterSk.length?`<p class="tiny mute" style="margin:${X.topChosen.length?'12px':'2px'} 0 0">Most common gained skills on active rosters:</p><div class="sbars">${X.topRosterSk.slice(0,X.topChosen.length?5:8).map(s=>skBar(s,X.topRosterSk[0].tot,`${s.tot} <span class="tiny mute">(${Math.round(s.tot/(X.nP||1)*100)}%)</span>`)).join('')}</div>`:(!X.topChosen.length?'<p class="mute small" style="margin:8px 0 0">No gained skills recorded yet.</p>':'')}
     </section>
     <section class="card glass"><h3>${hico('flag','Weather &amp; stadiums played')}</h3>
       ${X.weathers.length?`<div class="sbars">${X.weathers.map(([w,cnt])=>`<div class="sbar-row"><span class="sbar-lbl wx-row">${wxIcon(w,18)}<span>${esc(w)}</span></span><span class="sbar-trk gold"><i style="width:${Math.max(6,Math.round(cnt/wxMax*100))}%"></i></span><span class="sbar-val">${cnt}</span></div>`).join('')}</div>`:'<p class="mute small" style="margin:8px 0 0">Weather is recorded automatically when matches use the pre-game sequence.</p>'}

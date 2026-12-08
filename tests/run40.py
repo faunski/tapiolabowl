@@ -186,5 +186,17 @@ with sync_playwright() as p:
     for _ in range(4): page.click('#lgRand'); page.wait_for_timeout(50); seen.add(page.inner_html('#lgPrev'))
     assert any(s != before for s in seen); page.click('#dlgForm [data-close]')
 
+    # ---------- statistics: "Most common skills in the league" and "Top skills snapshot" exclude innate starting skills
+    for i in range(1, 7):
+        put(page, f'players/b{i}', {**store(page, 'players')[f'b{i}'], 'skills': 'Bone Head, Thick Skull'})
+    for i in [7, 8, 9]:
+        put(page, f'players/r{i}', {**store(page, 'players')[f'r{i}'], 'adv': [{'id': f'rand{i}', 'vt': 'p', 'track': 'rp', 'skill': 'Mighty Blow', 'spp': 3, 'value': 20}]})
+    go(page, 'stats'); page.wait_for_timeout(150)
+    snap = page.locator('#app section.card:has-text("Top skills snapshot")').inner_text()
+    assert 'Bone Head' not in snap and 'Thick Skull' not in snap and 'Block' in snap and 'Mighty Blow' in snap, snap
+    go(page, 'stats-skills'); page.wait_for_timeout(150)
+    common = page.locator('#app section.card:has-text("Most common skills in the league")').inner_text()
+    assert 'Bone Head' not in common and 'Thick Skull' not in common and 'Block' in common and 'Mighty Blow' in common, common
+
     b.close()
 print('ERRORS', errors)
