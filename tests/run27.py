@@ -83,7 +83,7 @@ with sync_playwright() as p:
     assert doc['kind'] == 'lists' and doc['home'] == 'l1' and doc['away'] == 'l2' and doc['status'] == 'scheduled' and doc['by'] == 'own' and doc['date'] == D(-2), doc
     assert doc['homeName'] == 'Euro Vikings' and doc['awayRace'] == 'goblin' and doc['awayCoach'] == 'Coach One', doc
     t = text(page)
-    for want in ['One-off friendly', "doesn't count for the league", 'no MVP, injuries', 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'not played yet']: assert want in t, (want, t[:900])
+    for want in ['Team-list friendly', "doesn't count for the league", 'no MVP, injuries', 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'not played yet']: assert want in t, (want, t[:900])
     assert page.locator('#app .lfxhead .dsc.none').count() == 2 and page.locator('#app [data-act=lfxStart]').count() == 1
     assert page.locator('#app .lfxcard a[href="#block-l1"]').count() == 1   # each side's stat block, one tap away
     assert page.evaluate("[...document.querySelectorAll('.bgart .bgs')].map(e=>e.dataset.art||'')") == ['norse', 'goblin']   # each side's race picture
@@ -120,8 +120,8 @@ with sync_playwright() as p:
     # ---------- in the Matches list, apart from (and not mixed into) the league games
     page.click('#app .back'); page.wait_for_timeout(300); assert page.url.endswith('#fixtures'), page.url
     rows = page.locator('#app .lfxbox .fx.lfx'); assert rows.count() == 1
-    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'one-off friendly' in r0.lower(), r0
-    assert 'One-off friendlies' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
+    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'team-list friendly' in r0.lower(), r0
+    assert 'Team-list friendly' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
     assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
     bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(179, 134, 20)', bg
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'

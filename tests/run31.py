@@ -77,7 +77,7 @@ with sync_playwright() as p:
     fill(page, {'kind': 'lists', 'lhome': 'l1', 'laway': 'l2'}); assert page.input_value('#dlgForm [name=date]') == days[1]; submit(page)
     M = store(page, 'matches'); lf = [k for k, v in M.items() if v.get('kind') == 'lists']; assert len(lf) == 1 and M[lf[0]]['date'] == days[1] and page.url.endswith('#lfx-' + lf[0])
     go(page, 'home'); page.click(f'{cal} [data-act=calDay][data-id="{days[1]}"]'); page.wait_for_timeout(250)
-    g = page.locator(f'{cal} .calday a.cgame.lfx'); assert g.count() == 1 and 'Euro Vikings' in g.inner_text() and 'One-off friendly' in g.inner_text() and g.get_attribute('href') == '#lfx-' + lf[0]
+    g = page.locator(f'{cal} .calday a.cgame.lfx'); assert g.count() == 1 and 'Euro Vikings' in g.inner_text() and 'Team-list friendly' in g.inner_text() and g.get_attribute('href') == '#lfx-' + lf[0]
     assert page.locator(f'{cal} #cd-blk-{days[1]} .dots i').count() == 2
     page.locator(f'{cal}').screenshot(path=OUT + '/cal-oneoff.png')
     # the "Add match" button on the Matches page still starts with no date
