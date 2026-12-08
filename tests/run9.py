@@ -62,9 +62,9 @@ with sync_playwright() as p:
     # re-roll at normal price before the start
     page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(300)
     assert treasury(page, 'reds') == 1000 - 85 - 50
-    # selling it back before the start: full refund, then buy again
-    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(150)
-    assert 'the full 50k goes back' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
+    # selling it back before the start: full refund (no prompt), then buy again
+    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(200)
+    assert not dlg(page) and '50k back in the treasury' in page.inner_text('#toast')
     assert treasury(page, 'reds') == 1000 - 85 and store(page, 'teams')['reds']['rerolls'] == 0
     page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(300)
 
@@ -122,7 +122,7 @@ with sync_playwright() as p:
     # staff removal after the start: nothing back
     go(page, 'team-reds'); tr = treasury(page, 'reds')
     page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(150)
-    assert 'nothing goes back' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
+    assert 'nothing goes back' in page.inner_text('#dlgForm') and '100k' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
     assert treasury(page, 'reds') == tr and store(page, 'teams')['reds']['rerolls'] == 0
     # a coach can't add teams once started
     as_user(page, 'u2', False, 'teams'); assert page.locator('[data-act=addTeam]').count() == 0

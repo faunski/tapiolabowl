@@ -2672,7 +2672,11 @@ function vTeam(id,tab='team'){
   const t=T(id);if(!t)return `<div class="empty">This team doesn't exist (it may have been deleted). <a class="btn sm" href="#teams">Back to teams</a></div>`;
   const d=derive(),c=d.c,x=d.ts[id],$m=teamMoney(t),all=roster(id);
   const act=all.filter(pActive),gone=all.filter(p=>!pActive(p));
-  const ms=d.allMs.filter(m=>m.home===id||m.away===id);
+  const msAll=d.allMs.filter(m=>m.home===id||m.away===id);
+  const ms=[
+    ...msAll.filter(m=>m.status!=='played').sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)||cmpM(a,b)),
+    ...msAll.filter(m=>m.status==='played').sort((a,b)=>(!a.date)-(!b.date)||-cmpM(a,b))
+  ];
   const led=[...S.data.ledger.values()].filter(e=>e.teamId===id).map(e=>({...e,src:'ledger'}));
   for(const m of d.allPlayed){if(m.home===id&&num(m.winH))led.push({id:'w'+m.id,amount:num(m.winH),note:'Winnings vs '+tname(m.away),date:m.date,src:'match',mid:m.id});if(m.away===id&&num(m.winA))led.push({id:'w'+m.id,amount:num(m.winA),note:'Winnings vs '+tname(m.home),date:m.date,src:'match',mid:m.id})}
   led.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||num(b.at)-num(a.at));
@@ -5269,10 +5273,12 @@ async function staffBuy(tid,k){
 }
 async function staffRemove(tid,k){
   const t0=T(tid),def=STAFF[k];if(!t0||!def||staffBusy.has(tid))return;
-  const refund=started()?0:staffRefund(t0,k),noun=staffNoun(k);
-  const why=started()?'The league has started, so nothing goes back to the treasury.':refund?`The league hasn't started yet, so the full ${fmtK(refund)} goes back to the treasury.`:'Nothing was paid for it, so nothing goes back to the treasury.';
-  const ok=await confirmDlg(k==='apothecary'?'Let the apothecary go':'Remove '+aN(k),`Remove ${k==='apothecary'?'the apothecary':'one '+noun}? ${why}`,'Remove');
-  closeDlg();if(!ok)return;
+  if(started()){
+    const noun=staffNoun(k),buyBack=staffPrice(t0,k);
+    const rebuy=buyBack?` Buying ${k==='apothecary'?'it':'one'} back later costs ${fmtK(buyBack)}${k==='rerolls'?' (double price)':''}.`:'';
+    const ok=await confirmDlg(k==='apothecary'?'Let the apothecary go':'Remove '+aN(k),`Remove ${k==='apothecary'?'the apothecary':'one '+noun}? The league has started, so nothing goes back to the treasury.${rebuy}`,'Remove');
+    closeDlg();if(!ok)return;
+  }
   if(staffBusy.has(tid))return;staffBusy.add(tid);
   try{
     const t=T(tid),cur=staffCount(t,k);if(cur<=(def.min||0))return;
@@ -6314,8 +6320,8 @@ const MD_ACT={
       logEv(`${tname(tidOf(m,w))} forfeited ${tname(m.home)} v ${tname(m.away)}`,'#match-'+id);location.hash='#post-'+id}})},
   async backToLive(id){if(!await confirmDlg('Back to the live match','Go back to the live match? Everyone moves back to the live page and logging opens again.','Back to live'))return;closeDlg();
     try{if(mPhase(M(id))!=='post')return;delete postDraft[id];delete postUi[id];for(const e of evList().filter(e=>e.t==='forfeit'))await del('matches/'+id+'/events',e.id).catch(()=>{});await patch('matches',id,{phase:'live',forfeit:null,postState:null,live:{on:true,updatedAt:Date.now()}});location.hash='#live-'+id}catch(e){fail(e)}},
-  async cancelLive(id){if(!await confirmDlg('Cancel live match','Stop the live match and delete everything logged in it? The match goes back to “still to play”.','Cancel live match'))return;
-    try{for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting');const cur=M(id),o=strip(cur);delete o.live;delete o.phase;delete o.postState;preStartSent.delete(id);await put('matches',id,o);closeDlg();location.hash='#match-'+id;toast('Live match cancelled.')}catch(e){closeDlg();fail(e)}},
+  async cancelLive(id){if(!await confirmDlg('Cancel live match','Stop the live match and delete everything logged in it? Pre-game and post-game rolls will be reset, and the match goes back to “still to play”.','Cancel live match'))return;
+    try{for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting');const cur=M(id),o=strip(cur);for(const k of ['live','phase','pre','postState','postRolls','mvpRoll','forfeit'])delete o[k];o.updatedAt=Date.now();delete preUi[id];delete postDraft[id];delete postUi[id];delete diceLast[id];preStartSent.delete(id);await put('matches',id,o);closeDlg();location.hash='#match-'+id;toast('Live match cancelled.')}catch(e){closeDlg();fail(e)}},
   poPicDel(id,el){const D=postOf(M(id));(D.pics||[]).splice(int0(el.dataset.i),1);D.picMsg='';schedule()},
   poRoll(id,el){const m=M(id),n=el.dataset.n,k=el.dataset.k;
     if(n==='ff'){const df=int0(T(tidOf(m,k.slice(-1).toLowerCase()))?.fans)||1,d=roll(3);return savePostRoll(id,k,df+d,'rolled',`D3 ${d} + ${df} dedicated fans`)}

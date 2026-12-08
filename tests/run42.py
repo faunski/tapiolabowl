@@ -71,8 +71,8 @@ with sync_playwright() as p:
     page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(200)
     if dlg(page): submit(page); page.wait_for_timeout(200)
     assert store(page, 'teams')[tid]['fans'] == 2 and treasury(page, tid) == 1040
-    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(200)
-    assert store(page, 'teams')[tid]['rerolls'] == 0 and treasury(page, tid) == 1090
+    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(200)
+    assert not dlg(page) and store(page, 'teams')[tid]['rerolls'] == 0 and treasury(page, tid) == 1090
 
     # ---------- start the league: the dialog lists what changes
     put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 0, 'rerollCost': 60, 'fans': 1, 'ownerId': 'own', 'createdAt': 2})
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     assert store(page, 'teams')[tid]['rerolls'] == 1 and treasury(page, tid) == 990, treasury(page, tid)
     go(page, 'team-' + tid); assert int(tiles(page)[0].rstrip('k')) - int(tv0.rstrip('k')) == 50, (tv0, tiles(page)[0])
     page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(150)
-    assert 'nothing goes back' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
+    assert 'nothing goes back' in page.inner_text('#dlgForm') and '100k' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
     assert treasury(page, tid) == 990 and store(page, 'teams')[tid]['rerolls'] == 0
     # fans: no buttons for the coach; team details locked to the notes; no new teams
     assert page.locator('[data-act=staff][data-k=fans]').count() == 0

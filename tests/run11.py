@@ -64,8 +64,8 @@ with sync_playwright() as p:
 
     # ---------- fans while building: 10k each, refundable; max 6
     page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(200); assert 'most you can buy' in page.inner_text('#toast')
-    page.click('[data-act=staff][data-k=fans][data-d="-1"]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
-    assert store(page, 'teams')[tid]['fans'] == 5 and treasury(page, tid) == 1000 - 40
+    page.click('[data-act=staff][data-k=fans][data-d="-1"]'); page.wait_for_timeout(250)
+    assert not dlg(page) and store(page, 'teams')[tid]['fans'] == 5 and treasury(page, tid) == 1000 - 40
 
     # ---------- hiring: roster profile only, limits are hard for coaches
     page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
