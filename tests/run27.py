@@ -120,7 +120,7 @@ with sync_playwright() as p:
     # ---------- in the Matches list, apart from (and not mixed into) the league games
     page.click('#app .back'); page.wait_for_timeout(300); assert page.url.endswith('#fixtures'), page.url
     rows = page.locator('#app .lfxbox .fx.lfx'); assert rows.count() == 1
-    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'One-off' in r0 and 'Friendly' in r0, r0
+    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'one-off friendly' in r0.lower(), r0
     assert 'One-off friendlies' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
     assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
     bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(179, 134, 20)', bg

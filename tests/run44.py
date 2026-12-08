@@ -1,4 +1,4 @@
-# Match banners say the match type (League / Friendly) in small letters in the bottom left corner, as well as showing it by colour.
+# Match banners and match rows say the match type in small letters in the bottom left corner (League – Round 1, Friendly, Playoff, One-off friendly), and the middle line no longer repeats it; Final is red, Upcoming yellow.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -42,16 +42,32 @@ with sync_playwright() as p:
     put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 1, 'rerollCost': 60, 'fans': 3, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
     put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'date': '2026-12-01', 'home': 'reds', 'away': 'blues', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 1, 'acas': 0, 'createdAt': 1})
     put(page, 'matches/m1', {'kind': 'friendly', 'date': '2026-12-05', 'home': 'blues', 'away': 'reds', 'status': 'played', 'hs': 0, 'as': 0, 'hcas': 0, 'acas': 0, 'createdAt': 2})
-    lab = lambda: page.eval_on_selector('#app .big.mhead', "e=>{const s=getComputedStyle(e,'::before'),b=e.getBoundingClientRect();return [s.content,s.position,s.left,s.bottom,b.width]}")
-    go(page, 'match-m0'); l = lab(); assert l[0] == '"League"' and l[1] == 'absolute', l
-    page.screenshot(path=f'{OUT}/r44_league_dark.png'); page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_banner_dark.png')
-    go(page, 'match-m1'); l = lab(); assert l[0] == '"Friendly"', l
-    page.screenshot(path=f'{OUT}/r44_friendly_dark.png')
-    page.evaluate("document.documentElement.dataset.theme='light'"); go(page, 'match-m1'); assert lab()[0] == '"Friendly"'
-    page.screenshot(path=f'{OUT}/r44_friendly_light.png')
-    go(page, 'home'); assert page.eval_on_selector('#app .big.mhead.hres', "e=>getComputedStyle(e,'::before').content") == '"Friendly"'   # latest result on the home page
-    page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate("document.documentElement.dataset.theme='dark'"); go(page, 'match-m0'); no_overflow(page)
-    assert lab()[0] == '"League"'
-    page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_league_390.png')
+    put(page, 'matches/m2', {'kind': 'league', 'round': 2, 'date': '2026-12-20', 'home': 'blues', 'away': 'reds', 'status': 'scheduled', 'createdAt': 3})
+    tag = lambda sel='#app .big.mhead': page.locator(sel + ' .mktag').first.inner_text()
+    box = lambda sel: page.eval_on_selector(sel, "e=>{const b=e.getBoundingClientRect(),c=e.closest('.big,.fx').getBoundingClientRect();return [b.left-c.left,c.bottom-b.bottom,b.width]}")
+    bg = lambda sel: page.eval_on_selector(sel, 'e=>getComputedStyle(e).color')
+    go(page, 'match-m0'); assert tag().lower() == 'league – round 1', tag()
+    meta = page.inner_text('#app .big.mhead .meta'); assert 'Round 1' not in meta.replace(tag(), '') and 'Dec 1, 2026' in meta, meta
+    l = box('#app .big.mhead .mktag'); assert l[0] < 40 and l[1] < 30, l   # bottom left corner
+    assert bg('#app .big.mhead .sb-st.final') == 'rgb(255, 170, 166)'   # Final in red
+    page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_banner_dark.png')
+    go(page, 'match-m1'); assert tag().lower() == 'friendly'
+    assert 'Friendly' not in page.inner_text('#app .big.mhead .meta').replace(tag(), '')
+    go(page, 'match-m2'); assert tag().lower() == 'league – round 2'
+    assert bg('#app .big.mhead .sb-st.up') == 'rgb(245, 216, 130)'   # Upcoming in yellow
+    page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_banner_up.png')
+    # the home page: latest result banner and every row under Coming up and Latest results
+    go(page, 'home'); assert tag('#app .big.mhead.hres').lower() == 'friendly'
+    rows = page.locator('#app .fx'); tags = [rows.nth(i).locator('.mktag').inner_text().lower() for i in range(rows.count())]
+    assert 'league – round 2' in tags and 'league – round 1' in tags and len(tags) == rows.count(), tags
+    page.screenshot(path=f'{OUT}/r44_home_dark.png', full_page=True)
+    page.evaluate("document.documentElement.dataset.theme='light'"); go(page, 'home'); page.screenshot(path=f'{OUT}/r44_home_light.png', full_page=True)
+    go(page, 'fixtures'); assert page.locator('#app .fx .mktag').count() == page.locator('#app .fx').count() == 3
+    page.screenshot(path=f'{OUT}/r44_fixtures_light.png', full_page=True)
+    page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate("document.documentElement.dataset.theme='dark'")
+    for h in ['match-m0', 'home', 'fixtures']:
+        go(page, h); no_overflow(page)
+    go(page, 'match-m0'); page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_league_390.png')
+    go(page, 'home'); page.screenshot(path=f'{OUT}/r44_home_390.png', full_page=True)
     b.close()
 print('ERRORS', errors)
