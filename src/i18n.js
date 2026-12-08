@@ -39,7 +39,7 @@ const I18N=(()=>{
     return {on:false,t:s=>s};
   }
   const fill=(v,caps)=>v.replace(/\{(\d+)(t?)\}/g,(_,i,t)=>{const c=caps[+i]??'';return t?(tr(c)??c):c});
-  const EDGE=[[/^(← |‹ |« |: |, |— |– |· )(.+)$/,1],[/^(.+?)( →| ›| »|:|…|\.\.\.)$/,2]];
+  const EDGE=[[/^(← |‹ |« |: |, |— |– |· )(.+)$/,1],[/^(.+?)( →| ›| »|:|…|\.\.\.| ·)$/,2]];
   function tr(s,depth=0){
     const k=norm(s);if(!k||!/[A-Za-z]/.test(k))return null;
     let v=exact.get(k);if(v!=null)return v;

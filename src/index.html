@@ -3335,8 +3335,8 @@ function listText(L){
 }
 const safeName=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'roster').slice(0,80);
 /* Skills for the printed sheets: starting skills plain; skills gained later in italics, blue for primary and green for secondary. */
-const SK_LEGEND_APP='Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary, <i class="sk-s">green</i> = secondary.';
-const SK_LEGEND='Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary skill, <i class="sk-s">green</i> = secondary skill.';
+const SK_LEGEND_APP=tt('Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary, <i class="sk-s">green</i> = secondary.');
+const SK_LEGEND=tt('Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary skill, <i class="sk-s">green</i> = secondary skill.');
 function skCell(base,extra){
   const e=esc,b=String(base||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>e(x));
   const x=extra.map(([s,k])=>`<span class="sk-add${k==='P'?' sk-p':k==='S'?' sk-s':''}">${e(s)}</span>`);
@@ -3448,10 +3448,17 @@ function vTeamBlock(id){
     acts:`<a class="btn" href="#roster-${esc(id)}">Roster</a><button class="btn" data-act="teamPrint" data-id="${esc(id)}">${ICO.printer}Printable roster (PDF)</button>`,
     status:`<p class="small mute" style="margin:0">${roster(id).filter(pActive).length} players${(t.inducements||[]).length?' · inducements listed below':''}</p>`});
 }
+/* Finnish mode: the roster PDF's labels (the stat block on the page is translated by the page translator) */
+function sheetTr(o){
+  const T=v=>typeof v==='string'?tt(v):v;
+  return {...o,sub:T(o.sub),status:T(o.status),tierShort:T(o.tierShort),errors:(o.errors||[]).map(T),meta:(o.meta||[]).map(([k,v])=>[T(k),T(v)]),extra:(o.extra||[]).map(([k,v])=>[T(k),T(v)]),
+    cols:(o.cols||[]).map(c=>({...c,h:T(c.h)})),
+    pdfRows:(o.pdfRows||[]).map(r=>({...r,pos:r.star?T(r.pos):r.pos,flags:(r.flags||[]).map(f=>({...f,t:T(f.t)})),skills:(r.skills||[]).map(x=>x.t==='See Star Player card'?{...x,t:T(x.t)}:x)}))};
+}
 async function offerSheet(name,sheetData,text){
   if(!S.dl){openDlg('Printable roster',`<p class="small">Downloads aren't available in this view, so here's the roster as text to copy.</p><textarea readonly style="min-height:300px">${esc(text)}</textarea>`,{submit:''});return}
   try{
-    const pdf=await BBRosterPDF.build(sheetData);
+    const pdf=await BBRosterPDF.build(LANG==='fi'?sheetTr(sheetData):sheetData);
     await S.dl.save({filename:safeName(name)+' roster.pdf',data:pdf,mimeType:'application/pdf'});
     toast('Roster PDF saved (A4 landscape).');
   }catch(err){const c=err&&err.code;if(c==='declined')return;if(c==='rate_limited'){toast('A download is already waiting for you to confirm.');return}

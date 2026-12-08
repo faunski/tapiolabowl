@@ -4,6 +4,7 @@
    WinAnsi Nordic character support (ä ö å Ä Ö Å), colour-coded gained skills, and automatic pagination. */
 (function () {
   'use strict';
+  const _t = v => (typeof tt === 'function' ? tt(v) : v);   // Finnish mode (src/i18n.js); English otherwise
 
   // A4 Landscape in PDF points (297mm x 210mm)
   const PW = 841.89, PH = 595.28;
@@ -539,27 +540,27 @@
     // Column specs (total = CW = 789.89 pt)
     const cols = isTeam ? [
       { k: 'num',  h: '#',               w: 26,     align: 'center' },
-      { k: 'pos',  h: 'Position',        w: 112,    align: 'left' },
-      { k: 'name', h: 'Name',            w: 122,    align: 'left' },
+      { k: 'pos',  h: _t('Position'),        w: 112,    align: 'left' },
+      { k: 'name', h: _t('Name'),            w: 122,    align: 'left' },
       { k: 'ma',   h: 'MA',              w: 28,     align: 'center', stat: true },
       { k: 'st',   h: 'ST',              w: 28,     align: 'center', stat: true },
       { k: 'ag',   h: 'AG',              w: 32,     align: 'center', stat: true },
       { k: 'pa',   h: 'PA',              w: 32,     align: 'center', stat: true },
       { k: 'av',   h: 'AV',              w: 32,     align: 'center', stat: true },
-      { k: 'sk',   h: 'Skills & Traits', w: 271.89, align: 'left' },
+      { k: 'sk',   h: _t('Skills & Traits'), w: 271.89, align: 'left' },
       { k: 'spp',  h: 'SPP',             w: 42,     align: 'center' },
-      { k: 'val',  h: 'Value',           w: 64,     align: 'right' }
+      { k: 'val',  h: _t('Value'),           w: 64,     align: 'right' }
     ] : [
       { k: 'num',  h: '#',               w: 26,     align: 'center' },
-      { k: 'pos',  h: 'Position',        w: 120,    align: 'left' },
-      { k: 'name', h: 'Name',            w: 128,    align: 'left' },
+      { k: 'pos',  h: _t('Position'),        w: 120,    align: 'left' },
+      { k: 'name', h: _t('Name'),            w: 128,    align: 'left' },
       { k: 'ma',   h: 'MA',              w: 29,     align: 'center', stat: true },
       { k: 'st',   h: 'ST',              w: 29,     align: 'center', stat: true },
       { k: 'ag',   h: 'AG',              w: 33,     align: 'center', stat: true },
       { k: 'pa',   h: 'PA',              w: 33,     align: 'center', stat: true },
       { k: 'av',   h: 'AV',              w: 33,     align: 'center', stat: true },
-      { k: 'sk',   h: 'Skills & Traits', w: 294.89, align: 'left' },
-      { k: 'val',  h: 'Cost',            w: 64,     align: 'right' }
+      { k: 'sk',   h: _t('Skills & Traits'), w: 294.89, align: 'left' },
+      { k: 'val',  h: _t('Cost'),            w: 64,     align: 'right' }
     ];
     let cxAcc = MX;
     for (const c of cols) { c.x = cxAcc; cxAcc += c.w; }
@@ -591,7 +592,7 @@
 
     // Right status / league pill
     const rightX = MX + CW - 16;
-    const pillLabel = isTeam ? 'LEAGUE ROSTER' : (o.ok ? 'LEGAL ROSTER' : 'NOT LEGAL');
+    const pillLabel = _t(isTeam ? 'LEAGUE ROSTER' : (o.ok ? 'LEGAL ROSTER' : 'NOT LEGAL'));
     const pillBg = isTeam ? C.pillBg : (o.ok ? C.okBg : C.badBg);
     const pillInk = isTeam ? C.forest : (o.ok ? C.okInk : C.badInk);
     const pillBorder = isTeam ? C.gold : (o.ok ? C.okInk : C.badInk);
@@ -602,7 +603,7 @@
     const pCount = (o.playerCount ?? (o.pdfRows || []).length);
     const sCount = o.starCount || 0;
     const countTxt = `${pCount} player${pCount === 1 ? '' : 's'}${sCount ? ` + ${sCount} Star${sCount === 1 ? '' : 's'}` : ''}`;
-    pg.text(countTxt, rightX, y + 41.5, 'F2', 8.2, C.inkSoft, 'right');
+    pg.text(_t(countTxt), rightX, y + 41.5, 'F2', 8.2, C.inkSoft, 'right');
     const rightSub = isTeam ? (o.seasonLabel || '') : (o.tierShort || '');
     if (rightSub) pg.text(fitText(rightSub, 'F1', 7.8, 195), rightX, y + 52.5, 'F1', 7.8, C.mute, 'right');
 
@@ -610,8 +611,8 @@
     const titleX = MX + 70;
     const titleMaxW = rightX - Math.max(pw, 155) - titleX - 14;
     let titleSize = 21;
-    while (titleSize > 13 && textWidth(o.title || 'Team Roster', 'F5', titleSize) > titleMaxW) titleSize -= 1;
-    pg.text(fitText(o.title || 'Team Roster', 'F5', titleSize, titleMaxW), titleX, y + 30, 'F5', titleSize, C.ink);
+    while (titleSize > 13 && textWidth(o.title || _t('Team Roster'), 'F5', titleSize) > titleMaxW) titleSize -= 1;
+    pg.text(fitText(o.title || _t('Team Roster'), 'F5', titleSize, titleMaxW), titleX, y + 30, 'F5', titleSize, C.ink);
     pg.line(titleX, y + 36.5, titleX + Math.min(180, titleMaxW), y + 36.5, C.gold, 0.8);
     pg.text(fitText(o.sub || '', 'F1', 9.2, titleMaxW), titleX, y + 49, 'F1', 9.2, C.mute);
     y += bh + 7;
@@ -666,7 +667,7 @@
       // Compact continuation header
       pg.rect(MX, y, CW, 24, C.parch, C.forest, 0.75);
       pg.rect(MX + 0.5, y + 0.5, 5, 23, c1);
-      pg.text(fitText((o.title || 'Team Roster') + ' — Roster (continued)', 'F5', 11.5, CW - 160), MX + 13, y + 15.5, 'F5', 11.5, C.ink);
+      pg.text(fitText((o.title || _t('Team Roster')) + ' — ' + _t('Roster (continued)'), 'F5', 11.5, CW - 160), MX + 13, y + 15.5, 'F5', 11.5, C.ink);
       pg.text(fitText(o.sub || '', 'F1', 8, 220), MX + CW - 10, y + 15.2, 'F1', 8, C.mute, 'right');
       y += 30;
       if (withTableHead) drawTableHeader();
@@ -678,7 +679,7 @@
     if (!rows.length) {
       const rh = 28;
       pg.rect(MX, y, CW, rh, C.white, C.rule, 0.45);
-      pg.text('No players added to this roster yet.', MX + CW / 2, y + 17.5, 'F3', 9.2, C.mute, 'center');
+      pg.text(_t('No players added to this roster yet.'), MX + CW / 2, y + 17.5, 'F3', 9.2, C.mute, 'center');
       y += rh;
     } else {
       const colPos = cols.find(c => c.k === 'pos');
@@ -750,14 +751,14 @@
     // ---------- 4. Extra Info / Errors / Notes Box ----------
     const infoBlocks = [];
     if (!isTeam && !o.ok && (o.errors || []).length) {
-      infoBlocks.push({ label: 'Problems to fix: ', text: o.errors.join(' '), err: true });
+      infoBlocks.push({ label: _t('Problems to fix:') + ' ', text: o.errors.join(' '), err: true });
     }
     for (const [k, v] of o.extra || []) {
       if (v) infoBlocks.push({ label: `${k}: `, text: String(v) });
     }
     if (o.notes && String(o.notes).trim()) {
       const paras = String(o.notes).trim().split(/\r?\n/);
-      paras.forEach((p, i) => infoBlocks.push({ label: i === 0 ? 'Notes: ' : '', text: p }));
+      paras.forEach((p, i) => infoBlocks.push({ label: i === 0 ? _t('Notes:') + ' ' : '', text: p }));
     }
 
     if (infoBlocks.length) {
@@ -807,19 +808,19 @@
         p.diamond(MX + CW - 5.5, gy + 5.5, 1.9, C.gold);
         p.diamond(MX + CW - 5.5, gy + gh - 5.5, 1.9, C.gold);
 
-        const badgeLbl = 'SKILL GLOSSARY';
+        const badgeLbl = _t('SKILL GLOSSARY');
         const bpw = Math.max(92, textWidth(badgeLbl, 'F2', 8.0) + 18);
         const rx = MX + CW - 16;
         p.rect(rx - bpw, gy + 12, bpw, 18, C.pillBg, C.gold, 0.85);
         p.text(badgeLbl, rx - bpw / 2, gy + 23.8, 'F2', 8.0, C.forest, 'center');
 
         const titleMax = rx - bpw - (MX + 16) - 12;
-        const gTitle = `${o.title || 'Team'} — Skill Glossary${cont ? ' (continued)' : ''}`;
+        const gTitle = `${o.title || _t('Team')} — ${_t(cont ? 'Skill Glossary (continued)' : 'Skill Glossary')}`;
         let ts = 15.5;
         while (ts > 11 && textWidth(gTitle, 'F5', ts) > titleMax) ts -= 0.8;
         p.text(fitText(gTitle, 'F5', ts, titleMax), MX + 15, gy + 20.5, 'F5', ts, C.ink);
         const subTxt = `${entries.length} skill${entries.length === 1 ? '' : 's'} & trait${entries.length === 1 ? '' : 's'} on this roster`;
-        p.text(fitText(subTxt, 'F1', 8.4, titleMax), MX + 15, gy + 33.5, 'F1', 8.4, C.mute);
+        p.text(fitText(_t(subTxt), 'F1', 8.4, titleMax), MX + 15, gy + 33.5, 'F1', 8.4, C.mute);
         return gy + gh + 8;
       };
 
@@ -900,7 +901,7 @@
       }
     }
 
-    return assemblePDF(pages, badge, (o.title || 'Team') + ' Roster');
+    return assemblePDF(pages, badge, (o.title || _t('Team')) + ' ' + _t('Roster'));
   }
 
   window.BBRosterPDF = { build: buildRosterPDF, PW, PH };

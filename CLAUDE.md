@@ -16,4 +16,5 @@ Read `README.md` first for the layout. These are the working rules.
 - The app also has a Claude-artifact build (`build/claude/`), which is no longer the live site; the live site is the Firebase one in `site/`.
 - Per-race backgrounds: add `assets/art-<race key>.jpg` (about 1500 px wide, JPEG quality 80), a `[data-art=<key>]` CSS rule next to the others, and the key to `RACE_ART`. The same picture is then used on that race's team pages and on its side of match pages (home team left, away team right, fading together; a race without a picture shows the league picture on its side).
 - Hosting moved from Netlify to Cloudflare in December 2026; the old https://tapiolabowl.netlify.app address is no longer the live site.
+- Finnish translation: any new or changed English text on the page needs its Finnish in `src/i18n/fi-*.js` (see README “Finnish”). Keep game terms in English. Check with the audit mode (`window.__i18nAudit=1`) and `tests/run43.py`.
 - Never put real secrets in the repo (it's public). The Firebase web config in `firebase/fb-config.js` is public by design.
