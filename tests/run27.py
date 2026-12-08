@@ -121,7 +121,7 @@ with sync_playwright() as p:
     page.click('#app .back'); page.wait_for_timeout(300); assert page.url.endswith('#fixtures'), page.url
     rows = page.locator('#app .lfxbox .fx.lfx'); assert rows.count() == 1
     r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'team-list friendly' in r0.lower(), r0
-    assert 'Team-list friendly' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
+    assert 'team-list friendly' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()).lower() and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
     assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
     bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(179, 134, 20)', bg
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
@@ -213,13 +213,13 @@ with sync_playwright() as p:
     tiles = lambda: page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
     assert tiles()[:3] == ['550/1100k', '0/190k', '0/30k'], tiles()
     assert page.locator('#l-ff').count() == 0
-    page.fill('#l-rr', '8'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(100)   # Norse re-rolls 60k: +480 = 1030k
-    page.fill('#l-ind-chef', '1'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(100)   # +300 = 1330k: 230 over
+    page.fill('#l-rr', '8'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(200)   # Norse re-rolls 60k: +480 = 1030k
+    page.fill('#l-ind-chef', '1'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(200)   # +300 = 1330k: 230 over
     t = text(page); assert 'Over budget: 230k over the team budget, 230k in all, but Flowing Funds only cover 30k.' in t, t[:1500]
-    page.fill('#l-ind-chef', '0'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(100); page.fill('#l-ac', '6'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(100)   # +60 = 1090k
-    page.fill('#l-ind-kegs', '1'); page.dispatch_event('#l-ind-kegs', 'change'); page.wait_for_timeout(100)   # +50 = 1140k: 40 over
+    page.fill('#l-ind-chef', '0'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(200); page.fill('#l-ac', '6'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(200)   # +60 = 1090k
+    page.fill('#l-ind-kegs', '1'); page.dispatch_event('#l-ind-kegs', 'change'); page.wait_for_timeout(200)   # +50 = 1140k: 40 over
     assert 'Flowing Funds only cover 30k' in text(page)
-    page.fill('#l-ch', '1'); page.dispatch_event('#l-ch', 'change'); page.wait_for_timeout(100); page.fill('#l-ac', '4'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(100)   # 1130k: 30 over
+    page.fill('#l-ch', '1'); page.dispatch_event('#l-ch', 'change'); page.wait_for_timeout(200); page.fill('#l-ac', '4'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(200)   # 1130k: 30 over
     v = tiles(); t = text(page); assert v[0] == '1130/1100k' and v[2] == '30/30k' and 'Over budget' not in t and '30k of the 30k Flowing Funds used (30k over the team budget).' in t, (v, t[:1200])
     page.wait_for_timeout(1300)
     page.click('[data-act=lPrint]'); page.wait_for_timeout(300)

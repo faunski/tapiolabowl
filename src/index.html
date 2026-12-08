@@ -372,7 +372,7 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 <style>
 /* scoreboard rows for fixtures and results */
 /* a match in a list: score | home team | vs | away team | score; the row opens the match, the names open the teams */
-.fx{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 16px 11px;border-bottom:1px solid var(--line)}
+.fx{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:18px 16px 12px;border-bottom:1px solid var(--line)}
 .fxm{position:absolute;inset:0;z-index:1}.fxm:focus-visible{outline:2px solid var(--acc);outline-offset:-3px;border-radius:6px}
 .fx:hover{background:var(--soft)}.fx .meta{position:relative;z-index:0}
 .fx .h,.fx .a{display:flex;align-items:center;gap:14px;min-width:0;justify-self:stretch}.fx .h{justify-content:flex-end;text-align:right}.fx .a{justify-content:flex-start}
@@ -1123,22 +1123,21 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .sb-st.final{background:color-mix(in srgb,#e5484d 24%,transparent);color:#ffaaa6;border-color:color-mix(in srgb,#e5484d 55%,transparent)}
 .sb-st.up{background:color-mix(in srgb,#e2b342 22%,transparent);color:#f5d882;border-color:color-mix(in srgb,#e2b342 50%,transparent)}
 /* side-wing awards & tidbits: sit in the free outer left/right space of wide match banners without adding vertical height; hidden when narrow */
-.fx-wing{position:relative;z-index:0;pointer-events:none;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.fx-wing{position:relative;z-index:0;pointer-events:none;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
 .fx-wing.wh{margin-right:auto;align-items:flex-start;text-align:left}
 .fx-wing.wa{margin-left:auto;align-items:flex-end;text-align:right}
-.fx-wrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;max-width:100%}
+.fx-wrow{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;max-width:100%}
 .fx-wing.wh .fx-wrow{justify-content:flex-start}
 .fx-wing.wa .fx-wrow{justify-content:flex-end}
-.fx-aw{display:inline-flex;align-items:center;gap:4px;font:600 11.5px/1.2 Barlow,sans-serif;color:#ece4d1;max-width:165px;min-width:0}
+.fx-aw{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.25 Barlow,sans-serif;color:#ece4d1;max-width:100%;min-width:0}
 .fx-aw>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fx-aw.td{color:#c9f7d8}
 .fx-aw.mvp{color:#fce59f}
 .fx-aw.inj{color:#ffc4c1}
 .fx-aw.gold{color:#f7dc84}
 .fx-aw.ctv{color:#f6cf54}
-.fx-tv{display:inline-flex;align-items:baseline;gap:6px;font:800 24px/1 "Saira Condensed",sans-serif;letter-spacing:.02em;color:#f6cf54;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap}
-.fx-tv .fx-ico{width:20px;height:20px;align-self:center;transform:translateY(-1px)}
-.fx-tv-k{font:700 14px/1 "Saira Condensed",sans-serif;letter-spacing:.06em;opacity:.85}
+.fx-tv{display:inline-flex;align-items:baseline;gap:5px;font:800 24px/1 "Saira Condensed",sans-serif;letter-spacing:.02em;color:#f6cf54;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap}
+.fx-tv-k{font-weight:700;letter-spacing:.04em;opacity:.88}
 .fx-wing .abbr{text-decoration:none;cursor:inherit}
 .fxn .trace.fx-meta,.big.mhead .tnn .trace.fx-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 6px;white-space:normal;opacity:1}
 .fx .h .fxn .trace.fx-meta,.big.mhead .tn.r .tnn .trace.fx-meta{justify-content:flex-end}
@@ -1152,7 +1151,7 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 @container (max-width:640px){.fx .h .fxn .trace.fx-meta,.fx .a .fxn .trace.fx-meta{justify-content:center}.trace.fx-meta .tr-r{white-space:normal}}
 @media (max-width:600px){.big.mhead .tn .tnn .trace.fx-meta,.big.mhead .tn.r .tnn .trace.fx-meta{justify-content:center}.big.mhead .trace.fx-meta .tr-r{white-space:normal}}
 .fx-ico{flex:none;width:14px;height:14px;display:inline-block;vertical-align:middle;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
-.fxmotto{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 500 12px/1.25 Barlow,sans-serif;color:#d6ccb5;opacity:.9}
+.fxmotto{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 500 12.5px/1.3 Barlow,sans-serif;color:#d6ccb5;opacity:.9}
 .big.mhead.hres{container-type:inline-size}
 .big.mhead .mh,.big.mhead .ma{display:flex;align-items:center;gap:14px;min-width:0;justify-self:stretch}
 .big.mhead .mh{justify-content:flex-end;text-align:right}.big.mhead .ma{justify-content:flex-start}
@@ -1713,16 +1712,15 @@ const FX_ICO={
   em:_fxi('<circle cx="8" cy="8" r="6.2" fill="#e06745" stroke="#631b10" stroke-width="1.1"/><path d="M9.4 2.3L7 7.6l2.4.8L6.6 13.7" fill="none" stroke="#240b07" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'),
   fanUp:_fxi('<path d="M3.4 2.2v12" stroke="#d8cbb0" stroke-width="1.5" stroke-linecap="round"/><path d="M4.2 2.8l9.2 3.1-9.2 3.3z" fill="#52d188" stroke="#185934" stroke-width=".9" stroke-linejoin="round"/>'),
   fanDn:_fxi('<path d="M3.4 2.2v12" stroke="#d8cbb0" stroke-width="1.5" stroke-linecap="round"/><path d="M4.2 2.8l9.2 3.1-9.2 3.3z" fill="#ef6f6c" stroke="#6b1a1c" stroke-width=".9" stroke-linejoin="round"/>'),
-  ctv:_fxi('<path d="M8 1.7l5.4 2.1v4.4c0 3.3-2.3 5.4-5.4 6.2-3.1-.8-5.4-2.9-5.4-6.2V3.8z" fill="#e2bb58" stroke="#6b4d0e" stroke-width="1"/><path d="M8 3.2v9.6c2.2-.7 3.8-2.3 3.8-4.7V4.7z" fill="#f6da86" opacity=".55"/>'),
   tier:_fxi('<path d="M2 12.2L3.2 4.8l3.1 2.8L8 3.2l1.7 4.4 3.1-2.8L14 12.2z" fill="#f0c755" stroke="#734f0d" stroke-width="1" stroke-linejoin="round"/><rect x="2.2" y="12" width="11.6" height="1.8" rx=".7" fill="#d9a62e" stroke="#734f0d" stroke-width=".8"/>'),
   rule:_fxi('<rect x="3" y="2.2" width="10" height="11.6" rx="1.6" fill="#f0e4c6" stroke="#6e5c3d" stroke-width="1"/><path d="M5.4 5.5h5.2M5.4 8h5.2M5.4 10.5h3.5" stroke="#6e5c3d" stroke-width="1.15" stroke-linecap="round"/>')
 };
 const fxAw=(ico,txt,cls='',tip='')=>`<span class="fx-aw${cls?' '+cls:''}"${tip?` title="${esc(tip)}"`:''}>${FX_ICO[ico]||''}<span>${esc(txt)}</span></span>`;
-const fxTv=(lbl,val,tip)=>`<span class="fx-tv" title="${esc(tip)}">${FX_ICO.ctv}<span class="fx-tv-k">${esc(lbl)}</span><span>${esc(val)}</span></span>`;
+const fxTv=(lbl,val,tip)=>`<span class="fx-tv" title="${esc(tip)}"><span class="fx-tv-k">${esc(lbl)}</span><span>${esc(val)}</span></span>`;
 const INJ_SHORT={sh:'MNG',si:'NI+MNG','li-av':'−AV','li-ma':'−MA','li-pa':'−PA','li-ag':'−AG','li-st':'−ST',dead:'Dead'};
 const INJ_PRIO={dead:0,'li-st':1,'li-ag':2,'li-ma':3,'li-av':4,'li-pa':5,si:6,sh:7};
 function fxWings(m){
-  const played=m.status==='played',lv=!played&&m.live&&m.live.on,mk=kindOf(m);
+  const played=m.status==='played',lv=!played&&m.live&&m.live.on;
   if(lv)return {h:'',a:''};
   const side=s=>{
     const tid=s==='h'?m.home:m.away,t=T(tid),out=[];
@@ -1737,7 +1735,7 @@ function fxWings(m){
     const cas=s==='h'?int0(m.hcas):int0(m.acas);
     if(cas>0)nums.push(fxAw('cas',`${cas} CAS`,'',`Casualties caused: ${cas}`));
     const win=s==='h'?num(m.winH):num(m.winA);
-    if((mk==='league'||mk==='playoff')&&win>0)nums.push(fxAw('gold',`+${fmtK(win)}`,'gold',`League treasury winnings: +${fmtK(win)}`));
+    if(win>0)nums.push(fxAw('gold',`+${fmtK(win)}`,'gold',`Treasury winnings: +${fmtK(win)}`));
     const emLoss=num(m.post?.em?.[s]?.loss);
     if(emLoss>0)nums.push(fxAw('em',`−${fmtK(emLoss)}`,'inj',`Expensive mistakes: −${fmtK(emLoss)}`));
     const fanD=int0(m.post?.fans?.[s]);
@@ -2081,15 +2079,14 @@ function vFixtures(){   // two parts: matches still to play (soonest first) and 
   const d=derive(),st=fxFilter.status;
   const ms=d.ms.filter(m=>!fxFilter.team||m.home===fxFilter.team||m.away===fxFilter.team);
   const gkey=m=>kindOf(m)==='league'?'L'+String(int0(m.round)).padStart(4,'0'):kindOf(m)==='playoff'?'P':'F';
-  const title=k=>k==='P'?'Playoffs':k==='F'?'Friendly':(int0(k.slice(1))?'Round '+int0(k.slice(1)):'League (no round)');
   const grpMk=k=>k==='P'?'playoff':k==='F'?'friendly':'league';
   const newest=(x,y)=>(!x.date)-(!y.date)||-cmpM(x,y);   // played matches: newest first, undated ones last
   const cards=(list,cmp)=>{   // the usual round cards; matches in the given order, the cards in the order of their first match
     const groups=new Map();for(const m of list.slice().sort(cmp)){const k=gkey(m);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
-    return [...groups].map(([k,g])=>`<div class="round glass" data-mk="${grpMk(k)}"><h3>${title(k)}</h3>${g.map(m=>fxRow(m)).join('')}</div>`).join('')};
+    return [...groups].map(([k,g])=>`<div class="round glass" data-mk="${grpMk(k)}">${g.map(m=>fxRow(m)).join('')}</div>`).join('')};
   const up=ms.filter(m=>m.status!=='played'),past=ms.filter(m=>m.status==='played');
   const lf=fxFilter.team||d.view?[]:lfxAll(),lfUp=lf.filter(m=>m.status!=='played').sort(cmpM),lfPast=lf.filter(m=>m.status==='played').sort(newest);
-  const lfBox=L=>L.length?`<div class="round glass lfxbox" data-mk="lists"><div class="row"><h3>Team-list friendly <span class="tiny mute" style="font-weight:500">· not part of the league</span></h3></div>${L.map(lfxRow).join('')}</div>`:'';
+  const lfBox=L=>L.length?`<div class="round glass lfxbox" data-mk="lists">${L.map(lfxRow).join('')}</div>`:'';
   const teams=[...S.data.teams.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const none=!ms.length&&!lf.length,hasLg=d.ms.some(m=>kindOf(m)==='league')||started();   // once there's a league schedule, adding single matches is the main button
   const myT=S.me.id?teams.filter(t=>t.ownerId===S.me.id&&!t.retired):[];
@@ -3795,7 +3792,7 @@ function lfxRow(m){
       return rows.length?`<span class="fx-wing w${s}">${rows.join('')}</span>`:'';
     }
     if(!sameRule&&rNm)meta.push(fxAw('rule',rNm,'',`Ruleset: ${rNm}`));
-    if(tvVal>0)meta.push(fxAw('ctv',`TV ${fmtK(tvVal)}`,'ctv',`Team Value: ${fmtK(tvVal)}`));
+    if(tvVal>0)meta.push(fxAw('',`TV ${fmtK(tvVal)}`,'ctv',`Team Value: ${fmtK(tvVal)}`));
     if(tr)meta.push(fxAw('tier',tr,'gold',`Race ${tr}`));
     const tdMap=new Map();
     for(const e of ev)if(e.t==='td'&&e.s===s&&e.p)tdMap.set(e.p,(tdMap.get(e.p)||0)+1);

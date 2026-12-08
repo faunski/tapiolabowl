@@ -60,10 +60,11 @@ with sync_playwright() as p:
     assert page.evaluate("document.querySelector('#fxUp').compareDocumentPosition(document.querySelector('#fxPast'))&4"), 'upcoming comes first'
     assert order(page, 'fxUp') == ['u4', 'u2', 'u1', 'u3'], order(page, 'fxUp')   # by date, soonest first, undated last
     assert order(page, 'fxPast') == ['p1', 'p4', 'p2', 'p3'], order(page, 'fxPast')   # every played match, newest first, undated last
-    up_rounds = page.eval_on_selector_all('#fxUp .round h3', 'es=>es.map(e=>e.innerText.trim())')
-    assert up_rounds == ['Round 1', 'Round 3', 'Round 2', 'Round 4'], up_rounds   # the cards follow their matches' dates
-    past_rounds = page.eval_on_selector_all('#fxPast .round h3', 'es=>es.map(e=>e.innerText.trim())')
-    assert past_rounds == ['Round 3', 'Friendly', 'Round 1'], past_rounds
+    assert page.locator('#fxUp .round h3, #fxPast .round h3').count() == 0
+    up_rounds = page.eval_on_selector_all('#fxUp .round', "es=>es.map(e=>e.querySelector('.mktag').innerText.trim().toLowerCase())")
+    assert up_rounds == ['league – round 1', 'league – round 3', 'league – round 2', 'league – round 4'], up_rounds   # the cards follow their matches' dates
+    past_rounds = page.eval_on_selector_all('#fxPast .round', "es=>es.map(e=>e.querySelector('.mktag').innerText.trim().toLowerCase())")
+    assert past_rounds == ['league – round 3', 'friendly', 'league – round 1'], past_rounds
     page.screenshot(path=OUT + '/fx-split.png', full_page=True)
 
     # ---------- a result moves a match from upcoming to past
