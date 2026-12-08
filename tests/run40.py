@@ -125,17 +125,32 @@ with sync_playwright() as p:
     go(page, 'live-m1'); page.wait_for_timeout(200)
     lv = page.locator('#app section.lv')
     blues, reds = lv.nth(0), lv.nth(1)
-    assert blues.locator('.rrpip').count() == 1 and reds.locator('.rrpip').count() == 3
+    num = lambda sec, c: sec.locator(f'.{c} .rrnum b').inner_text()
+    assert num(blues, 'rrbox') == '1' and num(reds, 'rrbox') == '3' and blues.locator('.rrpip, button.rrnum').count() == 0   # the display is a plain number, not clickable
     assert reds.locator('[data-act=apoTog]').count() == 1, 'hired apothecary should show'
     assert blues.locator('[data-act=apoTog]').count() == 1, 'Wandering Apothecaries should show'
-    assert 'Bribes 2/2' in blues.inner_text() and reds.locator('[data-act=bribeUse]').count() == 0
-    reds.locator('.rrpip').nth(2).click(); page.wait_for_timeout(150)
-    assert M1(page)['live']['rrA'] == 2 and '2/3' in lv.nth(1).inner_text()
-    lv.nth(1).locator('[data-act=rrAdd]').click(); page.wait_for_timeout(150)
-    assert M1(page)['live']['rrA'] == 3 and M1(page)['live']['rrMaxA'] == 4
-    lv.nth(0).locator('[data-act=bribeUse]').click(); page.wait_for_timeout(150); assert 'Bribes 1/2' in lv.nth(0).inner_text() and M1(page)['live']['bribeH'] == 1
+    assert num(blues, 'brbox') == '2' and reds.locator('.brbox').count() == 0 and reds.locator('[data-act=bribeUse]').count() == 0   # bribe counter only with bribes
+    reds.locator('[data-act=rrUse]').click(); page.wait_for_timeout(150)
+    L = M1(page)['live']; assert L['rrA'] == 2 and L['rrUsedA'] == 1 and num(reds, 'rrbox') == '2' and 'used' in reds.locator('.rrbox').inner_text()
+    assert any(e.get('t') == 'rr' and e.get('kind') == 'use' and e['team'] == 'a' for e in evs(page))
+    # a bonus re-roll needs a reason and a confirmation, raises only the current number, never the per-half maximum
+    reds.locator('[data-act=rrAdd]').click(); page.wait_for_timeout(200)
+    page.click('#dsub'); page.wait_for_timeout(200); assert dlg(page) and M1(page)['live']['rrA'] == 2
+    fill(page, {'why': 'Leader skill'}); page.click('#dsub'); page.wait_for_timeout(200); assert dlg(page) and M1(page)['live']['rrA'] == 2   # not confirmed yet
+    fill(page, {'sure': True}); submit(page)
+    L = M1(page)['live']; assert L['rrA'] == 3 and L['rrMaxA'] == 3 and L['rrUsedA'] == 1, L
+    reds.locator('[data-act=rrUse]').click(); page.wait_for_timeout(120); reds.locator('[data-act=rrUse]').click(); page.wait_for_timeout(120); reds.locator('[data-act=rrUse]').click(); page.wait_for_timeout(150)
+    assert M1(page)['live']['rrA'] == 0 and reds.locator('[data-act=rrUse]').is_disabled()
+    lv.nth(0).locator('[data-act=bribeUse]').click(); page.wait_for_timeout(150); assert num(lv.nth(0), 'brbox') == '1' and M1(page)['live']['bribeH'] == 1
     lv.nth(1).locator('[data-act=apoTog]').click(); page.wait_for_timeout(150); assert M1(page)['live']['apoA'] is True and 'Apo used' in lv.nth(1).inner_text()
     assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 1   # the tracker doesn't touch the turns
+    # sent off (and a foul with the box ticked) is an instant turnover in that team's own turn
+    lv.nth(0).locator('[data-act=ev][data-k=sent]').click(); page.wait_for_timeout(120); submit(page)
+    L = M1(page)['live']; assert L['active'] == 'a' and L['turnA'] == 1 and any(e.get('t') == 'sent' and e.get('to') for e in evs(page)), L
+    lv.nth(1).locator('[data-act=ev][data-k=foul]').click(); page.wait_for_timeout(120); fill(page, {'sent': True}); submit(page)
+    L = M1(page)['live']; assert L['active'] == 'h' and L['turnH'] == 2 and any(e.get('t') == 'foul' and e.get('sent') and e.get('to') for e in evs(page)), L
+    lv.nth(1).locator('[data-act=ev][data-k=foul]').click(); page.wait_for_timeout(120); submit(page)   # a plain foul changes nothing
+    assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 2
     # the casualty roll uses the Third Season D16 split (1-8 BH, 9-10 SH, 11-12 SI, 13-14 LI, 15-16 Dead)
     got = []
     for r in [1, 8, 9, 10, 11, 12, 16]:
