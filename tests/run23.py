@@ -150,7 +150,7 @@ with sync_playwright() as p:
     assert hb.locator('.dsc').all_inner_texts() == ['10', '12'] and hb.locator('.sc').inner_text().strip() == 'vs', hb.inner_text()
     assert [a.get_attribute('href') for a in hb.locator('a.tn').all()] == ['#team-long', '#team-red'] and hb.locator('a.fxm').get_attribute('href') == '#match-m2'
     assert edges_ok(page, '#app .big.hres', '.dsc', 22) and no_overflow(page, '#app .big.hres') and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
-    assert hb.locator('.trace').all_inner_texts() == ['(Orc)', '(Human)'] and own_line(page, '#app .big.hres') == [], own_line(page, '#app .big.hres')
+    assert hb.locator('.trace .tr-r').all_inner_texts() == ['(Orc)', '(Human)'] and ['0-0-1', '1L'] == hb.locator('.trace').nth(0).locator('.tr-stat span').all_inner_texts() and ['1-0-0', '1W'] == hb.locator('.trace').nth(1).locator('.tr-stat span').all_inner_texts() and own_line(page, '#app .big.hres') == [], (hb.locator('.trace').all_inner_texts(), own_line(page, '#app .big.hres'))
     hit = page.eval_on_selector('#app .big.hres', '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
       return [at(e.querySelector('.tn.r .tnn')),at(e.querySelector('.tn:not(.r) .crest')),at(e.querySelector('.dsc')),at(e.querySelector('.sc')),at(e.querySelector('.meta'))]}''')
     assert hit == ['#team-long', '#team-red', '#match-m2', '#match-m2', '#match-m2'], hit

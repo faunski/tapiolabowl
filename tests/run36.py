@@ -63,7 +63,7 @@ with sync_playwright() as p:
     up_rounds = page.eval_on_selector_all('#fxUp .round h3', 'es=>es.map(e=>e.innerText.trim())')
     assert up_rounds == ['Round 1', 'Round 3', 'Round 2', 'Round 4'], up_rounds   # the cards follow their matches' dates
     past_rounds = page.eval_on_selector_all('#fxPast .round h3', 'es=>es.map(e=>e.innerText.trim())')
-    assert past_rounds == ['Round 3', 'Friendlies', 'Round 1'], past_rounds
+    assert past_rounds == ['Round 3', 'Friendly', 'Round 1'], past_rounds
     page.screenshot(path=OUT + '/fx-split.png', full_page=True)
 
     # ---------- a result moves a match from upcoming to past
