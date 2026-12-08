@@ -35,7 +35,7 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run44.py (run43 is on the parked finnish-translation branch)
+cd tests && python3 run.py       # main suite; also run2.py … run45.py (run43 is on the parked finnish-translation branch)
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
