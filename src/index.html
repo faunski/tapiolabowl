@@ -1308,6 +1308,96 @@ dialog[open]::backdrop{animation:fadeIn .15s ease}
 #toTop.on{opacity:1;transform:none;pointer-events:auto}
 #toTop:hover{border-color:var(--brass)}
 html[data-blk] #toTop{display:none!important}
+/* ---------- Compact post-game layout & collapsible MVP roster ---------- */
+.postpage .postnote{margin:0 0 10px;padding:8px 12px}
+.postpage .po-top{margin:0 0 6px}
+.postpage .po-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.postpage .po-head h2{margin:0}
+.postpage .sec{margin-top:14px}
+.postpage .grid{gap:14px}
+.postpage .card{padding:12px 15px}
+.postpage .card>h3{font-size:19px;margin:0 0 8px}
+.postpage .card>h3.crh{margin-bottom:6px}
+.postpage label.c input[type=checkbox]{flex:none}
+@media(min-width:701px){
+  .postpage input:not([type=checkbox]):not([type=radio]),.postpage select{min-height:36px;padding:5px 9px;font-size:14.5px}
+  .postpage textarea{min-height:74px;padding:7px 9px;font-size:14.5px}
+  .postpage label.c{min-height:32px;font-size:14px}
+  .postpage .rolled>b{min-width:34px;height:34px;font-size:18px}
+  .postpage .btn.sm{min-height:32px;padding:0 10px;font-size:13.5px}
+}
+/* 1. Outcome: score/CAS grid beside Date played & Concede */
+.po-out{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px 22px;align-items:end}
+.po-out .tgrid{max-width:none;margin-top:0;gap:6px 10px}
+@media(min-width:561px){.po-out .tgrid{grid-template-columns:minmax(130px,1fr) minmax(68px,92px) minmax(68px,104px)}}
+.po-out-meta{display:grid;grid-template-columns:minmax(135px,.85fr) minmax(170px,1.15fr);gap:8px 12px;align-items:end}
+.po-out-meta label.f{font-size:13px;gap:4px}
+.po-out-extra{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+@media(max-width:860px){.po-out{grid-template-columns:1fr;gap:10px}}
+@media(max-width:520px){.po-out-meta{grid-template-columns:1fr}}
+/* 2. Winnings: one unified compact row per team */
+.po-win{display:grid;grid-template-columns:minmax(130px,1fr) minmax(200px,auto) auto minmax(200px,1.25fr);gap:6px 14px;align-items:center}
+.po-win.no-stall{grid-template-columns:minmax(130px,1fr) minmax(200px,auto) minmax(200px,1.25fr)}
+.po-win-h{font:600 12.5px/1.2 Barlow,sans-serif;color:var(--mute)}
+.po-win-h.r{text-align:right}
+.po-win-row{display:contents}
+.po-win-amt{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;min-width:0}
+.po-win-amt b{font:800 18px/1.1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.po-win-amt span{font-size:12px;color:var(--mute);line-height:1.25}
+.po-win-st label.c{white-space:nowrap;gap:6px}
+@media(max-width:860px){
+  .po-win,.po-win.no-stall{display:flex;flex-direction:column;gap:8px}
+  .po-win-h{display:none}
+  .po-win-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;padding:8px 10px;border-radius:9px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
+  .po-win-row .tgn{grid-column:1;grid-row:1}
+  .po-win-row .po-win-amt{display:contents}
+  .po-win-row .po-win-amt b{grid-column:2;grid-row:1;text-align:right}
+  .po-win-row .po-win-ff{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .po-win-row .po-win-st{grid-column:1/-1;grid-row:3}
+  .po-win-row .po-win-amt span{grid-column:1/-1;grid-row:4;text-align:left;font-size:12.5px}
+}
+/* 3. MVP: collapsible roster-like list (.plfold + .plist + .plr.mvp-r) + collapsed nominees strip */
+.po-mvpg{align-items:start}
+.mvpfold{margin-top:6px}
+.mvpfold>summary{padding:7px 10px}
+.mvpfold>summary h4{font-size:14.5px}
+.mvp-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}
+.mvpfold[open]+.mvp-chips{display:none}
+.mvp-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 5px;border-radius:8px;background:var(--glass-soft);border:1px solid var(--glass-bd);font-size:12.5px;line-height:1.2;max-width:100%}
+.mvp-chip .pill{min-width:20px;padding:1px 5px;justify-content:center;font-size:11.5px}
+.mvp-chip b{font-weight:700;white-space:nowrap}
+.mvp-cpos{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plr.mvp-r{cursor:pointer;grid-template-columns:22px 24px minmax(0,1fr) auto;grid-template-areas:"cb n nm st" "cb n sk sk";column-gap:7px;padding:6px 9px}
+.plr.mvp-r.lk{cursor:default}
+.plr.mvp-r:not(.lk):hover{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.plr.mvp-r.on{background:color-mix(in srgb,var(--acc) 11%,transparent)}
+.plr.mvp-r.mvp-win{background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.plr.mvp-r.dim{opacity:.58}
+.plr.mvp-r>input{grid-area:cb;width:19px;height:19px;min-height:0;margin:0;accent-color:var(--acc);cursor:inherit}
+.plr.mvp-r .pln{font-size:16px}
+.plr.mvp-r .mvp-nm{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.plr.mvp-r .mvp-nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.plr.mvp-r .plp{font-size:12.5px;line-height:1.25}
+.plr.mvp-r .mvp-hits{color:var(--acc);font-weight:600}
+.plr.mvp-r .plst{gap:2px}
+.plr.mvp-r .plst span{min-width:26px;font-size:13.5px;padding:2px}
+.plr.mvp-r .plst span.spp{min-width:32px;background:color-mix(in srgb,var(--brass) 16%,var(--glass-soft));border:1px solid color-mix(in srgb,var(--brass) 32%,transparent)}
+.plr.mvp-r .plsk{font-size:12px;margin-top:2px}
+.mvp-act{margin:8px 0 0;gap:6px 8px}
+@media(max-width:560px){
+  .plr.mvp-r{grid-template-columns:24px 22px minmax(0,1fr);grid-template-areas:"cb n nm" "cb n st" "cb n sk";row-gap:3px;padding:7px 8px}
+  .plr.mvp-r>input{width:22px;height:22px}
+  .plr.mvp-r .plst{justify-self:start;flex-wrap:wrap}
+}
+/* 4 & 5. Dedicated fans + Expensive mistakes: compact stacked two-team rows inside side-by-side cards */
+.po-split{display:flex;flex-direction:column;gap:8px}
+.po-srow{padding:8px 10px;border-radius:9px;background:var(--glass-soft);border:1px solid var(--glass-bd);display:flex;flex-direction:column;gap:5px}
+.po-srow-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.po-srow-h .tgn{font-size:14.5px;gap:6px}
+.po-srow-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+/* 6 & 7. After saving + Match story */
+.po-story .fields{gap:8px 10px}
+.po-story label.f{font-size:13px;gap:4px}
 @media(prefers-reduced-motion:reduce){.tabhi,.top.mnav.mopen nav.tabs,.seasmenu,#app.view-in,dialog[open],dialog[open]::backdrop,.hr .btn svg,.round .fx::before,.round .fxt .crest,#toTop{animation:none!important;transition:none!important}}
 </style>
 <script>/*@DATA@*/</script>
@@ -5934,7 +6024,7 @@ function kickForm(id){
 }
 async function pushTotals(id,list){const tot=evTotals(list);const last=list[list.length-1];await patch('matches',id,{live:{...tot,updatedAt:Date.now(),last:last?String(evText(last,M(id))).replace(/<[^>]+>/g,'').trim().slice(0,120):''}})}
 /* post-game */
-const postDraft={};
+const postDraft={},postUi={};
 const EM={1:['mi','mi','ma','ma','ca','ca'],2:['av','mi','mi','ma','ma','ca'],3:['av','av','mi','mi','ma','ma'],4:['av','av','av','mi','mi','ma'],5:['av','av','av','av','mi','mi'],6:['av','av','av','av','av','mi']};
 const EMN={av:'Crisis averted',mi:'Minor incident',ma:'Major incident',ca:'Catastrophe'};
 function postSource(m){
@@ -5951,7 +6041,7 @@ function postSource(m){
   return {kind:'none',stats:{},injuries:[],hs:0,as:0,hcas:0,acas:0};
 }
 function postOf(m){
-  if(!postDraft[m.id]){const src=postSource(m),pre=m.pre||{};const part=s=>Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).sort((x,y)=>num(P(x).num)-num(P(y).num));
+  if(!postDraft[m.id]){const src=postSource(m),pre=m.pre||{};const part=s=>Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).sort((x,y)=>byRosterOrder(P(x),P(y)));
     const oldMvp=s=>Object.entries(m.stats||{}).filter(([pid,st])=>int0(st.mvp)&&P(pid)?.teamId===tidOf(m,s)).map(([pid])=>pid);
     postDraft[m.id]={src,hs:src.hs,as:src.as,hcas:src.hcas,acas:src.acas,conc:m.conc||m.forfeit||'',concFree:false,winner:m.winner||'',ffH:pre.ffH||'',ffA:pre.ffA||'',stallH:false,stallA:false,
       nomH:part('h').slice(0,6),nomA:part('a').slice(0,6),mvpH:oldMvp('h'),mvpA:oldMvp('a'),rollH:'',rollA:'',fanH:'',fanA:'',fanDH:'',fanDA:'',emH:'',emA:'',emSubH:'',emSubA:'',keepJ:[],clearInd:true,date:m.date||today()};
@@ -6008,65 +6098,89 @@ function vPost(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist.</div>`;
   if(m.post&&m.post.done){const p=m.post;return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Post-game: done</h2><div class="card sec small">${['h','a'].map(s=>`<p class="tl2" style="flex-wrap:wrap">${crest(T(tidOf(m,s)),22)}<b>${esc(tname(tidOf(m,s)))}</b>${raceTag(tidOf(m,s))}: winnings ${fmtK(s==='h'?m.winH:m.winA)}${p.fans?.[s]?`, dedicated fans ${sign(p.fans[s])}`:''}${p.em?.[s]?`, ${esc(EMN[p.em[s].out]||'')}${p.em[s].loss?` (−${fmtK(p.em[s].loss)})`:''}`:''}.</p>`).join('')}<p class="mute">Recorded ${esc(new Date(p.at).toLocaleString())}. Change anything else by hand on the team pages.</p></div>`}
   if(!EV.ready&&!(m.status==='played'))return '<p class="mute">Loading the match…</p>';
-  const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),ed=canMatch(m),dis=ed?'':' disabled',src=D.src;
+  const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),ed=canMatch(m),dis=ed?'':' disabled',src=D.src,u=postUi[m.id]||(postUi[m.id]={}),c_=cfg();
   const num_=(k,v,a='')=>`<input id="po-${k}" type="number" min="0" data-po="${k}" value="${esc(v)}" style="max-width:110px"${dis}${a}>`;
   const team=s=>esc(tname(tidOf(m,s)));
+  const matchSpp=p=>{const st=src.stats[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;if(O.pen&&tidOf(m,D.conc==='home'?'h':'a')===p.teamId)return 0;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land};
+  const already=m.status==='played'?(p=>{const st=(m.stats||{})[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land+int0(st.mvp)*c_.spp.mvp}):()=>0;
+  const injMap=new Map();for(const x of src.injuries||[])if(x?.pid)injMap.set(x.pid,[...(injMap.get(x.pid)||[]),x.kind]);
   const rollSel=(k,n)=>{const rec=D['lk'+k];   // one roll only: after it's rolled (or entered from real dice) it's locked; admins can reset it
     if(rec)return `<span class="rolled" id="po-${k}" data-v="${esc(D[k])}"><b>${esc(D[k])}</b><span class="tiny mute">${rec.pre?'from the pre-game':`${rec.how==='entered'?'entered from real dice':'rolled'}${rec.dice?' ('+esc(rec.dice)+')':''}${rec.name?' by '+esc(rec.name):''}`}</span>${adminUI()?`<button class="btn sm ghost" data-act="poReset" data-id="${esc(id)}" data-k="${k}" title="Admins only: clear it so it can be rolled again">Reset</button>`:''}</span>`;
     if(!ed)return '<span class="small mute">Not rolled yet.</span>';
     if(!ownRoll(m,k))return `<span class="small mute">Waiting for ${esc(tname(tidOf(m,k.slice(-1).toLowerCase())))}'s coach to roll.</span>`;
     const ff=n==='ff',lo=n==='2d6'?2:1,hi=ff?3:n==='2d6'?12:+n.slice(1),df=ff?(int0(T(tidOf(m,k.slice(-1).toLowerCase()))?.fans)||1):0;
     return `<span class="rollbox"><button class="btn sm pri" data-act="poRoll" data-id="${esc(id)}" data-k="${k}" data-n="${n}">${ff?`Roll D3 + ${df}`:'Roll '+n.toUpperCase()}</button><select id="po-${k}" data-poman="${k}" data-n="${n}" aria-label="Enter a roll made with real dice"><option value="">Enter dice roll: ${ff?'D3':n.toUpperCase()}…</option>${Array.from({length:hi-lo+1},(_,i)=>`<option>${i+lo}</option>`).join('')}</select></span>`};
-  const mvpBlock=s=>{const S_=s.toUpperCase(),n=O.mvpN[s],parts=Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s));
-    if(!n)return `<p class="small mute">${team(s)} conceded, so no MVP.</p>`;
-    const noms=D['nom'+S_].filter(pid=>P(pid)&&parts.includes(pid));
-    return `<p class="small" style="margin:0 0 6px">Nominate up to six players who played, then roll a D6 or enter your real-dice result.${n===2?' The opponent conceded, so this team gets two MVPs.':''}</p><div class="plgrid">${parts.map(pid=>{const ni=noms.indexOf(pid);return `<label class="c small"><input type="checkbox" data-nom="${s}" value="${esc(pid)}"${ni>=0?' checked':''}${D['mvpLock'+S_]?' disabled':dis}>${ni>=0&&ni<6?` <span class="pill" title="D6 number ${ni+1}">${ni+1}</span>`:''} #${esc(P(pid).num??'')} ${esc(P(pid).name)}${D['mvp'+S_].includes(pid)?' <span class="pill gold">MVP</span>':''}</label>`}).join('')||'<span class="mute small">No players recorded for this team.</span>'}</div>
-    ${D['mvpLock'+S_]?`<p class="mvpres"><span class="pill gold">MVP</span> <b>${D['mvp'+S_].map(pid=>esc(P(pid)?.name||'?')).join(' and ')||'—'}</b> <span class="small mute">· ${D['mvpHow'+S_]==='entered'?'entered from real dice':'rolled'} ${esc(D['roll'+S_])}${D['mvpBy'+S_]?` by ${esc(D['mvpBy'+S_])}`:''}</span>${adminUI()?` <button class="btn sm ghost" data-act="mvpClear" data-id="${esc(id)}" data-k="${s}" title="Admins only: undo a roll made by mistake">Reset roll</button>`:''}</p>`
-      :ed&&parts.length?`<p style="margin:8px 0 0" class="row"><button class="btn sm pri" data-act="mvpRoll" data-id="${esc(id)}" data-k="${s}">Roll for MVP</button>${n===1&&noms.length&&noms.length<=6?`<select id="po-mvpman-${s}" data-mvpman="${s}" aria-label="Enter MVP D6 rolled with real dice" style="width:auto"><option value="">Enter dice roll: D6…</option>${noms.map((pid,i)=>`<option value="${i+1}">D6: ${i+1} — #${esc(P(pid)?.num??'')} ${esc(P(pid)?.name||'?')}</option>`).join('')}</select>`:n===2&&noms.length&&noms.length<=6?`<button type="button" class="btn sm" data-act="mvpEnter" data-id="${esc(id)}" data-k="${s}">Enter dice roll…</button>`:''}<span class="small mute">One roll only. Everyone on this page sees the result.</span></p>`
-      :parts.length?'<p class="small mute" style="margin:8px 0 0">Not rolled yet.</p>':''}`};
-  const fanBlock=s=>{const F=O['fan'+s],S_=s.toUpperCase(),c=(s==='h'&&D.conc==='home')||(s==='a'&&D.conc==='away');
-    return `<p class="small" style="margin:0 0 6px">${esc(F.how)}. Currently ${F.df}.</p>${c&&O.pen?rollSel('fanD'+S_,'d3'):O.res[s==='h'?0:1]!=='D'?rollSel('fan'+S_,'d6'):''} <b class="small" style="white-space:nowrap">${F.d?`Change: ${sign(F.d)} → ${F.df+F.d}`:'No change'}</b>`};
-  const emBlock=s=>{const E=O['em'+s],S_=s.toUpperCase();if(!E)return `<p class="small mute">${COIN}Treasury after winnings: ${fmtK(O['tr'+s])}. Under 100k, so no roll.</p>`;
+  const mvpBlock=s=>{const S_=s.toUpperCase(),n=O.mvpN[s],parts=Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).sort((x,y)=>byRosterOrder(P(x),P(y)));
+    if(!n)return `<p class="small mute" style="margin:0">${team(s)} conceded, so no MVP.</p>`;
+    if(!parts.length)return `<p class="small mute" style="margin:0">No players recorded for this team.</p>`;
+    const lk=!!D['mvpLock'+S_],noms=D['nom'+S_].filter(pid=>P(pid)&&parts.includes(pid)),mv=D['mvp'+S_];
+    const SH={td:'TD',cas:'CAS',cp:'CP',int:'INT',ttm:'TTM',land:'Land'};
+    const rowHtml=pid=>{const p=P(pid),st=pStats(p),mSt=src.stats[pid]||{},ni=noms.indexOf(pid),on=ni>=0,inWin=mv.includes(pid);
+      const gSpp=matchSpp(p)+(inWin?c_.spp.mvp:0),sppNow=pSppFree(p)-already(p)+gSpp;
+      const hits=['td','cas','cp','int','ttm','land'].filter(k=>int0(mSt[k])).map(k=>`${int0(mSt[k])} ${SH[k]}`).join(', ');
+      const injs=injMap.get(pid)||[],dead=pDead(p)||injs.includes('dead'),mng=!dead&&(injs.some(k=>MNG_KINDS.has(k))||pst(pid).mng);
+      const sk=skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]));
+      return `<label class="plr mvp-r${inWin?' mvp-win':on?' on':''}${lk?' lk':''}${dead||mng?' dim':''}" data-pid="${esc(pid)}"><input type="checkbox" data-nom="${s}" value="${esc(pid)}"${on?' checked':''}${lk?' disabled':dis} aria-label="Nominate #${esc(p.num??'')} ${esc(p.name||'Player')} (${esc(p.pos||'')})"><span class="pln">${esc(p.num??'')}</span><span class="plm"><span class="mvp-nm"><b>${esc(p.name||'Unnamed')}</b>${on&&ni<6?` <span class="pill" title="D6 number ${ni+1}">D6: ${ni+1}</span>`:''}${inWin?' <span class="pill gold">MVP</span>':''}</span><span class="plp">${esc(p.pos||'Position not set')}${hits?` · <span class="mvp-hits">${hits}</span>`:''}${p.journeyman?' <span class="pill gold">Journeyman</span>':''}${dead?' <span class="pill red">Dead</span>':mng?' <span class="pill red">MNG</span>':''}</span></span><span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}<span class="spp" title="Unspent SPP${gSpp?` (incl. +${gSpp} this game)`:''}"><i>SPP</i>${sppNow}</span></span>${sk?`<span class="plsk">${sk}</span>`:''}</label>`};
+    return `${lk?'':`<p class="tiny mute" style="margin:0">Pick up to 6 players, then roll D6 or enter real dice.${n===2?' The opponent conceded, so this team gets two MVPs.':''}</p>`}
+    <details class="plfold mvpfold" id="mvpfold-${s}" data-mvpfold="${s}"${u['mvpOpen'+S_]?' open':''}><summary><h4>Roster &amp; nominees</h4><span class="plfold-sum"><span class="pill${noms.length>6?' red':noms.length?' grn':''}">${noms.length}/6 nominated</span><span class="pill">${parts.length} played</span></span></summary>
+    <div class="plist" role="group" aria-label="MVP nominations for ${team(s)}">${parts.map(rowHtml).join('')}</div></details>
+    ${!lk&&noms.length?`<div class="mvp-chips" aria-label="Nominated players">${noms.slice(0,6).map((pid,i)=>{const p=P(pid);return `<span class="mvp-chip"><span class="pill" title="D6 number ${i+1}">${i+1}</span><b>#${esc(p.num??'')} ${esc(p.name||'?')}</b>${p.pos?`<span class="mvp-cpos">${esc(p.pos)}</span>`:''}</span>`}).join('')}${noms.length>6?`<span class="pill red">Pick at most 6 (${noms.length} ticked)</span>`:''}</div>`:''}
+    ${lk?`<p class="mvpres"><span class="pill gold">MVP</span> <b>${mv.map(pid=>{const p=P(pid);return p?`${esc(p.name||'?')}${p.pos?` <span class="tiny mute" style="font-weight:500">(${esc(p.pos)})</span>`:''}`:'?'}).join(' and ')||'—'}</b> <span class="small mute">· ${D['mvpHow'+S_]==='entered'?'entered from real dice':'rolled'} ${esc(D['roll'+S_])}${D['mvpBy'+S_]?` by ${esc(D['mvpBy'+S_])}`:''}</span>${adminUI()?` <button class="btn sm ghost" data-act="mvpClear" data-id="${esc(id)}" data-k="${s}" title="Admins only: undo a roll made by mistake">Reset roll</button>`:''}</p>`
+      :ed?`<p class="row mvp-act"><button class="btn sm pri" data-act="mvpRoll" data-id="${esc(id)}" data-k="${s}">Roll for MVP</button>${n===1&&noms.length&&noms.length<=6?`<select id="po-mvpman-${s}" data-mvpman="${s}" aria-label="Enter MVP D6 rolled with real dice" style="width:auto"><option value="">Enter dice roll: D6…</option>${noms.map((pid,i)=>{const p=P(pid);return `<option value="${i+1}">D6: ${i+1} — #${esc(p?.num??'')} ${esc(p?.name||'?')}${p?.pos?' ('+esc(p.pos)+')':''}</option>`}).join('')}</select>`:n===2&&noms.length&&noms.length<=6?`<button type="button" class="btn sm" data-act="mvpEnter" data-id="${esc(id)}" data-k="${s}">Enter dice roll…</button>`:''}<span class="tiny mute">One roll only · synced live.</span></p>`
+      :'<p class="small mute" style="margin:6px 0 0">Not rolled yet.</p>'}`};
+  const fanRow=s=>{const F=O['fan'+s],S_=s.toUpperCase(),c=(s==='h'&&D.conc==='home')||(s==='a'&&D.conc==='away');
+    const ctrl=c&&O.pen?rollSel('fanD'+S_,'d3'):O.res[s==='h'?0:1]!=='D'?rollSel('fan'+S_,'d6'):'';
+    return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><b class="small" style="white-space:nowrap">${F.d?`Change: ${sign(F.d)} → ${F.df+F.d}`:'No change'}</b></div>
+    <p class="tiny mute" style="margin:0">${esc(F.how)}. Currently ${F.df}.</p>${ctrl?`<div class="po-srow-ctrl">${ctrl}</div>`:''}</div>`};
+  const emRow=s=>{const E=O['em'+s],S_=s.toUpperCase();
+    if(!E)return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><span class="tiny mute">${COIN}${fmtK(O['tr'+s])} · under 100k, no roll</span></div></div>`;
     const band=E.col===5?'600k+':`${100*(E.col+1)}k–${100*(E.col+1)+95}k`;
-    return `<p class="small" style="margin:0 0 6px">${COIN}Treasury after winnings: <b>${fmtK(E.base)}</b> (column ${band}).</p>${rollSel('em'+S_,'d6')} ${E.out?`<b class="small">${EMN[E.out]}</b>`:''}
-    ${E.out==='mi'?`<div style="margin-top:6px" class="small">Lose D3 × 10k: ${rollSel('emSub'+S_,'d3')}</div>`:E.out==='ca'?`<div style="margin-top:6px" class="small">Keep 2D6 × 10k: ${rollSel('emSub'+S_,'2d6')}</div>`:''}
-    ${E.out&&E.out!=='av'?`<p class="small" style="margin:6px 0 0">${E.loss==null?'Roll to see how much is lost.':`Loses <b>${fmtK(E.loss)}</b>.`}</p>`:''}`};
-  const adv=s=>{const c=cfg(),list=Object.keys(src.stats).map(P).filter(p=>p&&p.teamId===tidOf(m,s)),mv=D['mvp'+s.toUpperCase()];
-    const gain=p=>{const st=src.stats[p.id],br=!!T(p.teamId)?.brutes;if(O.pen&&tidOf(m,D.conc==='home'?'h':'a')===p.teamId)return 0;return int0(st.td)*(br?c.spp.bruteTd:c.spp.td)+int0(st.cas)*(br?c.spp.bruteCas:c.spp.cas)+int0(st.cp)*c.spp.cp+int0(st.int)*c.spp.int+int0(st.ttm)*c.spp.ttm+int0(st.land)*c.spp.land+(mv.includes(p.id)?c.spp.mvp:0)};
-    const already=m.status==='played'?(p=>{const st=(m.stats||{})[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;return int0(st.td)*(br?c.spp.bruteTd:c.spp.td)+int0(st.cas)*(br?c.spp.bruteCas:c.spp.cas)+int0(st.cp)*c.spp.cp+int0(st.int)*c.spp.int+int0(st.ttm)*c.spp.ttm+int0(st.land)*c.spp.land+int0(st.mvp)*c.spp.mvp}):()=>0;
-    const must=list.filter(p=>pSppFree(p)-already(p)+gain(p)>=num((c.adv.rc||[])[Math.min((p.adv||[]).length,5)]));
-    return must.length?`<p class="small"><b>${team(s)}:</b> after this game ${must.map(p=>plink(p.id)).join(', ')} can afford a characteristic improvement, so must take an advancement.</p>`:''};
+    return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><span class="tiny mute">${COIN}<b>${fmtK(E.base)}</b> (${band})</span></div>
+    <div class="po-srow-ctrl">${rollSel('em'+S_,'d6')} ${E.out?`<b class="small">${EMN[E.out]}</b>`:''}${E.out&&E.out!=='av'?`<span class="small">${E.loss==null?'Roll to see how much is lost.':`Loses <b>${fmtK(E.loss)}</b>.`}</span>`:''}</div>
+    ${E.out==='mi'?`<div class="po-srow-ctrl small">Lose D3 × 10k: ${rollSel('emSub'+S_,'d3')}</div>`:E.out==='ca'?`<div class="po-srow-ctrl small">Keep 2D6 × 10k: ${rollSel('emSub'+S_,'2d6')}</div>`:''}</div>`};
+  const adv=s=>{const list=Object.keys(src.stats).map(P).filter(p=>p&&p.teamId===tidOf(m,s)),mv=D['mvp'+s.toUpperCase()];
+    const must=list.filter(p=>pSppFree(p)-already(p)+matchSpp(p)+(mv.includes(p.id)?c_.spp.mvp:0)>=num((c_.adv.rc||[])[Math.min((p.adv||[]).length,5)]));
+    return must.length?`<p class="small" style="margin:6px 0 0"><b>${team(s)}:</b> after this game ${must.map(p=>plink(p.id)).join(', ')} can afford a characteristic improvement, so must take an advancement.</p>`:''};
   const pr=O.res[0]==='D'&&kindOf(m)==='playoff'&&!D.conc;
-  return `${flowBar(m,'post',`${int0(D.hs)}–${int0(D.as)}`)}<p class="nofl"><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
-  ${mPhase(m)==='post'&&canMatch(m)?`<div class="note small sec row between postnote" style="margin-top:0"><span>The live match has ended, so nothing more can be logged.</span><button class="btn sm" data-act="backToLive" data-id="${esc(id)}">Back to the live match</button></div>`:''}
-  <div class="row between nofl"><h2 class="crh">Post-game: ${crest(T(m.home),30)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),30)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><span class="mute small">${src.kind==='live'?'Filled in from the live match':src.kind==='report'?'Filled in from the match report':'No live data: enter the score below'}</span></div>
-  <section class="card sec"><h3>1. Outcome</h3><div class="tgrid"><span></span><span class="tgh">Touchdowns</span><span class="tgh">Casualties caused</span>
-   ${['h','a'].map(s=>`<span class="tgn">${crest(T(tidOf(m,s)),26)}${team(s)}</span>${num_(s+'s',D[s+'s'],` aria-label="${team(s)} touchdowns"`)}${num_(s+'cas',D[s+'cas'],` aria-label="${team(s)} casualties caused"`)}`).join('')}</div>
-   <div class="fields" style="margin-top:16px"><label class="f">Date played<input id="po-date" type="date" data-po="date" value="${esc(D.date)}"${dis}></label>
-   <label class="f">Did a team concede?<select id="po-conc" data-po="conc"${dis}><option value="">No</option><option value="home"${D.conc==='home'?' selected':''}>${team('h')} conceded</option><option value="away"${D.conc==='away'?' selected':''}>${team('a')} conceded</option></select></label>
-   ${D.conc?`<label class="c full"><input type="checkbox" id="po-concFree" data-po="concFree"${D.concFree?' checked':''}${dis}> Conceded without penalty (couldn't put three players on the line of scrimmage)</label>`:''}
-   ${pr?`<label class="f full">Drawn playoff game: who advances?<select id="po-winner" data-po="winner"${dis}><option value="">Choose</option><option value="${esc(m.home)}"${D.winner===m.home?' selected':''}>${team('h')}</option><option value="${esc(m.away)}"${D.winner===m.away?' selected':''}>${team('a')}</option></select></label>`:''}</div>
-   ${D.conc&&O.pen?`<p class="note small" style="margin-top:10px">Conceding: the winner takes it 2–0 (or more if they had already scored more). The conceding team gets no winnings, loses the SPP its players earned this game, loses D3 dedicated fans, and each of its players with three or more advancements rolls a D6: on 1–3 they leave the team. Do those player rolls and remove anyone who leaves on the team page.</p>`:''}</section>
-  <section class="card sec"><h3>2. Winnings</h3><div class="tgrid tgw"><span></span><span class="tgh">Fan factor (dedicated fans + D3)</span>
-   ${['h','a'].map(s=>`<span class="tgn">${crest(T(tidOf(m,s)),26)}${team(s)}</span>${rollSel('ff'+s.toUpperCase(),'ff')}`).join('')}</div>
-   ${O.pen?'':`<div class="row" style="margin-top:8px">${['h','a'].map(s=>`<label class="c small"><input type="checkbox" data-po="stall${s.toUpperCase()}"${D['stall'+s.toUpperCase()]?' checked':''}${dis}> A ${team(s)} player was Stalling</label>`).join('')}</div>`}
-   <table style="margin-top:8px"><tbody>${['h','a'].map(s=>`<tr><td><span class="tl2">${crest(T(tidOf(m,s)),22)}${team(s)}</span></td><td class="small mute">${esc(O.win[s].f)}</td><td class="n"><b>${fmtK(O.win[s].k)}</b></td></tr>`).join('')}</tbody></table>
+  const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()?' (re-rolls cost double now)':''}, hire any journeymen you want to keep, and temporarily retire players if needed.</p>${adv('h')}${adv('a')}
+   ${(()=>{const J=jmOf(id);return J.length?`<div class="jmkeep"><p class="small" style="margin:8px 0 4px"><b>Journeymen:</b> tick the ones to hire permanently, for their current value (Loner goes). The others leave the team when you save.</p>${J.map(p=>`<label class="c small"><input type="checkbox" data-jmkeep="${esc(p.id)}"${(D.keepJ||[]).includes(p.id)?' checked':''}${dis}><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · hire for ${fmtK(pValue(p))}</span></label>`).join('')}</div>`:''})()}
+   <label class="c small" style="margin-top:4px"><input type="checkbox" data-po="clearInd"${D.clearInd?' checked':''}${dis}> Clear both teams' inducements (they last one game)</label>`;
+  return `${flowBar(m,'post',`${int0(D.hs)}–${int0(D.as)}`)}<div class="postpage">
+  <p class="nofl po-top"><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
+  ${mPhase(m)==='post'&&canMatch(m)?`<div class="note small row between postnote"><span>The live match has ended, so nothing more can be logged.</span><button class="btn sm" data-act="backToLive" data-id="${esc(id)}">Back to the live match</button></div>`:''}
+  <div class="po-head nofl"><h2 class="crh">Post-game: ${crest(T(m.home),28)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),28)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><span class="mute small">${src.kind==='live'?'Filled in from the live match':src.kind==='report'?'Filled in from the match report':'No live data: enter the score below'}</span></div>
+  <section class="card sec"><h3>1. Outcome</h3>
+   <div class="po-out">
+    <div class="tgrid"><span></span><span class="tgh">Touchdowns</span><span class="tgh">Casualties caused</span>
+     ${['h','a'].map(s=>`<span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span>${num_(s+'s',D[s+'s'],` aria-label="${team(s)} touchdowns"`)}${num_(s+'cas',D[s+'cas'],` aria-label="${team(s)} casualties caused"`)}`).join('')}</div>
+    <div class="po-out-meta">
+     <label class="f">Date played<input id="po-date" type="date" data-po="date" value="${esc(D.date)}"${dis}></label>
+     <label class="f">Did a team concede?<select id="po-conc" data-po="conc"${dis}><option value="">No</option><option value="home"${D.conc==='home'?' selected':''}>${team('h')} conceded</option><option value="away"${D.conc==='away'?' selected':''}>${team('a')} conceded</option></select></label>
+    </div>
+   </div>
+   ${D.conc||pr?`<div class="po-out-extra">
+    ${D.conc?`<label class="c"><input type="checkbox" id="po-concFree" data-po="concFree"${D.concFree?' checked':''}${dis}> Conceded without penalty (couldn't put three players on the line of scrimmage)</label>`:''}
+    ${pr?`<label class="f" style="max-width:340px">Drawn playoff game: who advances?<select id="po-winner" data-po="winner"${dis}><option value="">Choose</option><option value="${esc(m.home)}"${D.winner===m.home?' selected':''}>${team('h')}</option><option value="${esc(m.away)}"${D.winner===m.away?' selected':''}>${team('a')}</option></select></label>`:''}
+    ${D.conc&&O.pen?`<p class="note small" style="margin:0">Conceding: the winner takes it 2–0 (or more if they had already scored more). The conceding team gets no winnings, loses the SPP its players earned this game, loses D3 dedicated fans, and each of its players with three or more advancements rolls a D6: on 1–3 they leave the team. Do those player rolls and remove anyone who leaves on the team page.</p>`:''}
+   </div>`:''}</section>
+  <section class="card sec"><h3>2. Winnings</h3>
+   <div class="po-win${O.pen?' no-stall':''}">
+    <span></span><span class="po-win-h">Fan factor (DF + D3)</span>${O.pen?'':'<span class="po-win-h">Stalling</span>'}<span class="po-win-h r">Winnings</span>
+    ${['h','a'].map(s=>`<div class="po-win-row"><span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span><div class="po-win-ff">${rollSel('ff'+s.toUpperCase(),'ff')}</div>${O.pen?'':`<div class="po-win-st"><label class="c small" title="A ${team(s)} player was Stalling"><input type="checkbox" data-po="stall${s.toUpperCase()}"${D['stall'+s.toUpperCase()]?' checked':''}${dis} aria-label="A ${team(s)} player was Stalling"> Player stalled</label></div>`}<div class="po-win-amt"><b>${fmtK(O.win[s].k)}</b><span>${esc(O.win[s].f)}</span></div></div>`).join('')}
+   </div>
    ${!int0(D.ffH)||!int0(D.ffA)?'<p class="small err" style="margin:8px 0 0">Roll both fan factors (dedicated fans + D3; usually done in the pre-game).</p>':''}</section>
-  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3 class="crh">3. MVP: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${mvpBlock(s)}</section>`).join('')}</div>
-  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3 class="crh">4. Dedicated fans: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${fanBlock(s)}</section>`).join('')}</div>
-  <div class="grid g2 sec">${['h','a'].map(s=>`<section class="card"><h3 class="crh">5. Expensive mistakes: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${emBlock(s)}</section>`).join('')}</div>
-  <section class="card sec"><h3>6. After saving</h3><p class="small">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()?' (re-rolls cost double now)':''}, hire any journeymen you want to keep, and temporarily retire players if needed.</p>${adv('h')}${adv('a')}
-   ${(()=>{const J=jmOf(id);return J.length?`<div class="jmkeep"><p class="small" style="margin:10px 0 6px"><b>Journeymen:</b> tick the ones to hire permanently, for their current value (Loner goes). The others leave the team when you save.</p>${J.map(p=>`<label class="c small"><input type="checkbox" data-jmkeep="${esc(p.id)}"${(D.keepJ||[]).includes(p.id)?' checked':''}${dis}> <span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))})</span> · hire for ${fmtK(pValue(p))}</label>`).join('')}</div>`:''})()}
-   <label class="c small"><input type="checkbox" data-po="clearInd"${D.clearInd?' checked':''}${dis}> Clear both teams' inducements (they last one game)</label></section>
-  ${ed?`<section class="card sec"><h3>7. Match story <span class="mute small" style="font-weight:500">(optional)</span></h3>
-   <p class="small mute" style="margin:6px 0 10px">Add a headline, some lore from the game and pictures if you like. It goes into the league news on the front page and onto the match page. You can also add it later from the match page.</p>
+  <div class="grid g2 sec po-mvpg">${['h','a'].map(s=>`<section class="card"><h3 class="crh">3. MVP: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${mvpBlock(s)}</section>`).join('')}</div>
+  <div class="grid g2 sec"><section class="card"><h3>4. Dedicated fans</h3><div class="po-split">${fanRow('h')}${fanRow('a')}</div></section><section class="card"><h3>5. Expensive mistakes</h3><div class="po-split">${emRow('h')}${emRow('a')}</div></section></div>
+  ${ed?`<div class="grid g2 sec"><section class="card">${afterBody}</section><section class="card po-story"><h3>7. Match story <span class="mute small" style="font-weight:500">(optional)</span></h3>
+   <p class="tiny mute" style="margin:0 0 8px">Add a headline, lore and pictures for the front page and match page (you can also add this later).</p>
    <div class="fields"><label class="f full">Headline<input id="po-storyTitle" data-story="storyTitle" maxlength="120" value="${esc(D.storyTitle||'')}" placeholder="e.g. ${esc(tname(m.home))} and ${esc(tname(m.away))} trade blows in the rain"></label>
-   <label class="f full">The story<textarea id="po-storyText" data-story="storyText" maxlength="6000" rows="5" placeholder="What happened? Heroic touchdowns, grim casualties, bribed referees…">${esc(D.storyText||'')}</textarea></label>
-   <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple data-storypics hidden></label> <span class="tiny mute">Up to ${MAXPICS}. They're made smaller to save space.</span> <span class="small" id="poPicMsg">${esc(D.picMsg||'')}</span>
-   <div class="thumbs">${(D.pics||[]).map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-act="poPicDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove picture">✕</button></span>`).join('')}</div></div></div></section>`:''}
- ${ed?`<div class="row sec flowact"><button class="btn pri" data-act="postSave" data-id="${esc(id)}">Save result and post-game</button><a class="btn ghost" href="#match-${esc(id)}">Cancel</a></div>`:'<p class="tiny mute sec">You’re watching the post-game live. Rolls and selections update automatically.</p>'}
-  <p class="tiny mute sec">Post-game steps follow the Third Season league rules: winnings are (fan attendance ÷ 2 + touchdowns + 1 if nobody stalled) × 10k; dedicated fans change on a D6 after a win or loss; expensive mistakes apply from 100k in the treasury.</p>`;
+   <label class="f full">The story<textarea id="po-storyText" data-story="storyText" maxlength="6000" rows="3" placeholder="What happened? Heroic touchdowns, grim casualties, bribed referees…">${esc(D.storyText||'')}</textarea></label>
+   <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple data-storypics hidden></label> <span class="tiny mute">Up to ${MAXPICS}.</span> <span class="small" id="poPicMsg">${esc(D.picMsg||'')}</span>
+   <div class="thumbs">${(D.pics||[]).map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-act="poPicDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove picture">✕</button></span>`).join('')}</div></div></div></section></div>`:`<section class="card sec">${afterBody}</section>`}
+  </div>${ed?`<div class="row sec flowact"><button class="btn pri" data-act="postSave" data-id="${esc(id)}">Save result and post-game</button><a class="btn ghost" href="#match-${esc(id)}">Cancel</a></div>`:'<p class="tiny mute sec">You’re watching the post-game live. Rolls and selections update automatically.</p>'}
+  <p class="tiny mute sec" style="margin-top:10px">Post-game steps follow the Third Season league rules: winnings are (fan attendance ÷ 2 + touchdowns + 1 if nobody stalled) × 10k; dedicated fans change on a D6 after a win or loss; expensive mistakes apply from 100k in the treasury.</p>`;
 }
+document.addEventListener('toggle',e=>{const el=e.target,r=route();if(r.v==='post'&&el.dataset?.mvpfold){const u=postUi[r.id]||(postUi[r.id]={});u['mvpOpen'+el.dataset.mvpfold.toUpperCase()]=el.open}},true);
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset?.story)return;const r=route();if(r.v!=='post')return;const m=M(r.id);if(m&&canMatch(m))postOf(m)[el.dataset.story]=el.value});
 document.addEventListener('change',async e=>{const el=e.target;if(!el.matches?.('[data-storypics]'))return;const r=route(),m=M(r.id);if(r.v!=='post'||!m||!canMatch(m))return;const D=postOf(m);D.pics=D.pics||[];
   const msg=$('#poPicMsg');if(msg)msg.textContent='Preparing pictures…';const errs=await addPhotos(el.files,D.pics);D.picMsg=errs.join(' ');el.value='';schedule()});
@@ -6118,7 +6232,7 @@ async function postSave(id){
     for(const p of jmOf(id)){if(keep.includes(p))await hireJourneyman(p.id,{quiet:true});else await put('players',p.id,{...strip(p),status:'released',releasedAt:Date.now(),updatedAt:Date.now()})}   // journeymen: kept ones are hired, the rest leave
     const story=(D.storyTitle||'').trim()||(D.storyText||'').trim()||(D.pics||[]).length;let storyErr=false;
     if(story){try{await saveNews({title:(D.storyTitle||'').trim()||`${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,text:D.storyText||'',mid:id,add:D.pics||[]},null)}catch(e){storyErr=true;console.error(e)}}
-    delete postDraft[id];if(storyErr){toast("Result saved, but the story couldn't be saved. The commissioner may need to update the database rules.");location.hash='#match-'+id;return}
+    delete postDraft[id];delete postUi[id];if(storyErr){toast("Result saved, but the story couldn't be saved. The commissioner may need to update the database rules.");location.hash='#match-'+id;return}
     logEv(`Result and post-game: ${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,'#match-'+id);toast('Result and post-game saved.');location.hash='#match-'+id;
   }catch(e){fail(e)}
 }
@@ -6199,7 +6313,7 @@ const MD_ACT={
       await patch('matches',id,{phase:'post',forfeit:w==='h'?'home':'away',live:{on:false,active:'',endedAt:Date.now(),updatedAt:Date.now()}});
       logEv(`${tname(tidOf(m,w))} forfeited ${tname(m.home)} v ${tname(m.away)}`,'#match-'+id);location.hash='#post-'+id}})},
   async backToLive(id){if(!await confirmDlg('Back to the live match','Go back to the live match? Everyone moves back to the live page and logging opens again.','Back to live'))return;closeDlg();
-    try{if(mPhase(M(id))!=='post')return;delete postDraft[id];for(const e of evList().filter(e=>e.t==='forfeit'))await del('matches/'+id+'/events',e.id).catch(()=>{});await patch('matches',id,{phase:'live',forfeit:null,postState:null,live:{on:true,updatedAt:Date.now()}});location.hash='#live-'+id}catch(e){fail(e)}},
+    try{if(mPhase(M(id))!=='post')return;delete postDraft[id];delete postUi[id];for(const e of evList().filter(e=>e.t==='forfeit'))await del('matches/'+id+'/events',e.id).catch(()=>{});await patch('matches',id,{phase:'live',forfeit:null,postState:null,live:{on:true,updatedAt:Date.now()}});location.hash='#live-'+id}catch(e){fail(e)}},
   async cancelLive(id){if(!await confirmDlg('Cancel live match','Stop the live match and delete everything logged in it? The match goes back to “still to play”.','Cancel live match'))return;
     try{for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting');const cur=M(id),o=strip(cur);delete o.live;delete o.phase;delete o.postState;preStartSent.delete(id);await put('matches',id,o);closeDlg();location.hash='#match-'+id;toast('Live match cancelled.')}catch(e){closeDlg();fail(e)}},
   poPicDel(id,el){const D=postOf(M(id));(D.pics||[]).splice(int0(el.dataset.i),1);D.picMsg='';schedule()},
@@ -6218,7 +6332,7 @@ const MD_ACT={
   mvpEnter(id,el){const m=M(id),D=mvpSync(m,postSync(m,postOf(m))),s=el.dataset.k,S_=s.toUpperCase(),O=postCalc(m,D),noms=D['nom'+S_].filter(pid=>P(pid));
     if((m.mvpRoll||{})[s])return toast('The MVP has already been rolled for this team.');
     if(!noms.length)return toast('Nominate at least one player.');if(noms.length>6)return toast('Nominate at most six players.');
-    const opts=[['','Choose D6 result…'],...noms.map((pid,i)=>[String(i+1),`D6: ${i+1} — #${P(pid)?.num??''} ${P(pid)?.name||'?'}`])];
+    const opts=[['','Choose D6 result…'],...noms.map((pid,i)=>[String(i+1),`D6: ${i+1} — #${P(pid)?.num??''} ${P(pid)?.name||'?'}${P(pid)?.pos?' ('+P(pid).pos+')':''}`])];
     const need=Math.min(O.mvpN[s],noms.length);
     openDlg(`Enter MVP dice roll: ${tname(tidOf(m,s))}`,`<p class="small">Enter the real-dice D6 result${need>1?'s (two different players)':''}. Once recorded, it's locked (an admin can reset it).</p><div class="fields">${sel('First MVP (D6)','r1',opts,'','full')}${need>1?sel('Second MVP (D6)','r2',opts,'','full'):''}</div>`,{submit:'Record MVP',handler:async g=>{
       const r1=int0(g('r1')),r2=need>1?int0(g('r2')):0;if(!r1||!noms[r1-1])bad('Choose the first D6 result.');
