@@ -118,6 +118,7 @@ with sync_playwright() as p:
     page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'live-m1')
     assert page.evaluate('document.documentElement.scrollWidth') <= 391
     page.screenshot(path=OUT + '/live-turns-390.png', full_page=True)
+    page.set_viewport_size({'width': 1280, 'height': 900})
     # ---------- lore log: words and pictures during the game, apart from the match feed
     import io
     from PIL import Image
