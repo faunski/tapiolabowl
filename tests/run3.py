@@ -97,14 +97,15 @@ with sync_playwright() as p:
     paidA = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'] and e['note'] == 'Bought an assistant coach']
     assert nA >= 2 and len(paidA) == nA and all(e['amount'] == -10 for e in paidA), (nA, paidA)
     tr1 = tre()
-    page.click('[data-act=staff][data-k=assistants][data-d="-1"]'); page.wait_for_timeout(150)
-    assert '10k goes back to the treasury' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(150)
+    page.click('[data-act=staff][data-k=assistants][data-d="-1"]'); page.wait_for_timeout(200)
+    assert not dlg(page) and '10k back in the treasury' in toast(page)
     assert store(page, 'teams')[tid['Reds']]['assistants'] == nA - 1 and tre() == tr1 + 10
     page.click('[data-act=apoToggle]'); page.wait_for_timeout(250)
     assert not dlg(page) and store(page, 'teams')[tid['Reds']]['apothecary'] is True
     led = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'] and e['note'] == 'Hired an apothecary']; assert len(led) == 1 and led[0]['amount'] == -50, led
     assert page.get_attribute('[data-act=apoToggle]', 'aria-checked') == 'true'
-    page.click('[data-act=apoToggle]'); page.wait_for_timeout(100); assert '50k goes back to the treasury' in page.inner_text('#dlgForm'); submit(page)
+    page.click('[data-act=apoToggle]'); page.wait_for_timeout(250)
+    assert not dlg(page) and '50k back in the treasury' in toast(page)
     assert store(page, 'teams')[tid['Reds']]['apothecary'] is False and page.get_attribute('[data-act=apoToggle]', 'aria-checked') == 'false'
     assert any(e['amount'] == 50 and 'refund' in e['note'] for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'])
     page.click('[data-act=apoToggle]'); page.wait_for_timeout(250); assert store(page, 'teams')[tid['Reds']]['apothecary'] is True
@@ -134,8 +135,9 @@ with sync_playwright() as p:
     page.goto(PAGE + '#team-' + tid['Reds']); page.wait_for_timeout(200)
     page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(150)
     assert store(page, 'teams')[tid['Reds']]['fans'] == 2
-    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(100)
-    assert '50k goes back to the treasury' in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
+    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(200)
+    assert not dlg(page) and '50k back in the treasury' in toast(page)
+    page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
     assert page.locator('[data-act=buyInd]').count() == 0 and page.locator('a[href="#pre-%s"]' % mid).count() == 1   # bought in the pre-game now
     side = 'h' if store(page, 'matches')[mid]['home'] == tid['Reds'] else 'a'
     go(page, 'pre-' + mid); page.click(f'[data-act=preInd][data-k={side}]'); page.wait_for_timeout(120)
