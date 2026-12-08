@@ -870,9 +870,10 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .odds-steps{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .odds-step{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 9px;border-radius:9px;border:1px solid var(--glass-bd);background:color-mix(in srgb,var(--card) 55%,transparent)}
 .odds-step select{width:auto;min-height:34px;padding:4px 8px;font-size:14px}
-.odds-step .osp{font:700 13.5px/1 "Saira Condensed",sans-serif;color:var(--mute);min-width:44px;text-align:right;margin-left:auto}
+.odds-step .os-end{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
+.odds-step .osp{font:700 13.5px/1 "Saira Condensed",sans-serif;color:var(--mute);min-width:40px;text-align:right}
 .odds-add{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-@media(max-width:480px){.qrtab{font-size:12.5px;padding:5px 7px}.odds-pct{font-size:34px}}
+@media(max-width:480px){.qrtab{font-size:12.5px;padding:5px 7px}.odds-pct{font-size:34px}.odds-step{gap:5px;padding:6px 8px}.odds-step select{min-height:32px;padding:3px 6px;font-size:13.5px}}
 </style>
 <script>/*@DATA@*/</script>
 <dialog id="dlg"><form id="dlgForm" novalidate></form></dialog>
@@ -3631,16 +3632,17 @@ function oddsDlg(){
     const cls=pct>=70?'hi':pct>=40?'mid':'lo',barCol=pct>=70?'var(--win)':pct>=40?'var(--gold)':'var(--red)';
     const stepRow=(st,i)=>{
       const q=oddsStepP(st),eff=st.sk?1-(1-q)*(1-q):q;
+      const typeSel=`<select data-os="${i}" data-k="type" aria-label="Roll type" style="font-weight:600">${[['d6','D6'],['block','Block'],['2d6','2D6']].map(([v,l])=>`<option value="${v}"${st.type===v?' selected':''}>${l}</option>`).join('')}</select>`;
       const body=st.type==='d6'
-        ?`<select data-os="${i}" data-k="t" aria-label="Target roll">${[2,3,4,5,6].map(n=>`<option value="${n}"${int0(st.t)===n?' selected':''}>${n}+ (D6)</option>`).join('')}</select>
+        ?`<select data-os="${i}" data-k="t" aria-label="Target roll">${[2,3,4,5,6].map(n=>`<option value="${n}"${int0(st.t)===n?' selected':''}>${n}+</option>`).join('')}</select>
           <label class="tiny row" style="gap:4px"><input type="checkbox" data-os="${i}" data-k="sk"${st.sk?' checked':''} style="width:16px;height:16px">Skill RR</label>`
         :st.type==='2d6'
-        ?`<select data-os="${i}" data-k="t" aria-label="2D6 target">${[5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${int0(st.t)===n?' selected':''}>2D6 ≥ ${n}+ (AV/Inj)</option>`).join('')}</select>`
-        :`<select data-os="${i}" data-k="dice" aria-label="Block dice">${[[3,'3D Block'],[2,'2D Block'],[1,'1D Block'],[-2,'−2D Uphill']].map(([v,l])=>`<option value="${v}"${Number(st.dice)===v?' selected':''}>${l}</option>`).join('')}</select>
+        ?`<select data-os="${i}" data-k="t" aria-label="2D6 target">${[5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${int0(st.t)===n?' selected':''}>≥ ${n}+ (AV/Inj)</option>`).join('')}</select>`
+        :`<select data-os="${i}" data-k="dice" aria-label="Block dice">${[[3,'3D Block'],[2,'2D Block'],[1,'1D Block'],[-2,'-2D Block'],[-3,'-3D Block']].map(([v,l])=>`<option value="${v}"${Number(st.dice)===v?' selected':''}>${l}</option>`).join('')}</select>
           <select data-os="${i}" data-k="goal" aria-label="Block goal"><option value="kd"${st.goal==='kd'?' selected':''}>Knock down</option><option value="safe"${st.goal==='safe'?' selected':''}>Stay up (no TO)</option></select>
           <label class="tiny row" style="gap:3px" title="Attacker has Block or Wrestle"><input type="checkbox" data-os="${i}" data-k="ab"${st.ab?' checked':''} style="width:15px;height:15px">Att Blk</label>
           ${st.goal==='kd'?`<label class="tiny row" style="gap:3px" title="Defender has Block"><input type="checkbox" data-os="${i}" data-k="db"${st.db?' checked':''} style="width:15px;height:15px">Def Blk</label><label class="tiny row" style="gap:3px" title="Defender has Dodge"><input type="checkbox" data-os="${i}" data-k="dd"${st.dd?' checked':''} style="width:15px;height:15px">Def Ddg</label>`:''}`;
-      return `<div class="odds-step"><span class="tiny mute">${i+1}.</span>${body}<span class="osp">${(eff*100).toFixed(1)}%</span><button type="button" class="btn sm ghost" data-odel="${i}" aria-label="Remove step" style="min-height:28px;padding:0 7px">✕</button></div>`;
+      return `<div class="odds-step"><span class="tiny mute">${i+1}.</span>${typeSel}${body}<span class="os-end"><span class="osp">${(eff*100).toFixed(1)}%</span><button type="button" class="btn sm ghost" data-odel="${i}" aria-label="Remove step" style="min-height:28px;padding:0 6px">✕</button></span></div>`;
     };
     box.innerHTML=`<div class="odds-res"><div><div class="tiny mute" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">Chain success chance</div><div class="odds-pct ${cls}">${pct.toFixed(1)}%</div><div class="tiny mute">Failure / turnover: <b>${(100-pct).toFixed(1)}%</b>${oddsState.rr!=='none'?` · Without RR: <b>${basePct.toFixed(1)}%</b>`:''}</div></div>
       <div class="seg" role="group" aria-label="Team re-roll">${[['none','No RR'],['rr','Team RR'],['pro','Pro 3+']].map(([k,l])=>`<button type="button" class="btn sm" data-orr="${k}" aria-pressed="${oddsState.rr===k}">${l}</button>`).join('')}</div>
@@ -3661,7 +3663,10 @@ function oddsDlg(){
     box.querySelector('[data-oclr]')?.addEventListener('click',()=>{oddsState.steps=[];renderOdds()});
     const PRES={blk:[{type:'block',dice:2,goal:'kd',ab:true,db:false,dd:false,sk:false}],dg:[{type:'d6',t:3,sk:false},{type:'d6',t:2,sk:false}],pass:[{type:'d6',t:3,sk:false},{type:'d6',t:3,sk:false},{type:'d6',t:3,sk:false}],hero:[{type:'d6',t:2,sk:false},{type:'d6',t:2,sk:false},{type:'d6',t:2,sk:false},{type:'d6',t:2,sk:false}]};
     for(const b of box.querySelectorAll('[data-opre]'))b.onclick=()=>{oddsState.steps=PRES[b.dataset.opre].map(x=>({...x}));renderOdds()};
-    for(const el of box.querySelectorAll('[data-os]'))el.onchange=()=>{const st=oddsState.steps[int0(el.dataset.os)],k=el.dataset.k;if(!st)return;st[k]=el.type==='checkbox'?el.checked:(k==='goal'?el.value:Number(el.value));renderOdds()};
+    for(const el of box.querySelectorAll('[data-os]'))el.onchange=()=>{const i=int0(el.dataset.os),st=oddsState.steps[i],k=el.dataset.k;if(!st)return;
+      if(k==='type'){const v=el.value;oddsState.steps[i]=v==='d6'?{type:'d6',t:st.t>=2&&st.t<=6?st.t:3,sk:!!st.sk}:v==='2d6'?{type:'2d6',t:st.t>=5&&st.t<=12?st.t:8,sk:false}:{type:'block',dice:st.dice||2,goal:st.goal||'kd',ab:st.ab??true,db:!!st.db,dd:!!st.dd,sk:false}}
+      else st[k]=el.type==='checkbox'?el.checked:(k==='goal'?el.value:Number(el.value));
+      renderOdds()};
   };
   renderOdds();
 }
