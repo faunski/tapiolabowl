@@ -52,6 +52,13 @@ with sync_playwright() as p:
     put(page, 'lists/l3', {'name': 'Cup Gobbos', 'coach': 'Coach One', 'race': 'goblin', 'rules': 'wc27', 'players': [], 'ownerId': 'c1', 'createdAt': 3, 'updatedAt': 3})
     put(page, 'lists/l4', {'name': 'Rotters', 'coach': 'Coach Two', 'race': 'shambling-undead', 'rules': 'eb26', 'players': [], 'ownerId': 'c2', 'createdAt': 4, 'updatedAt': 4})
     as_user(page, 'own', True, 'lists')
+    # ---------- each card's colour strip uses the list's own colours, the same ones its colour pickers show (older lists without any: the race colour and off-white)
+    put(page, 'lists/l3', {**store(page, 'lists')['l3'], 'c1': '#3355ff', 'c2': '#ffcc00'}); page.wait_for_timeout(200)
+    cv = lambda n: page.locator('#app .tcard', has_text=n).evaluate('c=>[getComputedStyle(c).getPropertyValue("--pri"),getComputedStyle(c).getPropertyValue("--sec")]')
+    assert cv('Cup Gobbos') == ['#3355ff', '#ffcc00'] and cv('Rotters') == ['#565d65', '#f2f6f0'], (cv('Cup Gobbos'), cv('Rotters'))
+    assert page.locator('#app .tcard', has_text='Rotters').locator('.tcoach').inner_text() == 'Coach Coach Two'
+    go(page, 'list-l4'); assert [page.input_value('#l-c1'), page.input_value('#l-c2')] == ['#565d65', '#f2f6f0']
+    go(page, 'lists')
     # ---------- emblems: on the list cards, the list page, the side panel and the stat block
     assert page.locator('#app .tcard svg.remb').count() == 4
     go(page, 'list-l1'); assert page.locator('#app .lhead svg.remb').count() == 1 and 'Euro Vikings' in page.inner_text('#app .lhead h2')

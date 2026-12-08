@@ -252,6 +252,9 @@ with sync_playwright() as p:
     for h in ['home', 'standings', 'fixtures', 'teams', 'playoffs', 'leaders', 'league', 'team-' + tid['Grudgebearers'], 'player-' + pid['Linus'], 'match-' + mid, 'team-zzz', 'match-zzz']:
         page.goto(PAGE + '#' + h); page.wait_for_timeout(150)
         assert 'Something went wrong' not in text(page), h
+        if h == 'teams':   # the coach gets a line of their own under the race; the pills sit level along the bottom of the cards
+            g = page.eval_on_selector_all('#app .tcard', 'cs=>cs.map(c=>{const r=c.querySelector(".rlab").getBoundingClientRect(),k=c.querySelector(".tcoach"),p=c.querySelector(".tpills").getBoundingClientRect(),b=c.getBoundingClientRect();return [k.innerText,k.getBoundingClientRect().top>=r.bottom-1,Math.round(b.bottom-p.bottom)]})')
+            assert len(g) == 5 and all(x[0].startswith('Coach ') and x[1] for x in g) and len({x[2] for x in g}) == 1, g
         if h == 'leaders': assert 'Touchdowns' in text(page) and 'Season awards' not in text(page) and page.locator('#app .award').count() == 0   # awards taken out for now: the top lists show the same
     # delete protections
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(100)
