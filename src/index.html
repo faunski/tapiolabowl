@@ -692,7 +692,6 @@ textarea{min-height:110px;resize:vertical}
 .livebar{display:flex;align-items:center;gap:14px;text-decoration:none;background:var(--card);border:1px solid color-mix(in srgb,var(--red) 45%,var(--line));border-radius:12px;padding:12px 16px;margin-bottom:16px}
 .livebar .lt{display:flex;flex-direction:column;flex:1;min-width:0}.livebar .lt b{font-size:17px}
 .score.lvs{background:var(--red)}
-.lv .turn>span:first-child{white-space:nowrap}.lv .turn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:10px 12px;background:var(--soft);border-radius:10px}
 .coin{flex:none;vertical-align:-.3em;margin-right:.3em}
 .skchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.skc{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border-radius:7px;padding:4px 9px 4px 7px;font-size:14px}.ski{flex:none;opacity:.8}
 .sklegend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 0}.sklegend span{display:inline-flex;align-items:center;gap:4px}.sklegend .ski{width:13px;height:13px}
@@ -758,7 +757,7 @@ textarea{min-height:110px;resize:vertical}
   html[data-flow] .evb .btn{flex-direction:column;justify-content:center;min-height:72px;padding:6px 4px;gap:5px;font-size:14px;line-height:1.15;text-align:center}
   html[data-flow] .torow{margin-top:6px}
   html[data-flow] .torow .btn.tobtn{min-height:46px;padding:6px 12px}
-  html[data-flow] .lv .turn{margin:10px 0}html[data-flow] .lv .turn .btn{min-height:48px}
+  html[data-flow] .lv .turn{margin:0;padding:7px 10px}html[data-flow] .lv .turn .btn{min-height:44px}
   html[data-flow] .kickbar{flex-wrap:wrap;padding:12px}html[data-flow] .kickbar .btn{flex:1 1 100%;justify-content:center}
 }
 .evb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}.evb .btn{justify-content:center;min-height:52px;gap:8px}.evi{flex:none;opacity:.85}
@@ -1167,19 +1166,28 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .preact{margin-left:auto;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .flowpad{display:none}
 /* ---------- Live re-roll, apothecary & bribe tracker ---------- */
-.resbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
-.resgrp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.reslbl{font:700 11.5px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-.rrbox,.brbox{flex:1 1 100%;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:7px 12px;border-radius:12px;border:1px solid var(--glass-bd);background:var(--glass-hi)}
-.rrnum{display:flex;align-items:baseline;gap:7px}.rrnum b{font:800 34px/1 Barlow,sans-serif;color:var(--acc);min-width:.7em;text-align:center}.rrnum.zero b{color:var(--mute);opacity:.65}.rrnum span{font:700 11.5px/1.1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-.rrmeta{display:flex;flex-direction:column;gap:2px;font:600 12px/1.2 Barlow,sans-serif;color:var(--mute)}
-.rrbtns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-.rrbtns .btn{min-height:40px;padding:0 16px;font-size:14px;font-weight:700}
+.lv-head{gap:6px 10px;align-items:center}.lv-head h3{margin:0;min-width:0}
+.lv-badges{gap:6px;flex:none}
+.lv-strip{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:10px 0 8px}
+.lv .turn{flex:1 1 175px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:6px 9px;background:var(--glass-soft);border-radius:10px;border:1px solid var(--glass-bd)}
+.lv .turn-txt{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.15}
+.lv .turn-k{font:700 10.5px/1.1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.lv .turn-v{font:600 13.5px/1.15 Barlow,sans-serif;white-space:nowrap}.lv .turn-v b{font:800 18px/1 Barlow,sans-serif}
+.lv .tnow{font:800 11.5px/1.1 Barlow,sans-serif;color:var(--acc);white-space:nowrap}
+.lv .turn-act{display:inline-flex;align-items:center;gap:4px;flex:none}
+.lv .turn-act .btn,.rrbtns .btn{min-height:30px;padding:0 9px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.rrbox{flex:1.35 1 250px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;padding:6px 9px;border-radius:10px;border:1px solid var(--glass-bd);background:var(--glass-soft)}
+.brbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin:0 0 8px;padding:5px 10px;border-radius:10px;border:1px solid var(--glass-bd);background:var(--glass-soft)}
+.rrnum{display:flex;align-items:center;gap:7px;min-width:0}.rrnum b{font:800 24px/1 Barlow,sans-serif;color:var(--acc);min-width:.65em;text-align:center}.rrnum.zero b{color:var(--mute);opacity:.65}
+.rrmeta{display:flex;flex-direction:column;gap:1px;font:600 11px/1.15 Barlow,sans-serif;color:var(--mute);white-space:nowrap}
+.rrlbl{font:700 10.5px/1.1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:.78}
+.rrbtns{display:inline-flex;align-items:center;gap:5px;flex:none;margin-left:auto}
 .rradd{border-style:dashed}
-@media(max-width:520px){.rrbtns{width:100%;margin-left:0}.rrbtns .btn{flex:1 1 0;justify-content:center}}
-.reschip{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:2px 9px;border-radius:99px;font:700 12px/1 Barlow,sans-serif;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 14%,var(--glass-hi));color:var(--acc);cursor:pointer}
+.reschip{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 9px;border-radius:99px;font:700 12px/1 Barlow,sans-serif;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 14%,var(--glass-hi));color:var(--acc);cursor:pointer}
 .reschip.used{border-color:var(--line);background:transparent;color:var(--mute);text-decoration:line-through;opacity:.7}
 .reschip[disabled]{cursor:default}
+@media(max-width:720px){html[data-flow] .lv-strip .btn,html[data-flow] .brbox .btn{min-height:44px;padding:0 12px;font-size:14px}}
+@media(max-width:420px){.rrbtns{flex:1 1 auto;justify-content:flex-end}}
 /* ---------- Expanded Quick Reference popup & Odds Calculator ---------- */
 .qrtabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px;padding:3px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
 .qrtab{flex:1 1 auto;min-height:34px;padding:5px 10px;border:0;border-radius:7px;background:transparent;color:var(--mute);font:700 13.5px/1.1 Barlow,sans-serif;cursor:pointer;text-align:center;white-space:nowrap;transition:background .12s,color .12s}
@@ -5599,10 +5607,10 @@ function liveResOf(m,s){
 }
 function liveResBar(m,s,ed){
   const R=liveResOf(m,s),id=esc(m.id),a=(act,txt,cls='',dis='',title='')=>`<button type="button" class="btn ${cls}" data-act="${act}" data-id="${id}" data-s="${s}"${dis}${title?` title="${esc(title)}"`:''}>${txt}</button>`;
-  const rrBox=`<div class="rrbox"><div class="rrnum${R.rr?'':' zero'}" aria-label="Re-rolls left"><b>${R.rr}</b><span>Re-roll${R.rr===1?'':'s'} left</span></div><div class="rrmeta"><span>${R.rrMax} per half</span><span>${R.rrUsed} used</span></div>${ed?`<div class="rrbtns">${a('rrUse','Use re-roll','pri rruse',R.rr>0?'':' disabled','Spend one team re-roll and log it')}${a('rrAdd','+ Add re-roll','rradd','','Only if something in the game earned this team an extra re-roll')}</div>`:''}</div>`;
   const apo=R.hasApo?`<button type="button" class="reschip${R.apoUsed?' used':''}" data-act="apoTog" data-id="${id}" data-s="${s}"${ed?'':' disabled'} title="Toggle Apothecary used">${R.apoUsed?'Apo used':'Apo ready'}</button>`:'';
-  const br=R.bribeMax?`<div class="brbox"><div class="rrnum${R.bribeLeft?'':' zero'}" aria-label="Bribes left"><b>${R.bribeLeft}</b><span>Bribe${R.bribeLeft===1?'':'s'} left</span></div><div class="rrmeta"><span>of ${R.bribeMax}</span><span>${R.bribeUsed} used</span></div>${ed?`<div class="rrbtns">${a('bribeUse','Use bribe','rruse',R.bribeLeft>0?'':' disabled','Spend a Bribe and log it')}</div>`:''}</div>`:'';
-  return `<div class="resbar">${rrBox}${br}${apo?`<span class="resgrp" style="margin-left:auto">${apo}</span>`:''}</div>`;
+  const rr=`<div class="rrbox"><div class="rrnum${R.rr?'':' zero'}" aria-label="Re-rolls left"><b>${R.rr}</b><span class="rrmeta"><span class="rrlbl">Re-roll${R.rr===1?'':'s'}</span><span>${R.rrMax}/half · ${R.rrUsed} used</span></span></div>${ed?`<div class="rrbtns">${a('rrUse','Use re-roll','sm pri rruse',R.rr>0?'':' disabled','Spend one team re-roll and log it')}${a('rrAdd','+ Add','sm rradd','','Only if something in the game earned this team an extra re-roll')}</div>`:''}</div>`;
+  const br=R.bribeMax?`<div class="brbox"><div class="rrnum${R.bribeLeft?'':' zero'}" aria-label="Bribes left"><b>${R.bribeLeft}</b><span class="rrmeta"><span class="rrlbl">Bribe${R.bribeLeft===1?'':'s'} left</span><span>of ${R.bribeMax} · ${R.bribeUsed} used</span></span></div>${ed?`<div class="rrbtns">${a('bribeUse','Use bribe','sm rruse',R.bribeLeft>0?'':' disabled','Spend a Bribe and log it')}</div>`:''}</div>`:'';
+  return {apo,rr,br};
 }
 function vLive(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist. <a class="btn sm" href="#fixtures">Back to fixtures</a></div>`;
@@ -5612,9 +5620,9 @@ function vLive(id){
     const prayers=list.filter(e=>e.t==='prayer'&&e.team===s);
     const obj=m.pre?.['obj'+S_],canObj=canTeam(tid),seeObj=obj&&obj.name&&(!obj.hidden||canObj);
     const objHtml=obj&&obj.name?`<div class="lv-obj${obj.done?' done':''}"><span>${seeObj?`<b>${obj.done?'✓ ':''}${esc(obj.name)}</b>${obj.desc?` <span class="tiny mute">· ${esc(obj.desc)}</span>`:''}`:'<span class="mute">🔒 Secret objective (hidden)</span>'}</span>${ed&&canObj?`<span class="lv-obj-act"><button type="button" class="btn sm" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="vis">${obj.hidden?'Reveal':'Hide'}</button><button type="button" class="btn sm${obj.done?' pri':''}" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="done">${obj.done?'✓ Achieved':'Achieved'}</button></span>`:''}</div>`:'';
-    return `<section class="card lv"><div class="row between"><h3>${tl(tid,28)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
-    <div class="turn${L.active===s?' on':''}"><span>${L.active===s?'<b class="tnow">Their turn</b> · ':''}Turn <b>${int0(L['turn'+S_])}</b> / 8</span>${ed&&L.active===s?`<span class="row" style="gap:6px"><button class="btn sm" data-act="turnBack" data-id="${esc(id)}" title="Go back to the previous turn" aria-label="Previous turn">↶</button><button class="btn sm pri" data-act="endTurn" data-id="${esc(id)}">End turn</button></span>`:''}</div>
-    ${liveResBar(m,s,ed)}
+    const res=liveResBar(m,s,ed);
+    return `<section class="card lv"><div class="row between lv-head"><h3>${tl(tid,28)}</h3><span class="row lv-badges">${res.apo}<span class="pill">${s==='h'?'Home':'Away'}</span></span></div>
+    <div class="lv-strip"><div class="turn${L.active===s?' on':''}"><div class="turn-txt">${L.active===s?'<b class="tnow">Their turn</b>':'<span class="turn-k">Turn</span>'}<span class="turn-v">${L.active===s?'Turn ':''}<b>${int0(L['turn'+S_])}</b><span class="mute">/8</span></span></div>${ed&&L.active===s?`<span class="turn-act"><button type="button" class="btn sm" data-act="turnBack" data-id="${esc(id)}" title="Go back to the previous turn" aria-label="Previous turn">↶</button><button type="button" class="btn sm pri" data-act="endTurn" data-id="${esc(id)}">End turn</button></span>`:''}</div>${res.rr}</div>${res.br}
     ${prayers.length?`<div class="lv-prayers">${prayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">🙏 ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
     ${objHtml}
     ${ed?`<div class="evb">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['int','Interception'],['ttm','Throw team-mate'],['inj','Own injury']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>${L.active===s?`<div class="torow"><button class="btn tobtn" data-act="turnover" data-id="${esc(id)}" data-s="${s}">${evIcon('to')}<span>Turnover</span></button></div>`:''}<div class="evb-sub">${[['foul','Foul'],['sent','Sent off'],['surf','Crowd surf'],['prayer','Prayer']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>`:''}
