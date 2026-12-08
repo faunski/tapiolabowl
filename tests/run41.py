@@ -58,6 +58,23 @@ with sync_playwright() as p:
     assert st.locator('.lpick').count() == 5 and st.locator('#l-rr').input_value() == '2' and st.locator('#l-apo').is_checked()
     assert st.locator('.pill').inner_text() == '180k', st.locator('.pill').inner_text()   # 2 Norse re-rolls (60k) + apothecary + 1 assistant
     assert ind.locator('#l-ind-bribes').input_value() == '1'
+    # each row's price shows what the ones bought cost together; only the apothecary turns green when bought
+    assert st.locator('.lpick').nth(0).locator('.lpick-cost').inner_text() == '2 × 60k = 120k', st.locator('.lpick-cost').all_inner_texts()
+    assert st.locator('.lpick').nth(2).locator('.lpick-cost').inner_text() == '10k'
+    cc = lambda i: st.locator('.lpick-cost').nth(i).evaluate('e=>getComputedStyle(e).color')
+    assert cc(0) == cc(2) and cc(4) != cc(2), [cc(0), cc(2), cc(4)]   # re-rolls bought, cheerleaders not: same colour; apothecary (bought) green
+    bc = ind.locator('.lpick:has(#l-ind-bribes) .lpick-cost').inner_text(); assert bc.endswith('= ' + bc.split(' × ')[1].split(' ')[0]) and bc.startswith('1 × '), bc
+    assert float(st.locator('.pill.ltot').evaluate('e=>parseFloat(getComputedStyle(e).fontSize)')) >= 15
+    # no gold focus ring on the number boxes
+    page.focus('#l-ac'); page.keyboard.press('ArrowUp'); page.keyboard.press('ArrowDown')
+    assert page.eval_on_selector('#l-ac', 'e=>getComputedStyle(e).outlineStyle') == 'none'
+    # "Left to spend" just above the staff and inducements, matching the meters at the top
+    lb = page.locator('#app .lleftbar'); assert lb.count() == 1
+    tiles = page.eval_on_selector_all('#app .hero .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\s/g,""))')
+    used, mx = [int(x) for x in tiles[0].rstrip('k').split('/')]
+    lefts = lb.locator('.lleft b').all_inner_texts()
+    assert lb.locator('.lleft span').all_inner_texts() == ['Team budget', 'Skill Gold', 'Flowing Funds'] and lefts[0] == f'{mx - used}k', (lefts, tiles)
+    lbb, stb = lb.bounding_box(), page.locator('#app .lbuild').bounding_box(); assert 0 < stb['y'] - (lbb['y'] + lbb['height']) < 40, (lbb, stb)
     page.fill('#l-ac', '2'); page.locator('#l-ac').dispatch_event('change'); page.wait_for_timeout(1800)
     assert store(page, 'lists')['l1']['ac'] == 2
     # Shambling Undead at EuroBowl: Wandering Apothecaries greyed out and disabled
