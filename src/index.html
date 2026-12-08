@@ -1064,6 +1064,22 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=friendly]{--ma:var(--mk-friendly);--ma-hi:var(--mk-friendly-hi)}
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=lists]{--ma:var(--mk-lists);--ma-hi:var(--mk-lists-hi)}
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=playoff]{--ma:var(--mk-playoff);--ma-hi:var(--mk-playoff-hi)}
+.fx-sub{grid-column:1/-1;position:relative;z-index:0;pointer-events:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 26px;padding:2px 0 4px;align-items:start}
+.fx-side{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+.fx-side.h{justify-content:flex-end;text-align:right}
+.fx-side.a{justify-content:flex-start;text-align:left}
+.fxtid{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.25 Barlow,sans-serif;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.13);color:#ece4d1;max-width:100%}
+.fxtid svg{flex:none;opacity:.92}
+.fxtid.td{background:rgba(72,199,116,.15);border-color:rgba(72,199,116,.36);color:#c2f7d3}
+.fxtid.mvp{background:rgba(226,179,66,.16);border-color:rgba(226,179,66,.40);color:#fbe39a}
+.fxtid.inj{background:rgba(229,97,92,.17);border-color:rgba(229,97,92,.42);color:#ffc5c2}
+.fxtid.gold{background:rgba(226,179,66,.12);border-color:rgba(226,179,66,.32);color:#f7dc84}
+.fxtid.ctv{background:color-mix(in srgb,var(--ma) 16%,rgba(255,255,255,.05));border-color:color-mix(in srgb,var(--ma) 36%,transparent);color:var(--ma-hi)}
+.fxtid .coin{width:1.15em;height:1.15em;vertical-align:-.15em;margin-right:0}
+.fxmotto{flex-basis:100%;font:italic 500 12.5px/1.3 Barlow,sans-serif;color:#d6ccb5;opacity:.92}
+.thmotto{margin:4px 0 0;font:italic 500 15px/1.35 Barlow,sans-serif;color:var(--mute)}
+@container (max-width:640px){.fx-sub{gap:5px 10px}.fx-side.h,.fx-side.a{justify-content:center;text-align:center}.fxtid{font-size:11.5px;padding:2px 6px}}
+.big.mhead .fx-sub{margin-top:2px;padding-top:4px;border-top:1px solid rgba(255,255,255,.10)}
 .livebar{background:linear-gradient(165deg,rgba(44,18,22,.88),rgba(18,14,18,.90));color:#f7f1e3;border:1px solid rgba(220,62,62,.58);box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,140,140,.14);transition:border-color .18s,transform .18s,box-shadow .18s}
 .livebar:hover{border-color:rgba(240,86,86,.85);transform:translateY(-1px);box-shadow:0 10px 26px rgba(0,0,0,.28)}
 .livebar .mute{color:#d7c9c9}.livebar .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.24);color:#fff}
@@ -1592,6 +1608,55 @@ const streakText=s=>!s?'':s.r==='W'?(s.n>1?`${s.n} wins in a row`:'Won the last 
 const streakTag=f=>{const s=streakOf(f);return s?`<span class="strk s${s.r}" title="${esc(streakText(s))}">${s.r}${s.n}</span>`:''};
 function mLabel(m){if(m.archived)return esc(m.archived)+' · '+mLabel({...m,archived:''});const k=kindOf(m);if(k==='league')return m.round?'Round '+esc(m.round):'League';if(k==='playoff')return 'Playoff'+(m.roundLabel?' · '+esc(m.roundLabel):'');return 'Friendly'}
 const roundMk=ms=>{const ks=new Set(ms.map(m=>m.kind==='lists'?'lists':kindOf(m)));return ks.size===1?` data-mk="${[...ks][0]}"`:''};
+const fxIco=k=>ICO[k]?ICO[k].replace(/width="18" height="18"/,'width="12" height="12"'):'';
+const INJ_SHORT={sh:'MNG',si:'NI+MNG','li-av':'−AV','li-ma':'−MA','li-pa':'−PA','li-ag':'−AG','li-st':'−ST',dead:'Dead'};
+const INJ_PRIO={dead:0,'li-st':1,'li-ag':2,'li-ma':3,'li-av':4,'li-pa':5,si:6,sh:7};
+function fxSub(m){
+  const played=m.status==='played',lv=!played&&m.live&&m.live.on,mk=kindOf(m);
+  if(lv)return '';
+  const side=s=>{
+    const tid=s==='h'?m.home:m.away,t=T(tid),out=[];
+    if(!played){
+      if(!t)return '';
+      out.push(`<span class="fxtid ctv">${fxIco('scales')}CTV ${fmtK(teamMoney(t).ctv)}</span>`);
+      if(t.motto&&String(t.motto).trim())out.push(`<span class="fxmotto">“${esc(String(t.motto).trim())}”</span>`);
+      return out.join('');
+    }
+    // Played match tidbits: TDs, CAS, MVP, injury/post-game repercussions, league treasury winnings
+    const tds=[],mvps=[];
+    for(const [pid,st] of Object.entries(m.stats||{})){
+      const p=P(pid);if(!p||p.teamId!==tid)continue;
+      if(int0(st.td)>0)tds.push({n:p.name||'Player',v:int0(st.td)});
+      if(int0(st.mvp)>0)mvps.push(p.name||'Player');
+    }
+    tds.sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n));
+    if(tds.length){
+      const shown=tds.slice(0,3).map(x=>x.v>1?`${x.n} ×${x.v}`:x.n);
+      if(tds.length>3)shown.push(`+${tds.length-3}`);
+      out.push(`<span class="fxtid td">${fxIco('ball')}${esc(shown.join(', '))}</span>`);
+    }
+    const cas=s==='h'?int0(m.hcas):int0(m.acas);
+    if(cas>0)out.push(`<span class="fxtid">${fxIco('skull')}${cas} CAS</span>`);
+    if(mvps.length)out.push(`<span class="fxtid mvp">${fxIco('star')}MVP: ${esc(mvps.join(', '))}</span>`);
+    const injs=(m.injuries||[]).filter(j=>j&&j.kind&&j.kind!=='bh'&&INJ_SHORT[j.kind]&&P(j.pid)?.teamId===tid)
+      .sort((a,b)=>(INJ_PRIO[a.kind]??9)-(INJ_PRIO[b.kind]??9));
+    if(injs.length){
+      const hasDead=injs.some(j=>j.kind==='dead');
+      const shown=injs.slice(0,2).map(j=>`${P(j.pid)?.name||'Player'} (${INJ_SHORT[j.kind]})`);
+      if(injs.length>2)shown.push(`+${injs.length-2}`);
+      out.push(`<span class="fxtid inj">${fxIco(hasDead?'skull':'bandage')}${esc(shown.join(', '))}</span>`);
+    }
+    const win=s==='h'?num(m.winH):num(m.winA);
+    if((mk==='league'||mk==='playoff')&&win>0)out.push(`<span class="fxtid gold">${COIN}+${fmtK(win)}</span>`);
+    const emLoss=num(m.post?.em?.[s]?.loss);
+    if(emLoss>0)out.push(`<span class="fxtid inj">−${fmtK(emLoss)} mistakes</span>`);
+    const fanD=int0(m.post?.fans?.[s]);
+    if(fanD)out.push(`<span class="fxtid">${sign(fanD)} Fan</span>`);
+    return out.join('');
+  };
+  const h=side('h'),a=side('a');
+  return h||a?`<div class="fx-sub"><div class="fx-side h">${h}</div><div class="fx-side a">${a}</div></div>`:'';
+}
 function fxRow(m){   // each team's race, e.g. '(Norse)', on a line of its own under the name
   // the whole row opens the match (a link stretched over it); the team names are links of their own on top of it, to the team pages
   const rt=raceTag,played=m.status==='played',lv=!played&&m.live&&m.live.on,mk=kindOf(m);
@@ -1603,7 +1668,7 @@ function fxRow(m){   // each team's race, e.g. '(Norse)', on a line of its own u
   const stTag=lv?'<span class="sb-st live" style="text-transform:none">Live now</span>':played?'<span class="sb-st final">Final</span>':'<span class="sb-st up">Upcoming</span>';
   const hc=col(T(m.home)?.c1,'#c99a2e'),ac=col(T(m.away)?.c1,'#c99a2e');
   const what=`${tname(m.home)} v ${tname(m.away)}${hs===null?'':`, ${hs} – ${as}${lv?' (live)':''}`}`;
-  return `<div class="fx" data-mk="${mk}" style="--hc:${hc};--ac:${ac}"><a class="fxm" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(hs,hw,aw)}<span class="h">${team(m.home,true)}</span><span class="score tbd">vs</span><span class="a">${team(m.away,false)}</span>${num(as,aw,hw)}<span class="meta">${stTag}<span>${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></span></div>`;
+  return `<div class="fx" data-mk="${mk}" style="--hc:${hc};--ac:${ac}"><a class="fxm" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(hs,hw,aw)}<span class="h">${team(m.home,true)}</span><span class="score tbd">vs</span><span class="a">${team(m.away,false)}</span>${num(as,aw,hw)}${fxSub(m)}<span class="meta">${stTag}<span>${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}${w}</span></span></div>`;
 }
 function scoringText(c){
   const b=[];if(c.bTd)b.push(`+${c.bTd} for scoring ${c.bTdN}+ touchdowns`);if(c.bCas)b.push(`+${c.bCas} for causing ${c.bCasN}+ casualties`);if(c.bClose)b.push(`+${c.bClose} for losing by one touchdown`);
@@ -1860,7 +1925,7 @@ function vHome(){
   const dead=Object.entries(d.ps).filter(([id,x])=>x.dead&&P(id)).length;
   let setup='';
   if(writer()&&!S.data.league.get('main')&&adminUI())setup=`<div class="note" style="margin-bottom:18px"><b>Welcome, commissioner.</b> Name the league and check the points and SPP settings on the <a href="#league">League</a> tab, then add teams on the <a href="#teams">Teams</a> tab.</div>`;
-  const feature=lastM?`<div class="big mhead hres" data-mk="${kindOf(lastM)}"><a class="fxm" href="#match-${esc(lastM.id)}"><span class="sr">Latest result: ${esc(tname(lastM.home))} ${int0(lastM.hs)} – ${int0(lastM.as)} ${esc(tname(lastM.away))}</span></a><span class="dsc">${int0(lastM.hs)}</span><a class="tn r" href="#team-${esc(lastM.home)}"><span class="tnn">${esc(tname(lastM.home))}${raceTag(lastM.home)}</span>${crest(T(lastM.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(lastM.away)}">${crest(T(lastM.away),34)}<span class="tnn">${esc(tname(lastM.away))}${raceTag(lastM.away)}</span></a><span class="dsc">${int0(lastM.as)}</span><div class="meta"><span class="sb-st final">Final</span><span>Latest result · ${mLabel(lastM)}${lastM.date?' · '+esc(fmtDate(lastM.date)):''}</span></div></div>`:'';
+  const feature=lastM?`<div class="big mhead hres" data-mk="${kindOf(lastM)}"><a class="fxm" href="#match-${esc(lastM.id)}"><span class="sr">Latest result: ${esc(tname(lastM.home))} ${int0(lastM.hs)} – ${int0(lastM.as)} ${esc(tname(lastM.away))}</span></a><span class="dsc">${int0(lastM.hs)}</span><a class="tn r" href="#team-${esc(lastM.home)}"><span class="tnn">${esc(tname(lastM.home))}${raceTag(lastM.home)}</span>${crest(T(lastM.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(lastM.away)}">${crest(T(lastM.away),34)}<span class="tnn">${esc(tname(lastM.away))}${raceTag(lastM.away)}</span></a><span class="dsc">${int0(lastM.as)}</span>${fxSub(lastM)}<div class="meta"><span class="sb-st final">Final</span><span>Latest result · ${mLabel(lastM)}${lastM.date?' · '+esc(fmtDate(lastM.date)):''}</span></div></div>`:'';
   const nx=up[0];
   const hero=`<section class="herowrap logo"><h1 class="sr">${esc(c.name||'Blood Bowl League')}</h1><div class="hb" role="img" aria-label="Tapiola Blood Bowl"></div><div class="herobar"><span>${esc(d.view||c.season||'')}${d.view||c.season?' · ':''}${teams.length} team${teams.length===1?'':'s'} · ${done} of ${total} league games played</span>${nx?`<a class="heronext" href="#match-${esc(nx.id)}" title="${esc(tname(nx.home))} v ${esc(tname(nx.away))}"><span class="hnl">Next:</span>${crest(T(nx.home),22)}${pillNames(tname(nx.home),tname(nx.away))[0]}<span class="hnv">v</span>${crest(T(nx.away),22)}${pillNames(tname(nx.home),tname(nx.away))[1]}${nx.date?`<span class="hnd">· <span class="dl">${esc(fmtDate(nx.date))}</span><span class="ds">${esc(fmtDay(nx.date))}</span></span>`:''}</a>`:''}</div></section>`;
   const blk={
@@ -2155,7 +2220,7 @@ function vTeam(id,tab='team'){
   led.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||num(b.at)-num(a.at));
   const pos=d.table.findIndex(r=>r.id===id);
   const top=`${backBtn('#teams','Teams')}
-  <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
+  <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1>${t.motto&&String(t.motto).trim()?`<p class="thmotto">“${esc(String(t.motto).trim())}”</p>`:''}<div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
   <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button></div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Logo</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}" title="Download printable roster PDF">${ICO.printer}Roster PDF</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}" title="Copy roster as plain text">${ICO.copy}Copy text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete</button>`:''}</div></div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
@@ -2842,7 +2907,7 @@ const RACE_RESET_TR=1000;   // treasury after a team changes race (k)
 function teamForm(t){
   const n=!t;t=t||{fans:1,rerollCost:50,c1:'#1b5a35',c2:'#f2f6f0'};
   const locked=!n&&started()&&!isAdm();   // once the league has started a coach can only change the notes; admins can change everything
-  openDlg(n?'Add team':'Edit team & staff',`${locked?'<p class="note small" id="teamLocked">The league has started, so only the notes can be changed here. Ask the commissioner if anything else needs changing.</p>':''}<div class="fields${locked?' flock':''}">
+  openDlg(n?'Add team':'Edit team & staff',`${locked?'<p class="note small" id="teamLocked">The league has started, so only the motto and notes can be changed here. Ask the commissioner if anything else needs changing.</p>':''}<div class="fields${locked?' flock':''}">
   ${fld('Team name','name',t.name,'required maxlength="80"','full')}
   ${sel('Team roster','raceKey',[...TEAM_KEYS.map(k=>[k,TEAMS[k].n]),['','Other / custom']],t.raceKey!==undefined?t.raceKey:(n?'human':''))}
   <label class="f" id="raceOther">Race name<input name="race" value="${esc(t.raceKey&&TEAMS[t.raceKey]?'':(t.race||''))}" maxlength="60"></label>
@@ -2856,15 +2921,16 @@ function teamForm(t){
   ${n?'<p class="tiny mute full" id="buyCost" style="margin:0"></p>':''}
   <p class="tiny mute full" style="margin:0">Re-rolls, assistant coaches, cheerleaders and the apothecary are bought on the team page${n?' once the team exists':''}; the treasury is updated automatically.</p>
   <div class="full">${chk('Brawlin’ Brutes team (uses the Brutes touchdown and casualty SPP from the league settings)','brutes',t.brutes)}${!n?chk('Retired from the league','retired',t.retired):''}</div>
+  ${fld('Team motto (optional)','motto',t.motto||'','maxlength="80" placeholder="e.g. Smash first, score later"','full')}
   <label class="f full">Notes<textarea name="notes" maxlength="4000">${esc(t.notes||'')}</textarea></label></div>`,{handler:async(g,fd)=>{
-    if(locked){const cur=T(t.id);if(!cur)bad('This team no longer exists.');await put('teams',t.id,{...strip(cur),notes:g('notes'),updatedAt:Date.now()});logEv(`Edited the notes of ${cur.name}`,'#team-'+t.id);toast('Notes saved.');return}
+    if(locked){const cur=T(t.id);if(!cur)bad('This team no longer exists.');await put('teams',t.id,{...strip(cur),motto:g('motto'),notes:g('notes'),updatedAt:Date.now()});logEv(`Edited the notes of ${cur.name}`,'#team-'+t.id);toast('Saved.');return}
     const name=g('name');if(!name)bad('Give the team a name.');
     const rkv=dform.raceKey.disabled?(t.raceKey||''):g('raceKey'),rk=TEAMS[rkv]?rkv:'';if(!rk&&!g('race'))bad('Choose a roster or type the race name.');
     const reset=!n&&rk!==(t.raceKey||'');
     if(reset&&!fd.has('raceOk'))bad('Changing the race starts the team again. Tick the box under the roster to confirm, or put the race back.');
     const RT=TEAMS[rk],rrc=RT?RT.rr:Math.min(150,Math.max(10,Math.round(num(g('rerollCost'))/10)*10||50)),start=n?Math.min(2000,int0(g('start'))):0,fans=n?Math.min(6,Math.max(1,int0(g('fans'))||1)):isAdm()?Math.min(7,Math.max(1,int0(g('fans'))||1)):(int0(t.fans)||1);
     if(n&&(fans-1)*DF_COST>start)bad(`Extra dedicated fans cost ${fmtK((fans-1)*DF_COST)}, more than the starting treasury.`);
-    const o={...(n?{}:strip(T(t.id)||t)),name,raceKey:rk,race:rk?TEAMS[rk].n:g('race'),coach:g('coach'),c1:col(g('c1'),'#1b5a35'),c2:col(g('c2'),'#f2f6f0'),rerollCost:rrc,...(n?{rerolls:0,assistants:0,cheerleaders:0,apothecary:false}:{}),fans,brutes:RT?hasRule(RT,"Brawlin' Brutes"):fd.has('brutes'),notes:g('notes'),updatedAt:Date.now()};
+    const o={...(n?{}:strip(T(t.id)||t)),name,raceKey:rk,race:rk?TEAMS[rk].n:g('race'),coach:g('coach'),c1:col(g('c1'),'#1b5a35'),c2:col(g('c2'),'#f2f6f0'),rerollCost:rrc,...(n?{rerolls:0,assistants:0,cheerleaders:0,apothecary:false}:{}),fans,brutes:RT?hasRule(RT,"Brawlin' Brutes"):fd.has('brutes'),motto:g('motto'),notes:g('notes'),updatedAt:Date.now()};
     if(!n)o.retired=fd.has('retired');
     if(isAdm()){o.division=g('division');o.ownerId=g('ownerId')}else if(n)o.ownerId=S.me.id;
     const id=n?uid():t.id;if(n){o.createdAt=Date.now();o.retired=false;o.staffPaid={fans:Array(fans-1).fill(DF_COST)}}
@@ -2887,7 +2953,7 @@ function teamForm(t){
     const ps=roster(t.id),kept=ps.filter(p=>pUsed(p.id)).length,tr=teamMoney(T(t.id)||t).treasury;
     $('#raceWhat').textContent=`${ps.length?`All ${ps.length} player${ps.length===1?' is':'s are'} removed${kept?` (${kept} with match history ${kept===1?'stays':'stay'} on record as released)`:''}; `:''}re-rolls, sideline staff, extra dedicated fans and inducements are cleared; and the treasury goes back to ${fmtK(RACE_RESET_TR)} (it's ${fmtK(tr)} now).`};
   dform.raceKey.addEventListener('change',()=>{syncRace();warnRace()});syncRace();warnRace();
-  if(locked)for(const el of dform.elements)if(el.name!=='notes'&&el.id!=='dsub'&&el.type!=='submit'&&el.type!=='button')el.disabled=true;
+  if(locked)for(const el of dform.elements)if(el.name!=='notes'&&el.name!=='motto'&&el.id!=='dsub'&&el.type!=='submit'&&el.type!=='button')el.disabled=true;
   if(n){const upd=()=>{const f=Math.min(6,Math.max(1,int0(dform.fans.value)||1)),cost=(f-1)*DF_COST,left=Math.min(2000,int0(dform.start.value))-cost;
       $('#buyCost').textContent=cost?`Extra fans cost ${fmtK(cost)}, leaving ${fmtK(left)} to hire players.`:`${fmtK(left)} to hire players.`};
     for(const k of ['fans','start'])dform[k].addEventListener('input',upd);upd()}
@@ -3566,12 +3632,43 @@ async function lfxCreate(h,a,date){
   const o=lfxCopyNames({kind:'lists',home:h,away:a,date:date||'',status:'scheduled',hs:0,as:0,hcas:0,acas:0,ev:[],notes:'',by:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});
   const id=uid();await put('matches',id,o);logEv(`Scheduled one-off friendly ${o.homeName||'?'} v ${o.awayName||'?'}`,'#lfx-'+id);closeDlg();location.hash='#lfx-'+id;toast('One-off friendly added.');
 }
+const WC_TIER={44:1,52:2,60:3,66:4,72:5};
+function listTier(L,rk){
+  const r=L?.rules||'';
+  if(r==='eb26')return EB.tierOf[rk]?`Tier ${EB.tierOf[rk]}`:'';
+  if(r==='wc27'){const w=WC.teams[rk];const t=w&&WC_TIER[w[1]];return t?`Tier ${t}`:''}
+  return EB.tierOf[rk]?`Tier ${EB.tierOf[rk]}`:'';
+}
 function lfxRow(m){
-  const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away'),lv=lfxLive(m);
+  const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away'),lv=lfxLive(m),played=m.status==='played';
   const num=v=>v==null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs">${v}</span>`;
   const side=(x,home)=>{const e=raceEmblem(x.rk,30),inner=(home?'':e)+`<span class="fxn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(home?e:'');return x.L?`<a class="fxt" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="fxt">${inner}</span>`};
+  const hR=h.L&&RULESETS[h.L.rules]?.short||'',aR=a.L&&RULESETS[a.L.rules]?.short||'';
+  const sameRule=hR&&hR===aR?hR:'';
+  const ev=played?lfxEvs(m):[];
+  const subSide=(x,s)=>{
+    const out=[],rNm=x.L&&RULESETS[x.L.rules]?.short||'';
+    if(!sameRule&&rNm)out.push(`<span class="fxtid">${fxIco('scroll')}${esc(rNm)}</span>`);
+    if(x.L){const chk=checkList(x.L);if(chk.gold>0)out.push(`<span class="fxtid ctv">${fxIco('scales')}TV ${fmtK(chk.gold)}</span>`)}
+    const tr=listTier(x.L,x.rk);
+    if(tr)out.push(`<span class="fxtid">${fxIco('shield')}${esc(tr)}</span>`);
+    if(played){
+      const tdMap=new Map();
+      for(const e of ev)if(e.t==='td'&&e.s===s&&e.p)tdMap.set(e.p,(tdMap.get(e.p)||0)+1);
+      if(tdMap.size){
+        const list=[...tdMap.entries()].sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0]));
+        const shown=list.slice(0,3).map(([nm,c])=>c>1?`${nm} ×${c}`:nm);if(list.length>3)shown.push(`+${list.length-3}`);
+        out.push(`<span class="fxtid td">${fxIco('ball')}${esc(shown.join(', '))}</span>`);
+      }
+      const cas=s==='h'?int0(m.hcas):int0(m.acas);
+      if(cas>0)out.push(`<span class="fxtid">${fxIco('skull')}${cas} CAS</span>`);
+    }
+    return out.join('');
+  };
+  const hSub=subSide(h,'h'),aSub=subSide(a,'a');
+  const sub=hSub||aSub?`<div class="fx-sub"><div class="fx-side h">${hSub}</div><div class="fx-side a">${aSub}</div></div>`:'';
   const what=`${h.name} v ${a.name}${sc?`, ${sc[0]} – ${sc[1]}`:''}`;
-  return `<div class="fx lfx" data-mk="lists"><a class="fxm" href="#lfx-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(sc&&sc[0])}<span class="h">${side(h,true)}</span><span class="score tbd">${lv?'<span class="livepill sm">Live</span>':'vs'}</span><span class="a">${side(a)}</span>${num(sc&&sc[1])}<span class="meta"><span class="pill lfxtag">One-off</span> Friendly${m.date?' · '+esc(fmtDate(m.date)):''}${lv?' · being played':sc?'':' · not played yet'}</span></div>`;
+  return `<div class="fx lfx" data-mk="lists"><a class="fxm" href="#lfx-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(sc&&sc[0])}<span class="h">${side(h,true)}</span><span class="score tbd">${lv?'<span class="livepill sm">Live</span>':'vs'}</span><span class="a">${side(a)}</span>${num(sc&&sc[1])}${sub}<span class="meta"><span class="pill lfxtag">One-off</span>${sameRule?` ${esc(sameRule)} ·`:''} Friendly${m.date?' · '+esc(fmtDate(m.date)):''}${lv?' · being played':sc?'':' · not played yet'}</span></div>`;
 }
 function vLfx(id){
   const m=S.lfx.get(id);if(!m)return `<div class="empty">This friendly doesn't exist (it may have been deleted). <a class="btn sm" href="#fixtures">Back to matches</a></div>`;
