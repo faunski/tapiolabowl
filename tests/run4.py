@@ -120,7 +120,9 @@ with sync_playwright() as p:
     # undo away TD
     page.click('.fe [data-act=evDel] >> nth=0'); page.wait_for_timeout(200)
     m = store(page, 'matches')['m1']; assert m['live']['as'] == 0, m['live']
-    page.click('[data-act=half]'); page.wait_for_timeout(100); submit(page); page.wait_for_timeout(150)
+    assert page.locator('[data-act=half]').count() == 0 and page.locator('.lvtools [data-act=kickoff]').count() == 0   # no manual kick-off or early 2nd half button
+    put(page, 'matches/m1', {**m, 'live': {**m['live'], 'turnH': 8, 'turnA': 8, 'active': ''}}); page.wait_for_timeout(150)
+    page.click('.kickbar [data-act=half]'); page.wait_for_timeout(100); submit(page); page.wait_for_timeout(150)
     assert store(page, 'matches')['m1']['live']['half'] == 2 and '2nd half' in text(page) and 'Second half: time for the kick-off' in text(page)
     log('note', 'h', {'text': 'Blitz! kick-off'})
     page.click('[data-act=dice][data-k=d6]'); assert 'D6:' in page.inner_text('#diceOut')

@@ -1112,55 +1112,70 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .tp-inj b{white-space:nowrap;flex:none}
 .tp-inj.dead{background:color-mix(in srgb,var(--red) 24%,var(--glass-soft));border-color:color-mix(in srgb,var(--red) 60%,var(--line));color:var(--red);font-weight:700}
 @media(max-width:640px){.tape-side{font-size:15.5px;gap:6px}.tape-row{grid-template-columns:minmax(0,1fr) minmax(76px,auto) minmax(0,1fr);gap:6px;font-size:13.5px}}
-/* ---------- Live-match visual timeline ---------- */
-.mtl-head{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:8px;padding:8px 2px 6px;margin-top:6px;border-bottom:1px solid var(--line)}
-.mtl-hside{display:flex;align-items:center;gap:6px;font:700 15px/1.1 "Saira Condensed",sans-serif;min-width:0}.mtl-hside.r{justify-content:flex-end;text-align:right}
-.mtl-hside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mtl-hlbl{text-align:center;font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
-.mtl-list{position:relative;display:grid;gap:8px;padding:12px 0 4px}
-.mtl-list::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:var(--line);pointer-events:none}
-.mtl-half{position:relative;z-index:1;display:flex;justify-content:center;margin:4px 0}
-.mtl-half span{background:var(--card);border:1px solid var(--glass-bd);border-radius:99px;padding:3px 12px;font:700 11.5px/1.1 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);box-shadow:0 1px 4px var(--shad)}
-.mtl-row{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:8px}
-.mtl-turn{grid-column:2;justify-self:center;min-width:34px;height:24px;padding:0 6px;border-radius:99px;display:inline-grid;place-items:center;font:800 11.5px/1 "Saira Condensed",sans-serif;letter-spacing:.03em;background:var(--card);border:1px solid var(--glass-bd);color:var(--mute);box-shadow:0 1px 4px var(--shad)}
-.mtl-ev{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);min-width:0;max-width:100%;font-size:13.5px;line-height:1.3}
-.mtl-row.is-h .mtl-ev{grid-column:1;justify-self:end;flex-direction:row-reverse;text-align:right;border-right:3px solid var(--ec,var(--pitch))}
-.mtl-row.is-a .mtl-ev{grid-column:3;justify-self:start;text-align:left;border-left:3px solid var(--ec,var(--pitch))}
-.mtl-row.is-td .mtl-ev{background:color-mix(in srgb,var(--gold) 14%,var(--glass-soft));border-color:color-mix(in srgb,var(--gold) 44%,var(--glass-bd))}
-.mtl-row.is-td .mtl-turn{border-color:color-mix(in srgb,var(--gold) 65%,var(--glass-bd));color:var(--gold)}
-.mtl-row.is-cas .mtl-ev,.mtl-row.is-inj .mtl-ev,.mtl-row.is-red .mtl-ev{background:color-mix(in srgb,var(--red) 10%,var(--glass-soft));border-color:color-mix(in srgb,var(--red) 35%,var(--glass-bd))}
-.mtl-row.is-cas .mtl-turn,.mtl-row.is-inj .mtl-turn,.mtl-row.is-red .mtl-turn{border-color:color-mix(in srgb,var(--red) 55%,var(--glass-bd));color:var(--red)}
-.mtl-row.is-gold .mtl-ev{background:color-mix(in srgb,var(--gold) 10%,var(--glass-soft));border-color:color-mix(in srgb,var(--gold) 36%,var(--glass-bd))}
-.mtl-row.is-to .mtl-ev{opacity:.88;font-size:13px}
-.mtl-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:var(--ink)}
-.mtl-ico .fx-ico,.mtl-ico .evi,.mtl-ico svg{width:17px;height:17px}
-.mtl-body{min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
-.mtl-row.is-h .mtl-body{justify-content:flex-end}
-.mtl-ev a.plink{font-weight:600}
+/* ---------- Live-match visual timeline (horizontal) ---------- */
+.card.mtimeline{overflow:visible;position:relative;z-index:4}
+.mtl-top{gap:8px 12px;align-items:center}
+.mtl-leg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+.mtl-side{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.mtl-hint{margin:4px 0 0}
+.mtl-scroll{margin-top:8px;overflow:visible}
+.mtl-track{display:flex;align-items:flex-end;gap:0;padding-top:16px}
+.mtl-halfgrp{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.mtl-slots{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));align-items:end}
+.mtl-slots::before{content:'';position:absolute;left:10px;right:10px;bottom:10px;height:2px;background:var(--line);pointer-events:none}
+.mtl-ht{flex:none;width:30px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:17px;position:relative}
+.mtl-ht::before{content:'';position:absolute;left:0;right:0;bottom:27px;height:2px;background:var(--line);pointer-events:none}
+.mtl-ht span{position:relative;z-index:1;height:22px;display:inline-grid;place-items:center;padding:0 6px;border-radius:99px;background:var(--card);border:1px solid var(--glass-bd);font:800 10.5px/1 "Saira Condensed",sans-serif;letter-spacing:.05em;color:var(--mute)}
+.mtl-hlbl{text-align:center;margin-top:6px;font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+.mtl-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:1}
+.mtl-slot:has(.mtl-pin:hover,.mtl-pin:focus-within,.mtl-pin.is-open){z-index:35}
+.mtl-pins{position:relative;display:flex;flex-direction:column-reverse;align-items:center;gap:5px;padding-bottom:10px;min-height:38px}
+.mtl-slot.has-ev .mtl-pins::before{content:'';position:absolute;bottom:0;left:50%;width:1.5px;height:10px;transform:translateX(-50%);background:color-mix(in srgb,var(--line) 85%,var(--ink))}
+.mtl-node{position:relative;z-index:1;min-width:22px;height:22px;padding:0 4px;border-radius:99px;display:inline-grid;place-items:center;font:700 11px/1 "Saira Condensed",sans-serif;background:var(--card);border:1.5px solid var(--line);color:var(--mute);transition:border-color .15s,color .15s}
+.mtl-slot.has-ev .mtl-node{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));color:var(--ink);font-weight:800}
+.mtl-pin{position:relative;z-index:2}
+.mtl-pin:hover,.mtl-pin:focus-within,.mtl-pin.is-open{z-index:40}
+.mtl-ibtn{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;cursor:pointer;background:color-mix(in srgb,var(--ec,var(--card)) 16%,var(--card));border:2px solid var(--ec,var(--glass-bd));color:var(--ink);box-shadow:0 1px 4px var(--shad);transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease,background .18s ease}
+.mtl-ibtn svg{width:15px;height:15px;pointer-events:none}
+.mtl-pin.is-td .mtl-ibtn{background:color-mix(in srgb,var(--gold) 26%,var(--card));color:light-dark(#785200,#ffd86b)}
+.mtl-pin.is-cas .mtl-ibtn,.mtl-pin.is-inj .mtl-ibtn,.mtl-pin.is-red .mtl-ibtn{background:color-mix(in srgb,var(--red) 18%,var(--card));color:var(--red)}
+.mtl-pin.is-lore .mtl-ibtn,.mtl-pin.is-gold .mtl-ibtn{background:color-mix(in srgb,var(--gold) 20%,var(--card));border-color:color-mix(in srgb,var(--gold) 72%,var(--line));color:light-dark(#785200,#f5cc58)}
+.mtl-pin.is-mid .mtl-ibtn{background:var(--glass-soft);border-color:var(--glass-bd);color:var(--mute)}
+.mtl-pin:hover .mtl-ibtn,.mtl-pin:focus-within .mtl-ibtn,.mtl-pin.is-open .mtl-ibtn{transform:translateY(-3px) scale(1.18);box-shadow:0 5px 14px color-mix(in srgb,var(--ec,var(--acc)) 38%,rgba(0,0,0,.35))}
+.mtl-tip{position:absolute;bottom:calc(100% + 10px);left:50%;min-width:215px;max-width:min(300px,78vw);width:max-content;padding:9px 11px;border-radius:11px;background:var(--card);border:1px solid var(--glass-bd);border-top:3px solid var(--ec,var(--acc));box-shadow:0 12px 30px rgba(0,0,0,.32);text-align:left;font-size:13px;line-height:1.35;color:var(--ink);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,8px) scale(.92);transform-origin:bottom center;transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1),visibility 0s linear .22s}
+.mtl-tip::after{content:'';position:absolute;left:0;right:0;bottom:-12px;height:12px}
+.mtl-tip::before{content:'';position:absolute;bottom:-6px;left:50%;width:10px;height:10px;background:var(--card);border-right:1px solid var(--glass-bd);border-bottom:1px solid var(--glass-bd);transform:translateX(-50%) rotate(45deg)}
+.mtl-pin:hover .mtl-tip,.mtl-pin:focus-within .mtl-tip,.mtl-pin.is-open .mtl-tip{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0) scale(1);transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1),visibility 0s linear 0s}
+.mtl-slot.pos-l .mtl-tip{left:-6px;transform:translate(0,8px) scale(.92);transform-origin:bottom left}
+.mtl-slot.pos-l .mtl-tip::before{left:14px;transform:rotate(45deg)}
+.mtl-slot.pos-l .mtl-pin:hover .mtl-tip,.mtl-slot.pos-l .mtl-pin:focus-within .mtl-tip,.mtl-slot.pos-l .mtl-pin.is-open .mtl-tip{transform:translate(0,0) scale(1)}
+.mtl-slot.pos-r .mtl-tip{left:auto;right:-6px;transform:translate(0,8px) scale(.92);transform-origin:bottom right}
+.mtl-slot.pos-r .mtl-tip::before{left:auto;right:14px;transform:rotate(45deg)}
+.mtl-slot.pos-r .mtl-pin:hover .mtl-tip,.mtl-slot.pos-r .mtl-pin:focus-within .mtl-tip,.mtl-slot.pos-r .mtl-pin.is-open .mtl-tip{transform:translate(0,0) scale(1)}
+.mtl-th{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:11.5px;color:var(--mute)}
+.mtl-team{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--ink)}
+.mtl-tb{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px}
+.mtl-tb a.plink{font-weight:600}
 .mtl-k{font-weight:700}
 .mtl-sc{display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--gold) 22%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 52%,var(--line));font:800 13px/1.15 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .mtl-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font:600 11.5px/1.15 Barlow,sans-serif;background:color-mix(in srgb,var(--line) 42%,transparent);color:var(--ink)}
 .mtl-tag.bad{background:color-mix(in srgb,var(--red) 16%,var(--glass-soft));color:var(--red)}
-.mtl-row.is-mid{grid-template-columns:1fr;justify-items:center}
-.mtl-mturn{display:none}
-.mtl-mid{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(100%,540px);padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--glass-bd);font-size:12.5px;line-height:1.3;color:var(--mute);text-align:center;box-shadow:0 1px 4px var(--shad)}
-.mtl-mid .mtl-turn{grid-column:auto;min-width:28px;height:20px;box-shadow:none}
-.mtl-mid .mtl-ico{width:16px;height:16px;color:var(--mute)}.mtl-mid .mtl-ico svg{width:15px;height:15px}
-.mtl-dot{display:none;flex:none;line-height:0}
-@media(max-width:640px){
-  .mtl-head{display:none}
-  .mtl-list::before{left:19px;transform:none}
-  .mtl-half{justify-content:flex-start;padding-left:4px}
-  .mtl-row{grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center}
-  .mtl-turn{grid-column:1}
-  .mtl-row.is-h .mtl-ev,.mtl-row.is-a .mtl-ev{grid-column:2;justify-self:stretch;flex-direction:row;text-align:left;border-right:1px solid var(--glass-bd);border-left:3px solid var(--ec,var(--pitch))}
-  .mtl-row.is-h .mtl-body{justify-content:flex-start}
-  .mtl-row.is-mid{grid-template-columns:38px minmax(0,1fr);justify-items:stretch}
-  .mtl-mturn{display:inline-grid;grid-column:1}
-  .mtl-mid{max-width:none;width:100%;border-radius:10px;justify-content:flex-start;text-align:left;padding:6px 10px}
-  .mtl-mid .mtl-turn{display:none}
-  .mtl-dot{display:inline-flex;align-items:center}
+.mtl-ltxt{margin-top:5px;font-size:12.5px;line-height:1.35;color:var(--ink);white-space:pre-line;max-height:110px;overflow-y:auto}
+.mtl-pics{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mtl-picb{padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px;overflow:hidden;width:54px;height:40px}
+.mtl-pic{width:100%;height:100%;object-fit:cover;display:block}
+.lore-turn{margin-right:6px}
+@media(min-width:721px){.mtl-stage{display:none}}
+@media(max-width:720px){
+  .mtl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .mtl-track{min-width:620px;padding-top:8px}
+  .mtl-tip{display:none!important}
+  .mtl-stage{display:grid;grid-template-rows:0fr;opacity:0;margin-top:0;transition:grid-template-rows .24s cubic-bezier(.22,1,.36,1),opacity .2s ease,margin-top .2s ease}
+  .mtl-stage.has-ev{grid-template-rows:1fr;opacity:1;margin-top:10px}
+  .mtl-stage-in{overflow:hidden}
+  .mtl-stage-card{padding:10px 12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);border-left:3px solid var(--ec,var(--acc));font-size:13.5px;line-height:1.35}
 }
+@media(prefers-reduced-motion:reduce){.mtl-ibtn,.mtl-tip,.mtl-stage{transition:none}}
 .prehead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
 .prehl{flex:1 1 320px;min-width:0}.prehl .crh{margin-bottom:4px}
 .preact{margin-left:auto;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -2369,70 +2384,114 @@ function matchCurrentStatsCard(m){
 function matchTimelineCard(m){
   if(m.status!=='played'||EV.mid!==m.id)return '';
   const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
-  const items=evList().filter(e=>e.t!=='lore'&&e.t!=='dice'&&e.t!=='turn');
+  const items=evList().filter(e=>e.t!=='dice'&&e.t!=='turn');
   if(!items.length)return '';
-  let curHalf=0,rh=0,ra=0;
+  const maxHalf=Math.min(3,Math.max(1,int0(m.live?.half),...items.map(e=>Math.max(1,int0(e.half)||1))));
   const pn=id=>id&&P(id)?plink(id):'';
   const injT=out=>out?`<span class="mtl-tag bad" title="${esc(INJ[out]||out)}">${esc(INJ_SHORT[out]||INJ[out]||out)}</span>`:'';
-  const rows=items.map(e=>{
-    const h=Math.max(1,int0(e.half)||1),tn=int0(e.turn);
-    const hdr=h!==curHalf?`<div class="mtl-half"><span>${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</span></div>`:'';
-    curHalf=h;
-    const tlbl=e.t==='kick'&&!tn?'KO':tn?`T${tn}`:'T0';
-    const ttip=`Half ${h}, ${tn?`Turn ${tn}`:'Kick-off'}`;
-    if(e.t==='kick'||e.t==='wx'||e.t==='note'){
-      const ico=e.t==='kick'?ICO.whistle:e.t==='wx'?ICO.spark:evIcon('note');
-      const txt=e.t==='kick'?`<b class="mtl-k">Kick-off</b> <span>${esc(tname(tidOf(m,e.team==='a'?'a':'h')))} kick${e.roll?` · ${int0(e.roll)}: ${esc(KICKOFF[int0(e.roll)]||'')}`:''}${e.wx?` · ${esc(e.wx)}`:''}</span>`:
-        e.t==='wx'?`<b class="mtl-k">Weather</b> <span>${esc(e.text||'')}${e.dice?` (${esc(e.dice)})`:''}</span>`:
-        `<b class="mtl-k">Note</b> <span>${esc(e.text||'')}</span>`;
-      return `${hdr}<div class="mtl-row is-mid"><span class="mtl-turn mtl-mturn" title="${esc(ttip)}">${tlbl}</span><div class="mtl-mid"><span class="mtl-turn" title="${esc(ttip)}">${tlbl}</span><span class="mtl-ico">${ico}</span>${txt}</div></div>`;
-    }
-    const s=e.team==='a'?'a':'h',tm=s==='h'?ht:at,tid=tidOf(m,s),ec=col(tm.c1,s==='h'?'#1b5a35':'#4a5b52');
-    let cls='',ico=evIcon(e.t)||evIcon('note'),body='';
-    if(e.t==='td'){
-      if(s==='h')rh++;else ra++;
-      cls='is-td';ico=FX_ICO.td;
-      body=`<b class="mtl-k">Touchdown</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}<b class="mtl-sc" title="Score">${rh}–${ra}</b>`;
-    }else if(e.t==='cas'){
-      cls='is-cas';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.cas;
-      body=`<b class="mtl-k">Casualty</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.pid&&e.spp===false?'<span class="tp-sub">(no SPP)</span>':''}`;
-    }else if(e.t==='inj'){
-      cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.inj;
-      body=`<b class="mtl-k">Own injury</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
-    }else if(e.t==='cp'){
-      body=`<b class="mtl-k">Pass</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}`;
-    }else if(e.t==='int'){
-      if(e.to)cls='is-red';
-      body=`<b class="mtl-k">Interception</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
-    }else if(e.t==='ttm'){
-      body=`<b class="mtl-k">Throw team-mate</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.tpid)?` <span class="mute">→</span> <span>${pn(e.tpid)}</span>`:''}${e.land?'<span class="mtl-tag">landed</span>':''}`;
-    }else if(e.t==='foul'){
-      if(e.sent)cls='is-red';
-      body=`<b class="mtl-k">Foul</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">on</span> <span>${pn(e.vpid)}</span>`:''}${e.sent?'<span class="mtl-tag bad">sent off</span>':''}${e.sent&&e.to?'<span class="mtl-tag">turnover</span>':''}${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
-    }else if(e.t==='sent'){
-      cls='is-red';
-      body=`<b class="mtl-k">Sent off</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.reason?`<span class="mtl-tag bad">${esc(e.reason)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
-    }else if(e.t==='rr'||e.t==='bribe'){
-      body=`<b class="mtl-k">${e.t==='rr'?'Re-roll':'Bribe'}</b><span class="mute">${esc(tname(tid))} ${e.t==='bribe'?'used a bribe':e.kind==='add'?'gained a re-roll':'used a re-roll'}${e.reason?' · '+esc(e.reason):''}</span>`;
-    }else if(e.t==='surf'){
-      body=`<b class="mtl-k">Crowd surf</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}`;
-    }else if(e.t==='prayer'){
-      cls='is-gold';
-      body=`<b class="mtl-k">Prayer</b><span title="${esc(e.desc||e.name||'')}">${esc(e.name||'Prayer')}</span>${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
-    }else if(e.t==='to'){
-      cls='is-to';
-      body=`<b class="mtl-k">Turnover</b><span class="mute">${esc(tname(tid))}</span>`;
-    }else if(e.t==='forfeit'){
-      cls='is-red';ico=evIcon('sent');
-      body=`<b class="mtl-k">Forfeit</b><span class="mute">${esc(tname(tid))} conceded</span>`;
+  const slots=new Map();
+  let rh=0,ra=0;
+  for(const e of items){
+    const h=Math.max(1,Math.min(maxHalf,int0(e.half)||1)),tn=Math.max(0,Math.min(8,int0(e.turn)));
+    const hLbl=h===1?'1st Half':h===2?'2nd Half':`Half ${h}`,tTxt=tn?`Turn ${tn}`:'Kick-off';
+    let cls='',ec='',teamHtml='',ico=evIcon(e.t)||evIcon('note'),body='',extra='',lbl='';
+    if(e.t==='kick'){
+      cls='is-mid';ec='var(--brass)';ico=ICO.whistle;
+      const ks=e.team==='a'?'a':'h',kt=ks==='h'?ht:at;
+      teamHtml=`<span class="mtl-team">${crest(kt,14)}${esc(kt.name)} kick</span>`;
+      body=`<b class="mtl-k">Kick-off</b>${e.roll?` <span>${int0(e.roll)}: ${esc(KICKOFF[int0(e.roll)]||'')}</span>`:''}${e.wx?`<span class="mtl-tag">${esc(e.wx)}</span>`:''}`;
+      lbl=`Kick-off ${kt.name}`;
+    }else if(e.t==='wx'){
+      cls='is-mid';ec='var(--brass)';ico=ICO.spark;teamHtml='<span class="mtl-team">Weather</span>';
+      body=`<b class="mtl-k">${esc(e.text||'Weather')}</b>${e.dice?` <span class="mute">${esc(e.dice)}</span>`:''}`;
+      lbl=`Weather ${e.text||''}`;
+    }else if(e.t==='note'){
+      cls='is-mid';ec='var(--brass)';ico=evIcon('note');
+      const ntm=e.team==='h'?ht:e.team==='a'?at:null;
+      teamHtml=ntm?`<span class="mtl-team">${crest(ntm,14)}${esc(ntm.name)}</span>`:'<span class="mtl-team">Note</span>';
+      body=`<b class="mtl-k">Note</b> <span>${esc(e.text||'')}</span>`;lbl='Note';
+    }else if(e.t==='lore'){
+      cls='is-lore';ico=evIcon('lore');
+      const ltm=e.team==='h'?ht:e.team==='a'?at:null,pics=Array.isArray(e.pics)?e.pics:[];
+      ec=ltm?col(ltm.c1,'var(--gold)'):'var(--gold)';
+      teamHtml=`<span class="mtl-team">Lore log${e.name?' · '+esc(e.name):''}</span>`;
+      body=`<b class="mtl-k">Lore entry</b>`;
+      extra=(e.text?`<div class="mtl-ltxt">${esc(e.text)}</div>`:'')+(pics.length?`<div class="mtl-pics">${pics.map(pid=>`<button type="button" class="mtl-picb" data-act="picView" data-id="${esc(pid)}" aria-label="Show picture larger">${picImg(pid,'mtl-pic')}</button>`).join('')}</div>`:'');
+      lbl=`Lore: ${e.name||'Entry'}`;
     }else{
-      body=`<b class="mtl-k">${esc(e.t||'Event')}</b>${e.text?` <span>${esc(e.text)}</span>`:''}`;
+      const s=e.team==='a'?'a':'h',tm=s==='h'?ht:at;ec=col(tm.c1,s==='h'?'#1b5a35':'#4a5b52');
+      teamHtml=`<span class="mtl-team">${crest(tm,14)}${esc(tm.name)}</span>`;
+      if(e.t==='td'){
+        if(s==='h')rh++;else ra++;cls='is-td';ico=FX_ICO.td;
+        body=`<b class="mtl-k">Touchdown</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}<b class="mtl-sc" title="Score">${rh}–${ra}</b>`;
+        lbl=`Touchdown ${tm.name} ${rh}-${ra}`;
+      }else if(e.t==='cas'){
+        cls='is-cas';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.cas;
+        body=`<b class="mtl-k">Casualty</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.pid&&e.spp===false?'<span class="tp-sub">(no SPP)</span>':''}`;
+        lbl=`Casualty ${tm.name}`;
+      }else if(e.t==='inj'){
+        cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.inj;
+        body=`<b class="mtl-k">Own injury</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+        lbl=`Own injury ${tm.name}`;
+      }else if(e.t==='cp'){
+        ico=evIcon('cp');body=`<b class="mtl-k">Pass</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}`;lbl=`Completed pass ${tm.name}`;
+      }else if(e.t==='int'){
+        if(e.to)cls='is-red';ico=evIcon('int');
+        body=`<b class="mtl-k">Interception</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+        lbl=`Interception ${tm.name}`;
+      }else if(e.t==='ttm'){
+        ico=evIcon('ttm');body=`<b class="mtl-k">Throw team-mate</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.tpid)?` <span class="mute">→</span> <span>${pn(e.tpid)}</span>`:''}${e.land?'<span class="mtl-tag">landed</span>':''}`;
+        lbl=`Throw team-mate ${tm.name}`;
+      }else if(e.t==='foul'){
+        if(e.sent)cls='is-red';ico=evIcon('foul');
+        body=`<b class="mtl-k">Foul</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">on</span> <span>${pn(e.vpid)}</span>`:''}${e.sent?'<span class="mtl-tag bad">sent off</span>':''}${e.sent&&e.to?'<span class="mtl-tag">turnover</span>':''}${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
+        lbl=`Foul ${tm.name}`;
+      }else if(e.t==='sent'){
+        cls='is-red';ico=evIcon('sent');
+        body=`<b class="mtl-k">Sent off</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.reason?`<span class="mtl-tag bad">${esc(e.reason)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+        lbl=`Sent off ${tm.name}`;
+      }else if(e.t==='rr'){
+        ico=evIcon('rr');body=`<b class="mtl-k">Re-roll</b><span>${e.kind==='add'?'Gained a re-roll':'Used a re-roll'}${e.reason?' · '+esc(e.reason):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
+        lbl=`Re-roll ${tm.name}`;
+      }else if(e.t==='bribe'){
+        ico=evIcon('bribe');body=`<b class="mtl-k">Bribe</b><span>Used a bribe${e.text?' · '+esc(e.text):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
+        lbl=`Bribe ${tm.name}`;
+      }else if(e.t==='apo'){
+        ico=evIcon('apo');body=`<b class="mtl-k">Apothecary</b><span>Used the apothecary</span>`;lbl=`Apothecary ${tm.name}`;
+      }else if(e.t==='surf'){
+        ico=evIcon('surf');body=`<b class="mtl-k">Crowd surf</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}`;
+        lbl=`Crowd surf ${tm.name}`;
+      }else if(e.t==='prayer'){
+        cls='is-gold';ico=evIcon('prayer');body=`<b class="mtl-k">Prayer</b><span title="${esc(e.desc||e.name||'')}">${esc(e.name||'Prayer')}</span>${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
+        lbl=`Prayer ${tm.name}`;
+      }else if(e.t==='to'){
+        cls='is-to';ico=evIcon('to');body=`<b class="mtl-k">Turnover</b>`;lbl=`Turnover ${tm.name}`;
+      }else if(e.t==='forfeit'){
+        cls='is-red';ico=evIcon('sent');body=`<b class="mtl-k">Forfeit</b><span>Conceded</span>`;lbl=`Forfeit ${tm.name}`;
+      }else{
+        body=`<b class="mtl-k">${esc(e.t||'Event')}</b>${e.text?` <span>${esc(e.text)}</span>`:''}`;lbl=e.t||'Event';
+      }
     }
-    return `${hdr}<div class="mtl-row is-${s}${cls?' '+cls:''}" style="--ec:${ec}"><span class="mtl-turn" title="${esc(ttip)}">${tlbl}</span><div class="mtl-ev"><span class="mtl-dot">${dot(tm)}</span><span class="mtl-ico">${ico}</span><div class="mtl-body">${body}</div></div></div>`;
-  }).join('');
-  return `<section class="card sec mtimeline"><div class="row between"><h3>${hico('clock','Match timeline')}</h3><span class="pill">${items.length} event${items.length===1?'':'s'}</span></div>
-  <div class="mtl-head"><span class="mtl-hside">${crest(ht,20)}<span>${esc(ht.name)}</span></span><span class="mtl-hlbl">Turn</span><span class="mtl-hside r"><span>${esc(at.name)}</span>${crest(at,20)}</span></div>
-  <div class="mtl-list">${rows}</div></section>`;
+    const pinHtml=`<div class="mtl-pin${cls?' '+cls:''}" style="--ec:${ec}"><button type="button" class="mtl-ibtn" data-mtl-pin="1" aria-label="${esc(hLbl)} ${esc(tTxt)}: ${esc(lbl)}">${ico}</button><div class="mtl-tip"><div class="mtl-th"><span>${esc(hLbl)} · ${esc(tTxt)}</span>${teamHtml}</div><div class="mtl-tb">${body}</div>${extra}</div></div>`;
+    const k=`${h}:${tn}`;(slots.get(k)||slots.set(k,[]).get(k)).push(pinHtml);
+  }
+  const totalSlots=maxHalf*9;let gIdx=0;
+  const halves=[];
+  for(let h=1;h<=maxHalf;h++){
+    const sl=[];
+    for(let t=0;t<=8;t++){
+      const pins=slots.get(`${h}:${t}`)||[];
+      const edge=gIdx<3?' pos-l':gIdx>=totalSlots-3?' pos-r':'';
+      sl.push(`<div class="mtl-slot${pins.length?' has-ev':''}${edge}" data-h="${h}" data-t="${t}"><div class="mtl-pins">${pins.join('')}</div><span class="mtl-node" title="${esc(h===1?'1st Half':h===2?'2nd Half':`Half ${h}`)}, ${t?`Turn ${t}`:'Kick-off'}">${t||'KO'}</span></div>`);
+      gIdx++;
+    }
+    halves.push(`<div class="mtl-halfgrp"><div class="mtl-slots">${sl.join('')}</div><div class="mtl-hlbl">${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</div></div>`);
+    if(h<maxHalf)halves.push(`<div class="mtl-ht" aria-hidden="true"><span>${h===1?'HT':'OT'}</span></div>`);
+  }
+  return `<section class="card sec mtimeline"><div class="row between mtl-top"><h3>${hico('clock','Match timeline')}</h3><span class="mtl-leg"><span class="mtl-side">${crest(ht,18)}${esc(ht.name)}</span><span class="mtl-side">${crest(at,18)}${esc(at.name)}</span><span class="pill">${items.length} event${items.length===1?'':'s'}</span></span></div>
+  <p class="tiny mute mtl-hint">Hover or tap any icon above a turn to see what happened.</p>
+  <div class="mtl-scroll"><div class="mtl-track">${halves.join('')}</div></div>
+  <div class="mtl-stage" aria-live="polite"><div class="mtl-stage-in"></div></div></section>`;
 }
 /* ---------- calendars: subscribe to the league's or a team's matches (feeds made by worker/index.js), or download a file ---------- */
 const SITE=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname)?location.origin:'https://tapiolabowl.org';
@@ -5583,6 +5642,7 @@ function evText(e,m){
     e.t==='sent'?`<b class="injtag">Sent off</b> ${pn(e.pid)||tn(e.team)}${e.reason?` (${esc(e.reason)})`:''}${e.to?' <span class="tiny mute">(turnover)</span>':''}`:
     e.t==='rr'?`<b>Re-roll</b> ${tn(e.team)} ${e.kind==='add'?'gained a team re-roll':'used a team re-roll'}${e.reason?` · ${esc(e.reason)}`:''} <span class="tiny mute">(${int0(e.left)} left)</span>`:
     e.t==='bribe'?`<b>Bribe</b> ${tn(e.team)} used a bribe${e.text?` · ${esc(e.text)}`:''} <span class="tiny mute">(${int0(e.left)} left)</span>`:
+    e.t==='apo'?`<b>Apothecary</b> ${tn(e.team)} used the apothecary`:
     e.t==='surf'?`<b>Crowd surf</b> by ${pn(e.pid)||tn(e.team)}${e.vpid?` on ${pn(e.vpid)}`:''}`:
     e.t==='prayer'?`<b>Prayer to Nuffle</b> (${tn(e.team)}): ${esc(e.name||'Prayer')}${e.text?` · ${esc(e.text)}`:''}`:
     e.t==='turn'?`<span class="mute">${esc(e.text||'')}</span>`:
@@ -5591,6 +5651,7 @@ function evText(e,m){
   return `${tag} ${body}${e.dice&&e.t!=='dice'?` <span class="mute tiny">(${esc(e.dice)})</span>`:''}`;
 }
 const liveWxKey=w=>{const s=String(w||'').toLowerCase();return s.includes('blizzard')?'blizzard':s.includes('rain')?'rain':s.includes('heat')?'heat':s.includes('sunny')?'sunny':s.includes('perfect')?'perfect':''};
+const liveTurnOf=(L,s)=>{const S_=s?s.toUpperCase():'';return (S_&&int0(L?.['turn'+S_]))||(L?.active?int0(L['turn'+L.active.toUpperCase()]):Math.max(int0(L?.turnH),int0(L?.turnA)))};
 function liveResOf(m,s){
   const t=T(tidOf(m,s)),L=m?.live||{},S_=s.toUpperCase(),inds=t?.inducements||[];
   const extraRR=inds.filter(x=>/extra team training/i.test(x.name||'')).reduce((a,x)=>a+(int0(x.qty)||1),0);
@@ -5632,7 +5693,7 @@ function vLive(id){
   <div class="big mhead live night" data-mk="${kindOf(m)}"${wxk?` data-wx="${wxk}"`:''}><span class="dsc">${tot.hs}</span><a class="tn r" href="#team-${esc(m.home)}"><span class="tnn">${esc(tname(m.home))}${raceFormTag(m.home)}</span>${crest(T(m.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(m.away)}">${crest(T(m.away),34)}<span class="tnn">${esc(tname(m.away))}${raceFormTag(m.away)}</span></a><span class="dsc">${tot.as}</span>
   <div class="meta row" style="justify-content:center;gap:10px">${mkTag(m)}${on?'<span class="livepill">Live</span>':''}<span>${int0(L.half)===2?'2nd half':'1st half'} · casualties ${tot.hcas}–${tot.acas}${on?'':' · Finished'}</span>${wxBadge(m.pre?.weather)}${stBadge(m.pre?.stadium)}${ed?`<button class="btn sm" data-act="wxChange" data-id="${esc(id)}">Change weather</button>`:''}</div></div>
   ${ed?kickPrompt(m,list):''}${ed?turnPrompt(m):''}
-  ${ed?`<div class="row sec lvtools" style="margin-top:14px"><button class="btn" data-act="kickoff" data-id="${esc(id)}">New kick-off</button>${int0(L.half)!==2?`<button class="btn" data-act="half" data-id="${esc(id)}">Start 2nd half</button>`:''}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="h">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart">${ICO.ball}Quick reference</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span style="flex:1"></span>${fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`}</div>`:''}
+  ${ed?`<div class="row sec lvtools" style="margin-top:14px"><button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="h">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart">${ICO.ball}Quick reference</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span style="flex:1"></span>${fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`}</div>`:''}
   ${on?`<div class="grid g2 sec">${side('h')}${side('a')}</div>`:''}
   <div class="grid g2 sec feedlore"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
   ${feed.length?`<div class="card feed" style="padding:4px 14px;margin-top:10px">${feed.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span>${ed&&e.t!=='turn'&&(adminUI()||!['dice','kick','wx'].includes(e.t))?`<button class="btn sm ghost" data-act="evDel" data-id="${esc(id)}" data-i="${esc(e.id)}" aria-label="Undo">Undo</button>`:''}</div>`).join('')}</div>`:'<div class="empty" style="margin-top:10px">Nothing has happened yet.</div>'}</section>
@@ -5660,7 +5721,7 @@ function evForm(id,k,s){
   openDlg(k==='note'?title:`${title}: ${tname(tidOf(m,s))}`,`<div class="fields">${body}</div>`,{submit:'Log it',handler:async(g,fd)=>{
     if(!isLive(id))bad('The match has ended and moved on to the post-game, so nothing more can be logged.');
     const curL=M(id).live||{},outVal=dform.out?.disabled?evForm.diceOut:g('out');
-    const e={t:k,team:s,half:int0(curL.half)||1,turn:int0(curL['turn'+s.toUpperCase()]),at:Date.now(),by:S.me.id||''};
+    const e={t:k,team:k==='note'?(curL.active||''):s,half:int0(curL.half)||1,turn:(k==='note'||k==='int'||k==='cas')?liveTurnOf(curL,k==='note'?'':s):int0(curL['turn'+s.toUpperCase()]),at:Date.now(),by:S.me.id||''};
     if(['td','cp','int','ttm','cas','foul','sent','surf'].includes(k))e.pid=g('pid');
     if(k==='ttm'){e.tpid=g('tpid');e.land=fd.has('land')}
     if(k==='cas'){e.spp=!!g('pid')&&fd.has('spp');e.vpid=g('vpid');e.out=outVal}
@@ -5715,7 +5776,11 @@ const EV_ICON={
   sent:'<rect x="6" y="3.5" width="12" height="17" rx="2"/><path d="M10 9l4 6M14 9l-4 6"/>',
   surf:'<path d="M3 12h12"/><path d="M11 8l4 4-4 4"/><path d="M19 5c1.5 2 1.5 5 0 7s-1.5 5 0 7"/>',
   prayer:'<path d="M12 3v3M5.5 6.5l2 2M18.5 6.5l-2 2M8 20l2-7 2-3 2 3 2 7M12 10v10"/>',
-  note:'<path d="M4.5 19.5l1-4.2L16 4.8l3.2 3.2L8.7 18.5z"/><path d="M13.8 7l3.2 3.2"/>'};
+  note:'<path d="M4.5 19.5l1-4.2L16 4.8l3.2 3.2L8.7 18.5z"/><path d="M13.8 7l3.2 3.2"/>',
+  rr:'<path d="M20 11a8 8 0 0 0-14.5-4.5L3 9m0-5v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L21 15m0 5v-5h-5"/>',
+  bribe:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.5 10c0-1 1-1.8 2.5-1.8s2.5.7 2.5 1.8c0 1.2-1.1 1.6-2.5 2s-2.5.8-2.5 2c0 1.1 1.1 1.8 2.5 1.8s2.5-.8 2.5-1.8"/>',
+  apo:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  lore:'<path d="M6 3.5h10.5a2 2 0 0 1 2 2V19a1.5 1.5 0 0 1-3 0v-1.5H4.5V19A1.5 1.5 0 0 0 6 20.5h11"/><path d="M6 3.5A1.5 1.5 0 0 0 4.5 5v12.5M8.5 8h6M8.5 11h6M8.5 14h4"/>'};
 const evIcon=k=>EV_ICON[k]?`<svg class="evi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EV_ICON[k]}</svg>`:'';
 const COIN='<svg class="coin" viewBox="0 0 24 24" width="1.3em" height="1.3em" aria-hidden="true"><g stroke="#7a4f00" stroke-width=".8" stroke-linejoin="round"><path d="M9.899999999999999 15.2v2.7a6.3 2.5 0 0 0 12.6 0V15.2" fill="#c98a12"/><ellipse cx="16.2" cy="15.2" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M9.899999999999999 12.5v2.7a6.3 2.5 0 0 0 12.6 0V12.5" fill="#c98a12"/><ellipse cx="16.2" cy="12.5" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M9.899999999999999 9.8v2.7a6.3 2.5 0 0 0 12.6 0V9.8" fill="#c98a12"/><ellipse cx="16.2" cy="9.8" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 18.2v2.7a6.3 2.5 0 0 0 12.6 0V18.2" fill="#c98a12"/><ellipse cx="8.2" cy="18.2" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 15.5v2.7a6.3 2.5 0 0 0 12.6 0V15.5" fill="#c98a12"/><ellipse cx="8.2" cy="15.5" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 12.8v2.7a6.3 2.5 0 0 0 12.6 0V12.8" fill="#c98a12"/><ellipse cx="8.2" cy="12.8" rx="6.3" ry="2.5" fill="#f6c94f"/><path d="M1.8999999999999995 10.1v2.7a6.3 2.5 0 0 0 12.6 0V10.1" fill="#c98a12"/><ellipse cx="8.2" cy="10.1" rx="6.3" ry="2.5" fill="#f6c94f"/></g><path d="M5.4 9.6c1.2-.6 2.8-.8 4.2-.6" stroke="#fff6d0" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M13.4 9.3c1.2-.6 2.8-.8 4.2-.6" stroke="#fff6d0" stroke-width="1" fill="none" stroke-linecap="round"/></svg>';   // small pile of gold coins, shown next to treasury amounts
 const SK_ICON={   // one simple icon per skill category
@@ -5841,6 +5906,29 @@ document.addEventListener('keydown',e=>{
   if(chip&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();skillPop(chip.dataset.skpop,chip)}
 });
 window.addEventListener('hashchange',()=>{const p=$('#skPop');if(p&&p.matches(':popover-open'))p.hidePopover()});
+document.addEventListener('click',e=>{
+  const btn=e.target.closest?.('[data-mtl-pin]');
+  if(btn){
+    const tl=btn.closest('.mtimeline'),pin=btn.closest('.mtl-pin');if(!tl||!pin)return;
+    const was=pin.classList.contains('is-open'),st=tl.querySelector('.mtl-stage'),sin=st?.querySelector('.mtl-stage-in');
+    for(const o of document.querySelectorAll('.mtl-pin.is-open'))o.classList.remove('is-open');
+    if(window.innerWidth<=720){
+      if(was){st?.classList.remove('has-ev')}
+      else{pin.classList.add('is-open');const tip=pin.querySelector('.mtl-tip');if(st&&sin&&tip){sin.innerHTML=`<div class="mtl-stage-card" style="--ec:${pin.style.getPropertyValue('--ec')||'var(--acc)'}">${tip.innerHTML}</div>`;st.classList.add('has-ev');hydratePics()}}
+    }else if(!was){pin.classList.add('is-open')}
+    return;
+  }
+  if(!e.target.closest?.('.mtl-pin,.mtl-stage')){
+    for(const o of document.querySelectorAll('.mtl-pin.is-open'))o.classList.remove('is-open');
+    for(const st of document.querySelectorAll('.mtl-stage.has-ev'))st.classList.remove('has-ev');
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    for(const o of document.querySelectorAll('.mtl-pin.is-open'))o.classList.remove('is-open');
+    for(const st of document.querySelectorAll('.mtl-stage.has-ev'))st.classList.remove('has-ev');
+  }
+});
 function skChips(p){   // the player page's skill list: an icon for each skill's category; skills from advancements in italics (blue primary, green secondary)
   const base=String(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>[x,'']);
   const gained=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)||'X']);
@@ -5866,21 +5954,22 @@ function loreSection(m,where){   // the lore log: what happened, in words and pi
   if(!items.length&&!add&&where==='match')return '';
   const tm=e=>e.at?new Date(num(e.at)).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
   return `<section class="lore${where==='match'?' sec':''}"><div class="row between"><h3>${LORE_ICON}Lore log</h3>${add?`<button class="btn sm pri" data-act="loreAdd" data-id="${esc(m.id)}">Add to the lore</button>`:''}</div>
-  ${items.length?`<div class="lorelist">${items.slice().reverse().map(e=>{const pics=Array.isArray(e.pics)?e.pics:[];return `<article class="card loreit">
-    <div class="row between"><span class="tiny mute">${esc(e.name||'')}${e.half?` · half ${int0(e.half)}${e.turn?`, turn ${int0(e.turn)}`:''}`:''}${tm(e)?' · '+esc(tm(e)):''}</span>${isAdm()||e.by===S.me.id?`<button class="btn sm ghost" data-act="loreDel" data-id="${esc(m.id)}" data-i="${esc(e.id)}">Delete</button>`:''}</div>
+  ${items.length?`<div class="lorelist">${items.slice().reverse().map(e=>{const pics=Array.isArray(e.pics)?e.pics:[],h=int0(e.half),tn=int0(e.turn);return `<article class="card loreit">
+    <div class="row between"><span class="tiny mute">${h?`<span class="pill gold lore-turn">H${h} · ${tn?`T${tn}`:'KO'}</span>`:''}${esc(e.name||'')}${h?` · half ${h}${tn?`, turn ${tn}`:''}`:''}${tm(e)?' · '+esc(tm(e)):''}</span>${isAdm()||e.by===S.me.id?`<button class="btn sm ghost" data-act="loreDel" data-id="${esc(m.id)}" data-i="${esc(e.id)}">Delete</button>`:''}</div>
     ${e.text?`<div class="ntext">${paras(e.text)}</div>`:''}
     ${pics.length?`<div class="ngal">${pics.map(id=>`<button type="button" class="ngb" data-act="picView" data-id="${esc(id)}" aria-label="Show picture larger">${picImg(id)}</button>`).join('')}</div>`:''}</article>`}).join('')}</div>`
   :`<div class="empty" style="margin-top:10px">${where==='live'?`No lore yet.${add?' Write what happened and add pictures, for anyone following the game.':''}`:'No lore was written during this match.'}</div>`}</section>`;
 }
 function loreForm(mid){
   const add=[];let busy=false;
-  openDlg('Add to the lore log',`<div class="fields"><label class="f full">What happened?<textarea name="text" maxlength="2000" rows="5" placeholder="The Troll ate the ball carrier. Again."></textarea></label>
+  const m0=M(mid),L0=m0?.live||{},s0=L0.active||'',defH=String(int0(L0.half)||1),defT=String(Math.min(8,liveTurnOf(L0,s0)));
+  openDlg('Add to the lore log',`<div class="fields">${sel('Half','half',[['1','1st half'],['2','2nd half']],defH)}${sel('Turn','turn',[['0','Kick-off'],...[1,2,3,4,5,6,7,8].map(n=>[String(n),'Turn '+n])],defT)}<label class="f full">What happened?<textarea name="text" maxlength="2000" rows="5" placeholder="The Troll ate the ball carrier. Again."></textarea></label>
   <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple id="lfFiles" hidden></label> <span class="tiny mute">Up to ${MAXPICS}. They're made smaller to save space.</span><div class="thumbs" id="lfThumbs"></div></div></div>
   <p class="tiny mute">Everyone following the match sees it straight away, and it stays on the match page afterwards.</p>`,{submit:'Add',wide:true,handler:async g=>{
     if(busy)bad('Wait for the pictures to finish.');const text=String(g('text')||'').trim().slice(0,2000);if(!text&&!add.length)bad('Write something or add a picture.');
     const m=M(mid),L=m?.live||{},s=L.active||'',ids=[];
     for(const d of add){const pid=uid();await put('pics',pid,{data:d,by:S.me.id,match:mid,at:Date.now()});picCache.set(pid,d);ids.push(pid)}
-    await put('matches/'+mid+'/events',uid(),{t:'lore',text,pics:ids,by:S.me.id,name:memberOf(S.me.id)?.name||(S.me.owner?'Commissioner':''),half:int0(L.half)||1,turn:s?int0(L['turn'+s.toUpperCase()]):0,at:Date.now()});
+    await put('matches/'+mid+'/events',uid(),{t:'lore',text,pics:ids,by:S.me.id,name:memberOf(S.me.id)?.name||(S.me.owner?'Commissioner':''),team:s||'',half:int0(g('half'))||1,turn:Math.max(0,Math.min(8,int0(g('turn')))),at:Date.now()});
     toast('Added to the lore log.')}});
   const draw=()=>{$('#lfThumbs').innerHTML=add.map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-a="${i}" aria-label="Remove picture">✕</button></span>`).join('')};
   $('#lfThumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;add.splice(int0(b.dataset.a),1);draw()});
@@ -5889,6 +5978,7 @@ function loreForm(mid){
 async function loreDelete(mid,eid){const e=EV.list.get(eid);if(!e)return;if(!await confirmDlg('Delete from the lore log','Delete this entry'+((e.pics||[]).length?' and its pictures':'')+'?','Delete'))return;closeDlg();
   try{await del('matches/'+mid+'/events',eid);for(const pid of e.pics||[])del('pics',pid).catch(()=>{});toast('Deleted.')}catch(err){fail(err)}}
 const diceLast={};   // the last dice-bar result on each match page (kept when the page redraws)
+const halfTime=m=>{const L=(m&&m.live)||{};return int0(L.half)!==2&&int0(L.turnH)>=8&&int0(L.turnA)>=8&&!L.active};
 const fullTime=m=>{const L=(m&&m.live)||{};return int0(L.half)===2&&int0(L.turnH)>=8&&int0(L.turnA)>=8&&!L.active};
 function turnPrompt(m){   // half-time and full-time once both teams have had their 8 turns
   const L=m.live||{};if(L.active||int0(L.turnH)<8||int0(L.turnA)<8)return '';
@@ -5913,7 +6003,7 @@ function wxPickerWire(mid){wxRolledVal='';const sync=()=>{const o=dform.wxs.valu
 const wxRead=g=>dform.wxs?.disabled?wxRolledVal:(g('wxs')==='__other'?g('wxt'):g('wxs'));
 function wxForm(id){const m=M(id);
   openDlg('Change the weather',wxPicker(m.pre?.weather||''),{submit:'Set weather',handler:async g=>{const w=wxRead(g);if(!w)bad('Choose or type the weather.');
-    await patch('matches',id,{pre:{weather:w}});const rolled=($('#wxRollOut')?.textContent||'').trim();await put('matches/'+id+'/events',uid(),{t:'wx',text:w,...(rolled?{dice:rolled}:{}),half:int0(m.live?.half)||1,turn:0,at:Date.now(),by:S.me.id||''});toast('Weather: '+w)}});wxPickerWire(id)}
+    await patch('matches',id,{pre:{weather:w}});const rolled=($('#wxRollOut')?.textContent||'').trim();await put('matches/'+id+'/events',uid(),{t:'wx',text:w,...(rolled?{dice:rolled}:{}),half:int0(m.live?.half)||1,turn:liveTurnOf(m.live,''),at:Date.now(),by:S.me.id||''});toast('Weather: '+w)}});wxPickerWire(id)}
 function kickForm(id){
   const m=M(id),list=evList(),lastTd=[...list].reverse().find(e=>e.t==='td'),lastKick=[...list].reverse().find(e=>e.t==='kick');
   const L0=m.live||{},fresh=!int0(L0.turnH)&&!int0(L0.turnA);
@@ -5931,6 +6021,7 @@ function kickForm(id){
     const L=M(id).live||{},rcv=other(e.team),lp={drives:int0(L.drives)+1,kicker:e.team,updatedAt:Date.now(),last:`Kick-off${kr?': '+KICKOFF[kr]:''}`};
     if(!int0(L.turnH)&&!int0(L.turnA)){lp.active=rcv;lp['turn'+rcv.toUpperCase()]=1;if(int0(L.half)!==2)lp.recv1=rcv}   // start of a half: the receiving team has turn 1
     else if(!L.active&&int0(L['turn'+rcv.toUpperCase()])<8){lp.active=rcv;lp['turn'+rcv.toUpperCase()]=int0(L['turn'+rcv.toUpperCase()])+1}
+    else if(!L.active&&int0(L['turn'+e.team.toUpperCase()])<8){lp.active=e.team;lp['turn'+e.team.toUpperCase()]=int0(L['turn'+e.team.toUpperCase()])+1}
     await put('matches/'+id+'/events',uid(),e);await patch('matches',id,{live:lp});
     toast('Kick-off logged.')}});
   wxPickerWire(id);
@@ -6171,18 +6262,19 @@ const MD_ACT={
       toast(lp&&lp.active?`Turnover — ${tname(tidOf(m,lp.active))}'s turn.`:'Turnover logged.')}catch(err){fail(err)}},
   async evDel(id,el){const eid=el.dataset.i,ev=EV.list.get(eid);if(ev&&['dice','kick','wx'].includes(ev.t)&&!adminUI())return toast('Only admins can remove a roll from the feed.');
     try{await del('matches/'+id+'/events',eid);await pushTotals(id,evList().filter(x=>x.id!==eid));
-      if(ev&&(ev.t==='rr'||ev.t==='bribe')){const m=M(id),s=ev.team==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),sameHalf=(int0(ev.half)||1)===(int0(m?.live?.half)||1),p={updatedAt:Date.now()};   // undoing a re-roll (same half) or bribe gives the count back
-        if(ev.t==='bribe'){p['bribe'+S_]=Math.max(0,R.bribeUsed-1);await patch('matches',id,{live:p})}
+      if(ev&&(ev.t==='rr'||ev.t==='bribe'||ev.t==='apo')){const m=M(id),s=ev.team==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),sameHalf=(int0(ev.half)||1)===(int0(m?.live?.half)||1),p={updatedAt:Date.now()};   // undoing a re-roll (same half), bribe, or apothecary gives the state back
+        if(ev.t==='apo'){p['apo'+S_]=false;await patch('matches',id,{live:p})}
+        else if(ev.t==='bribe'){p['bribe'+S_]=Math.max(0,R.bribeUsed-1);await patch('matches',id,{live:p})}
         else if(sameHalf){if(ev.kind==='add')p['rr'+S_]=Math.max(0,R.rr-1);else{p['rr'+S_]=R.rr+1;p['rrUsed'+S_]=Math.max(0,R.rrUsed-1)}await patch('matches',id,{live:p})}}
       toast('Undone.')}catch(e){fail(e)}},
   async endTurn(id){const lp=nextTurnPatch(M(id).live);if(!lp)return;
     try{await patch('matches',id,{live:{...lp,updatedAt:Date.now()}})}catch(e){fail(e)}},
   async turnBack(id){const L=M(id).live||{},s=L.active;if(!s)return;const k='turn'+s.toUpperCase(),t=int0(L[k]);if(t<=1&&!int0(L['turn'+other(s).toUpperCase()]))return toast('This is the first turn of the half.');
     try{await patch('matches',id,{live:{active:int0(L['turn'+other(s).toUpperCase()])?other(s):s,[k]:Math.max(0,t-1),updatedAt:Date.now()}})}catch(e){fail(e)}},
-  async half(id){if(!await confirmDlg('Start the 2nd half','Start the second half? Both turn counters go back to 0, Team Re-rolls reset for the new half, and the team that received in the first half kicks off.','Start 2nd half'))return;closeDlg();try{const m=M(id),hr=liveResOf(m,'h').baseRR,ar=liveResOf(m,'a').baseRR;await patch('matches',id,{live:{half:2,turnH:0,turnA:0,active:'',rrH:hr,rrMaxH:hr,rrUsedH:0,rrA:ar,rrMaxA:ar,rrUsedA:0,updatedAt:Date.now()}});await put('matches/'+id+'/events',uid(),{t:'turn',text:'Second half kicked off (re-rolls reset)',half:2,turn:0,at:Date.now(),by:S.me.id||''})}catch(e){fail(e)}},
+  async half(id){if(!halfTime(M(id)))return toast('The second half starts after both teams have played all 8 turns of the first half.');if(!await confirmDlg('Start the 2nd half','Start the second half? Both turn counters go back to 0, Team Re-rolls reset for the new half, and the team that received in the first half kicks off.','Start 2nd half'))return;closeDlg();try{const m=M(id),hr=liveResOf(m,'h').baseRR,ar=liveResOf(m,'a').baseRR;await patch('matches',id,{live:{half:2,turnH:0,turnA:0,active:'',rrH:hr,rrMaxH:hr,rrUsedH:0,rrA:ar,rrMaxA:ar,rrUsedA:0,updatedAt:Date.now()}});await put('matches/'+id+'/events',uid(),{t:'turn',text:'Second half kicked off (re-rolls reset)',half:2,turn:0,at:Date.now(),by:S.me.id||''})}catch(e){fail(e)}},
   async rrUse(id,el){const m=M(id);if(!isLive(id)||el.disabled)return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};if(R.rr<=0)return toast('No re-rolls left.');
     el.disabled=true;
-    try{await put('matches/'+id+'/events',uid(),{t:'rr',kind:'use',team:s,left:R.rr-1,half:int0(L.half)||1,turn:int0(L['turn'+S_]),at:Date.now(),by:S.me.id||''});
+    try{await put('matches/'+id+'/events',uid(),{t:'rr',kind:'use',team:s,left:R.rr-1,half:int0(L.half)||1,turn:liveTurnOf(L,s),at:Date.now(),by:S.me.id||''});
       await patch('matches',id,{live:{['rr'+S_]:R.rr-1,['rrMax'+S_]:R.rrMax,['rrUsed'+S_]:R.rrUsed+1,updatedAt:Date.now(),last:`Re-roll used ${tname(tidOf(m,s))}`}});toast(`Re-roll used: ${R.rr-1} left.`)}catch(e){el.disabled=false;fail(e)}},
   rrAdd(id,el){const m=M(id);if(!isLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{},tid=tidOf(m,s),list=evList();
     const lastKick=[...list].reverse().find(e=>e.t==='kick'),hasLeader=roster(tid).some(p=>pActive(p)&&!pst(p.id).mng&&pSkills(p).some(sk=>/^leader$/i.test(sk))),brilliant=lastKick&&int0(lastKick.roll)===7;
@@ -6192,13 +6284,15 @@ const MD_ACT={
     <p class="small mute" style="margin:10px 0 6px">This adds one re-roll for now only. The team’s ${R.rrMax} re-rolls per half stay the same.</p><div class="full">${chk('Yes, a rule gave this team an extra re-roll','sure',false)}</div>`,{submit:'Add re-roll',handler:async(g,fd)=>{
       if(!isLive(id))bad('The match is no longer live.');const why=g('why'),tx=g('text');if(!why)bad('Choose what earned the re-roll.');if(why==='Other'&&!tx)bad('Explain what earned the re-roll in the note field.');if(!fd.has('sure'))bad('Tick the box to confirm a re-roll was really earned.');
       const R2=liveResOf(M(id),s),L2=M(id).live||{};
-      await put('matches/'+id+'/events',uid(),{t:'rr',kind:'add',team:s,reason:why+(tx?' – '+tx:''),left:R2.rr+1,half:int0(L2.half)||1,turn:int0(L2['turn'+S_]),at:Date.now(),by:S.me.id||''});
+      await put('matches/'+id+'/events',uid(),{t:'rr',kind:'add',team:s,reason:why+(tx?' – '+tx:''),left:R2.rr+1,half:int0(L2.half)||1,turn:liveTurnOf(L2,s),at:Date.now(),by:S.me.id||''});
       await patch('matches',id,{live:{['rr'+S_]:R2.rr+1,['rrMax'+S_]:R2.rrMax,updatedAt:Date.now(),last:`Re-roll gained ${tname(tid)}`}});toast(`+1 re-roll for ${tname(tid)}.`)}})},
-  async apoTog(id,el){const m=M(id);if(!isLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s);
-    try{await patch('matches',id,{live:{['apo'+S_]:!R.apoUsed,updatedAt:Date.now()}})}catch(e){fail(e)}},
+  async apoTog(id,el){const m=M(id);if(!isLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};
+    try{if(!R.apoUsed){await put('matches/'+id+'/events',uid(),{t:'apo',team:s,half:int0(L.half)||1,turn:liveTurnOf(L,s),at:Date.now(),by:S.me.id||''})}
+      else{for(const ev of evList().filter(e=>e.t==='apo'&&e.team===s))await del('matches/'+id+'/events',ev.id).catch(()=>{})}
+      await patch('matches',id,{live:{['apo'+S_]:!R.apoUsed,updatedAt:Date.now(),...(!R.apoUsed?{last:`Apothecary ${tname(tidOf(m,s))}`}:{})}})}catch(e){fail(e)}},
   async bribeUse(id,el){const m=M(id);if(!isLive(id)||el.disabled)return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};if(!R.bribeMax||R.bribeLeft<=0)return toast('No bribes left.');
     el.disabled=true;
-    try{await put('matches/'+id+'/events',uid(),{t:'bribe',team:s,left:R.bribeLeft-1,half:int0(L.half)||1,turn:int0(L['turn'+S_]),at:Date.now(),by:S.me.id||''});
+    try{await put('matches/'+id+'/events',uid(),{t:'bribe',team:s,left:R.bribeLeft-1,half:int0(L.half)||1,turn:liveTurnOf(L,s),at:Date.now(),by:S.me.id||''});
       await patch('matches',id,{live:{['bribe'+S_]:R.bribeUsed+1,updatedAt:Date.now(),last:`Bribe used ${tname(tidOf(m,s))}`}});toast(`Bribe used: ${R.bribeLeft-1} left.`)}catch(e){el.disabled=false;fail(e)}},
   async endLive(id){if(mPhase(M(id))==='live'&&!fullTime(M(id)))return toast('The match ends after both teams have played all 8 turns of the second half. If a team gives up, use Forfeit.');if(!await confirmDlg('End the match',"End the match and move on to the post-game? Logging stops for everyone, and anyone watching moves to the post-game. If it was a mistake, there's a button there to go back to the live match.",'End match'))return;closeDlg();
     try{const m=M(id);if(mPhase(m)!=='live'){location.hash='#post-'+id;return}await patch('matches',id,{phase:'post',live:{on:false,endedAt:Date.now(),updatedAt:Date.now()}});logEv(`Ended the live match ${tname(m.home)} v ${tname(m.away)}`,'#match-'+id);location.hash='#post-'+id}catch(e){fail(e)}},
