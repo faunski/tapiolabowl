@@ -68,7 +68,10 @@ with sync_playwright() as p:
     page.click('#app [data-act=cancelPre]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
     assert 'phase' not in m0() and page.url.endswith('#match-m0')
     # once kicked off there's no cancelling the pre-game
-    go(page, 'pre-m0'); page.wait_for_timeout(300); page.click('#app [data-act=startLive]'); page.wait_for_timeout(500)
+    go(page, 'pre-m0'); page.wait_for_timeout(300)
+    page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(120)
+    page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(120)
+    page.click('#app [data-act=startLive]'); page.wait_for_timeout(500)
     assert m0()['live']['on'] and page.url.endswith('#live-m0'), page.url
     go(page, 'match-m0'); assert page.locator('#app [data-act=cancelPre]').count() == 0
     # phone width

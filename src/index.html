@@ -551,6 +551,8 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 <style>
 dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
 dialog.wide{width:min(1040px,calc(100vw - 24px))}
+dialog.med{width:min(660px,calc(100vw - 24px))}
+dialog.med .dh{padding:12px 16px}dialog.med .db{padding:12px 16px}dialog.med .df{padding:10px 16px}
 dialog::backdrop{background:rgba(5,15,10,.55)}
 .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
 .db{padding:18px 20px}
@@ -800,30 +802,34 @@ textarea{min-height:110px;resize:vertical}
 .obj-side{padding:9px 11px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);display:flex;flex-direction:column;gap:6px}
 .obj-got{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;font-size:13.5px;line-height:1.25}
 /* ---------- interactive pre-game inducements picker ---------- */
-.ind-hud{padding:10px 12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
-.ind-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
-.ind-stat{padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.ind-hud{padding:8px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.ind-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px}
+.ind-stat{padding:6px 9px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
 .ind-stat-k{font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-.ind-stat-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-top:3px}.ind-stat-v b{font:800 22px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}.ind-stat-v span{font-size:12.5px;color:var(--mute)}
-.ind-src{display:flex;flex-wrap:wrap;gap:6px}
-.ind-sb{flex:1 1 auto;min-height:34px;padding:5px 10px;border-radius:8px;border:1px solid var(--glass-bd);background:var(--card);color:var(--ink);font:600 13px/1.2 Barlow,sans-serif;cursor:pointer;text-align:center;transition:border-color .14s,background .14s}
+.ind-stat-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-top:3px}.ind-stat-v b{font:800 20px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}.ind-stat-v span{font-size:12.5px;color:var(--mute)}
+.ind-src{display:flex;flex-wrap:wrap;gap:5px}
+.ind-sb{flex:1 1 auto;min-height:30px;padding:4px 8px;border-radius:8px;border:1px solid var(--glass-bd);background:var(--card);color:var(--ink);font:600 12.5px/1.2 Barlow,sans-serif;cursor:pointer;text-align:center;transition:border-color .14s,background .14s}
 .ind-sb:hover{border-color:var(--brass)}
 .ind-sb[aria-pressed=true]{background:var(--pitch);border-color:var(--pitch);color:#fff}
-#indMsg:empty{display:none}#indMsg{margin-bottom:8px}
-.ind-list{display:grid;gap:6px;max-height:46vh;overflow-y:auto;padding-right:2px}
-.ind-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
+#indMsg:empty{display:none}#indMsg{margin-bottom:6px}
+#indModal .qrtabs{margin-bottom:8px;padding:2px}#indModal .qrtab{min-height:30px;padding:4px 8px;font-size:13px}
+.ind-list{display:grid;gap:4px;max-height:48vh;overflow-y:auto;padding-right:2px}
+.ind-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:8px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
+.ind-row .btn.sm{min-height:30px;padding:0 10px}
 .ind-row.maxed{opacity:.62}
 .ind-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
 .ind-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14.5px;line-height:1.2}
 .ind-have{font:700 11.5px/1 Barlow,sans-serif;padding:2px 6px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute)}
 .ind-have.on{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));color:var(--acc)}
 .ind-act{flex:none;display:inline-flex;align-items:center;gap:8px}
-.ind-cost{font:800 17px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
-.ind-unavail{margin-top:8px;font-size:13px}.ind-unavail summary{cursor:pointer;color:var(--mute);padding:4px 0}
-.ind-cur{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
-.ind-cur-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.ind-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:var(--glass-soft);border:1px solid var(--glass-bd);font-size:12.5px}
+.ind-cost{font:800 16px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:36px;text-align:right}
+.ind-unavail{margin-top:6px;font-size:13px}.ind-unavail summary{cursor:pointer;color:var(--mute);padding:4px 0}
+.ind-cur{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.ind-cur-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.ind-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:99px;background:var(--glass-soft);border:1px solid var(--glass-bd);font-size:12px}
 .ind-chip button{border:0;background:none;color:var(--mute);cursor:pointer;padding:0 2px;font-size:13px;line-height:1;min-height:0}.ind-chip button:hover{color:var(--red)}
+#indModal .sp-bar{margin-bottom:6px;gap:6px}#indModal .sp-bar input{min-height:34px;padding:5px 9px;font-size:14px}
+#indModal .sp-list{gap:5px}#indModal .sp-card{padding:7px 9px;gap:4px}#indModal .sp-act .btn.sm{min-height:30px;padding:0 10px}
 .st-badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--brass) 16%,var(--soft));border:1px solid color-mix(in srgb,var(--brass) 35%,var(--line));color:var(--ink)}
 .big.mhead .st-badge{color:#f2ecdc;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
 .mextras{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
@@ -3502,11 +3508,11 @@ window.addEventListener('hashchange',()=>{if(dlg.open)closeDlg();for(const k in 
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg'),dform=$('#dlgForm');
 let onSubmit=null;
-function openDlg(title,body,{submit='Save',wide=false,danger=false,top=false,handler}={}){
+function openDlg(title,body,{submit='Save',wide=false,med=false,danger=false,top=false,handler}={}){
   dform.innerHTML=`<div class="dh"><h3>${esc(title)}</h3><button type="button" class="btn sm" data-close aria-label="Close">✕</button></div><div class="db">${body}<div class="msgs" id="dmsg"></div></div><div class="df"><button type="button" class="btn" data-close>${submit?'Cancel':'Close'}</button>${submit?`<button type="submit" class="btn ${danger?'dng':'pri'}" id="dsub">${esc(submit)}</button>`:''}</div>`;
-  dlg.classList.toggle('wide',wide);dlg.classList.toggle('top',top);onSubmit=handler;
+  dlg.classList.toggle('wide',wide);dlg.classList.toggle('med',med);dlg.classList.toggle('top',top);onSubmit=handler;
   if(!dlg.open)dlg.showModal();
-  const f=dform.querySelector('input:not([type=checkbox]),select,textarea');if(f&&!wide)f.focus();abbrPass(dform);skillPass(dform);
+  const f=dform.querySelector('input:not([type=checkbox]),select,textarea');if(f&&!wide&&!med)f.focus();abbrPass(dform);skillPass(dform);
 }
 function closeDlg(){if(dlg.open)dlg.close();onSubmit=null}
 function dmsg(html){const e=$('#dmsg');if(e)e.innerHTML=html;e?.scrollIntoView({block:'nearest'})}
@@ -5548,7 +5554,7 @@ function indForm(tid,ctx){
   if(!T(tid))return;
   const st={tab:'std',src:'',q:'',msg:'',err:false};
   let busy=false;
-  openDlg(`Inducements — ${tname(tid)}`,'<div id="indModal"></div>',{submit:'',wide:true,top:true});
+  openDlg(`Inducements — ${tname(tid)}`,'<div id="indModal"></div>',{submit:'',med:true,top:true});
   const box=()=>$('#indModal');
   const setMsg=(m,err=true)=>{st.msg=m;st.err=err;const el=$('#indMsg');if(el)el.innerHTML=m?`<p class="${err?'err':'small'}" style="margin:0">${esc(m)}</p>`:''};
   const ctxState=()=>{
@@ -5813,7 +5819,7 @@ function vPre(id){
   const stTogDis=(!ed||(!!stLk&&!adm))?' disabled':'';
   const objTogDis=(!ed||((!!P.objHLock||!!P.objALock)&&!adm))?' disabled':'';
   const card=s=>{const X=I[s],S_=s.toUpperCase(),d3=int0(P['d3'+S_]),ff=d3?d3+X.df:null;
-    const lk=P['d3'+S_+'Lock'],d3Locked=!!lk&&!adm,d3Dis=(!ed||d3Locked)?' disabled':'';
+    const lk=P['d3'+S_+'Lock'],d3Locked=!!lk,d3Dis=(!ed||d3Locked)?' disabled':'';
     const role=I.fav===s?'fav':I.dog===s?'dog':'eq';
     const indL=(X.t.inducements||[]);
     const mngN=X.act.length-X.avail.length,jmHave=X.avail.filter(p=>p.journeyman).length;
@@ -5821,8 +5827,8 @@ function vPre(id){
     return `<section class="card"><div class="row between"><h3>${tl(X.tid,28)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
     <div class="hero" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))"><div class="tile"><div class="v">${fmtK(X.ctv)}</div><div class="k">Current team value${X.jm?' incl. journeymen':''}</div></div><div class="tile"><div class="v">${X.avail.length}</div><div class="k">Players available</div></div><div class="tile"><div class="v">${fmtK(X.$m.treasury)}</div><div class="k">${COIN}Treasury</div></div></div>
     ${X.jm?`<div class="note small row between" style="margin-top:12px"><span>Needs <b>${X.jm} journeym${X.jm===1?'an':'en'}</b> to reach 11 players${X.jp?` (${esc(X.jp.n)}, free for this game, with Loner (4+))`:''}. They count towards current team value.</span>${ed&&X.jp?`<button class="btn sm pri" data-act="addJourney" data-id="${esc(id)}" data-k="${s}">Add ${X.jm} journeym${X.jm===1?'an':'en'}</button>`:''}</div>`:''}
-    <h4 style="margin:16px 0 6px">Fans</h4>
-    <div class="row"><span class="small">Dedicated fans <b>${X.df}</b> + D3</span><select id="pre-d3${s}" data-pre="d3${S_}" style="width:auto"${d3Dis} aria-label="D3 result"><option value="">D3…</option>${[1,2,3].map(v=>`<option${d3===v?' selected':''}>${v}</option>`).join('')}</select>${ed&&!d3Locked?`<button class="btn sm" data-act="preRoll" data-id="${esc(id)}" data-k="d3${S_}">Roll D3</button>`:''}<span class="small">Fan factor: <b>${ff??'—'}</b></span>${lk?`<span class="tiny mute">${lk.how==='entered'?'entered':'rolled'}${lk.name?' by '+esc(lk.name):''}</span>`:''}${ed&&adm&&lk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="d3${S_}" title="Admins only: clear this roll">Reset</button>`:''}</div>
+    <div class="row between" style="margin:16px 0 6px"><h4 style="margin:0">Fans</h4>${ed&&!d3?'<span class="pill gold">Roll before kick-off</span>':''}</div>
+    <div class="row"><span class="small">Dedicated fans <b>${X.df}</b> + D3</span><select id="pre-d3${s}" data-pre="d3${S_}" style="width:auto"${d3Dis} aria-label="D3 result"><option value="">D3…</option>${[1,2,3].map(v=>`<option${d3===v?' selected':''}>${v}</option>`).join('')}</select>${ed&&!d3Locked?`<button class="btn sm" data-act="preRoll" data-id="${esc(id)}" data-k="d3${S_}">Roll D3</button>`:''}<span class="small">Fan factor: <b>${ff??'—'}</b></span>${ed&&adm&&lk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="d3${S_}" title="Admins only: clear this roll">Reset</button>`:''}</div>
     <h4 style="margin:16px 0 6px">Inducements</h4>
     <p class="small" style="margin:0 0 8px">${role==='fav'?`Favourite: may spend from the treasury first. Every gold piece spent becomes extra petty cash for ${esc(I[I.dog].t.name)}.`:role==='dog'?`Underdog: gets petty cash to buy inducements. Unspent petty cash is lost after the game.`:'Current team values are equal, so neither team may spend treasury gold on inducements.'}</p>
     ${role==='dog'?(()=>{const left=Math.max(0,I.petty-I.pettySpent),pct=I.petty?Math.round(left/I.petty*100):0,trLeft=Math.max(0,50-I.dogTreasury);
@@ -5837,6 +5843,7 @@ function vPre(id){
     ${X.act.length||jmRow?`<div class="plist" role="list" aria-label="Roster for ${esc(X.t.name)}">${X.act.map(p=>plRow(p)).join('')}${jmRow}</div>`:'<p class="mute small" style="padding:10px 12px;margin:0">No players on the roster.</p>'}</details>
     </section>`};
   const stInf=P.stadium?stInfo(P.stadium):null;
+  const needFF=!(m.live&&m.live.on)&&(!int0(P.d3H)||!int0(P.d3A));
   const objBox=s=>{const X=I[s],S_=s.toUpperCase(),obj=P['obj'+S_],objLk=P['obj'+S_+'Lock'],objLocked=!!objLk&&!adm,canOwn=canTeam(X.tid);
     const lockTag=objLk?`<span class="tiny mute">${objLk.how==='entered'?'chosen':'locked'}${objLk.name?' by '+esc(objLk.name):''} · hidden from opponent</span>`:'';
     return `<div class="obj-side"><div class="row between"><b class="row" style="gap:6px">${crest(X.t,18)}${esc(X.t.name)}</b><span class="row" style="gap:5px">${canOwn&&ed&&!objLocked?`<button type="button" class="btn sm" data-act="preObjRoll" data-id="${esc(id)}" data-k="${s}">Roll D16</button>`:''}${ed&&adm&&objLk?`<button type="button" class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="obj${S_}" title="Admins only: clear secret objective">Reset</button>`:''}</span></div>
@@ -5844,7 +5851,7 @@ function vPre(id){
       :obj?.name&&objLocked?`<div class="obj-got"><b>🔒 ${esc(obj.name)}</b>${obj.roll?`<span class="pill">D16: ${int0(obj.roll)}</span>`:''}${lockTag}</div>${obj.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`
       :`<select id="pre-obj${s}" data-pre="obj${S_}"${!ed||objLocked?' disabled':''} aria-label="Secret objective for ${esc(X.t.name)}"><option value="">Not drawn…</option>${SECRET_OBJS.map(([n,nm])=>`<option value="${esc(nm)}"${obj?.name===nm?' selected':''}>${n}. ${esc(nm)}</option>`).join('')}</select>${obj?.name&&lockTag?lockTag:''}${obj?.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`}</div>`};
   return `${flowBar(m,'pre')}<p class="nofl"><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
-  <div class="prehead"><div class="nofl prehl"><h2 class="crh">Pre-game: ${crest(T(m.home),30)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),30)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><div class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</div></div>${ed?`<div class="row preact flowact"><button class="btn pri" data-act="startLive" data-id="${esc(id)}">${m.live&&m.live.on?'Back to the live match':'Kick off: start live match'}</button><button class="btn" data-act="savePre" data-id="${esc(id)}">Save pre-game</button><a class="btn ghost" href="#match-${esc(id)}">Skip, enter the result later</a>${preOn(m)?`<button class="btn dng" data-act="cancelPre" data-id="${esc(id)}">Cancel pre-game</button>`:''}</div>`:''}</div>
+  <div class="prehead"><div class="nofl prehl"><h2 class="crh">Pre-game: ${crest(T(m.home),30)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),30)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><div class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</div></div>${ed?`<div class="row preact flowact"><button class="btn pri" data-act="startLive" data-id="${esc(id)}"${needFF?' disabled title="Roll the fan factor (D3) for both teams before starting the live match"':''}>${m.live&&m.live.on?'Back to the live match':'Kick off: start live match'}</button><button class="btn" data-act="savePre" data-id="${esc(id)}">Save pre-game</button><a class="btn ghost" href="#match-${esc(id)}">Skip, enter the result later</a>${preOn(m)?`<button class="btn dng" data-act="cancelPre" data-id="${esc(id)}">Cancel pre-game</button>`:''}</div>`:''}</div>
   ${m.status==='played'?'<div class="note sec small">This match already has a result.</div>':''}
   <section class="card sec pre-cond">
     <div class="pre-cond-top"><div><h3>${hico('whistle','Match setup')}</h3><p class="tiny mute" style="margin:2px 0 0">${I.fav?`<b>${esc(I[I.fav].t.name)}</b> are the favourites by ${fmtK(I.diff)}.`:'Both teams have the same current team value.'}</p></div>
@@ -5875,6 +5882,11 @@ async function cancelPre(id){
 async function savePre(id,start){
   const m=M(id),P=preOf(m),h=sideInfo(m,'h'),a=sideInfo(m,'a');
   const d3H=int0(P.d3H),d3A=int0(P.d3A);
+  if(start&&(!d3H||!d3A)){
+    const miss=[!d3H?tname(m.home):'',!d3A?tname(m.away):''].filter(Boolean).join(' and ');
+    toast(`Roll the fan factor for ${miss} before starting the live match.`);
+    return;
+  }
   const pre={d3H,d3A,ffH:d3H?d3H+h.df:0,ffA:d3A?d3A+a.df:0,weather:P.weather||'',wxRoll:P.wxRoll||'',wxLock:P.wxLock||null,useSt:!!P.useSt,stadium:P.useSt?(P.stadium||''):'',stRoll:P.useSt?(P.stRoll||''):'',stLock:P.useSt?(P.stLock||null):null,useObj:!!P.useObj,objH:P.useObj?(P.objH||null):null,objA:P.useObj?(P.objA||null):null,objHLock:P.useObj?(P.objHLock||null):null,objALock:P.useObj?(P.objALock||null):null,d3HLock:P.d3HLock||null,d3ALock:P.d3ALock||null,plH:h?h.avail.map(x=>x.id):[],plA:a?a.avail.map(x=>x.id):[],jmH:h.jm,jmA:a.jm,startedAt:m.pre?.startedAt||Date.now(),at:Date.now()};
   const o={pre,phase:start?'live':'pre'};
   if(start&&mPhase(M(id))!=='pre')throw {message:'This game has already moved on from the pre-game.'};
@@ -5913,7 +5925,7 @@ document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='pre
     prePatch(m.id,{useObj:true,[k]:nm?{name:nm,desc:found?found[2]:'',hidden:true,done:false}:null,[k+'Lock']:nm?{how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}:null}).catch(fail);
   }
   else if(el.dataset.pre==='d3H'||el.dataset.pre==='d3A'){
-    const lkKey=el.dataset.pre+'Lock';if(P[lkKey]&&!adminUI())return;
+    const lkKey=el.dataset.pre+'Lock';if(P[lkKey])return;
     const v=int0(el.value);
     prePatch(m.id,{[el.dataset.pre]:v,[lkKey]:v?{how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}:null}).catch(fail);
   }
@@ -6629,7 +6641,7 @@ const MD_ACT={
       await patch('matches',id,{pre:delta});
       toast(el.dataset.m==='vis'?(next.hidden?'Secret objective hidden.':'Secret objective revealed.'):(next.done?'Secret objective marked achieved!':'Secret objective unmarked.'))}catch(e){fail(e)}},
   wxChange:id=>wxForm(id),kickoff:id=>kickForm(id),
-  async preRoll(id,el){const m=M(id),P=preOf(m),k=el.dataset.k;if(P[k+'Lock']&&!adminUI())return toast('That has already been rolled.');
+  async preRoll(id,el){const m=M(id),P=preOf(m),k=el.dataset.k;if(P[k+'Lock'])return toast('That has already been rolled.');
     const d=roll(3);try{await prePatch(id,{[k]:d,[k+'Lock']:{how:'rolled',by:S.me.id||'',name:whoName(),at:Date.now()}});toast('Rolled D3: '+d)}catch(e){fail(e)}},
   async preReset(id,el){const k=el.dataset.k;if(!await confirmDlg('Reset this roll','Clear this pre-game roll so it can be rolled again? Only do this if it was rolled by mistake.','Reset'))return;closeDlg();
     try{if(k==='wx'){if(preUi[id])preUi[id].wxOther=false;await prePatch(id,{weather:'',wxRoll:'',wxLock:null})}

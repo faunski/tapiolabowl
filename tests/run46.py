@@ -139,11 +139,13 @@ with sync_playwright() as p:
     page.check('[data-pre=useObj]'); page.wait_for_timeout(200)
     page.click('[data-act=preObjRoll][data-k=h]'); page.wait_for_timeout(200)
     page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(200)
+    page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(200)
 
     assert page.locator('[data-act=preWx]').count() == 0 and page.is_disabled('#pre-wxsel')
     assert page.locator('[data-act=preStRoll]').count() == 0 and page.is_disabled('#pre-stadium')
     assert page.locator('[data-act=preObjRoll][data-k=h]').count() == 0
     assert page.locator('[data-act=preRoll][data-k=d3H]').count() == 0 and page.is_disabled('#pre-d3h')
+    assert page.locator('[data-act=preRoll][data-k=d3A]').count() == 0 and page.is_disabled('#pre-d3a')
 
     # Kick off, score a TD so post-game fan roll appears, end live -> roll MVP, fanH, emH -> back to live -> cancel live
     page.click('[data-act=startLive]'); page.wait_for_timeout(300)
@@ -177,6 +179,7 @@ with sync_playwright() as p:
     go(page, 'pre-mCancel'); page.wait_for_timeout(250)
     assert page.locator('[data-act=preWx]').count() == 1 and not page.is_disabled('#pre-wxsel')
     assert page.locator('[data-act=preRoll][data-k=d3H]').count() == 1 and not page.is_disabled('#pre-d3h')
+    assert page.locator('[data-act=preRoll][data-k=d3A]').count() == 1 and not page.is_disabled('#pre-d3a')
     assert not page.is_disabled('[data-pre=useSt]') and not page.is_disabled('[data-pre=useObj]')
     page.check('[data-pre=useSt]'); page.wait_for_timeout(150)
     assert page.locator('[data-act=preStRoll]').count() == 1 and not page.is_disabled('#pre-stadium')
@@ -186,7 +189,8 @@ with sync_playwright() as p:
     # Confirm rolling again actually succeeds
     page.click('[data-act=preWx]'); page.wait_for_timeout(200)
     page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(200)
-    assert store(page, 'matches')['mCancel']['pre']['wxLock'] and store(page, 'matches')['mCancel']['pre']['d3HLock']
+    page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(200)
+    assert store(page, 'matches')['mCancel']['pre']['wxLock'] and store(page, 'matches')['mCancel']['pre']['d3HLock'] and store(page, 'matches')['mCancel']['pre']['d3ALock']
 
     # Kick off again, score TD, go to post-game: post-game rolls (MVP, fanH, emH) are unlocked too
     page.click('[data-act=startLive]'); page.wait_for_timeout(300)

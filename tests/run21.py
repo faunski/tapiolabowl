@@ -101,6 +101,8 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/flow-pre-dark-390.png')
     page.evaluate('document.documentElement.dataset.theme="light"')
     # ---------- phone: live
+    page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(120)
+    page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(120)
     page.click('#app .flowact [data-act=startLive]'); page.wait_for_timeout(400)
     assert '#live-m1' in page.url; flow_ok(page, 'live')
     assert '0–0' in page.inner_text('#app .fbt')
