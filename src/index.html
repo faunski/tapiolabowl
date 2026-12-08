@@ -1040,18 +1040,77 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .pcard.tier-hi{border-color:color-mix(in srgb,var(--gold) 55%,var(--glass-bd));box-shadow:0 3px 14px var(--shad),inset 0 1px 0 color-mix(in srgb,var(--gold) 35%,var(--hi))}
 /* ---------- Tale of the Tape match preview ---------- */
 .tape-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:10px 0 6px}
-.tape-side{display:flex;align-items:center;gap:8px;font:700 18px/1.1 "Saira Condensed",sans-serif;min-width:0}.tape-side.r{justify-content:flex-end;text-align:right}
+.tape-side{display:flex;align-items:center;gap:8px;font:700 18px/1.1 "Saira Condensed",sans-serif;min-width:0}.tape-side span{min-width:0;overflow-wrap:break-word}.tape-side.r{justify-content:flex-end;text-align:right}
 .tape-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--glass-soft);margin:4px 0 8px;gap:2px}
 .tape-bar i{display:block;height:100%;transition:width .25s}
 .tape-rows{display:grid;gap:0;margin-top:8px;border-top:1px solid var(--line)}
 .tape-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,auto) minmax(0,1fr);align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
 .tape-row:last-child{border-bottom:0}
-.tape-row .tv{font-weight:700;font-variant-numeric:tabular-nums}.tape-row .tv.h{text-align:left}.tape-row .tv.a{text-align:right}
+.tape-row .tv{font-weight:700;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:break-word}.tape-row .tv.h{text-align:left}.tape-row .tv.a{text-align:right}
 .tape-row .tl{text-align:center;font:700 11.5px/1.15 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 .tape-watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:12px}
 .tw-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);text-decoration:none;color:inherit;transition:border-color .14s}
 .tw-card:hover{border-color:var(--brass)}.tw-num{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font:800 16px/1 "Saira Condensed",sans-serif;background:var(--pri,var(--pitch));color:var(--sec,#fff)}
 .tw-info{min-width:0;flex:1}.tw-info b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;line-height:1.25}.tw-info>span{display:block;font-size:12.5px;color:var(--mute)}
+.tp-val{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}.tp-val.r{justify-content:flex-end}
+.tp-sub{font-size:12px;font-weight:500;color:var(--mute)}
+.tp-d{font:700 11.5px/1.15 Barlow,sans-serif;padding:2px 6px;border-radius:99px;white-space:nowrap}
+.tp-d.pos{background:color-mix(in srgb,var(--win) 15%,var(--glass-soft));color:var(--win)}
+.tp-d.neg{background:color-mix(in srgb,var(--red) 15%,var(--glass-soft));color:var(--red)}
+.tp-injs{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:100%}.tp-injs.r{justify-content:flex-end}
+.tp-inj{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;font:600 12px/1.2 Barlow,sans-serif;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--red) 14%,var(--glass-soft));border:1px solid color-mix(in srgb,var(--red) 34%,var(--line));color:light-dark(#8c161b,#ffb3b6);max-width:100%;overflow-wrap:break-word}
+.tp-inj b{white-space:nowrap;flex:none}
+.tp-inj.dead{background:color-mix(in srgb,var(--red) 24%,var(--glass-soft));border-color:color-mix(in srgb,var(--red) 60%,var(--line));color:var(--red);font-weight:700}
+@media(max-width:640px){.tape-side{font-size:15.5px;gap:6px}.tape-row{grid-template-columns:minmax(0,1fr) minmax(76px,auto) minmax(0,1fr);gap:6px;font-size:13.5px}}
+/* ---------- Live-match visual timeline ---------- */
+.mtl-head{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:8px;padding:8px 2px 6px;margin-top:6px;border-bottom:1px solid var(--line)}
+.mtl-hside{display:flex;align-items:center;gap:6px;font:700 15px/1.1 "Saira Condensed",sans-serif;min-width:0}.mtl-hside.r{justify-content:flex-end;text-align:right}
+.mtl-hside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtl-hlbl{text-align:center;font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.mtl-list{position:relative;display:grid;gap:8px;padding:12px 0 4px}
+.mtl-list::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:var(--line);pointer-events:none}
+.mtl-half{position:relative;z-index:1;display:flex;justify-content:center;margin:4px 0}
+.mtl-half span{background:var(--card);border:1px solid var(--glass-bd);border-radius:99px;padding:3px 12px;font:700 11.5px/1.1 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);box-shadow:0 1px 4px var(--shad)}
+.mtl-row{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:8px}
+.mtl-turn{grid-column:2;justify-self:center;min-width:34px;height:24px;padding:0 6px;border-radius:99px;display:inline-grid;place-items:center;font:800 11.5px/1 "Saira Condensed",sans-serif;letter-spacing:.03em;background:var(--card);border:1px solid var(--glass-bd);color:var(--mute);box-shadow:0 1px 4px var(--shad)}
+.mtl-ev{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);min-width:0;max-width:100%;font-size:13.5px;line-height:1.3}
+.mtl-row.is-h .mtl-ev{grid-column:1;justify-self:end;flex-direction:row-reverse;text-align:right;border-right:3px solid var(--ec,var(--pitch))}
+.mtl-row.is-a .mtl-ev{grid-column:3;justify-self:start;text-align:left;border-left:3px solid var(--ec,var(--pitch))}
+.mtl-row.is-td .mtl-ev{background:color-mix(in srgb,var(--gold) 14%,var(--glass-soft));border-color:color-mix(in srgb,var(--gold) 44%,var(--glass-bd))}
+.mtl-row.is-td .mtl-turn{border-color:color-mix(in srgb,var(--gold) 65%,var(--glass-bd));color:var(--gold)}
+.mtl-row.is-cas .mtl-ev,.mtl-row.is-inj .mtl-ev,.mtl-row.is-red .mtl-ev{background:color-mix(in srgb,var(--red) 10%,var(--glass-soft));border-color:color-mix(in srgb,var(--red) 35%,var(--glass-bd))}
+.mtl-row.is-cas .mtl-turn,.mtl-row.is-inj .mtl-turn,.mtl-row.is-red .mtl-turn{border-color:color-mix(in srgb,var(--red) 55%,var(--glass-bd));color:var(--red)}
+.mtl-row.is-gold .mtl-ev{background:color-mix(in srgb,var(--gold) 10%,var(--glass-soft));border-color:color-mix(in srgb,var(--gold) 36%,var(--glass-bd))}
+.mtl-row.is-to .mtl-ev{opacity:.88;font-size:13px}
+.mtl-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:var(--ink)}
+.mtl-ico .fx-ico,.mtl-ico .evi,.mtl-ico svg{width:17px;height:17px}
+.mtl-body{min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
+.mtl-row.is-h .mtl-body{justify-content:flex-end}
+.mtl-ev a.plink{font-weight:600}
+.mtl-k{font-weight:700}
+.mtl-sc{display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--gold) 22%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 52%,var(--line));font:800 13px/1.15 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.mtl-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font:600 11.5px/1.15 Barlow,sans-serif;background:color-mix(in srgb,var(--line) 42%,transparent);color:var(--ink)}
+.mtl-tag.bad{background:color-mix(in srgb,var(--red) 16%,var(--glass-soft));color:var(--red)}
+.mtl-row.is-mid{grid-template-columns:1fr;justify-items:center}
+.mtl-mturn{display:none}
+.mtl-mid{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(100%,540px);padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--glass-bd);font-size:12.5px;line-height:1.3;color:var(--mute);text-align:center;box-shadow:0 1px 4px var(--shad)}
+.mtl-mid .mtl-turn{grid-column:auto;min-width:28px;height:20px;box-shadow:none}
+.mtl-mid .mtl-ico{width:16px;height:16px;color:var(--mute)}.mtl-mid .mtl-ico svg{width:15px;height:15px}
+.mtl-dot{display:none;flex:none;line-height:0}
+@media(max-width:640px){
+  .mtl-head{display:none}
+  .mtl-list::before{left:19px;transform:none}
+  .mtl-half{justify-content:flex-start;padding-left:4px}
+  .mtl-row{grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center}
+  .mtl-turn{grid-column:1}
+  .mtl-row.is-h .mtl-ev,.mtl-row.is-a .mtl-ev{grid-column:2;justify-self:stretch;flex-direction:row;text-align:left;border-right:1px solid var(--glass-bd);border-left:3px solid var(--ec,var(--pitch))}
+  .mtl-row.is-h .mtl-body{justify-content:flex-start}
+  .mtl-row.is-mid{grid-template-columns:38px minmax(0,1fr);justify-items:stretch}
+  .mtl-mturn{display:inline-grid;grid-column:1}
+  .mtl-mid{max-width:none;width:100%;border-radius:10px;justify-content:flex-start;text-align:left;padding:6px 10px}
+  .mtl-mid .mtl-turn{display:none}
+  .mtl-dot{display:inline-flex;align-items:center}
+}
 /* ---------- Live re-roll, apothecary & bribe tracker ---------- */
 .resbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
 .resgrp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -2165,9 +2224,10 @@ function vMatch(id){
   ${m.live&&m.live.on?`<a class="livebar sec" href="#live-${esc(m.id)}"><span class="livepill">Live</span><span class="lt"><b>This match is being played now</b><span class="mute small">${m.live.last?esc(m.live.last):'Follow it live'}</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:!played&&m.phase==='pre'?`<a class="livebar sec" href="#pre-${esc(m.id)}"><span class="pill gold">Pre-game</span><span class="lt"><b>Pre-game has started</b><span class="mute small">Follow the pre-game rolls and line-ups live</span></span><span class="btn sm">Open pre-game</span></a>`:''}
   ${m.post&&m.post.done?`<p class="small sec" style="margin-top:12px">Post-game sequence done. <a href="#post-${esc(m.id)}">See what changed</a>.</p>`:''}
   ${mPri||mSec?`<div class="tbar">${mPri?`<div class="tbar-pri">${mPri}</div>`:''}${mSec?`<div class="tbar-sec">${mSec}</div>`:''}</div>`:''}
-  ${!played?matchPreviewCard(m):''}
+  ${played?matchCurrentStatsCard(m):matchPreviewCard(m)}
   ${h2hCard(m)}
   <div class="grid g2 sec">${side(m.home,int0(m.hs),int0(m.hcas),m.winH,'Home')}${side(m.away,int0(m.as),int0(m.acas),m.winA,'Away')}</div>
+  ${played?matchTimelineCard(m):''}
   ${m.notes?`<div class="sec card"><h3>${hico('scroll','Match notes')}</h3><p class="pre">${esc(m.notes)}</p></div>`:''}
   ${mPhase(m)==='live'?'':loreSection(m,'match')}
   ${(()=>{const f=evList().filter(e=>e.t!=='lore');return f.length&&mPhase(m)!=='live'?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${f.length} entr${f.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${f.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:''})()}
@@ -2198,6 +2258,114 @@ function matchPreviewCard(m){
     ${row('Re-rolls · Fans',`${int0(ht.rerolls)} RR · ${H.df} DF`,`${int0(at.rerolls)} RR · ${A.df} DF`)}
   </div>
   ${sh||sa?`<div class="tape-watch">${watch(sh,ht,ht.name)}${watch(sa,at,at.name)}</div>`:''}</section>`;
+}
+function matchCurrentStatsCard(m){
+  const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
+  const d=derive(),c=d.c,mh=teamMoney(ht),ma=teamMoney(at);
+  const hs=d.ts[m.home]||{p:0,w:0,d:0,l:0,pts:0,form:[]},as=d.ts[m.away]||{p:0,w:0,d:0,l:0,pts:0,form:[]};
+  const totCtv=Math.max(1,mh.ctv+ma.ctv),hp=Math.round(mh.ctv/totCtv*100),diff=Math.abs(mh.ctv-ma.ctv);
+  const row=(l,hv,av)=>`<div class="tape-row"><span class="tv h">${hv}</span><span class="tl">${l}</span><span class="tv a">${av}</span></div>`;
+  const valSide=(s,main,sub)=>sub?`<span class="tp-val${s==='a'?' r':''}">${s==='a'?sub+main:main+sub}</span>`:main;
+  const tvCell=(s,mm)=>valSide(s,esc(fmtK(mm.ctv)),mm.tv!==mm.ctv?`<span class="tp-sub" title="Full TV including MNG players">(${esc(fmtK(mm.tv))} TV)</span>`:'');
+  const trCell=(s,mm)=>{
+    const win=num(s==='h'?m.winH:m.winA),loss=num(m.post?.em?.[s]?.loss),net=win-loss;
+    const tip=[win?`+${fmtK(win)} winnings`:'',loss?`−${fmtK(loss)} expensive mistakes`:''].filter(Boolean).join(', ');
+    const badge=net?`<span class="tp-d ${net>0?'pos':'neg'}" title="${esc(tip)}">${net>0?'+':'−'}${esc(fmtK(Math.abs(net)))}</span>`:'';
+    return valSide(s,`${COIN}<b>${esc(fmtK(mm.treasury))}</b>`,badge);
+  };
+  const injCell=(s,tid)=>{
+    const list=(m.injuries||[]).filter(j=>P(j.pid)?.teamId===tid&&INJ[j.kind]);
+    const ser=list.filter(j=>j.kind!=='bh').sort((a,b)=>(INJ_PRIO[a.kind]??9)-(INJ_PRIO[b.kind]??9));
+    const bh=list.length-ser.length;
+    if(!ser.length&&!bh)return '<span class="mute">None</span>';
+    const chips=ser.slice(0,3).map(j=>{const p=P(j.pid);return `<span class="tp-inj${j.kind==='dead'?' dead':''}" title="${esc((p?.name||'Player')+' — '+(INJ[j.kind]||j.kind))}">${esc(p?.name||'Unknown')} <b>${esc(INJ_SHORT[j.kind]||j.kind)}</b></span>`}).join('');
+    const more=ser.length>3?`<span class="tp-sub">+${ser.length-3} more</span>`:'';
+    const bhTag=bh?`<span class="tp-sub" title="${bh} Badly Hurt">${ser.length?'+':''}${bh} BH</span>`:'';
+    return `<span class="tp-injs${s==='a'?' r':''}">${chips}${more}${bhTag}</span>`;
+  };
+  const sppFor=(tid,t)=>Object.entries(m.stats||{}).filter(([pid])=>P(pid)?.teamId===tid).reduce((a,[,st])=>a+STATKEYS.reduce((s,k)=>s+int0(st[k])*sppOf(c,k,!!t.brutes),0),0);
+  const hSpp=sppFor(m.home,ht),aSpp=sppFor(m.away,at);
+  const dfH=int0(m.post?.fans?.h),dfA=int0(m.post?.fans?.a);
+  const fanCell=(s,t,df)=>{const dSign=df>0?'+':df<0?'−':'';const badge=df?`<span class="tp-d ${df>0?'pos':'neg'}" title="Dedicated fans change after this match">${dSign}${Math.abs(df)}</span>`:'';return valSide(s,`${int0(t.fans)||1} DF`,badge)};
+  const rkCell=tid=>{const i=d.table.findIndex(r=>r.id===tid),x=d.ts[tid];return i>=0&&x&&x.p>0?`#${i+1} · ${x.pts} pts`:'—'};
+  return `<section class="card sec tape tape-post"><div class="row between"><h3>${hico('scales','Current stats')}</h3><span class="pill">${diff?`CTV gap ${fmtK(diff)}`:'Equal CTV'}</span></div>
+  <div class="tape-head"><span class="tape-side">${crest(ht,24)}<span>${esc(ht.name)}</span></span><span class="tiny mute">CTV</span><span class="tape-side r"><span>${esc(at.name)}</span>${crest(at,24)}</span></div>
+  <div class="tape-bar" aria-hidden="true"><i style="width:${hp}%;background:${col(ht.c1,'#1b5a35')}"></i><i style="width:${100-hp}%;background:${col(at.c1,'#4a5b52')}"></i></div>
+  <div class="tape-rows">
+    ${row('Current TV',tvCell('h',mh),tvCell('a',ma))}
+    ${row('Usable treasury',trCell('h',mh),trCell('a',ma))}
+    ${row('Injuries',injCell('h',m.home),injCell('a',m.away))}
+    ${hSpp||aSpp?row('SPP earned',`${hSpp} SPP`,`${aSpp} SPP`):''}
+    ${dfH||dfA?row('Dedicated fans',fanCell('h',ht,dfH),fanCell('a',at,dfA)):''}
+    ${row('League record',`${hs.w}-${hs.d}-${hs.l}${hs.form.length?' '+formChips(hs.form.slice(-3)):''}`,`${as.form.length?formChips(as.form.slice(-3))+' ':''}${as.w}-${as.d}-${as.l}`)}
+    ${hs.p||as.p?row('Standing',rkCell(m.home),rkCell(m.away)):''}
+  </div></section>`;
+}
+function matchTimelineCard(m){
+  if(m.status!=='played'||EV.mid!==m.id)return '';
+  const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
+  const items=evList().filter(e=>e.t!=='lore'&&e.t!=='dice'&&e.t!=='turn');
+  if(!items.length)return '';
+  let curHalf=0,rh=0,ra=0;
+  const pn=id=>id&&P(id)?plink(id):'';
+  const injT=out=>out?`<span class="mtl-tag bad" title="${esc(INJ[out]||out)}">${esc(INJ_SHORT[out]||INJ[out]||out)}</span>`:'';
+  const rows=items.map(e=>{
+    const h=Math.max(1,int0(e.half)||1),tn=int0(e.turn);
+    const hdr=h!==curHalf?`<div class="mtl-half"><span>${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</span></div>`:'';
+    curHalf=h;
+    const tlbl=e.t==='kick'&&!tn?'KO':tn?`T${tn}`:'T0';
+    const ttip=`Half ${h}, ${tn?`Turn ${tn}`:'Kick-off'}`;
+    if(e.t==='kick'||e.t==='wx'||e.t==='note'){
+      const ico=e.t==='kick'?ICO.whistle:e.t==='wx'?ICO.spark:evIcon('note');
+      const txt=e.t==='kick'?`<b class="mtl-k">Kick-off</b> <span>${esc(tname(tidOf(m,e.team==='a'?'a':'h')))} kick${e.roll?` · ${int0(e.roll)}: ${esc(KICKOFF[int0(e.roll)]||'')}`:''}${e.wx?` · ${esc(e.wx)}`:''}</span>`:
+        e.t==='wx'?`<b class="mtl-k">Weather</b> <span>${esc(e.text||'')}${e.dice?` (${esc(e.dice)})`:''}</span>`:
+        `<b class="mtl-k">Note</b> <span>${esc(e.text||'')}</span>`;
+      return `${hdr}<div class="mtl-row is-mid"><span class="mtl-turn mtl-mturn" title="${esc(ttip)}">${tlbl}</span><div class="mtl-mid"><span class="mtl-turn" title="${esc(ttip)}">${tlbl}</span><span class="mtl-ico">${ico}</span>${txt}</div></div>`;
+    }
+    const s=e.team==='a'?'a':'h',tm=s==='h'?ht:at,tid=tidOf(m,s),ec=col(tm.c1,s==='h'?'#1b5a35':'#4a5b52');
+    let cls='',ico=evIcon(e.t)||evIcon('note'),body='';
+    if(e.t==='td'){
+      if(s==='h')rh++;else ra++;
+      cls='is-td';ico=FX_ICO.td;
+      body=`<b class="mtl-k">Touchdown</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}<b class="mtl-sc" title="Score">${rh}–${ra}</b>`;
+    }else if(e.t==='cas'){
+      cls='is-cas';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.cas;
+      body=`<b class="mtl-k">Casualty</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.pid&&e.spp===false?'<span class="tp-sub">(no SPP)</span>':''}`;
+    }else if(e.t==='inj'){
+      cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.inj;
+      body=`<b class="mtl-k">Own injury</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+    }else if(e.t==='cp'){
+      body=`<b class="mtl-k">Pass</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}`;
+    }else if(e.t==='int'){
+      if(e.to)cls='is-red';
+      body=`<b class="mtl-k">Interception</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+    }else if(e.t==='ttm'){
+      body=`<b class="mtl-k">Throw team-mate</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.tpid)?` <span class="mute">→</span> <span>${pn(e.tpid)}</span>`:''}${e.land?'<span class="mtl-tag">landed</span>':''}`;
+    }else if(e.t==='foul'){
+      if(e.sent)cls='is-red';
+      body=`<b class="mtl-k">Foul</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">on</span> <span>${pn(e.vpid)}</span>`:''}${e.sent?'<span class="mtl-tag bad">sent off</span>':''}${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
+    }else if(e.t==='sent'){
+      cls='is-red';
+      body=`<b class="mtl-k">Sent off</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.reason?`<span class="mtl-tag bad">${esc(e.reason)}</span>`:''}`;
+    }else if(e.t==='surf'){
+      body=`<b class="mtl-k">Crowd surf</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}`;
+    }else if(e.t==='prayer'){
+      cls='is-gold';
+      body=`<b class="mtl-k">Prayer</b><span title="${esc(e.desc||e.name||'')}">${esc(e.name||'Prayer')}</span>${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
+    }else if(e.t==='to'){
+      cls='is-to';
+      body=`<b class="mtl-k">Turnover</b><span class="mute">${esc(tname(tid))}</span>`;
+    }else if(e.t==='forfeit'){
+      cls='is-red';ico=evIcon('sent');
+      body=`<b class="mtl-k">Forfeit</b><span class="mute">${esc(tname(tid))} conceded</span>`;
+    }else{
+      body=`<b class="mtl-k">${esc(e.t||'Event')}</b>${e.text?` <span>${esc(e.text)}</span>`:''}`;
+    }
+    return `${hdr}<div class="mtl-row is-${s}${cls?' '+cls:''}" style="--ec:${ec}"><span class="mtl-turn" title="${esc(ttip)}">${tlbl}</span><div class="mtl-ev"><span class="mtl-dot">${dot(tm)}</span><span class="mtl-ico">${ico}</span><div class="mtl-body">${body}</div></div></div>`;
+  }).join('');
+  return `<section class="card sec mtimeline"><div class="row between"><h3>${hico('clock','Match timeline')}</h3><span class="pill">${items.length} event${items.length===1?'':'s'}</span></div>
+  <div class="mtl-head"><span class="mtl-hside">${crest(ht,20)}<span>${esc(ht.name)}</span></span><span class="mtl-hlbl">Turn</span><span class="mtl-hside r"><span>${esc(at.name)}</span>${crest(at,20)}</span></div>
+  <div class="mtl-list">${rows}</div></section>`;
 }
 /* ---------- calendars: subscribe to the league's or a team's matches (feeds made by worker/index.js), or download a file ---------- */
 const SITE=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname)?location.origin:'https://tapiolabowl.org';

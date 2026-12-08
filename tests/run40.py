@@ -68,11 +68,40 @@ with sync_playwright() as p:
     go(page, 'leaders'); t = text(page)
     assert 'Season awards' not in t and 'Golden Boot' not in t and page.locator('#app .award').count() == 0 and 'Red1' in t, t[:1500]
 
-    # ---------- match preview ("tale of the tape") on an unplayed match, not on a played one
+    # ---------- match preview ("tale of the tape") on an unplayed match; "current stats" on a played one; timeline only for live games
     go(page, 'match-m1'); assert page.locator('#app .tape').count() == 1 and 'Tale of the tape' in text(page)
     assert page.locator('#app .tw-card').count() == 2 and 'Player to watch' in text(page)
     page.locator('#app .tape').screenshot(path=f'{OUT}/r40_tape.png')
-    go(page, 'match-m0'); assert page.locator('#app .tape').count() == 0
+    go(page, 'match-m0'); assert page.locator('#app .tape.tape-post').count() == 1
+    tp = page.inner_text('#app .tape.tape-post')
+    assert 'Current stats' in tp and 'Tale of the tape' not in tp and 'Squad ready' not in tp and 'Re-rolls' not in tp and 'Player to watch' not in tp, tp
+    assert 'current tv' in tp.lower() and 'usable treasury' in tp.lower() and 'injuries' in tp.lower() and 'league record' in tp.lower() and 'NI+MNG' in tp, tp
+    assert page.locator('#app .mtimeline').count() == 0, 'manual match must omit timeline'
+    # when live events were recorded, show the visual timeline (and keep dice/lore out of it)
+    evs0 = [
+        ('e1', {'t': 'kick', 'team': 'a', 'roll': 7, 'half': 1, 'turn': 0, 'at': 10}),
+        ('e2', {'t': 'cp', 'team': 'h', 'pid': 'r1', 'half': 1, 'turn': 2, 'at': 20}),
+        ('e3', {'t': 'td', 'team': 'h', 'pid': 'r0', 'half': 1, 'turn': 4, 'at': 30}),
+        ('e4', {'t': 'cas', 'team': 'h', 'pid': 'r1', 'vpid': 'b0', 'out': 'si', 'spp': True, 'half': 1, 'turn': 5, 'at': 40}),
+        ('e5', {'t': 'dice', 'text': 'D6: 6 secret roll', 'team': 'h', 'half': 1, 'turn': 5, 'at': 45}),
+        ('e6', {'t': 'lore', 'text': 'Ref looked away', 'half': 1, 'turn': 5, 'at': 46}),
+        ('e7', {'t': 'turn', 'text': 'Second half kicked off', 'half': 2, 'turn': 0, 'at': 50}),
+        ('e8', {'t': 'td', 'team': 'a', 'pid': 'b0', 'half': 2, 'turn': 3, 'at': 60}),
+        ('e9', {'t': 'to', 'team': 'a', 'half': 2, 'turn': 4, 'at': 70}),
+        ('e10', {'t': 'td', 'team': 'h', 'pid': 'r0', 'half': 2, 'turn': 8, 'at': 80}),
+    ]
+    for eid, ev in evs0: put(page, 'matches/m0/events/' + eid, ev)
+    go(page, 'fixtures'); go(page, 'match-m0'); page.wait_for_timeout(200)
+    assert page.locator('#app .mtimeline').count() == 1
+    tl = page.inner_text('#app .mtimeline')
+    assert 'Match timeline' in tl and '1st half' in tl.lower() and '2nd half' in tl.lower(), tl
+    assert '1–0' in tl and '1–1' in tl and '2–1' in tl and 'Brilliant Coaching' in tl, tl
+    assert 'D6: 6 secret roll' not in tl and 'Ref looked away' not in tl and 'Second half kicked off' not in tl, tl
+    turns = page.locator('#app .mtimeline .mtl-row .mtl-turn:visible').all_inner_texts()
+    assert turns[0] == 'KO' and 'T4' in turns and 'T8' in turns, turns
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(100)
 
     # ---------- quick reference: tabs and the odds calculator
     page.evaluate("passChartDlg('inj')"); page.wait_for_timeout(150); assert dlg(page)
