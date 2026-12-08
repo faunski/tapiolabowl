@@ -166,12 +166,14 @@ with sync_playwright() as p:
     assert 'tier 3' in page.inner_text('#tierHint')
     submit(page); page.wait_for_timeout(200); assert '#list-' in page.url
     lid = page.url.split('#list-')[1]
+    def settle():
+        page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     def addpos(i, n=1):
-        for _ in range(n): page.click(f'[data-act=lAdd][data-i="{i}"]'); page.wait_for_timeout(60)
+        for _ in range(n): page.click(f'[data-act=lAdd][data-i="{i}"]'); settle()
     addpos(0, 11)  # Human Lineman x11 = 550
-    page.fill('#l-rr', '3'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(80)
+    page.fill('#l-rr', '3'); page.dispatch_event('#l-rr', 'change'); settle()
     def setsk(i, slot, v):
-        page.select_option(f'#l-s{slot}-{i}', v); page.wait_for_timeout(80)
+        page.select_option(f'#l-s{slot}-{i}', v); settle()
     setsk(0, 0, 'Block')             # primary elite 30
     setsk(1, 0, 'Dodge')             # secondary elite 50
     setsk(2, 0, 'Wrestle'); setsk(2, 1, 'Tackle')  # stack 50
@@ -254,14 +256,28 @@ with sync_playwright() as p:
     fill(page, {'name': 'WC Orcs', 'rules': 'wc27', 'race': 'black-orc'}); submit(page); page.wait_for_timeout(200)
     lid2 = page.url.split('#list-')[1]
     addpos(0, 5); addpos(1, 6)   # 5 bruisers 225 + 6 black orcs 540 = 765
-    page.click('[data-act=lStar]'); page.wait_for_timeout(80)
-    star(page, 0, 'Some Star', 150)
+    assert page.locator('.posgrid [data-act=lStar]').count() == 1
+    page.click('[data-act=lStar]'); page.wait_for_timeout(100)
+    assert dlg_open(page)
+    dt = page.inner_text('#dlg')
+    assert 'Nobbla Blackwart' in dt and 'Varag Ghoul-Chewer' in dt and 'Banned in World Cup 2027' in dt
+    assert page.locator('#spList [data-sp-add="Morg \'n\' Thorg"]').count() == 0
+    page.click('[data-sp-add="Nobbla Blackwart"]'); page.wait_for_timeout(120)
+    assert not dlg_open(page)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
-    assert v[0] == '915/1180k' and v[1] == '18/72 SPP', v
-    page.fill('#l-stc-0', '200'); page.dispatch_event('#l-stc-0', 'change'); page.wait_for_timeout(100)
-    assert page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')[1] == '24/72 SPP'
-    page.fill('#l-stc-0', '300'); page.dispatch_event('#l-stc-0', 'change'); page.wait_for_timeout(100)
-    assert page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')[1] == '32/72 SPP'
+    assert v[0] == '885/1180k' and v[1] == '18/72 SPP', v
+    assert 'Nobbla Blackwart' in text(page) and 'Chainsaw' in text(page)
+    page.click('[data-act=lStarDel][data-i="0"]'); page.wait_for_timeout(100)
+    page.click('[data-act=lStar]'); page.wait_for_timeout(100)
+    page.click('[data-sp-add="Varag Ghoul-Chewer"]'); page.wait_for_timeout(120)
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    assert v[0] == '1025/1180k' and v[1] == '24/72 SPP', v
+    page.click('[data-act=lStar]'); page.wait_for_timeout(100)
+    page.click('[data-sp-add="Akhorne the Squirrel"]'); page.wait_for_timeout(120)
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    assert v[0] == '1105/1180k' and v[1] == '32/72 SPP', v
+    assert page.locator('[data-act=lStar]').is_disabled()
+    page.click('[data-act=lStarDel][data-i="1"]'); page.wait_for_timeout(100)
     setsk(5, 0, 'Guard'); setsk(5, 1, 'Mighty Blow'); setsk(6, 0, 'Stand Firm'); setsk(6, 1, 'Juggernaut')
     t = text(page); assert 'may stack on 1 player (each Star Player uses one)' in t, t[:900]
     # big guy / position max
@@ -282,16 +298,24 @@ with sync_playwright() as p:
     go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)
     fill(page, {'name': 'Gut', 'rules': 'eb26', 'race': 'ogre'}); submit(page); page.wait_for_timeout(200)
     addpos(0, 6); addpos(1, 5)
-    page.click('[data-act=lStar]'); page.wait_for_timeout(60); page.click('[data-act=lStar]'); page.wait_for_timeout(60)
-    star(page, 0, 'Akhorne the Squirrel', 80)
-    star(page, 1, 'Grak & Crumbleberry', 250)
-    page.select_option('#l-stk-1', 'leg'); page.wait_for_timeout(80)
-    t = text(page); assert "A Legend can't be taken alongside a Veteran" in t, t[:900]
-    page.select_option('#l-stk-1', 'vet'); page.wait_for_timeout(80)
+    page.click('[data-act=lStar]'); page.wait_for_timeout(100)
+    assert page.locator('#spList [data-sp-add="Morg \'n\' Thorg"]').count() == 0
+    assert 'Banned in EuroBowl 2026' in page.inner_text('#dlg')
+    page.click('[data-sp-add="Akhorne the Squirrel"]'); page.wait_for_timeout(100)
+    page.click('[data-act=lStar]'); page.wait_for_timeout(100)
+    assert page.locator('[data-sp-add="Grak & Crumbleberry"]').is_disabled()
+    page.click('[data-sp-add="Fungus the Loon"]'); page.wait_for_timeout(100)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
     assert v[1] == '80/270k' and v[2] == '0/50k', v  # 2 veterans x 40k; Flowing Funds are a separate pool
-    page.fill('#l-stn-1', 'Griff Oberwald'); page.dispatch_event('#l-stn-1', 'change'); page.wait_for_timeout(80)
-    assert 'Griff Oberwald is banned' in text(page)
+    assert page.locator('[data-act=lStar]').is_disabled()
+    page.click('[data-act=lStarDel][data-i="1"]'); page.wait_for_timeout(80)
+    page.click('[data-act=lStarDel][data-i="0"]'); page.wait_for_timeout(80)
+    page.click('[data-act=lStar]'); page.wait_for_timeout(100)
+    page.click('[data-sp-add="Grak & Crumbleberry"]'); page.wait_for_timeout(100)
+    t = text(page); assert 'Grak' in t and 'Crumbleberry' in t
+    v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
+    assert v[1] == '80/270k' and '+2★' in v[3], v
+    assert page.locator('[data-act=lStar]').is_disabled()
     go(page, 'lists'); page.click('[data-act=newList]'); page.wait_for_timeout(100)
     fill(page, {'name': 'Snots', 'rules': 'eb26', 'race': 'snotling'}); submit(page); page.wait_for_timeout(200)
     addpos(0, 7); addpos(1, 2); addpos(2, 2)
