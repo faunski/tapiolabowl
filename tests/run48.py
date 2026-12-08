@@ -226,9 +226,9 @@ with sync_playwright() as p:
         ('foul', 'rotate(-14 12 11)'),
         ('sent', 'M10 9l4 6'),       # kept
         ('surf', 'M19 5c1.5 2'),     # kept
-        ('prayer', 'M12 2v2'),
     ]:
         assert_svg_ok(page, f'#app .lv [data-act=ev][data-k={k}] .evi', (frag,))
+    assert page.locator('#app .lv [data-act=ev][data-k=prayer]').count() == 0
     assert_svg_ok(page, '#app .lv .tobtn .evi', ('M17.5 4.5',))
     assert_svg_ok(page, '#app .lv [data-act=ev][data-k=inj] .evi', ('width="18.4"',))
 
