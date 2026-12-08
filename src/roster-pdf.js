@@ -8,8 +8,7 @@
   // A4 Landscape in PDF points (297mm x 210mm)
   const PW = 841.89, PH = 595.28;
   const MX = 26, MT = 22, CW = PW - MX * 2; // 789.89 pt printable width
-  const Y_FOOT = PH - 30;
-  const Y_MAX = Y_FOOT - 10;
+  const Y_MAX = PH - 22;
 
   // Standard Adobe Core-14 glyph widths (1/1000 em) for ASCII 32..126
   const W_HELV = [
@@ -746,22 +745,9 @@
       }
     }
     closeTableFrame();
+    y += 8;
 
-    // ---------- 4. Skill Legend ----------
-    if (y + 16 > Y_MAX) newPage(false);
-    const legSegs = wrapRich([
-      { t: 'Skills in ', font: 'F1', color: C.mute },
-      { t: 'italics', font: 'F3', color: C.inkSoft },
-      { t: ' were added after hiring: ', font: 'F1', color: C.mute },
-      { t: 'blue', font: 'F3', color: C.pri },
-      { t: ' = primary skill, ', font: 'F1', color: C.mute },
-      { t: 'green', font: 'F3', color: C.sec },
-      { t: ' = secondary skill.', font: 'F1', color: C.mute }
-    ], 7.8, CW)[0] || [];
-    pg.richLine(legSegs, MX + 2, y + 11.5, 7.8);
-    y += 18;
-
-    // ---------- 5. Extra Info / Errors / Notes Box ----------
+    // ---------- 4. Extra Info / Errors / Notes Box ----------
     const infoBlocks = [];
     if (!isTeam && !o.ok && (o.errors || []).length) {
       infoBlocks.push({ label: 'Problems to fix: ', text: o.errors.join(' '), err: true });
@@ -791,67 +777,128 @@
       pg.rect(MX, y, boxW, boxH, C.ivory, C.rule, 0.6);
       pg.rect(MX, y, 2.8, boxH, hasErr ? C.badInk : C.gold);
       rendered.forEach((ln, i) => pg.richLine(ln.segs, MX + 10, y + 12.2 + i * 10.8, 8.2));
-      y += boxH + 7;
+      y += boxH + 6;
     }
 
-    // ---------- 6. Compact Tabletop Match-Day Tracker (only if it fits comfortably on the current page) ----------
-    const trackH = 26;
-    if (Y_MAX - y >= trackH + 4) {
-      const ty = Math.min(Y_MAX - trackH - 2, Math.max(y + 2, Y_MAX - trackH - 2));
-      pg.rect(MX, ty, CW, trackH, C.ivory, C.rule, 0.6);
-      pg.rect(MX, ty, 2.8, trackH, C.forest);
-      let tx = MX + 11;
-      const midT = ty + 15.8;
+    // ---------- 5. Team Skill Glossary Page(s) (only skills & traits present on this roster) ----------
+    const glossary = Array.isArray(o.glossary) ? o.glossary.filter(g => g && g.name && g.desc) : [];
+    if (glossary.length) {
+      const colGap = 14;
+      const colW = (CW - colGap) / 2;
+      const padX = 8;
+      const descW = colW - padX * 2;
+      const lineH = 10.3;
 
-      const drawHalf = label => {
-        pg.text(label, tx, midT, 'F2', 7.4, C.forest);
-        tx += textWidth(label, 'F2', 7.4) + 5;
-        for (let t = 1; t <= 8; t++) {
-          pg.rect(tx, ty + 6, 13.5, 14, C.white, C.ruleStat, 0.55);
-          pg.text(String(t), tx + 6.75, ty + 15.6, 'F1', 7.4, C.mute, 'center');
-          tx += 15.5;
-        }
+      const entries = glossary.map(g => {
+        const lines = wrapPlain(g.desc, 'F1', 8.2, descW);
+        const tag = [g.cat, g.type].filter(Boolean).join(' · ');
+        const h = 15.5 + lines.length * lineH + 7;
+        return { name: g.name, tag, lines, h };
+      });
+
+      const drawGlossaryHeader = (p, cont) => {
+        const gh = 42;
+        const gy = MT;
+        p.rect(MX, gy, CW, gh, C.parch, C.forest, 0.9);
+        p.rect(MX + 2.5, gy + 2.5, CW - 5, gh - 5, null, C.gold, 0.55);
+        p.rect(MX + 0.5, gy + 0.5, 6, gh * 0.62, c1);
+        p.rect(MX + 0.5, gy + gh * 0.62, 6, gh * 0.38 - 0.5, c2);
+        p.line(MX + 6.5, gy + 0.5, MX + 6.5, gy + gh - 0.5, C.forest, 0.5);
+        p.diamond(MX + CW - 5.5, gy + 5.5, 1.9, C.gold);
+        p.diamond(MX + CW - 5.5, gy + gh - 5.5, 1.9, C.gold);
+
+        const badgeLbl = 'SKILL GLOSSARY';
+        const bpw = Math.max(92, textWidth(badgeLbl, 'F2', 8.0) + 18);
+        const rx = MX + CW - 16;
+        p.rect(rx - bpw, gy + 12, bpw, 18, C.pillBg, C.gold, 0.85);
+        p.text(badgeLbl, rx - bpw / 2, gy + 23.8, 'F2', 8.0, C.forest, 'center');
+
+        const titleMax = rx - bpw - (MX + 16) - 12;
+        const gTitle = `${o.title || 'Team'} — Skill Glossary${cont ? ' (continued)' : ''}`;
+        let ts = 15.5;
+        while (ts > 11 && textWidth(gTitle, 'F5', ts) > titleMax) ts -= 0.8;
+        p.text(fitText(gTitle, 'F5', ts, titleMax), MX + 15, gy + 20.5, 'F5', ts, C.ink);
+        const subTxt = `${entries.length} skill${entries.length === 1 ? '' : 's'} & trait${entries.length === 1 ? '' : 's'} on this roster`;
+        p.text(fitText(subTxt, 'F1', 8.4, titleMax), MX + 15, gy + 33.5, 'F1', 8.4, C.mute);
+        return gy + gh + 8;
       };
 
-      drawHalf('HALF 1');
-      tx += 12;
-      drawHalf('HALF 2');
-      tx += 16;
-
-      // Team re-roll circles
-      const rr = Math.max(0, Math.min(8, parseInt(o.rerolls, 10) || 0));
-      pg.text('RE-ROLLS', tx, midT, 'F2', 7.4, C.forest);
-      tx += textWidth('RE-ROLLS', 'F2', 7.4) + 7;
-      if (rr === 0) {
-        pg.text('0', tx, midT, 'F1', 8, C.mute);
-        tx += 14;
-      } else {
-        for (let r = 0; r < rr; r++) {
-          pg.circle(tx + 5, ty + 13, 5.2, C.white, C.forest, 0.75);
-          tx += 13.5;
+      const drawCol = (p, list, x0, y0) => {
+        let cy = y0;
+        for (let i = 0; i < list.length; i++) {
+          const it = list[i];
+          if (i % 2 === 1) p.rect(x0, cy, colW, it.h, C.zebra);
+          p.diamond(x0 + 5, cy + 9.2, 2.0, C.goldDark);
+          const tagW = it.tag ? textWidth(it.tag, 'F1', 7.3) : 0;
+          const nameMax = colW - padX * 2 - tagW - (tagW ? 12 : 4);
+          p.text(fitText(it.name, 'F2', 9.1, nameMax), x0 + 11, cy + 12.2, 'F2', 9.1, C.ink);
+          if (it.tag) p.text(it.tag, x0 + colW - padX, cy + 12.0, 'F1', 7.3, C.mute, 'right');
+          for (let li = 0; li < it.lines.length; li++) {
+            p.text(it.lines[li], x0 + padX, cy + 23.4 + li * lineH, 'F1', 8.2, C.inkSoft);
+          }
+          cy += it.h;
+          if (i < list.length - 1) p.line(x0, cy, x0 + colW, cy, C.rule, 0.45);
         }
+        return cy;
+      };
+
+      let idx = 0, gPage = 0;
+      while (idx < entries.length) {
+        const gp = makePage();
+        pages.push(gp);
+        const y0 = drawGlossaryHeader(gp, gPage > 0);
+        const availH = Y_MAX - y0;
+
+        // Measure if all remaining entries fit on this single page so we can balance both columns evenly
+        const remH = entries.slice(idx).reduce((a, e) => a + e.h, 0);
+        const left = [], right = [];
+        let lh = 0, rh = 0;
+
+        if (remH <= availH * 1.92) {
+          // Try balanced split across left & right columns
+          const halfTarget = remH / 2;
+          let j = idx;
+          while (j < entries.length && (lh === 0 || (lh + entries[j].h <= availH && Math.abs((lh + entries[j].h) - halfTarget) <= Math.abs(lh - halfTarget)))) {
+            left.push(entries[j]); lh += entries[j].h; j++;
+          }
+          while (j < entries.length && rh + entries[j].h <= availH) {
+            right.push(entries[j]); rh += entries[j].h; j++;
+          }
+          // If anything spilled because of an unbalanced tail, fall back to greedy packing
+          if (j < entries.length) {
+            left.length = 0; right.length = 0; lh = 0; rh = 0; j = idx;
+            while (j < entries.length && (lh === 0 || lh + entries[j].h <= availH)) {
+              left.push(entries[j]); lh += entries[j].h; j++;
+            }
+            while (j < entries.length && rh + entries[j].h <= availH) {
+              right.push(entries[j]); rh += entries[j].h; j++;
+            }
+          }
+          idx = j;
+        } else {
+          while (idx < entries.length && (lh === 0 || lh + entries[idx].h <= availH)) {
+            left.push(entries[idx]); lh += entries[idx].h; idx++;
+          }
+          while (idx < entries.length && rh + entries[idx].h <= availH) {
+            right.push(entries[idx]); rh += entries[idx].h; idx++;
+          }
+        }
+
+        const frameH = Math.max(lh, rh);
+        if (frameH > 0) {
+          gp.rect(MX, y0, CW, frameH, C.white);
+          drawCol(gp, left, MX, y0);
+          if (right.length) {
+            const xRight = MX + colW + colGap;
+            gp.line(MX + colW + colGap / 2, y0 + 3, MX + colW + colGap / 2, y0 + frameH - 3, C.ruleStat, 0.55);
+            drawCol(gp, right, xRight, y0);
+          }
+          gp.rect(MX, y0, CW, frameH, null, C.forest, 0.8);
+          gp.rect(MX, y0, CW, 1.6, C.gold);
+        }
+        gPage++;
       }
-
-      // Score / Casualties pencil boxes anchored right
-      const drawBlank = (lbl, rightEdge, bw) => {
-        pg.rect(rightEdge - bw, ty + 5.5, bw, 15, C.white, C.ruleStat, 0.6);
-        const lw = textWidth(lbl, 'F2', 7.4);
-        pg.text(lbl, rightEdge - bw - 4, midT, 'F2', 7.4, C.forest, 'right');
-        return rightEdge - bw - lw - 12;
-      };
-      let rx = MX + CW - 10;
-      rx = drawBlank('OPP', rx, 32);
-      rx = drawBlank('CAS', rx, 32);
-      drawBlank('TD', rx, 32);
     }
-
-    // ---------- 7. Footer on every page ----------
-    const total = pages.length;
-    pages.forEach((p, i) => {
-      p.line(MX, Y_FOOT, MX + CW, Y_FOOT, C.gold, 0.65);
-      p.text(fitText(o.foot || 'Tapiola Blood Bowl', 'F1', 7.6, CW - 90), MX, Y_FOOT + 11.5, 'F1', 7.6, C.mute);
-      p.text(`Page ${i + 1} of ${total}`, MX + CW, Y_FOOT + 11.5, 'F2', 7.6, C.inkSoft, 'right');
-    });
 
     return assemblePDF(pages, badge, (o.title || 'Team') + ' Roster');
   }

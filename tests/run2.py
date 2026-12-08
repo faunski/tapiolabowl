@@ -240,7 +240,8 @@ with sync_playwright() as p:
     assert sh.index('(POSITION) Tj') < sh.index('(NAME) Tj'), 'position column should come first'
     assert '0.106 0.322 0.659 rg /F3' in sh and '(Block) Tj' in sh and '(Wrestle) Tj' in sh
     assert '0.098 0.447 0.251 rg /F3' in sh and '(Dodge) Tj' in sh
-    assert '(Skills in ) Tj' in sh and '( = primary skill, ) Tj' in sh
+    assert '(SKILL GLOSSARY) Tj' in sh and 'Skill Glossary' in sh
+    assert 'primary skill' not in sh and '(HALF 1) Tj' not in sh and 'Printed ' not in sh
     # switch ruleset to World Cup -> Human 1100 / 52 SPP, 1 stack
     page.select_option('#l-rules', 'wc27'); page.wait_for_timeout(120)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
