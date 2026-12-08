@@ -29,7 +29,9 @@ def store(page, col):
     d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
     return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
 def treasury(page, tid):
-    return sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid)
+    led = store(page, 'ledger'); t = store(page, 'teams').get(tid) or {}; pb = t.get('preBuf') or {}
+    pb_amt = 0 if (pb.get('bid') and pb.get('bid') in led) else int(pb.get('amt') or 0)
+    return sum(e['amount'] for e in led.values() if e['teamId'] == tid) + pb_amt
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])

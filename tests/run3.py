@@ -78,39 +78,42 @@ with sync_playwright() as p:
 
     # coach u2: own team editable, other not; staff + inducements; results; friendlies; no league
     as_user(page, 'u2', False, 'team-' + tid['Reds'])
-    assert page.locator('#app [data-act=addPlayer]').count() == 1 and page.locator('#app [data-act=delTeam]').count() == 0
+    assert page.locator('#app [data-act=addPlayer]').count() == 1 and page.locator('#app [data-act=addLedger]').count() == 0 and page.locator('#app [data-act=delTeam]').count() == 0
+    led0 = len(store(page, 'ledger'))
     page.click('[data-act=addPlayer]'); page.wait_for_timeout(100); fill(page, {'name': 'Rex'}); submit(page)
     assert not dlg(page), page.inner_text('#dmsg')
-    tre = lambda: sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'])
+    def tre():
+        led = store(page, 'ledger'); t = store(page, 'teams').get(tid['Reds']) or {}; pb = t.get('preBuf') or {}
+        pb_amt = 0 if (pb.get('bid') and pb.get('bid') in led) else int(pb.get('amt') or 0)
+        return sum(e['amount'] for e in led.values() if e['teamId'] == tid['Reds']) + pb_amt
     tr0 = tre(); rr0 = int(store(page, 'teams')[tid['Reds']].get('rerolls') or 0)
     page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
     assert not dlg(page), 'buying a re-roll should not ask anything'
     t = store(page, 'teams')[tid['Reds']]; assert t['rerolls'] == rr0 + 1 and t['staffPaid']['rerolls'][-1] == 50, t   # league not started: normal price
-    assert tre() == tr0 - 50, (tre(), tr0)
-    led = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds']]
-    assert any(e['amount'] == -50 and e['note'] == 'Bought a team re-roll' for e in led) and any(e['amount'] == -50 for e in led), led
+    assert tre() == tr0 - 50 and len(store(page, 'ledger')) == led0, (tre(), tr0, len(store(page, 'ledger')))
+    assert t.get('preBuf', {}).get('st', {}).get('rerolls', {}).get('n') == 1, t
     # fast double and triple clicks: every assistant coach bought is paid for exactly once
     for _ in range(3): page.click('[data-act=staff][data-k=assistants][data-d="1"]', delay=0)
     page.wait_for_timeout(400)
     page.click('[data-act=staff][data-k=assistants][data-d="1"]'); page.wait_for_timeout(300)
-    nA = store(page, 'teams')[tid['Reds']]['assistants']
-    paidA = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'] and e['note'] == 'Bought an assistant coach']
-    assert nA >= 2 and len(paidA) == nA and all(e['amount'] == -10 for e in paidA), (nA, paidA)
+    t = store(page, 'teams')[tid['Reds']]; nA = t['assistants']
+    assert nA >= 2 and t['preBuf']['st']['assistants'] == {'n': nA, 'amt': -10 * nA} and len(store(page, 'ledger')) == led0, t
     tr1 = tre()
     page.click('[data-act=staff][data-k=assistants][data-d="-1"]'); page.wait_for_timeout(200)
     assert not dlg(page) and '10k back in the treasury' in toast(page)
-    assert store(page, 'teams')[tid['Reds']]['assistants'] == nA - 1 and tre() == tr1 + 10
+    t = store(page, 'teams')[tid['Reds']]
+    assert t['assistants'] == nA - 1 and tre() == tr1 + 10 and t['preBuf']['st']['assistants'] == {'n': nA - 1, 'amt': -10 * (nA - 1)}
     page.click('[data-act=apoToggle]'); page.wait_for_timeout(250)
     assert not dlg(page) and store(page, 'teams')[tid['Reds']]['apothecary'] is True
-    led = [e for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'] and e['note'] == 'Hired an apothecary']; assert len(led) == 1 and led[0]['amount'] == -50, led
+    assert store(page, 'teams')[tid['Reds']]['preBuf']['st']['apothecary'] == {'n': 1, 'amt': -50}
     assert page.get_attribute('[data-act=apoToggle]', 'aria-checked') == 'true'
     page.click('[data-act=apoToggle]'); page.wait_for_timeout(250)
     assert not dlg(page) and '50k back in the treasury' in toast(page)
     assert store(page, 'teams')[tid['Reds']]['apothecary'] is False and page.get_attribute('[data-act=apoToggle]', 'aria-checked') == 'false'
-    assert any(e['amount'] == 50 and 'refund' in e['note'] for e in store(page, 'ledger').values() if e['teamId'] == tid['Reds'])
+    assert 'apothecary' not in store(page, 'teams')[tid['Reds']]['preBuf']['st']   # hiring & removing in one session cancels out
     page.click('[data-act=apoToggle]'); page.wait_for_timeout(250); assert store(page, 'teams')[tid['Reds']]['apothecary'] is True
+    assert len(store(page, 'ledger')) == led0
     # not enough money: refused, nothing changes
-    put_n = len(store(page, 'ledger'))
     page.evaluate("([id])=>window.claude.use('db').then(db=>db.doc('ledger/poor').set({teamId:id,amount:-5000,note:'test',date:'2026-12-01',at:1}))", [tid['Reds']]); page.wait_for_timeout(200)
     rr1 = store(page, 'teams')[tid['Reds']]['rerolls']
     page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
@@ -121,7 +124,12 @@ with sync_playwright() as p:
     assert page.locator('#dlgForm [name=rerolls]').count() == 0 and page.locator('#dlgForm [name=apothecary]').count() == 0
     before = store(page, 'teams')[tid['Reds']]; submit(page); after = store(page, 'teams')[tid['Reds']]
     assert all(after.get(k) == before.get(k) for k in ['rerolls', 'assistants', 'cheerleaders', 'apothecary', 'staffPaid']), (before, after)
+    # leaving the team flushes the buffered pre-league changes as one summary entry
+    go(page, 'teams'); page.wait_for_timeout(250)
+    assert 'preBuf' not in store(page, 'teams')[tid['Reds']] and len(store(page, 'ledger')) == led0 + 1
+    assert any(e['teamId'] == tid['Reds'] and e['note'].startswith('Team building:') for e in store(page, 'ledger').values()), store(page, 'ledger')
     # treasury consolidation
+    page.evaluate("([id])=>window.claude.use('db').then(db=>Promise.all([db.doc('ledger/c1').set({teamId:id,amount:-10,note:'Sample fee',date:'2026-12-01',at:2}),db.doc('ledger/c2').set({teamId:id,amount:10,note:'Sample rebate',date:'2026-12-01',at:3})]))", [tid['Reds']]); page.wait_for_timeout(200)
     page.goto(PAGE + '#games-' + tid['Reds']); page.wait_for_timeout(200)
     tr0 = page.inner_text('#app h2:has-text("Treasury") span'); n0 = page.locator('#app table.ledger tbody tr').count(); assert n0 >= 4, n0
     page.click('[data-act=consolidate]'); page.wait_for_timeout(100); submit(page)

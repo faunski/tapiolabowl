@@ -26,7 +26,10 @@ def as_user(page, uid, owner, h='home'):
     page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
     page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
 def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
-def treasury(page, tid): return sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid)
+def treasury(page, tid):
+    led = store(page, 'ledger'); t = store(page, 'teams').get(tid) or {}; pb = t.get('preBuf') or {}
+    pb_amt = 0 if (pb.get('bid') and pb.get('bid') in led) else int(pb.get('amt') or 0)
+    return sum(e['amount'] for e in led.values() if e['teamId'] == tid) + pb_amt
 def tiles(page): return page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
 
 with sync_playwright() as p:
@@ -119,10 +122,9 @@ with sync_playwright() as p:
     assert dlg(page) and 'costs' in page.inner_text('#dmsg') and 'only has' in page.inner_text('#dmsg'), page.inner_text('#dmsg')   # not enough SPP, no override
     submit(page); page.wait_for_timeout(200); assert dlg(page); page.click('#dlgForm [data-close]')
 
-    # ---------- treasury entries: coaches can only record spending
-    go(page, 'games-' + tid); tr0 = treasury(page, tid)
-    page.click('[data-act=addLedger]'); page.wait_for_timeout(150); fill(page, {'amount': 500, 'note': 'Free money'}); submit(page); page.wait_for_timeout(300)
-    assert treasury(page, tid) == tr0 - 500
+    # ---------- treasury entries: hidden from coaches, admin-only
+    go(page, 'team-' + tid); assert page.locator('[data-act=addLedger]').count() == 0
+    go(page, 'games-' + tid); assert page.locator('[data-act=addLedger]').count() == 0
 
     # ---------- inducements: listed ones have a fixed price
     go(page, 'team-' + tid); assert page.locator('[data-act=buyInd]').count() == 0 and 'bought in the pre-game' in text(page)
@@ -139,8 +141,12 @@ with sync_playwright() as p:
     page.click('[data-act=editTeam]'); page.wait_for_timeout(150)
     assert page.locator('#dlgForm [name=raceKey]').is_disabled() and page.locator('#dlgForm [name=fans]').count() == 0; page.click('#dlgForm [data-close]')
 
-    # ---------- the commissioner can still override
+    # ---------- the commissioner can still override and add treasury entries
     as_user(page, 'own', True, 'team-' + tid)
+    assert page.locator('[data-act=addLedger]').count() == 1
+    tr0 = treasury(page, tid)
+    page.click('[data-act=addLedger]'); page.wait_for_timeout(150); fill(page, {'amount': -50, 'note': 'Admin fee'}); submit(page); page.wait_for_timeout(300)
+    assert treasury(page, tid) == tr0 - 50
     page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
     assert '' not in page.eval_on_selector_all('#dlgForm [name=posKey] option', 'os=>os.map(o=>o.value)')   # new hires always use a roster position
     assert page.locator('#dlgForm [name=posKey] option[value=Troll]').evaluate('e=>e.disabled')   # the rules apply to the commissioner too
