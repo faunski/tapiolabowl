@@ -20,6 +20,8 @@ def write(path, text):
 
 page = read('src', 'index.html')
 parts = [
+    *[read('src', 'i18n', f) for f in sorted(os.listdir(P('src', 'i18n'))) if f.endswith('.js')],   # the Finnish text (fi-*.js), then the language switch that uses it, before anything draws
+    read('src', 'i18n.js'),
     read('src', 'data.js'),
     read('src', 'skills.js'),
     read('src', 'emblems.js'),

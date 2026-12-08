@@ -122,6 +122,7 @@ titchy:{n:'Titchy',a:'P',d:'+1 to dodge, but opponents dodging into this player\
 trickster:{n:'Trickster',a:'A',d:'When an opponent blocks this player or targets them with a special action (not a [Ball & Chain] block), before any dice are rolled, this player can move to any empty square next to the attacker. If they land on the ball they may try to pick it up first.'},
 unchannelledfury:{n:'Unchannelled Fury',a:'P',d:'After declaring an action, roll a D6 (+2 for a block or Blitz): on 1–3 their activation ends.'},
 unsteady:{n:'Unsteady',a:'P',d:'This player can\'t take Secure the Ball actions.'}};
+if(typeof LANG!=='undefined'&&LANG==='fi'&&typeof FI_SKILL!=='undefined')for(const [k,v] of Object.entries(SKILL_INFO))if(FI_SKILL[k])v.d=FI_SKILL[k];   // Finnish summaries (i18n/fi-20-skills.js)
 /* index by normSk(name), so the keys above are only labels; a few other spellings are mapped too */
 const SKI={};for(const v of Object.values(SKILL_INFO)){v.k=normSk(v.n);SKI[v.k]=v}
 SKI[normSk('Hit & Run')]=SKI[normSk('Hit and Run')];

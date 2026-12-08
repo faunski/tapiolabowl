@@ -978,8 +978,25 @@ const NAF_TYPE_META = {
 };
 
 /* ---------- Printable Document Generators (A4 HTML/SVG, 100% offline & print-ready) ---------- */
+/* In Finnish mode the printable sheets are translated text-node by text-node (the page's DOM translator never sees them). */
+function htmlTr(html) {
+  if (typeof LANG === 'undefined' || LANG !== 'fi') return html;
+  const un = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  return html.replace(/(<(?:style|script)[\s\S]*?<\/(?:style|script)>)|>([^<]+)</g, (m, skip, txt) => {
+    if (skip) return m;
+    const t = un(txt).trim();
+    if (!t || !/[A-Za-z]/.test(t)) return m;
+    const f = (typeof FI_PRINT !== 'undefined' && FI_PRINT[t]) || tt(t);
+    if (f === t) return m;
+    const lead = txt.match(/^\s*/)[0], trail = txt.match(/\s*$/)[0];
+    return '>' + lead + esc(f) + trail + '<';
+  });
+}
 function printShell(title, extraCss, body, landscape = false) {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+  return htmlTr(printShell0(title, extraCss, body, landscape));
+}
+function printShell0(title, extraCss, body, landscape = false) {
+  return `<!DOCTYPE html><html lang="${typeof LANG !== 'undefined' ? LANG : 'en'}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
 @page{size:A4${landscape ? ' landscape' : ''};margin:10mm}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:9pt/1.32 "Segoe UI",Arial,Helvetica,sans-serif;color:#13201a;margin:0;padding:14px;background:#f4f6f2}
@@ -1399,6 +1416,20 @@ function chapterText(ch) {
     if (b.table) s += b.table.rows.map(r => r.join(' ')).join(' ') + ' ';
   }
   return norm(s);
+}
+/* Finnish mode: translate the guide's own text before anything renders it (whole sentences, before rich() splits them around links). */
+if (typeof LANG !== 'undefined' && LANG === 'fi') {
+  const T = v => typeof v === 'string' ? tt(v) : Array.isArray(v) ? v.map(T) : v;
+  for (const ch of CHAPTERS) {
+    for (const k of ['title', 'summary']) ch[k] = T(ch[k]);
+    for (const b of ch.blocks || []) {
+      for (const k of ['h', 'note', 'p', 'ul', 'ol']) if (b[k] != null) b[k] = T(b[k]);
+      if (b.table) { b.table.head = T(b.table.head); b.table.rows = T(b.table.rows); }
+    }
+  }
+  SKILL_BASICS.splice(0, SKILL_BASICS.length, ...T(SKILL_BASICS));
+  for (const d of NAF_DIFFS) for (const k of ['title', 'badge', 'league', 'naf']) d[k] = T(d[k]);
+  for (const r of NAF_RULINGS) for (const k of ['topic', 'text']) r[k] = T(r[k]);
 }
 const CH_INDEX = CHAPTERS.map(ch => ({ ch, txt: chapterText(ch) }));
 const CH_BY_ID = Object.fromEntries(CHAPTERS.map(ch => [ch.id, ch]));

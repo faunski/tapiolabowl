@@ -246,6 +246,7 @@ const RACE_LORE={
 "underworld-denizens":["An uneasy alliance of goblins, snotlings and skaven from the tunnels below, who share a love of warpstone and very little else. They usually argue about who gets the ball, and then lose it.", "A cheap, fast, mutating team with a mix of goblin and skaven specialists, plus a Troll or Rat Ogre. Fragile, but full of surprises."],
 "vampire":["Aristocratic vampires and their enthralled servants, playing for sport, for blood and for the sheer amusement of watching mortals run. The thralls do the dull work; the vampires take the glory and the occasional bite.", "Powerful, skilled vampires with weak thralls, all on a hunger that can distract them at the worst moment. Strong but temperamental."],
 "wood-elf":["Swift hunters and dancers from an enchanted forest, who glide over the pitch so fast that most opponents never lay a hand on them. A treeman from their woods guards the backfield.", "The fastest elf team, built around Wardancers and long passes. Light armour, so speed is their defence."]};
+if(typeof LANG!=='undefined'&&LANG==='fi'&&typeof FI_LORE!=='undefined')Object.assign(RACE_LORE,FI_LORE);   // Finnish backgrounds (i18n/fi-21-lore.js)
 const TEAM_KEYS=Object.keys(TEAMS).sort((a,b)=>TEAMS[a].n.localeCompare(TEAMS[b].n));
 const hasRule=(t,r)=>!!t&&t.rules.split(', ').includes(r);
 

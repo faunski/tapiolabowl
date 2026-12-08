@@ -300,7 +300,8 @@ function trPickup(p,sq){
 const trNarrow=()=>matchMedia('(max-width:620px)').matches;
 const trXY=(x,y)=>trNarrow()?[y,x]:[x,y];
 
-function trRoleLabel(p){
+const trRoleLabel=p=>tt(trRoleLabel0(p));   // the tag above a player, in the site's language (its width follows the word)
+function trRoleLabel0(p){
   const m=trS.mode;
   if(p.id===trS.sel){
     return {tz:'ACTIVE',dodge:'DODGER',jump:trHas(p,'Pogo')?'POGO':trHas(p,'Leap')?'LEAPER':'JUMPER',block:'BLOCKER',push:'BLOCKER',pass:'THROWER',foul:'FOULER',pickup:'CARRIER'}[m]||'ACTIVE';

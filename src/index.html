@@ -992,13 +992,13 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 /* "30.12." / "12/30": the date without the year, for tight spots on phones */
-const fmtDay=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'numeric'})};
+const fmtDay=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(LOCALE,{day:'numeric',month:'numeric'})};
 /* team names in the hero "Next:" pill: when the line is too tight, the longer name gives up the space first, and a short name (12 letters or less) is never cut; two long names both give a little; a long name keeps at least about 4 letters */
 const pillNames=(a,b)=>{const L=[a,b].map(n=>String(n).length),long=L[0]>=L[1]?0:1,both=L[0]>12&&L[1]>12;return [a,b].map((n,i)=>`<b style="flex-shrink:${both?1:i===long?1000:0}${L[i]>8?';min-width:4em':''}">${esc(n)}</b>`)};
-const fmtDate=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
-const fmtK=k=>Math.round(num(k)).toLocaleString('en-US')+'k';
+const fmtDate=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(LOCALE,{day:'numeric',month:'short',year:'numeric'})};
+const fmtK=k=>Math.round(num(k)).toLocaleString(LANG==='fi'?'fi-FI':'en-US')+'k';
 const sign=n=>n>0?'+'+n:String(n);
-const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const ord=n=>{if(LANG==='fi')return n+'.';const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 const col=(c,f)=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c:f;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -1382,6 +1382,7 @@ const ICO={
   dl:ico('<path d="M12 4v11m0 0-4-4m4 4 4-4M4.5 18.5h15"/>'),
   copy:ico('<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M5.5 15.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h9A1.5 1.5 0 0 1 15.5 5v.5"/>'),
   edit:ico('<path d="M16.5 4.5 19.5 7.5 8.5 18.5l-4 1 1-4z"/><path d="m14 7 3 3"/>'),
+  globe:ico('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3z"/>'),
   palette:ico('<path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.2a2.3 2.3 0 0 0 1.6-3.9 1.6 1.6 0 0 1 1.1-2.7h1.6A3.5 3.5 0 0 0 21 10.4C21 6.5 16.9 3.5 12 3.5z"/><circle cx="8.5" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1" fill="currentColor" stroke="none"/>'),
   table:ico('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/>'),
   trash:ico('<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M7 6.5l1 13h8l1-13M10.5 10.5v5.5M13.5 10.5v5.5"/>'),
@@ -1600,7 +1601,7 @@ function calWidget(where){   // where: 'edge' (the right edge) or 'blk' (a home 
   if(!calSt.day){calSt.day=dates.find(x=>x>=t)||dates[dates.length-1]||t}
   if(!calSt.month)calSt.month=calSt.day.slice(0,7);
   const [Y,Mo]=calSt.month.split('-').map(Number),first=new Date(Y,Mo-1,1),lead=(first.getDay()+6)%7,len=new Date(Y,Mo,0).getDate();
-  const wk=[...Array(7)].map((_,i)=>new Date(2024,0,1+i).toLocaleDateString(undefined,{weekday:'narrow'}));   // 1 Jan 2024 was a Monday
+  const wk=[...Array(7)].map((_,i)=>new Date(2024,0,1+i).toLocaleDateString(LOCALE,{weekday:'narrow'}));   // 1 Jan 2024 was a Monday
   const cells=[];for(let i=0;i<lead;i++)cells.push('<span class="cd out"></span>');
   for(let n=1;n<=len;n++){const ds=ymd(new Date(Y,Mo-1,n)),L=by.get(ds)||[],cls=`cd${ds===t?' today':''}${ds===calSt.day?' sel':''}${L.length?' has':''}`;
     const dots=L.slice(0,3).map(m=>`<i class="${m.status==='played'?'p':(m.live&&m.live.on)||m.status==='live'?'l':'u'}"></i>`).join('');
@@ -1608,8 +1609,8 @@ function calWidget(where){   // where: 'edge' (the right edge) or 'blk' (a home 
   const L=(by.get(calSt.day)||[]),nx=dates.find(x=>x>calSt.day);
   const game=m=>{if(m.kind==='lists'){const h=lfxSide(m,'home'),a=lfxSide(m,'away'),sc=lfxScore(m),lv=lfxLive(m);return `<a class="cgame lfx" href="#lfx-${esc(m.id)}"><span class="cgn h">${esc(h.name)}${raceEmblem(h.rk,20)}</span><b class="cgs">${lv?`<span class="livepill sm">Live</span>`:sc?`${sc[0]}–${sc[1]}`:'v'}</b><span class="cgn">${raceEmblem(a.rk,20)}${esc(a.name)}</span><span class="cgm tiny mute">One-off friendly</span></a>`}
     const pl=m.status==='played',lv=!pl&&m.live&&m.live.on;return `<a class="cgame" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="cgn h">${esc(tname(m.home))}${crest(T(m.home),20)}</span><b class="cgs">${pl?`${int0(m.hs)}–${int0(m.as)}`:lv?`<span class="livepill sm">Live</span>`:'v'}</b><span class="cgn">${crest(T(m.away),20)}${esc(tname(m.away))}</span><span class="cgm tiny mute">${mLabel(m)}</span></a>`};
-  const wd=isDate(calSt.day)?(()=>{const [y,m,d]=calSt.day.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})})():'';
-  return `<div class="cal ${where}"><div class="calgrid"><div class="calhd"><button type="button" class="btn sm cnav" id="cm-${where}-p" data-act="calMove" data-id="-1" aria-label="Previous month">‹</button><b>${esc(first.toLocaleDateString(undefined,{month:'long',year:'numeric'}))}</b><button type="button" class="btn sm cnav" id="cm-${where}-n" data-act="calMove" data-id="1" aria-label="Next month">›</button></div>
+  const wd=isDate(calSt.day)?(()=>{const [y,m,d]=calSt.day.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(LOCALE,{weekday:'long',day:'numeric',month:'long'})})():'';
+  return `<div class="cal ${where}"><div class="calgrid"><div class="calhd"><button type="button" class="btn sm cnav" id="cm-${where}-p" data-act="calMove" data-id="-1" aria-label="Previous month">‹</button><b>${esc(first.toLocaleDateString(LOCALE,{month:'long',year:'numeric'}))}</b><button type="button" class="btn sm cnav" id="cm-${where}-n" data-act="calMove" data-id="1" aria-label="Next month">›</button></div>
     <div class="cdays">${wk.map(w=>`<span class="cw">${esc(w)}</span>`).join('')}${cells.join('')}</div>
     <p class="calkey tiny mute"><span><i class="u"></i>to play</span><span><i class="p"></i>played</span>${t.slice(0,7)!==calSt.month?`<button type="button" class="linkbtn" data-act="calToday">Today</button>`:''}</p></div>
     <div class="calday"><h4>${esc(wd)}</h4>${L.length?L.map(game).join(''):`<p class="small mute" style="margin:0">No matches on this day.</p>`}
@@ -3528,7 +3529,7 @@ function vMembers(){
   const delB=m=>own&&!m.owner&&m.id!==S.me.id?`<button class="btn sm dng" data-act="delMember" data-id="${esc(m.id)}" title="Delete this coach's profile">Delete…</button>`:'';
   return `<div class="row between"><h2>Coaches</h2>${S.me.id&&!memberOf(S.me.id)&&!S.me.owner?'<button class="btn pri" data-act="signUp">Sign up as a coach</button>':''}</div>
   ${adm&&pend?`<div class="note sec small" style="margin-top:12px"><b>${pend} sign-up${pend===1?'':'s'} waiting for approval.</b> Approve people you know; declined people can still view the league.</div>`:''}
-  <div class="card sec" style="padding:6px 14px">${ms.length?`<div class="scroll"><table><thead><tr><th>Coach</th><th>Role</th><th>Teams</th><th>Joined</th>${adm?'<th></th>':''}</tr></thead><tbody>${ms.map(m=>`<tr><td><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="av">${esc(initials(m.name))}</span><b>${esc(m.name||'Unnamed')}</b>${m.id===S.me.id?' <span class="pill">You</span>':''}</span></td><td>${m.owner?'<span class="pill grn">Commissioner</span>':m.role==='admin'?'<span class="pill grn">Admin</span>':m.role==='coach'?'<span class="pill">Coach</span>':m.role==='pending'?'<span class="pill gold">Waiting</span>':'<span class="pill red">Not approved</span>'}</td><td>${teamsOf(m.id).map(t=>tl(t.id)).join('<br>')||'<span class="mute small">—</span>'}</td><td class="small mute" style="white-space:nowrap">${m.createdAt?esc(new Date(m.createdAt).toLocaleDateString()):''}</td>${adm?`<td><div class="row" style="justify-content:flex-end">${acts(m)}${delB(m)}</div></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="margin:10px 0">Nobody has signed up yet.</div>'}</div>
+  <div class="card sec" style="padding:6px 14px">${ms.length?`<div class="scroll"><table><thead><tr><th>Coach</th><th>Role</th><th>Teams</th><th>Joined</th>${adm?'<th></th>':''}</tr></thead><tbody>${ms.map(m=>`<tr><td><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="av">${esc(initials(m.name))}</span><b>${esc(m.name||'Unnamed')}</b>${m.id===S.me.id?' <span class="pill">You</span>':''}</span></td><td>${m.owner?'<span class="pill grn">Commissioner</span>':m.role==='admin'?'<span class="pill grn">Admin</span>':m.role==='coach'?'<span class="pill">Coach</span>':m.role==='pending'?'<span class="pill gold">Waiting</span>':'<span class="pill red">Not approved</span>'}</td><td>${teamsOf(m.id).map(t=>tl(t.id)).join('<br>')||'<span class="mute small">—</span>'}</td><td class="small mute" style="white-space:nowrap">${m.createdAt?esc(new Date(m.createdAt).toLocaleDateString(LOCALE)):''}</td>${adm?`<td><div class="row" style="justify-content:flex-end">${acts(m)}${delB(m)}</div></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="margin:10px 0">Nobody has signed up yet.</div>'}</div>
   <div class="card sec small"><h3 style="margin-bottom:8px">Who can do what</h3><ul style="margin:0;padding-left:20px"><li><b>Coaches</b> manage their own teams (players, advancements, staff, inducements, treasury), enter results for games their teams play, add friendlies, and build team lists.</li><li><b>Admins</b> can also edit any team, set fixtures and schedules, run playoff brackets, change league settings and approve coaches.</li><li><b>The commissioner</b> (whoever owns this page) is always an admin and is the only one who can make or remove admins.</li><li>Anyone else can view the league. To take part, sign up and wait for approval.</li></ul>
   ${adm?'<p class="tiny mute" style="margin-top:10px">To link a coach to a team, open the team and choose them under “Coach account” in Edit team. A coach who creates a team is linked to it automatically.</p>':''}</div>`;
 }
@@ -3538,7 +3539,9 @@ function themeCard(){
   const moon='<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
   const dev='<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/></svg>';
   return `<section class="card glass sec"><div class="row between"><div><h3>${hico('palette','Appearance')}</h3><p class="small mute" style="margin:2px 0 0">Dark mode unless you choose light mode or your device's setting here. Saved on this device.</p></div>
-  <div class="seg" role="group" aria-label="Theme"><button type="button" class="btn sm" data-act="setTheme" data-t="auto" aria-pressed="${cur==='auto'}">${dev}Device</button><button type="button" class="btn sm" data-act="setTheme" data-t="light" aria-pressed="${cur==='light'}">${sun}Light</button><button type="button" class="btn sm" data-act="setTheme" data-t="dark" aria-pressed="${cur==='dark'}">${moon}Dark</button></div></div></section>`;
+  <div class="seg" role="group" aria-label="Theme"><button type="button" class="btn sm" data-act="setTheme" data-t="auto" aria-pressed="${cur==='auto'}">${dev}Device</button><button type="button" class="btn sm" data-act="setTheme" data-t="light" aria-pressed="${cur==='light'}">${sun}Light</button><button type="button" class="btn sm" data-act="setTheme" data-t="dark" aria-pressed="${cur==='dark'}">${moon}Dark</button></div></div></section>
+  <section class="card glass sec" id="langCard"><div class="row between"><div><h3>${hico('globe','Language')}</h3><p class="small mute" style="margin:2px 0 0">The language of the site's own text. Team names, player names and news stay as they were written. Saved on this device.</p></div>
+  <div class="seg" role="group" aria-label="Language" translate="no"><button type="button" class="btn sm" data-act="setLang" data-l="en" lang="en" aria-pressed="${LANG==='en'}">English</button><button type="button" class="btn sm" data-act="setLang" data-l="fi" lang="fi" aria-pressed="${LANG==='fi'}">Suomi</button></div></div></section>`;
 }
 function vProfile(){
   if(!S.me.id)return `${SA?`<div class="empty">Sign in to see your profile.<p class="sec"><button class="btn pri" data-act="authIn">Sign in</button></p></div>`:`<div class="empty">Profiles need you to be signed in to claude.ai.</div>`}${themeCard()}`;
@@ -3585,7 +3588,7 @@ const picImg=(id,cls='npic')=>`<img class="${cls}" data-pic="${esc(id)}" alt="Pi
 const newsList=()=>[...S.news.values()].sort((a,b)=>num(b.at)-num(a.at));
 const canNews=n=>!!n&&(isAdm()||(isCoach()&&n.by===S.me.id));
 const paras=t=>String(t||'').trim().split(/\n{2,}/).map(x=>`<p>${esc(x).replace(/\n/g,'<br>')}</p>`).join('');
-function newsMeta(n){const m=n.mid&&S.data.matches.get(n.mid);return `<span class="tiny mute">${esc(n.name||'')}${n.at?' · '+esc(new Date(num(n.at)).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})):''}${m?` · <a href="#match-${esc(m.id)}">${esc(tname(m.home))} ${m.status==='played'?int0(m.hs)+' – '+int0(m.as):'v'} ${esc(tname(m.away))}</a>`:''}</span>`}
+function newsMeta(n){const m=n.mid&&S.data.matches.get(n.mid);return `<span class="tiny mute">${esc(n.name||'')}${n.at?' · '+esc(new Date(num(n.at)).toLocaleDateString(LOCALE,{day:'numeric',month:'short',year:'numeric'})):''}${m?` · <a href="#match-${esc(m.id)}">${esc(tname(m.home))} ${m.status==='played'?int0(m.hs)+' – '+int0(m.as):'v'} ${esc(tname(m.away))}</a>`:''}</span>`}
 function newsCard(n,full){
   const pics=Array.isArray(n.pics)?n.pics:[],txt=String(n.text||''),cut=!full&&txt.length>320;
   return `<article class="ncard${pics.length&&!full?' hasimg':''}">${pics.length&&!full?`<a class="ncover" href="#news-${esc(n.id)}" aria-label="Open ${esc(n.title||'story')}">${picImg(pics[0],'npic cover')}</a>`:''}
@@ -3924,7 +3927,7 @@ function logEv(text,href){
   Promise.resolve().then(()=>S.db.doc('log/'+uid()).set(e)).then(()=>{if(isAdm()&&S.log.size>300)pruneLog()}).catch(()=>{});
 }
 function pruneLog(){const old=[...S.log.values()].sort((a,b)=>num(a.at)-num(b.at)).slice(0,S.log.size-250);for(const e of old)S.db.doc('log/'+e.id).delete().catch(()=>{})}
-const ago=t=>{const s=Math.max(0,(Date.now()-num(t))/1000);return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':s<86400*7?Math.floor(s/86400)+' d ago':new Date(num(t)).toLocaleDateString()};
+const ago=t=>{const s=Math.max(0,(Date.now()-num(t))/1000);return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':s<86400*7?Math.floor(s/86400)+' d ago':new Date(num(t)).toLocaleDateString(LOCALE)};
 const rcOpen=()=>{try{return localStorage.getItem('tbb-rc')!=='closed'}catch{return true}};
 const foldOpen=k=>{try{return localStorage.getItem(k)!=='closed'}catch{return true}};   // folding boxes remember being closed
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.fold;if(k)try{localStorage.setItem(k,e.target.open?'open':'closed')}catch{}},true);
@@ -4576,7 +4579,7 @@ const loreItems=()=>evList().filter(e=>e.t==='lore');
 function loreSection(m,where){   // the lore log: what happened, in words and pictures, apart from the match feed
   const items=loreItems(),add=isCoach()&&['live','post'].includes(mPhase(m));
   if(!items.length&&!add&&where==='match')return '';
-  const tm=e=>e.at?new Date(num(e.at)).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  const tm=e=>e.at?new Date(num(e.at)).toLocaleTimeString(LOCALE,{hour:'2-digit',minute:'2-digit'}):'';
   return `<section class="lore${where==='match'?' sec':''}"><div class="row between"><h3>${LORE_ICON}Lore log</h3>${add?`<button class="btn sm pri" data-act="loreAdd" data-id="${esc(m.id)}">Add to the lore</button>`:''}</div>
   ${items.length?`<div class="lorelist">${items.slice().reverse().map(e=>{const pics=Array.isArray(e.pics)?e.pics:[];return `<article class="card loreit">
     <div class="row between"><span class="tiny mute">${esc(e.name||'')}${e.half?` · half ${int0(e.half)}${e.turn?`, turn ${int0(e.turn)}`:''}`:''}${tm(e)?' · '+esc(tm(e)):''}</span>${isAdm()||e.by===S.me.id?`<button class="btn sm ghost" data-act="loreDel" data-id="${esc(m.id)}" data-i="${esc(e.id)}">Delete</button>`:''}</div>
@@ -4938,7 +4941,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,calDay:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,setLang:()=>true,calDay:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
@@ -4960,6 +4963,7 @@ const RULES_ACT={
 };
 const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...TR_ACT,...LIST_ACT,...LFX_ACT,...ROLE_ACT,...MD_ACT,...HOME_ACT,...RULES_ACT,
   setTheme:(id,el)=>{setTheme(el.dataset.t);schedule()},
+  setLang:(id,el)=>{if(el.dataset.l!==LANG)setLang(el.dataset.l)},
   fxQuick:(id,el)=>{if(el.dataset.tm){fxFilter.team=fxFilter.team===el.dataset.tm?'':el.dataset.tm}else{fxFilter.status=el.dataset.st||'all';fxFilter.team=''}schedule()},
   addTeam:()=>teamForm(),editTeam:id=>teamForm(T(id)),addPlayer:id=>playerForm(id),addPlayerPos:(id,el)=>playerForm(id,null,el?.dataset.pos),editPlayer:id=>playerForm(P(id).teamId,P(id)),
   trOpen:id=>{if(dlg?.open)closeDlg();if(typeof trSet==='function')trSet(id);location.hash='#training';schedule()},
