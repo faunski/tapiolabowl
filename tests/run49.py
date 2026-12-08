@@ -77,8 +77,8 @@ with sync_playwright() as p:
         'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'apothecary': False,
         'ownerId': 'own', 'c1': '#1b5a35', 'c2': '#ffffff'
     })
-    put(page, 'ledger/l1', {'teamId': 'dwf', 'amount': 50, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
-    put(page, 'ledger/l2', {'teamId': 'orc', 'amount': 50, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    put(page, 'ledger/l1', {'teamId': 'dwf', 'amount': 10, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    put(page, 'ledger/l2', {'teamId': 'orc', 'amount': 10, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
 
     put(page, 'players/d1', {'teamId': 'dwf', 'ord': 0, 'num': 1, 'name': 'Grim', 'pos': 'Dwarf Blitzer', 'posKey': 'Dwarf Blitzer', 'ma': 5, 'st': 3, 'ag': 4, 'pa': 4, 'av': 10, 'cost': 80, 'skills': 'Block, Thick Skull', 'status': 'active', 'adv': [], 'inj': []})
     put(page, 'players/d2', {'teamId': 'dwf', 'ord': 1, 'num': 2, 'name': 'Thorin', 'pos': 'Troll Slayer', 'posKey': 'Troll Slayer', 'ma': 5, 'st': 3, 'ag': 4, 'pa': 5, 'av': 9, 'cost': 95, 'skills': 'Block, Dauntless, Frenzy, Thick Skull', 'status': 'active', 'adv': [], 'inj': []})

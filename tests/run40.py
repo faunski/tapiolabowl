@@ -96,7 +96,7 @@ with sync_playwright() as p:
     tl = page.inner_text('#app .mtimeline')
     assert 'Match timeline' in tl and '1st half' in tl.lower() and '2nd half' in tl.lower(), tl
     assert '1–0' in tl and '1–1' in tl and '2–1' in tl and 'Brilliant Coaching' in tl, tl
-    assert 'D6: 6 secret roll' not in tl and 'Ref looked away' not in tl and 'Second half kicked off' not in tl, tl
+    assert 'D6: 6 secret roll' not in tl and 'Second half kicked off' not in tl and 'Ref looked away' in tl, tl
     turns = page.locator('#app .mtimeline .mtl-row .mtl-turn:visible').all_inner_texts()
     assert turns[0] == 'KO' and 'T4' in turns and 'T8' in turns, turns
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
