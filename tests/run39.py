@@ -104,11 +104,21 @@ with sync_playwright() as p:
 
     # ---------- appearance: light, dark or the device's setting, kept in this browser
     go(page, 'profile'); page.click('[data-act=setTheme][data-t=dark]'); page.wait_for_timeout(200)
-    assert page.evaluate('document.documentElement.dataset.theme') == 'dark' and page.evaluate("localStorage.getItem('tbb-theme')") == 'dark'
+    assert page.evaluate('document.documentElement.dataset.theme') == 'dark' and page.evaluate("localStorage.getItem('tbb-theme')") is None   # dark is the default: nothing to save
     page.screenshot(path=OUT + '/g3-theme-dark.png', clip={'x': 0, 'y': 0, 'width': 1280, 'height': 600})
     page.reload(); page.wait_for_timeout(500); assert page.evaluate('document.documentElement.dataset.theme') == 'dark'
     page.click('[data-act=setTheme][data-t=auto]'); page.wait_for_timeout(200)
-    assert page.evaluate("document.documentElement.dataset.theme") is None and page.evaluate("localStorage.getItem('tbb-theme')") is None
+    assert page.evaluate("document.documentElement.dataset.theme") is None and page.evaluate("localStorage.getItem('tbb-theme')") == 'auto'
+    page.reload(); page.wait_for_timeout(500); assert page.evaluate("document.documentElement.dataset.theme") is None   # the device's setting is kept
+    page.click('[data-act=setTheme][data-t=light]'); page.wait_for_timeout(200); page.reload(); page.wait_for_timeout(500)
+    assert page.evaluate('document.documentElement.dataset.theme') == 'light' and page.get_attribute('#themeColor', 'content') == '#f4f6f2'
+    # a new visitor (nothing saved) gets dark mode, whatever the device prefers
+    page.click('[data-act=setTheme][data-t=dark]'); page.wait_for_timeout(200)
+    assert page.evaluate("localStorage.getItem('tbb-theme')") is None
+    page.emulate_media(color_scheme='light'); page.reload(); page.wait_for_timeout(500)
+    assert page.evaluate('document.documentElement.dataset.theme') == 'dark' and page.get_attribute('#themeColor', 'content') == '#0c1310'
+    assert page.locator('[data-act=setTheme][data-t=dark]').get_attribute('aria-pressed') == 'true'
+    page.emulate_media(color_scheme='no-preference')
 
     # ---------- a logo with no icon
     go(page, 'team-reds'); page.locator('#app [data-act=logo]').first.click(); page.wait_for_timeout(250)

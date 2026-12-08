@@ -101,7 +101,7 @@ with sync_playwright() as p:
     page.click('#app [data-act=lfxEv][data-k=cas][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
     doc = store(page, 'matches')[fid]; assert (doc['hs'], doc['as'], doc['hcas'], doc['acas']) == (2, 1, 2, 0) and len(doc['ev']) == 5, doc
     sc = page.eval_on_selector_all('#app .lfxhead .dsc', 'es=>es.map(e=>[e.innerText,getComputedStyle(e).backgroundColor])')
-    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(107, 63, 168)', sc   # purple score chips
+    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(181, 140, 242)', sc   # purple score chips (dark mode, the default)
     assert 'Touchdown · Euro Vikings · #4 P3' in txt('#app .feed')
     page.screenshot(path=OUT + '/lfx-live.png', full_page=True)
     page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
@@ -123,7 +123,7 @@ with sync_playwright() as p:
     r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'One-off' in r0 and 'Friendly' in r0, r0
     assert 'One-off friendlies' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
     assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
-    assert page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor') == 'rgb(107, 63, 168)'
+    bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(107, 63, 168)', bg
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
     page.locator('#app .lfxbox').first.screenshot(path=OUT + '/lfx-matches.png')
     page.select_option('#fxStatus', 'scheduled'); page.wait_for_timeout(200); assert page.locator('#app .lfxbox .fx').count() == 0
