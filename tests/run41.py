@@ -51,7 +51,7 @@ with sync_playwright() as p:
     assert top.locator('a.btn.pri[href="#block-l1"]').count() == 1 and top.locator('[data-act=lPrint][data-id=l1]').count() == 1
     assert page.locator('#app [data-act=lPrint]').count() == 1 and page.locator('#app a[href="#block-l1"]').count() == 1
     hb, ab = page.locator('#app .lhead h2').bounding_box(), top.bounding_box()
-    if not (abs(hb['y'] - ab['y']) < 60 and ab['x'] > 900): errors.append(f'buttons not at the top right: {hb} {ab}')
+    if not (abs(hb['y'] - ab['y']) < 60 and ab['x'] + ab['width'] > 1150): errors.append(f'buttons not at the top right: {hb} {ab}')
     assert page.locator('#app .lhead .vpick select#l-variant').count() == 1   # the variant picker stays in the header too
     # compact staff and inducements: one row each, small number boxes, totals in the headings
     st = page.locator('#app .lcards .card').nth(0); ind = page.locator('#app .lcards .card').nth(1)

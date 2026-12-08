@@ -109,6 +109,24 @@ with sync_playwright() as p:
     page.click('[data-act=trMode][data-id=pass]'); page.wait_for_timeout(200); page.select_option('#trScen', 'pass'); page.wait_for_timeout(250)
     page.click('#app .trexp a.skl'); page.wait_for_timeout(300); assert page.evaluate("document.getElementById('skPop')?.matches(':popover-open')"), 'skill card'
     page.keyboard.press('Escape')
+    # ---------- skill name tabs, translucent 1-square Range Ruler, Jump & Leap, Push/Chain Surf, Fouling, Pick-up & Secure the Ball
+    assert abs(float(page.get_attribute('.trrbody', 'height')) - 40.0) < 0.2
+    sk_tabs = page.eval_on_selector_all('.trskt', 'es=>es.map(e=>e.textContent)')
+    assert 'Pass' in sk_tabs and 'Catch' in sk_tabs, sk_tabs
+    page.select_option('#trScen', 'jump'); page.wait_for_timeout(200)
+    assert 'Standard Jump' in exp(page) and 'needs 5+' in exp(page) and page.locator('.trarc').count() == 1
+    page.select_option('#trScen', 'leap'); page.wait_for_timeout(200)
+    assert 'Leap' in page.eval_on_selector_all('.trskt', 'es=>es.map(e=>e.textContent)') and 'reduces negative jump modifiers by 1' in exp(page)
+    page.select_option('#trScen', 'push'); page.wait_for_timeout(200)
+    assert 'Sidestep' in exp(page) and 'Frenzy' in exp(page)
+    page.select_option('#trScen', 'chain'); page.wait_for_timeout(200)
+    assert 'Chain Push required!' in exp(page) and 'CROWD' in exp(page) and page.locator('.trsurf').count() == 1
+    page.select_option('#trScen', 'foul'); page.wait_for_timeout(200)
+    assert 'Put the Boot In' in exp(page) and 'Dirty Player' in exp(page) and 'Sneaky Git' in exp(page)
+    page.select_option('#trScen', 'pickup'); page.wait_for_timeout(200)
+    assert 'Not allowed' in exp(page) and 'within 2 squares' in exp(page)
+    page.click('.trc[data-x="6"][data-y="5"]'); page.wait_for_timeout(150); assert 'Legal — 2+' in exp(page)
+    tap(page, 'a1'); page.click('[data-act=trMakeAct]'); page.wait_for_timeout(150); assert st(page)['sel'] == 'a1'
     # nothing about it reaches the league database
     assert page.evaluate("[...window.__store.keys()].filter(k=>/train/i.test(k)).length") == 0
 

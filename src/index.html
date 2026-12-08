@@ -200,6 +200,27 @@ table.sbt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--acc) 4%
   table.sbt td.b-st::before,table.sbt td.b-x::before{content:attr(data-h);display:block;font:700 10px/1.2 Barlow,sans-serif;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
   table.sbt td.b-sk{grid-column:2/-1;grid-row:3;min-width:0;font-size:14.5px}
   .sbextra{grid-template-columns:1fr}.sbextra dd{margin-bottom:6px}}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  html,body{background:#fff!important;color:#13201a!important;color-scheme:light}
+  body::before,body::after,.top,.side,.bdrop,#bnav,#toTop,.back,.sbhead .acts,.tbar,.ttabs,#toast,dialog{display:none!important}
+  main{max-width:none!important;padding:0!important;margin:0!important}
+  .sblock{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sbhead{background:#f6f1e4;border:1px solid #1a2b22;border-left:5px solid #c49a3a;border-radius:6px;padding:10px 14px;margin:0 0 10px}
+  .sbhead h1{font-size:20pt;color:#13201a}.sbhead .sub{color:#48564d;font-size:9.5pt}
+  .sbmeta{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:0;border:1px solid #cfc5b0;border-top:2px solid #c49a3a;border-radius:4px;overflow:hidden;margin:0 0 10px}
+  .sbmeta div{background:#faf7ef!important;backdrop-filter:none!important;border:0;border-right:1px solid #e3dccb;border-radius:0;padding:5px 6px;text-align:center}
+  .sbmeta div:last-child{border-right:0}.sbmeta small{font-size:7pt;color:#526058}.sbmeta b{font-size:10pt;color:#13201a}
+  .scroll.frost{background:none!important;backdrop-filter:none!important;border:0!important;padding:0!important;overflow:visible!important}
+  table.sbt{font-size:9pt;border:1px solid #1a2b22;width:100%}
+  table.sbt thead th{background:#1a2b22!important;color:#f7f3e8!important;border-bottom:2px solid #c49a3a;padding:5px 6px;font-size:8pt}
+  table.sbt td{border:1px solid #d4ccba;padding:4px 6px;color:#13201a}
+  table.sbt td.b-num,table.sbt td.b-st{font-size:10pt}
+  table.sbt td.b-who b{font-size:9.5pt}table.sbt td.b-who span{font-size:8pt;color:#526058}
+  table.sbt tbody tr:nth-child(even) td{background:#f7f4ec!important}
+  table.sbt tr.star td{background:#fbf5e2!important}
+  .sbextra{background:#faf7ef;border:1px solid #cfc5b0;border-left:3px solid #c49a3a;padding:8px 12px;font-size:8.5pt;margin-top:8px}
+}
 </style>
 <header class="top">
   <div class="top-in">
@@ -1964,7 +1985,7 @@ function vTeam(id,tab='team'){
   const pos=d.table.findIndex(r=>r.id===id);
   const top=`${backBtn('#teams','Teams')}
   <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${mottoBox('team',t,canTeam(id))}${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
-  <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button></div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Team logo</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Add to calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}">${ICO.printer}Printable roster</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}">${ICO.copy}Copy roster as text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete team</button>`:''}</div></div>
+  <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button></div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Team logo</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Add to calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}">${ICO.printer}Printable roster (PDF)</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}">${ICO.copy}Copy roster as text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete team</button>`:''}</div></div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">${hico('swords','Matches')}</h2>${ms.length?`<div class="round">${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
@@ -2981,7 +3002,7 @@ function vList(id){
   return `<p><a href="#lists" class="btn sm back">← Team lists</a></p>
   <div class="lhead">${raceEmblem(L.race,52,t.n)}<div><h2>${esc(L.name||'Untitled list')}</h2><div class="mute small">${esc(t.n)}${L.coach?' · Coach '+esc(L.coach):''}</div></div>
     <div class="ltop">${vs.length>1?`<label class="f vpick" title="${esc(VAR_HELP)}"><span>Variant <span class="tiny mute">· ${vs.length} in total</span> <button type="button" class="vhelp" data-act="varHelp" aria-label="What are variants?">i</button></span><select id="l-variant" aria-label="Variant of this team">${vs.map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(vLabel(x))} · ${esc(RULESETS[x.rules]?.short||'')}${x.rules==='custom'?' '+listBudget(x)+'k':''}</option>`).join('')}${ro?'':'<option value="__new">＋ New variant…</option>'}</select></label>`
-      :ro?'':`<div class="vpick vnew"><button type="button" class="btn sm" data-act="lVariant" data-id="${esc(id)}" title="${esc(VAR_HELP)}">＋ New variant</button><button type="button" class="vhelp" data-act="varHelp" aria-label="What are variants?">i</button></div>`}<div class="lacts"><a class="btn pri" href="#block-${esc(id)}">${ICO.table}Stat block</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">${ICO.printer}Printable roster</button></div></div></div>
+      :ro?'':`<div class="vpick vnew"><button type="button" class="btn sm" data-act="lVariant" data-id="${esc(id)}" title="${esc(VAR_HELP)}">＋ New variant</button><button type="button" class="vhelp" data-act="varHelp" aria-label="What are variants?">i</button></div>`}<div class="lacts"><a class="btn pri" href="#block-${esc(id)}">${ICO.table}Stat block</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">${ICO.printer}Printable roster (PDF)</button></div></div></div>
   <div class="row between" style="align-items:flex-end;margin-top:12px"><div style="flex:1 1 260px"><label class="f">Team name<input id="l-name" data-lf="name" value="${esc(L.name||'')}" maxlength="80"${dis}></label></div>
   <div style="flex:1 1 180px"><label class="f">Coach<input id="l-coach" data-lf="coach" value="${esc(L.coach||'')}" maxlength="60"${dis}></label></div>
   <div style="flex:1 1 220px"><label class="f">Ruleset<select id="l-rules" data-lf="rules"${dis}>${Object.values(RULESETS).map(x=>`<option value="${x.id}"${x.id===L.rules?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
@@ -3012,7 +3033,7 @@ function vList(id){
   ${(L.stars||[]).length?`<div class="fields" style="margin-top:8px">${(L.stars||[]).map((s,i)=>`<label class="f">Name<input id="l-stn-${i}" data-star="name" data-i="${i}" value="${esc(s.name||'')}" list="${isEB?'starlist':''}" maxlength="60"${dis}></label><label class="f">Cost (k)<input id="l-stc-${i}" type="number" min="0" step="5" data-star="cost" data-i="${i}" value="${esc(s.cost??'')}"${dis}></label>${isEB?`<label class="f">Type<select id="l-stk-${i}" data-star="kind" data-i="${i}"${dis}><option value="vet"${s.kind!=='leg'?' selected':''}>Veteran</option><option value="leg"${s.kind==='leg'?' selected':''}>Legend</option></select></label>`:''}<div class="f" style="justify-content:flex-end">${ro?'':`<button class="btn sm dng" data-act="lStarDel" data-id="${esc(id)}" data-i="${i}">Remove</button>`}</div>`).join('')}</div>${isEB?`<datalist id="starlist">${[...EB.vets,...EB.legs].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:''}`:''}
   </section>
   <label class="f sec">Notes (printed on the roster)<textarea id="l-notes" data-lf="notes" maxlength="2000"${dis}>${esc(L.notes||'')}</textarea></label>
-  <div class="row sec"><button class="btn" data-act="lCopy" data-id="${esc(id)}">Copy as text</button>${ro?'':`<button class="btn" data-act="lDup" data-id="${esc(id)}">Duplicate</button><button class="btn dng" data-act="lDelList" data-id="${esc(id)}">${vs.length>1?'Delete this variant':'Delete list'}</button>`}</div>
+  <div class="row sec"><button class="btn" data-act="lCopy" data-id="${esc(id)}">${ICO.copy}Copy as text</button>${ro?'':`<button class="btn" data-act="lDup" data-id="${esc(id)}">Duplicate</button><button class="btn dng" data-act="lDelList" data-id="${esc(id)}">${vs.length>1?'Delete this variant':'Delete list'}</button>`}</div>
   <p class="tiny mute sec">Rules data: EuroBowl 2026 final ruleset (Oct 2026) and NAF World Cup 2027 Rules Pack v3.0 (draft, Oct 2026), with Third Season rosters. Check your event's own pack for anything it changes.</p>`;
 }
 /*@TRAINING@*/
@@ -3319,43 +3340,72 @@ function skCell(base,extra){
   const x=extra.map(([s,k])=>`<span class="sk-add${k==='P'?' sk-p':k==='S'?' sk-s':''}">${e(s)}</span>`);
   return [...b,...x].join(', ');
 }
+function skTokens(base,extra){
+  const b=String(base||'').split(',').map(x=>x.trim()).filter(Boolean).map(t=>({t,k:'base'}));
+  const x=extra.map(([s,k])=>({t:String(s||'').trim(),k:k==='P'?'P':k==='S'?'S':'base'})).filter(o=>o.t);
+  return [...b,...x];
+}
 const advKind=(p,a)=>/^p/.test(a.vt||'')?'P':/^s/.test(a.vt||'')?'S':skAccess(p,a.skill);
 function sheetHTML(o){
-  const e=esc;
+  const e=esc,c1=col(o.c1,'#1b5a35'),c2=col(o.c2,'#e8dec5');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${e(o.title)}</title><style>
-@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:10.5pt/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0;padding:16px}
-h1{font-size:20pt;margin:0 0 2px}.sub{color:#444;margin:0 0 10px}.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 12px;font-size:10pt}.meta b{font-weight:700}
-table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px solid #999;padding:4px 5px;text-align:left;vertical-align:top}th{background:#e8ece8;font-size:9pt}td.n,th.n{text-align:center;white-space:nowrap}
-.sk-add{font-style:italic}.sk-p{color:#1f5fbf}.sk-s{color:#1d7a45}td.pos{white-space:nowrap}.legend{font-size:9pt;color:#444;margin:-6px 0 12px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.status{padding:6px 10px;border:2px solid ${o.ok?'#1d7a45':'#b3121b'};color:${o.ok?'#1d7a45':'#b3121b'};display:inline-block;font-weight:700;margin:4px 0 10px}
-.foot{font-size:8.5pt;color:#555;margin-top:10px}.bar{margin:0 0 12px}button{font:inherit;padding:6px 14px;margin-bottom:12px}@media print{button{display:none}body{padding:0}}
-</style></head><body><button onclick="print()">Print</button>
-<h1>${e(o.title)}</h1><p class="sub">${e(o.sub)}</p>${o.status?`<div class="status">${e(o.status)}</div>`:''}
-<div class="meta">${o.meta.map(([k,v])=>`<span><b>${e(k)}:</b> ${e(v)}</span>`).join('')}</div>
-<table><thead><tr>${o.cols.map(c=>`<th${c.n?' class="n"':''}>${e(c.h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr>${r.map((v,i)=>`<td${o.cols[i].n?' class="n"':o.cols[i].c?` class="${o.cols[i].c}"`:''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
+@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font:9.5pt/1.35 "Segoe UI",Arial,Helvetica,sans-serif;color:#13201a;margin:0;padding:16px;background:#fff}
+.hdr{display:flex;align-items:center;gap:14px;background:#f6f1e4;border:1px solid #1a2b22;border-left:6px solid ${c1};border-radius:4px;padding:10px 14px;margin:0 0 8px;box-shadow:inset 0 0 0 2px #f6f1e4,inset 0 0 0 3px #c49a3a}
+.hdr h1{font:700 19pt/1.1 Georgia,"Times New Roman",serif;margin:0 0 2px;color:#13201a}.sub{color:#48564d;margin:0;font-size:9pt}
+.status{margin-left:auto;padding:4px 10px;border:1.5px solid ${o.ok?'#196b3c':'#a61c22'};background:${o.ok?'#e8f4ec':'#fbeaea'};color:${o.ok?'#196b3c':'#a61c22'};font-weight:700;font-size:8.5pt;border-radius:3px;text-align:right}
+.meta{display:flex;flex-wrap:wrap;gap:0;border:1px solid #cfc5b0;border-top:2px solid #c49a3a;background:#faf7ef;margin:0 0 9px}
+.meta span{flex:1 1 90px;padding:5px 7px;border-right:1px solid #e3dccb;text-align:center;font-size:9pt}.meta span:last-child{border-right:0}.meta b{display:block;font-size:7pt;text-transform:uppercase;letter-spacing:.04em;color:#526058;margin-bottom:1px}
+table{border-collapse:collapse;width:100%;margin:0 0 8px;border:1px solid #1a2b22}th,td{border:1px solid #d4ccba;padding:4px 6px;text-align:left;vertical-align:middle}
+th{background:#1a2b22;color:#f7f3e8;border-bottom:2px solid #c49a3a;font-size:8pt;text-transform:uppercase;letter-spacing:.04em}
+tbody tr:nth-child(even) td{background:#f7f4ec}td.n,th.n{text-align:center;white-space:nowrap}td.st{background:#f2eee3;font-weight:700}tbody tr:nth-child(even) td.st{background:#eae3d4}
+.sk-add{font-style:italic}.sk-p{color:#1b52a8}.sk-s{color:#197240}td.pos{white-space:nowrap;font-weight:700}.legend{font-size:8.2pt;color:#526058;margin:0 0 8px}
+.extra{background:#faf7ef;border:1px solid #cfc5b0;border-left:3px solid #c49a3a;padding:7px 11px;font-size:8.5pt;margin:0 0 8px}.extra p{margin:2px 0}
+.foot{font-size:7.8pt;color:#58645c;border-top:1px solid #c49a3a;padding-top:5px;margin-top:8px}
+button{font:600 9.5pt/1 inherit;padding:7px 14px;margin-bottom:12px;background:#1a2b22;color:#f7f3e8;border:1px solid #c49a3a;border-radius:4px;cursor:pointer}@media print{button{display:none}body{padding:0}}
+</style></head><body><button onclick="print()">Print (A4 Landscape)</button>
+<div class="hdr"><div><h1>${e(o.title)}</h1><p class="sub">${e(o.sub)}</p></div>${o.status?`<div class="status">${e(o.status)}</div>`:''}</div>
+<div class="meta">${o.meta.map(([k,v])=>`<span><b>${e(k)}</b>${e(v)}</span>`).join('')}</div>
+<table><thead><tr>${o.cols.map(c=>`<th${c.n?' class="n"':''}>${e(c.h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${[o.cols[i].n?'n':'',o.cols[i].k==='st'?'st':'',o.cols[i].c||''].filter(Boolean).join(' ')}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
 ${o.legend?`<p class="legend">${o.legend}</p>`:''}
-${o.extra.map(([k,v])=>`<p><b>${e(k)}:</b> ${e(v)}</p>`).join('')}${o.notes?`<p><b>Notes:</b><br>${e(o.notes).replace(/\n/g,'<br>')}</p>`:''}
+${(o.extra.length||o.notes)?`<div class="extra">${o.extra.map(([k,v])=>`<p><b>${e(k)}:</b> ${e(v)}</p>`).join('')}${o.notes?`<p><b>Notes:</b><br>${e(o.notes).replace(/\n/g,'<br>')}</p>`:''}</div>`:''}
 <p class="foot">${e(o.foot)}</p><script>window.addEventListener('load',function(){setTimeout(function(){try{window.print()}catch(e){}},400)})<\/script></body></html>`;
 }
 function listSheet(L){return sheetHTML(listSheetData(L))}
 function listSheetData(L,block){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc;
-  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(!block&&r.rows[i]?.sc?`<br><small>+${r.rows[i].sc}${isEB?'k SG':L.rules==='custom'?'k skills':' SPP'}</small>`:'')]});
-  for(const s of L.stars||[])rows.push(['★','Star Player'+(isEB?` (${s.kind==='leg'?'Legend':'Veteran'})`:''),e(s.name||''),'','','','','','See Star Player card',e(num(s.cost)+'k')]);
+  const pdfRows=[];
+  const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);const sc=!block&&r.rows[i]?.sc?`+${r.rows[i].sc}${isEB?'k SG':L.rules==='custom'?'k skills':' SPP'}`:'';
+    pdfRows.push({num:String(p.num||i+1),star:false,pos:pos.n||p.pos||'',name:p.name||'',ma:pos.ma??'',st:pos.st??'',ag:tgt(pos.ag),pa:tgt(pos.pa),av:(pos.av||'')+'+',skills:skTokens(pos.sk,nw),flags:[],val:(pos.cost||0)+'k',subVal:sc});
+    return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(sc?`<br><small>${e(sc)}</small>`:'')]});
+  for(const s of L.stars||[]){
+    const stPos='Star Player'+(isEB?` (${s.kind==='leg'?'Legend':'Veteran'})`:'');
+    pdfRows.push({num:'★',star:true,pos:stPos,name:s.name||'',ma:'',st:'',ag:'',pa:'',av:'',skills:[{t:'See Star Player card',k:'base'}],flags:[],val:num(s.cost)+'k',subVal:''});
+    rows.push(['★',stPos,e(s.name||''),'','','','','','See Star Player card',e(num(s.cost)+'k')]);
+  }
   const ind=Object.entries(L.ind||{}).filter(([,v])=>int0(v)).map(([k,v])=>`${int0(v)} × ${IND[k]?.n||k}`);
-  return ({title:L.name||'Untitled team',sub:`${t.n} · ${String(L.vname||'').trim()?L.vname.trim()+' · ':''}${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
+  return ({kind:'list',title:L.name||'Untitled team',sub:`${t.n} · ${String(L.vname||'').trim()?L.vname.trim()+' · ':''}${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
+    c1:col(L.c1,RACE_EMBLEM[L.race]?.[0]||'#1b5a35'),c2:col(L.c2,'#e8dec5'),crestSvg:raceEmblem(L.race,120),logoData:'',rerolls:int0(L.rr),playerCount:(L.players||[]).length,starCount:(L.stars||[]).length,errors:r.err||[],tierShort:`${/^Tier \d+/.test(r.tierText||'')?r.tierText.match(/^Tier \d+/)[0]+' · ':''}${r.R.short||r.R.name}`,
     meta:[...(L.rules==='custom'?[['Treasury',`${r.gold}k of ${r.budget}k`],['Extra skills',`${r.skill}k`]]:[['Team budget',`${r.gold}k of ${r.budget}k`],[isEB?'Skill Gold':'SPP for skills',`${r.skill}${isEB?'k':''} of ${r.skillBudget}${isEB?'k':''}`]]),...(isEB?[['Flowing Funds',`${r.ffUsed}k of ${r.ff}k used`]]:[]),['Re-rolls',`${int0(L.rr)} (${t.rr}k each)`],['Apothecary',L.apo?'Yes':'No'],['Assistant coaches',int0(L.ac)],['Cheerleaders',int0(L.ch)],['Extra dedicated fans',int0(L.fans)]],
-    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'Cost',n:1,k:'x'}],rows,legend:SK_LEGEND,stars:(L.stars||[]).length,
+    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'Cost',n:1,k:'x'}],rows,pdfRows,legend:SK_LEGEND,stars:(L.stars||[]).length,
     extra:[...(ind.length?[['Inducements',ind.join(', ')]]:[]),['Special rules',t.rules||'None'],['League',t.leagues]],notes:L.notes,
     foot:`${r.tierText}. Printed ${new Date().toLocaleDateString()}.`});
 }
 function teamSheet(tid){return sheetHTML(teamSheetData(tid))}
 function teamSheetData(tid){
-  const t=T(tid),$m=teamMoney(t),c=cfg(),e=esc;
-  const rows=roster(tid).filter(pActive).map(p=>{const s=pStats(p),x=pst(p.id);return [e(p.num??''),e(p.pos||''),e(p.name||''),s.ma,s.st,tgt(s.ag),tgt(s.pa),s.av+'+',skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]))+(x.mng?' <b>(misses next game)</b>':'')+(x.ni?` <small>NI ×${x.ni}</small>`:''),pSppFree(p),e(fmtK(pValue(p)))]});
-  return ({title:t.name,sub:`${t.race||''}${t.coach?' · Coach '+t.coach:''} · ${c.name} ${c.season||''}`,ok:true,status:'',
+  const t=T(tid),$m=teamMoney(t),c=cfg(),e=esc,act=roster(tid).filter(pActive);
+  const pdfRows=[];
+  const rows=act.map(p=>{const s=pStats(p),x=pst(p.id),ex=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]);
+    const flags=[];if(x.mng)flags.push({t:'(misses next game)',k:'mng'});if(x.ni)flags.push({t:`NI ×${x.ni}`,k:'ni'});
+    pdfRows.push({num:String(p.num??''),star:false,pos:p.pos||'',name:p.name||'',ma:s.ma,st:s.st,ag:tgt(s.ag),pa:tgt(s.pa),av:s.av+'+',skills:skTokens(p.skills,ex),flags,spp:String(pSppFree(p)),val:fmtK(pValue(p)),subVal:''});
+    return [e(p.num??''),e(p.pos||''),e(p.name||''),s.ma,s.st,tgt(s.ag),tgt(s.pa),s.av+'+',skCell(p.skills,ex)+(x.mng?' <b>(misses next game)</b>':'')+(x.ni?` <small>NI ×${x.ni}</small>`:''),pSppFree(p),e(fmtK(pValue(p)))]});
+  const hasUp=!!(t.logo&&LOGO_RE.test(t.logo));
+  return ({kind:'team',title:t.name,sub:`${t.race||''}${t.coach?' · Coach '+t.coach:''} · ${c.name} ${c.season||''}`,ok:true,status:'',
+    c1:col(t.c1,'#1b5a35'),c2:col(t.c2,'#f2f6f0'),crestSvg:hasUp?'':crest(t,120),logoData:hasUp?t.logo:'',rerolls:int0(t.rerolls),playerCount:act.length,starCount:0,errors:[],seasonLabel:[c.name,c.season].filter(Boolean).join(' · '),
     meta:[['Team value',fmtK($m.tv)],['Current team value',fmtK($m.ctv)],['Treasury',fmtK($m.treasury)],['Re-rolls',`${int0(t.rerolls)} (${fmtK(t.rerollCost)})`],['Apothecary',t.apothecary?'Yes':'No'],['Assistant coaches',int0(t.assistants)],['Cheerleaders',int0(t.cheerleaders)],['Dedicated fans',int0(t.fans)||1]],
-    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'SPP',n:1,k:'x'},{h:'Value',n:1,k:'x'}],rows,legend:SK_LEGEND,
-    extra:[...((t.inducements||[]).length?[['Inducements for the next game',(t.inducements||[]).map(x=>(int0(x.qty)>1?int0(x.qty)+' × ':'')+x.name).join(', ')]]:[]),...(TEAMS[t.raceKey]?[['Special rules',TEAMS[t.raceKey].rules||'None'],['League',TEAMS[t.raceKey].leagues]]:[])],notes:'',foot:`Printed ${new Date().toLocaleDateString()}.`});
+    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'SPP',n:1,k:'x'},{h:'Value',n:1,k:'x'}],rows,pdfRows,legend:SK_LEGEND,
+    extra:[...((t.inducements||[]).length?[['Inducements for the next game',(t.inducements||[]).map(x=>(int0(x.qty)>1?int0(x.qty)+' × ':'')+x.name).join(', ')]]:[]),...(TEAMS[t.raceKey]?[['Special rules',TEAMS[t.raceKey].rules||'None'],['League',TEAMS[t.raceKey].leagues]]:[])],notes:'',
+    foot:`${c.name}${c.season?' '+c.season:''} · Printed ${new Date().toLocaleDateString()}.`});
 }
 /* Stat block: the roster with everything needed during a game, readable on a phone or a computer instead of a printout.
    Built from the same data as the printed sheet. On a phone each player is a small card: name and position, the stats in boxes, then the skills. */
@@ -3375,19 +3425,22 @@ function vListBlock(id){
   const r=checkList(L);if(!r.t||!r.R)return `${backBtn('#list-'+id,'Team list')}<div class="empty">${esc(r.err[0]||'This list can’t be shown.')}</div>`;
   const o=listSheetData(L,true);
   return statBlock(o,{back:backBtn('#list-'+id,'Team list'),crestHtml:raceEmblem(L.race,56,r.t.n),
-    acts:`<a class="btn" href="#list-${esc(id)}">${canList(L)?'Edit list':'Open list'}</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">Printable roster</button>`,
+    acts:`<a class="btn" href="#list-${esc(id)}">${canList(L)?'Edit list':'Open list'}</a><button class="btn" data-act="lPrint" data-id="${esc(id)}">${ICO.printer}Printable roster (PDF)</button>`,
     status:`<p class="small" style="margin:0">${r.ok?'<span class="pill grn">Legal roster</span>':`<span class="pill red">Not legal</span> <a href="#list-${esc(id)}">${r.err.length} thing${r.err.length===1?'':'s'} to fix</a>`} <span class="mute">· ${(L.players||[]).length} players${o.stars?` + ${o.stars} Star Player${o.stars===1?'':'s'}`:''} · ${esc(r.tierText||'')}</span></p>`});
 }
 function vTeamBlock(id){
   const t=T(id);if(!t)return `<div class="empty">This team doesn't exist (it may have been deleted). <a class="btn sm" href="#teams">Back to teams</a></div>`;
   return statBlock(teamSheetData(id),{back:backBtn('#roster-'+id,tname(id)),crestHtml:crest(t,56),
-    acts:`<a class="btn" href="#roster-${esc(id)}">Roster</a><button class="btn" data-act="teamPrint" data-id="${esc(id)}">Printable roster</button>`,
+    acts:`<a class="btn" href="#roster-${esc(id)}">Roster</a><button class="btn" data-act="teamPrint" data-id="${esc(id)}">${ICO.printer}Printable roster (PDF)</button>`,
     status:`<p class="small mute" style="margin:0">${roster(id).filter(pActive).length} players${(t.inducements||[]).length?' · inducements listed below':''}</p>`});
 }
-async function offerSheet(name,html,text){
+async function offerSheet(name,sheetData,text){
   if(!S.dl){openDlg('Printable roster',`<p class="small">Downloads aren't available in this view, so here's the roster as text to copy.</p><textarea readonly style="min-height:300px">${esc(text)}</textarea>`,{submit:''});return}
-  try{await S.dl.save({filename:safeName(name)+' roster.html',data:html});toast('Saved. Open the file to print it; your print dialog opens by itself.')}
-  catch(err){const c=err&&err.code;if(c==='declined')return;if(c==='rate_limited'){toast('A download is already waiting for you to confirm.');return}
+  try{
+    const pdf=await BBRosterPDF.build(sheetData);
+    await S.dl.save({filename:safeName(name)+' roster.pdf',data:pdf,mimeType:'application/pdf'});
+    toast('Roster PDF saved (A4 landscape).');
+  }catch(err){const c=err&&err.code;if(c==='declined')return;if(c==='rate_limited'){toast('A download is already waiting for you to confirm.');return}
     openDlg('Printable roster',`<p class="small">The download didn't go through here, so here's the roster as text to copy.</p><textarea readonly style="min-height:300px">${esc(text)}</textarea>`,{submit:''})}
 }
 function teamText(tid){const t=T(tid),$m=teamMoney(t);const lines=[`${t.name} (${t.race||'?'})${t.coach?' — Coach '+t.coach:''}`,`TV ${fmtK($m.tv)} · CTV ${fmtK($m.ctv)} · Treasury ${fmtK($m.treasury)} · Re-rolls ${int0(t.rerolls)} · Fans ${int0(t.fans)||1} · Apothecary ${t.apothecary?'yes':'no'} · Assistants ${int0(t.assistants)} · Cheerleaders ${int0(t.cheerleaders)}`,''];
@@ -3405,13 +3458,13 @@ const LIST_ACT={
   lNameAll(id){listEdit(id,L=>{const ps=L.players||[],all=!ps.some(p=>!String(p.name||'').trim()),used=all?[]:ps.map(p=>p.name);for(const pl of ps)if(all||!String(pl.name||'').trim()){pl.name=NG(L.race,pl.pos,used);used.push(pl.name)}},true);toast('Names rolled.')},
   lStar(id){listEdit(id,L=>{L.stars=[...(L.stars||[]),{name:'',cost:0,kind:'vet'}]},true)},
   lStarDel(id,el){listEdit(id,L=>{L.stars=(L.stars||[]).filter((_,j)=>j!==int0(el.dataset.i))},true)},
-  lPrint(id){const L=draftOf(id);return offerSheet(L.name||'team',listSheet(L),listText(L))},
+  lPrint(id){const L=draftOf(id);return offerSheet(L.name||'team',listSheetData(L),listText(L))},
   async lCopy(id){const txt=listText(draftOf(id));try{await navigator.clipboard.writeText(txt);toast('Team list copied.')}catch{openDlg('Team list',`<textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
   async lDup(id){const L=draftOf(id);const nid=uid();try{await put('lists',nid,{...JSON.parse(JSON.stringify(L)),name:(L.name||'Team')+' (copy)',group:nid,vname:'',pickedAt:0,ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});location.hash='#list-'+nid;toast('List duplicated.')}catch(e){fail(e)}},
   async lDelList(id){const L=draftOf(id),other=variantsOf({...L,id}).filter(x=>x.id!==id);
     if(!await confirmDlg(other.length?'Delete variant':'Delete team list',other.length?`Delete the “${vLabel({...L,id})}” variant of ${L.name||'this team'}? The other ${other.length===1?'variant stays':other.length+' variants stay'}. This can't be undone.`:'Delete “'+(L.name||'Untitled')+'”? This can\'t be undone.','Delete'))return;
     try{clearTimeout(saveTimers[id]);dirty[id]=false;await del('lists',id);delete drafts[id];closeDlg();if(other.length){navReplace=true;location.hash='#list-'+leadOf(other).id;toast('Variant deleted.')}else{location.hash='#lists';toast('List deleted.')}}catch(e){closeDlg();fail(e)}},
-  teamPrint(id){return offerSheet(T(id).name,teamSheet(id),teamText(id))},
+  teamPrint(id){return offerSheet(T(id).name,teamSheetData(id),teamText(id))},
 };
 
 /* ---------- profiles, roles, staff & inducements ---------- */
