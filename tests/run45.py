@@ -1,4 +1,4 @@
-# Compact post-game layout and collapsible, roster-like MVP nominee selector with positionals, stats, SPP, match highlights, injuries, and skills.
+# A pre-game that was started can be cancelled (from the pre-game page or the match page): the match goes back to not started and its pre-game choices are cleared.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -12,16 +12,21 @@ def as_user(page, uid, owner, h='home'):
     st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
     page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
     page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
-def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(25)
+def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
+def fill(page, values):
+    for name, val in values.items():
+        if name == 'from': page.check(f'#dlgForm [name="from"][value="{val}"]'); continue
+        loc = page.locator(f'#dlgForm [name="{name}"]'); t = loc.get_attribute('type'); tag = loc.evaluate('e=>e.tagName')
+        if t == 'checkbox':
+            if bool(val) != loc.is_checked(): loc.click()
+        elif t == 'radio': page.check(f'#dlgForm [name="{name}"][value="{val}"]')
+        elif tag == 'SELECT': loc.select_option(val)
+        else: loc.fill(str(val))
+def submit(page): page.click('#dsub'); page.wait_for_timeout(400)
 def store(page, col):
     d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
     return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
-def text(page): return page.inner_text('#app')
-def submit(page): page.click('#dsub'); page.wait_for_timeout(300)
-def no_overflow(page):
-    w = page.evaluate('document.documentElement.scrollWidth')
-    assert w <= 391, w
-
+def no_overflow(page): assert page.evaluate('document.documentElement.scrollWidth') <= 391, page.evaluate('document.documentElement.scrollWidth')
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
@@ -33,158 +38,43 @@ with sync_playwright() as p:
     page.goto(PAGE); as_user(page, 'own', True)
     put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
     put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True})
-    put(page, 'teams/reds', {'name': 'Reikland Reavers', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 3, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
-    put(page, 'teams/blues', {'name': 'Orcland Raiders', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
-    put(page, 'ledger/l1', {'teamId': 'reds', 'amount': 240, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
-    put(page, 'ledger/l2', {'teamId': 'blues', 'amount': 60, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
-
-    humans = [
-        ('r0', 1, 'Griff Oberwald Jr', 'Blitzer', 7, 3, 3, 4, 9, 85, 'Block', [{'vt': 'p', 'skill': 'Dodge', 'spp': 6}]),
-        ('r1', 2, 'Helmut Thrower', 'Thrower', 6, 3, 3, 2, 9, 80, 'Pass, Sure Hands', []),
-        ('r2', 3, 'Sammy Catcher', 'Catcher', 8, 2, 3, 5, 8, 65, 'Catch, Dodge', []),
-        ('r3', 4, 'Grimm Crunch', 'Ogre', 5, 5, 4, 5, 10, 140, 'Bone Head, Loner (4+), Mighty Blow, Thick Skull', []),
-        ('r4', 5, 'Hans Line', 'Human Lineman', 6, 3, 3, 4, 9, 50, '', []),
-        ('r5', 6, 'Karl Line', 'Human Lineman', 6, 3, 3, 4, 9, 50, 'Wrestle', []),
-        ('r6', 7, 'Otto Line', 'Human Lineman', 6, 3, 3, 4, 9, 50, 'Loner (4+)', []),
-    ]
-    for idx, (pid, num, name, pos, ma, st, ag, pa, av, cost, sk, adv) in enumerate(humans):
-        doc = {'teamId': 'reds', 'ord': idx, 'num': num, 'name': name, 'pos': pos, 'posKey': pos, 'ma': ma, 'st': st, 'ag': ag, 'pa': pa, 'av': av, 'cost': cost, 'skills': sk, 'status': 'active', 'adv': adv}
-        if pid == 'r0':
-            doc['sppAdj'] = 6
-        if pid == 'r6':
-            doc['journeyman'] = True
-            doc['jmMatch'] = 'm1'
-        put(page, 'players/' + pid, doc)
-
-    orcs = [
-        ('b0', 1, 'Varag Bash', 'Big Un Blocker', 5, 4, 4, 6, 10, 95, 'Animosity (Big Un Blockers), Mighty Blow', []),
-        ('b1', 2, 'Ugluk Guard', 'Black Orc', 4, 4, 4, 5, 10, 90, 'Brawler, Grab', []),
-        ('b2', 3, 'Skarsnik', 'Goblin', 6, 2, 3, 4, 8, 40, 'Dodge, Right Stuff, Stunty', []),
-        ('b3', 4, 'Gorgutz', 'Blitzer', 6, 3, 3, 4, 9, 85, 'Block', []),
-        ('b4', 5, 'Morg', 'Orc Lineman', 5, 3, 3, 4, 10, 50, '', []),
-        ('b5', 6, 'Grish', 'Orc Lineman', 5, 3, 3, 4, 10, 50, '', []),
-        ('b6', 7, 'Zog', 'Orc Lineman', 5, 3, 3, 4, 10, 50, '', []),
-    ]
-    for idx, (pid, num, name, pos, ma, st, ag, pa, av, cost, sk, adv) in enumerate(orcs):
-        put(page, 'players/' + pid, {'teamId': 'blues', 'ord': idx, 'num': num, 'name': name, 'pos': pos, 'posKey': pos, 'ma': ma, 'st': st, 'ag': ag, 'pa': pa, 'av': av, 'cost': cost, 'skills': sk, 'status': 'active', 'adv': adv})
-
-    put(page, 'matches/m1', {
-        'kind': 'league', 'round': 3, 'date': '2026-12-08', 'home': 'reds', 'away': 'blues',
-        'status': 'scheduled', 'phase': 'live', 'createdAt': 1,
-        'pre': {'ffH': 4, 'ffA': 3, 'plH': [p[0] for p in humans], 'plA': [p[0] for p in orcs]},
-        'live': {'on': True, 'half': 2, 'turnH': 8, 'turnA': 8, 'active': ''}
-    })
-    events = [
-        ('e1', {'t': 'td', 'team': 'h', 'pid': 'r0', 'half': 1, 'turn': 4, 'at': 10}),
-        ('e2', {'t': 'cp', 'team': 'h', 'pid': 'r1', 'half': 1, 'turn': 4, 'at': 11}),
-        ('e3', {'t': 'cas', 'team': 'h', 'pid': 'r3', 'vpid': 'b4', 'out': 'dead', 'spp': True, 'half': 1, 'turn': 6, 'at': 12}),
-        ('e4', {'t': 'cas', 'team': 'a', 'pid': 'b0', 'vpid': 'r5', 'out': 'si', 'spp': True, 'half': 2, 'turn': 3, 'at': 13}),
-        ('e5', {'t': 'td', 'team': 'a', 'pid': 'b3', 'half': 2, 'turn': 7, 'at': 14}),
-    ]
-    for eid, ev in events:
-        put(page, 'matches/m1/events/' + eid, ev)
-
-    go(page, 'live-m1')
-    page.click('[data-act=endLive]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(350)
-    assert '#post-m1' in page.url, page.url
-
-    # ---------- 1. Desktop (1280x900) compact layout assertions ----------
-    hcas_bb = page.locator('#po-hcas').bounding_box()
-    date_bb = page.locator('#po-date').bounding_box()
-    conc_bb = page.locator('#po-conc').bounding_box()
-    tgrid_bb = page.locator('.po-out .tgrid').bounding_box()
-    assert date_bb['x'] > hcas_bb['x'] + hcas_bb['width'] - 1, (hcas_bb, date_bb)
-    assert conc_bb['x'] > hcas_bb['x'] + hcas_bb['width'] - 1, (hcas_bb, conc_bb)
-    assert date_bb['y'] + date_bb['height'] > tgrid_bb['y'] and date_bb['y'] < tgrid_bb['y'] + tgrid_bb['height'], (tgrid_bb, date_bb)
-
-    # 2. Winnings: single compact .po-win with both teams, fan factors, stalling, and winnings math
-    assert page.locator('.po-win .po-win-row').count() == 2
-    assert '55k' in page.locator('.po-win').inner_text()
-    page.check('[data-po=stallA]'); page.wait_for_timeout(150)
-    assert '45k' in page.locator('.po-win').inner_text()
-    page.uncheck('[data-po=stallA]'); page.wait_for_timeout(150)
-
-    # 4. Dedicated fans and 5. Expensive mistakes sit side-by-side
-    c4_bb = page.locator('section.card:has(h3:text("4. Dedicated fans"))').bounding_box()
-    c5_bb = page.locator('section.card:has(h3:text("5. Expensive mistakes"))').bounding_box()
-    assert abs(c4_bb['y'] - c5_bb['y']) < 5 and c5_bb['x'] > c4_bb['x'], (c4_bb, c5_bb)
-
-    # 6. After saving and 7. Match story sit side-by-side
-    c6_bb = page.locator('section.card:has(h3:text("6. After saving"))').bounding_box()
-    c7_bb = page.locator('section.card:has(h3:text("7. Match story"))').bounding_box()
-    assert abs(c6_bb['y'] - c7_bb['y']) < 5 and c7_bb['x'] > c6_bb['x'], (c6_bb, c7_bb)
-
-    # ---------- 2. Collapsible MVP roster assertions ----------
-    assert page.evaluate('document.getElementById("mvpfold-h").open') is False
-    sum_h = page.inner_text('#mvpfold-h summary')
-    assert '6/6 nominated' in sum_h and '7 played' in sum_h, sum_h
-
-    chips_loc = page.locator('#mvpfold-h + .mvp-chips')
-    assert chips_loc.is_visible()
-    chips_txt = chips_loc.inner_text()
-    for pos in ['Blitzer', 'Thrower', 'Catcher', 'Ogre', 'Human Lineman']:
-        assert pos in chips_txt, (pos, chips_txt)
-
-    # Screenshot collapsed dark desktop
-    page.screenshot(path=OUT + '/post-compact-dark.png', full_page=True)
-
-    # Open #mvpfold-h
-    page.click('#mvpfold-h summary'); page.wait_for_timeout(150)
-    assert page.evaluate('document.getElementById("mvpfold-h").open') is True
-    assert not chips_loc.is_visible()
-
-    rows_h = page.locator('#mvpfold-h .plr.mvp-r')
-    assert rows_h.count() == 7
-    r0_txt = page.locator('#mvpfold-h .plr[data-pid=r0]').inner_text()
-    assert 'Griff Oberwald Jr' in r0_txt and 'Blitzer' in r0_txt and '1 TD' in r0_txt and 'Block' in r0_txt and 'Dodge' in r0_txt, r0_txt
-    assert page.locator('#mvpfold-h .plr[data-pid=r0] .plst span').all_inner_texts() == ['MA\n7', 'ST\n3', 'AG\n3+', 'PA\n4+', 'AV\n9+', 'SPP\n3'], page.locator('#mvpfold-h .plr[data-pid=r0] .plst span').all_inner_texts()
-    r3_txt = page.locator('#mvpfold-h .plr[data-pid=r3]').inner_text()
-    assert 'Ogre' in r3_txt and '1 CAS' in r3_txt and 'Mighty Blow' in r3_txt, r3_txt
-    r5_txt = page.locator('#mvpfold-h .plr[data-pid=r5]').inner_text()
-    assert 'Human Lineman' in r5_txt and 'MNG' in r5_txt, r5_txt
-    r6_txt = page.locator('#mvpfold-h .plr[data-pid=r6]').inner_text()
-    assert 'Journeyman' in r6_txt, r6_txt
-    b4_txt = page.locator('#mvpfold-a .plr[data-pid=b4]').text_content()
-    assert 'Dead' in b4_txt and 'Orc Lineman' in b4_txt, b4_txt
-
-    # Toggling a nominee checkbox updates count and keeps #mvpfold-h open across re-render
-    page.uncheck('#mvpfold-h [data-nom=h][value=r4]'); page.wait_for_timeout(150)
-    assert page.evaluate('document.getElementById("mvpfold-h").open') is True
-    assert '5/6 nominated' in page.inner_text('#mvpfold-h summary')
-    page.check('#mvpfold-h [data-nom=h][value=r6]'); page.wait_for_timeout(150)
-    assert page.evaluate('document.getElementById("mvpfold-h").open') is True
-    assert '6/6 nominated' in page.inner_text('#mvpfold-h summary')
-
-    # Clicking a skill link opens #skPop without toggling that player's checkbox
-    r0_cb = page.locator('#mvpfold-h [data-nom=h][value=r0]')
-    before_checked = r0_cb.is_checked()
-    page.click('#mvpfold-h .plr[data-pid=r0] a.skl >> nth=0'); page.wait_for_timeout(150)
-    assert page.locator('#skPop').is_visible()
-    assert r0_cb.is_checked() == before_checked
-    page.click('#skPop .x'); page.wait_for_timeout(100)
-
-    # Screenshots with #mvpfold-h open (dark and light desktop)
-    page.evaluate('window.scrollTo(0,0)'); page.wait_for_timeout(100)
-    page.screenshot(path=OUT + '/post-compact-dark-open.png', full_page=True)
-    page.evaluate("document.documentElement.dataset.theme='light'"); page.wait_for_timeout(100)
-    page.screenshot(path=OUT + '/post-compact-light.png', full_page=True)
-
-    # ---------- 3. Phone (390x844) screenshots & overflow check ----------
-    page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate('window.scrollTo(0,0)'); page.wait_for_timeout(200)
-    no_overflow(page)
-    page.screenshot(path=OUT + '/post-compact-390-open.png', full_page=True)
-    page.click('#mvpfold-h summary'); page.wait_for_timeout(120)
-    page.evaluate("document.documentElement.dataset.theme='dark';window.scrollTo(0,0)"); page.wait_for_timeout(100)
-    no_overflow(page)
-    page.screenshot(path=OUT + '/post-compact-390.png', full_page=True)
-
-    # ---------- 4. Rolling MVP locks checkboxes, shows positional in .mvpres, hides .mvp-chips ----------
-    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(150)
-    page.click('[data-act=mvpRoll][data-k=h]'); page.wait_for_timeout(250)
-    assert page.locator('#mvpfold-h + .mvp-chips').count() == 0
-    assert page.eval_on_selector_all('[data-nom=h]', 'es=>es.every(e=>e.disabled)')
-    mvp_res_txt = page.locator('.mvpres').first.inner_text()
-    assert any(pos in mvp_res_txt for pos in ['Blitzer', 'Thrower', 'Catcher', 'Ogre', 'Human Lineman']), mvp_res_txt
-
+    put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
+    put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 1, 'rerollCost': 60, 'fans': 3, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
+    for t, pre, pos in [('reds', 'r', 'Human Lineman'), ('blues', 'b', 'Orc Lineman')]:
+        for i in range(11): put(page, f'players/{pre}{i}', {'teamId': t, 'num': i + 1, 'name': f'{t[:-1].title()}{i+1}', 'pos': pos, 'posKey': pos, 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'status': 'active', 'adv': []})
+    put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'date': '2026-12-20', 'home': 'reds', 'away': 'blues', 'status': 'scheduled', 'createdAt': 1})
+    m0 = lambda: store(page, 'matches')['m0']
+    # not started: no cancel button anywhere
+    go(page, 'match-m0'); assert page.locator('#app [data-act=cancelPre]').count() == 0 and 'Pre-game & play live' in page.inner_text('#app')
+    # opening the pre-game starts it; pick some weather
+    go(page, 'pre-m0'); page.wait_for_timeout(300); assert m0().get('phase') == 'pre', m0()
+    page.select_option('#pre-wxsel', index=2); page.wait_for_timeout(400); assert m0()['pre'].get('weather'), m0()['pre']
+    assert page.locator('#app [data-act=cancelPre]').count() == 1
+    page.screenshot(path=f'{OUT}/r45_pre_cancel_btn.png', full_page=True); page.locator('#app .flowact').screenshot(path=f'{OUT}/r45_pre_btns.png')
+    # the match page offers "Back to the pre-game" and "Cancel pre-game"
+    go(page, 'match-m0'); t = page.inner_text('#app'); assert 'Back to the pre-game' in t and page.locator('#app [data-act=cancelPre]').count() == 1, t[:600]
+    page.locator('#app .tbar, #app .row').filter(has=page.locator('[data-act=cancelPre]')).first.screenshot(path=f'{OUT}/r45_match_btns.png')
+    # cancel, but say no in the dialog: nothing changes
+    page.click('#app [data-act=cancelPre]'); page.wait_for_timeout(200); assert 'Cancel the pre-game?' in page.inner_text('#dlgForm')
+    page.keyboard.press('Escape'); page.wait_for_timeout(300); assert m0().get('phase') == 'pre'
+    # cancel for real
+    page.click('#app [data-act=cancelPre]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
+    d = m0(); assert 'phase' not in d and 'pre' not in d and d['status'] == 'scheduled' and d['home'] == 'reds', d
+    assert page.url.endswith('#match-m0') and page.locator('#app [data-act=cancelPre]').count() == 0 and 'Pre-game & play live' in page.inner_text('#app')
+    # staying on the match page doesn't bring back "Pre-game has started"
+    page.wait_for_timeout(800); assert page.url.endswith('#match-m0'), page.url
+    # the pre-game can be started again, and cancelled from its own page
+    go(page, 'pre-m0'); page.wait_for_timeout(300); assert m0().get('phase') == 'pre' and not m0()['pre'].get('weather'), m0()
+    page.click('#app [data-act=cancelPre]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
+    assert 'phase' not in m0() and page.url.endswith('#match-m0')
+    # once kicked off there's no cancelling the pre-game
+    go(page, 'pre-m0'); page.wait_for_timeout(300); page.click('#app [data-act=startLive]'); page.wait_for_timeout(500)
+    assert m0()['live']['on'] and page.url.endswith('#live-m0'), page.url
+    go(page, 'match-m0'); assert page.locator('#app [data-act=cancelPre]').count() == 0
+    # phone width
+    put(page, 'matches/m1', {'kind': 'friendly', 'date': '2026-12-21', 'home': 'blues', 'away': 'reds', 'status': 'scheduled', 'createdAt': 2})
+    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'pre-m1'); page.wait_for_timeout(300); no_overflow(page)
+    page.wait_for_timeout(3500); page.locator('#app .flowact').screenshot(path=f'{OUT}/r45_pre_btns_390.png')
+    go(page, 'match-m1'); no_overflow(page); page.screenshot(path=f'{OUT}/r45_match_390.png')
     b.close()
 print('ERRORS', errors)
