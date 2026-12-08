@@ -592,7 +592,8 @@ textarea{min-height:110px;resize:vertical}
 .lpick{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent)}
 .lpick:first-child{padding-top:2px}.lpick:last-child{border-bottom:0;padding-bottom:2px}
 .lpick.off{opacity:.62}
-.lpick-lbl{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;cursor:pointer;font-size:14.5px;font-weight:600;line-height:1.25}
+.lpick-lbl{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:14.5px;font-weight:600;line-height:1.25}
+label.lpick-lbl{cursor:pointer}
 .lpick.off .lpick-lbl{cursor:default}
 .lpick-sr{display:inline;font-size:0;line-height:0;opacity:0;pointer-events:none}
 .lpick-sub{font-size:12px;font-weight:500;color:var(--mute);line-height:1.25}
@@ -604,7 +605,11 @@ textarea{min-height:110px;resize:vertical}
 .lleft{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}.lleft span{color:var(--mute);font-weight:600}.lleft b{font:800 15px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .lleft.neg{border-color:color-mix(in srgb,var(--red) 55%,var(--line))}.lleft.neg b{color:var(--red)}.lleft.cov{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}.lleft.cov b{color:var(--gold)}
 .lpick-in{flex:none;width:58px!important;min-height:34px!important;padding:4px 6px!important;text-align:center;font-weight:700;font-size:15px}
-.lpick-chk{flex:none;width:58px;display:flex;align-items:center;justify-content:center}
+.lpick-ctl{flex:none;display:flex;align-items:center;gap:6px}
+.lpick-ctl .btn.sm{min-width:34px;min-height:34px;padding:4px 8px;justify-content:center}
+.lpick-val{font:700 18px/1 "Saira Condensed",sans-serif;min-width:26px;text-align:center;font-variant-numeric:tabular-nums}
+.lpick-chk{flex:none;width:106px;display:flex;align-items:center;justify-content:center}
+@media(max-width:480px){.lpick-ctl{gap:4px}.lpick-ctl .btn.sm{min-width:30px;padding:4px 6px}.lpick-val{min-width:22px}.lpick-chk{width:90px}}
 .lstar-compact{padding:12px 16px}
 .lnotes textarea{min-height:76px}
 .bar{height:6px;border-radius:9px;background:var(--soft);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--win)}
@@ -4456,6 +4461,9 @@ function vLists(){
   <div class="grid g3 sec">${ls.length?listGroups(ls).map(G=>{const L=G[0],r=checkList(L),t=TEAMS[L.race];return `<a class="tcard" href="#list-${esc(L.id)}" style="--pri:${listCols(L)[0]};--sec:${listCols(L)[1]}"><div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start">${raceEmblem(L.race,40)}<div><h3>${esc(L.name||'Untitled list')}</h3><div class="mute small tmeta"><span>${esc(t?t.n:'?')} · ${esc(RULESETS[L.rules]?.short||'')}</span><span class="tcoach">${L.coach?'Coach '+esc(L.coach):'No coach set'}</span></div></div></div>${G.length>1?`<div class="tiny mute" style="margin-top:8px">${G.length} variants: <b>${esc(vLabel(L))}</b>${G.slice(1).map(x=>' · '+esc(vLabel(x))).join('')}</div>`:''}<div class="row small tpills"><span class="pill">${(L.players||[]).length} players</span><span class="pill">${r.gold}k / ${r.budget}k</span>${r.ok?'<span class="pill grn">Legal</span>':`<span class="pill red">${r.err.length} problem${r.err.length===1?'':'s'}</span>`}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No team lists yet.${writer()?' Press “New team list” to build one.':''}</div>`}</div>`;
 }
 const lpCost=(n,c)=>n>0?`${n} × ${c}k = ${n*c}k`:`${c}k`;   // a pick row's price, and what the ones bought cost together
+const LIST_STAFF_MAX={rr:8,ac:6,ch:6,fans:3};
+const listStaffCost=(t,k)=>k==='rr'?t.rr:k==='fans'?5:10;
+const listAvailGold=(L,r=checkList(L))=>Math.max(0,r.budget-r.gold)+(L.rules==='eb26'?Math.max(0,r.ff-r.ffUsed):0);
 function vList(id){
   const L=draftOf(id);if(!L)return `<div class="empty">This team list doesn't exist (it may have been deleted). <a class="btn sm" href="#lists">Back to team lists</a></div>`;
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',isCU=L.rules==='custom',ro=!canList(L),dis=ro?' disabled':'';
@@ -4484,10 +4492,11 @@ function vList(id){
   }).join('');
   const notesCard=`<div class="card lstar-compact lnotes"><label class="f">Notes (printed on the roster)<textarea id="l-notes" data-lf="notes" maxlength="2000"${dis}>${esc(L.notes||'')}</textarea></label></div>`;
   // what's left to spend, shown just above the staff and inducements so you don't have to scroll up to the meters
-  const left=(lbl,used,max,unit,cov)=>{const v=max-used;return `<span class="lleft${v>=0?'':cov?' cov':' neg'}"><span>${lbl}</span><b>${v}${unit}</b></span>`};
-  const leftBar=`<div class="lleftbar sec" aria-label="Left to spend"><span class="lleft-h">Left to spend</span>${isCU?left('Treasury',r.gold,r.budget,'k'):left('Team budget',r.gold,r.budget,'k',ffOk)+left(isEB?'Skill Gold':'SPP for skills',r.skill,r.skillBudget,r.unit==='k'?'k':' SPP',ffOk)}${isEB?left('Flowing Funds',r.ffUsed,r.ff,'k'):''}</div>`;
-  const staffRows=[['rr','Team re-rolls',t.rr,8],['ac','Assistant coaches',10,6],['ch','Cheerleaders',10,6],['fans','Extra dedicated fans',5,3]].map(([k,lbl,cost,mx])=>{const val=int0(L[k]);return `<div class="lpick${val>0?' has':''}"><label class="lpick-lbl" for="l-${k}"><span>${lbl}<span class="lpick-sr"> (${cost}k)</span></span><span class="lpick-sub" aria-hidden="true">0–${mx}</span></label><span class="lpick-cost" aria-hidden="true">${lpCost(val,cost)}</span><input class="lpick-in" id="l-${k}" type="number" min="0" max="${mx}" data-lf="${k}" value="${val}"${dis}></div>`}).join('');
-  const apoRow=`<div class="lpick lpick-apo${L.apo?' has':''}${t.apo?'':' off'}"><label class="lpick-lbl" for="l-apo"><span>Apothecary<span class="lpick-sr"> (50k)</span></span><span class="lpick-sub">${t.apo?'Optional · 0–1':'Not available to this team'}</span></label><span class="lpick-cost" aria-hidden="true">50k</span><span class="lpick-chk"><input id="l-apo" type="checkbox" data-lf="apo"${L.apo?' checked':''}${dis||!t.apo?' disabled':''}></span></div>`;
+  const availGold=listAvailGold(L,r);
+  const left=(lbl,used,max,unit,cov,floor)=>{const raw=max-used,v=floor?Math.max(0,raw):raw;return `<span class="lleft${raw>=0?'':cov?' cov':' neg'}"><span>${lbl}</span><b>${v}${unit}</b></span>`};
+  const leftBar=`<div class="lleftbar sec" aria-label="Left to spend"><span class="lleft-h">Left to spend</span>${isCU?left('Treasury',r.gold,r.budget,'k',false,true):left('Team budget',r.gold,r.budget,'k',ffOk,true)}${isEB?left('Flowing Funds',r.ffUsed,r.ff,'k'):''}</div>`;
+  const staffRows=[['rr','Team re-rolls',t.rr,8],['ac','Assistant coaches',10,6],['ch','Cheerleaders',10,6],['fans','Extra dedicated fans',5,3]].map(([k,lbl,cost,mx])=>{const val=int0(L[k]);return `<div class="lpick${val>0?' has':''}"><div class="lpick-lbl"><span>${lbl}<span class="lpick-sr"> (${cost}k)</span></span><span class="lpick-sub" aria-hidden="true">0–${mx}</span></div><span class="lpick-cost" aria-hidden="true">${lpCost(val,cost)}</span><div class="lpick-ctl"><button type="button" class="btn sm" data-act="lStaff" data-id="${esc(id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${lbl}"${ro||val<=0?' disabled':''}>−</button><span class="lpick-val" id="l-${k}">${val}</span><button type="button" class="btn sm" data-act="lStaff" data-id="${esc(id)}" data-k="${k}" data-d="1" aria-label="More ${lbl}"${ro||val>=mx||availGold<cost?' disabled':''}>+</button></div></div>`}).join('');
+  const apoRow=`<div class="lpick lpick-apo${L.apo?' has':''}${t.apo?'':' off'}"><label class="lpick-lbl" for="l-apo"><span>Apothecary<span class="lpick-sr"> (50k)</span></span><span class="lpick-sub">${t.apo?'Optional · 0–1':'Not available to this team'}</span></label><span class="lpick-cost" aria-hidden="true">50k</span><span class="lpick-chk"><input id="l-apo" type="checkbox" data-lf="apo"${L.apo?' checked':''}${dis||!t.apo||(!L.apo&&availGold<50)?' disabled':''}></span></div>`;
   const indRows=r.R.ind.map(k=>{const d=IND[k],okT=!d.ok||d.ok(t),mx=indMax(d,t),cost=d.c(t),val=int0((L.ind||{})[k]);return `<div class="lpick${val>0?' has':''}${okT?'':' off'}"><label class="lpick-lbl" for="l-ind-${k}"><span>${esc(d.n)}<span class="lpick-sr"> (${cost}k, 0-${mx})</span></span><span class="lpick-sub">${okT?`0–${mx}`:esc(d.why)}</span></label><span class="lpick-cost" aria-hidden="true">${lpCost(val,cost)}</span><input class="lpick-in" id="l-ind-${k}" type="number" min="0" max="${mx}" data-ind="${k}" value="${val}"${dis||!okT?' disabled':''}></div>`}).join('');
   return `<p><a href="#lists" class="btn sm back">← Team lists</a></p>
   <div class="lhead">${raceEmblem(L.race,52,t.n)}<div><h2>${esc(L.name||'Untitled list')}</h2><div class="mute small">${esc(t.n)}${L.coach?' · Coach '+esc(L.coach):''}</div></div>
@@ -4794,11 +4803,10 @@ document.addEventListener('input',e=>{const el=e.target,id=route().id;if(route()
 document.addEventListener('change',e=>{const el=e.target,id=route().id;if(route().v!=='list'||!id)return;const i=+el.dataset.i;
   const cl=v=>{let x=int0(v);if(el.max!==''&&el.max!=null&&Number.isFinite(+el.max))x=Math.min(+el.max,x);if(el.min!==''&&el.min!=null&&Number.isFinite(+el.min))x=Math.max(+el.min,x);if(String(x)!==el.value)el.value=x;return x};   // keep numbers inside the box's limits
   if(el.dataset.lf==='rules')listEdit(id,L=>{L.rules=el.value;if(L.rules==='wc27')L.ind=Object.fromEntries(Object.entries(L.ind||{}).filter(([k])=>WC.ind.includes(k)))},true);
-  else if(el.dataset.lf==='apo')listEdit(id,L=>{L.apo=el.checked},true);
+  else if(el.dataset.lf==='apo'){const L=draftOf(id);if(!L)return;const r=checkList(L);if(el.checked&&(!r.t?.apo||listAvailGold(L,r)<50)){el.checked=false;return}listEdit(id,L=>{L.apo=el.checked},true)}
   else if(el.dataset.lf==='budget'){const v=Math.round(cl(el.value)/5)*5;if(draftOf(id)?.budget!==v)listEdit(id,L=>{L.budget=v},true)}
   else if(el.dataset.lf==='c1'||el.dataset.lf==='c2')listEdit(id,L=>{L[el.dataset.lf]=col(el.value,el.dataset.lf==='c1'?'#1b5a35':'#f2f6f0')},true);
   else if(el.id==='l-variant'){if(el.value==='__new'){el.value=id;variantForm(id)}else if(el.value!==id)switchVariant(el.value)}
-  else if(['rr','ac','ch','fans'].includes(el.dataset.lf)){const v=cl(el.value);if(int0(draftOf(id)?.[el.dataset.lf])!==v)listEdit(id,L=>{L[el.dataset.lf]=v},true)}
   else if(['name','coach','notes','vname'].includes(el.dataset.lf))schedule();
   else if(el.dataset.pf==='num')listEdit(id,L=>{L.players[i].num=Math.min(99,Math.max(1,int0(el.value)||1))},true);
   else if(el.dataset.sk!==undefined)listEdit(id,L=>{const p=L.players[i],s=[...(p.skills||[])];s[+el.dataset.sk]=el.value;p.skills=s[0]?[s[0],s[1]].filter(Boolean):[]},true);
@@ -5101,6 +5109,15 @@ const LIST_ACT={
   lNameAll(id){listEdit(id,L=>{const ps=L.players||[],all=!ps.some(p=>!String(p.name||'').trim()),used=all?[]:ps.map(p=>p.name);for(const pl of ps)if(all||!String(pl.name||'').trim()){pl.name=NG(L.race,pl.pos,used);used.push(pl.name)}},true);toast('Names rolled.')},
   lStar(id){starPickerDlg(id)},
   lStarDel(id,el){listEdit(id,L=>{L.stars=(L.stars||[]).filter((_,j)=>j!==int0(el.dataset.i))},true)},
+  lStaff(id,el){
+    const L=draftOf(id),k=el.dataset.k,d=el.dataset.d==='1'?1:el.dataset.d==='-1'?-1:0;
+    if(!L||!d||!(k in LIST_STAFF_MAX))return;
+    const r=checkList(L),t=r.t;if(!t||!r.R)return;
+    const cur=int0(L[k]),mx=LIST_STAFF_MAX[k],nxt=cur+d;
+    if(nxt<0||nxt>mx)return;
+    if(d>0&&listAvailGold(L,r)<listStaffCost(t,k))return;
+    listEdit(id,L=>{L[k]=nxt},true);
+  },
   lPrint(id){const L=draftOf(id);return offerSheet(L.name||'team',listSheetData(L),listText(L))},
   async lCopy(id){const txt=listText(draftOf(id));try{await navigator.clipboard.writeText(txt);toast('Team list copied.')}catch{openDlg('Team list',`<textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
   async lDup(id){const L=draftOf(id);const nid=uid();try{await put('lists',nid,{...JSON.parse(JSON.stringify(L)),name:(L.name||'Team')+' (copy)',group:nid,vname:'',pickedAt:0,ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});location.hash='#list-'+nid;toast('List duplicated.')}catch(e){fail(e)}},
@@ -6989,7 +7006,7 @@ const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=
   delLedger:()=>isAdm(),
   editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:id=>canTeam(P(id)?.teamId),delPlayer:id=>canTeam(P(id)?.teamId),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:id=>canTeam(P(id)?.teamId),addInj:id=>canTeam(P(id)?.teamId),delEv:id=>canTeam(P(id)?.teamId),delInj:id=>canTeam(P(id)?.teamId),
   report:id=>canMatch(S.data.matches.get(id)),unplay:id=>canMatch(S.data.matches.get(id)),
-  lAdd:id=>canList(draftOf(id)),lVariant:id=>canList(draftOf(id)),varHelp:()=>true,lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
+  lAdd:id=>canList(draftOf(id)),lVariant:id=>canList(draftOf(id)),varHelp:()=>true,lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lStaff:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
 };
 
 const RULES_ACT={

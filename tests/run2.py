@@ -171,7 +171,12 @@ with sync_playwright() as p:
     def addpos(i, n=1):
         for _ in range(n): page.click(f'[data-act=lAdd][data-i="{i}"]'); settle()
     addpos(0, 11)  # Human Lineman x11 = 550
-    page.fill('#l-rr', '3'); page.dispatch_event('#l-rr', 'change'); settle()
+    def setstaff(k, target):
+        while int(page.inner_text(f'#l-{k}')) < target:
+            page.click(f'[data-act=lStaff][data-k={k}][data-d="1"]'); settle()
+        while int(page.inner_text(f'#l-{k}')) > target:
+            page.click(f'[data-act=lStaff][data-k={k}][data-d="-1"]'); settle()
+    setstaff('rr', 3)
     def setsk(i, slot, v):
         page.select_option(f'#l-s{slot}-{i}', v); settle()
     setsk(0, 0, 'Block')             # primary elite 30
@@ -199,7 +204,7 @@ with sync_playwright() as p:
     for i in (6, 4, 3):  # back to Block, Dodge, Wrestle+Tackle = 130k Skill Gold
         setsk(i, 1, ''); setsk(i, 0, '')
     v = tiles(); assert v[1] == '130/160k' and v[2] == '0/30k', v
-    page.fill('#l-rr', '8'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(80)   # +250k = 950k
+    setstaff('rr', 8); page.wait_for_timeout(80)                                                  # +250k = 950k
     addpos(0, 3)                                                                                  # +150k = 1100k
     v = tiles(); assert v[0] == '1100/1080k' and v[2] == '20/30k', v
     t = text(page); assert 'Over budget' not in t and '20k of the 30k Flowing Funds used' in t and 'Legal' in t, t[:900]
@@ -212,7 +217,7 @@ with sync_playwright() as p:
     assert page.eval_on_selector('#app .tile .v', 'e=>e.style.color') == 'var(--red)'
     setsk(4, 0, ''); setsk(3, 0, '')
     for i in (13, 12, 11): page.click(f'[data-act=lDel][data-i="{i}"]'); page.wait_for_timeout(60)
-    page.fill('#l-rr', '3'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(80)
+    setstaff('rr', 3); page.wait_for_timeout(80)
     v = tiles(); assert v[0] == '700/1080k' and v[1] == '130/160k', v
     setsk(6, 0, 'Fend'); setsk(6, 1, 'Pro')
     # stars not allowed tier 3

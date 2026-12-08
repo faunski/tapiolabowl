@@ -210,16 +210,22 @@ with sync_playwright() as p:
 
     # ---------- Flowing Funds: one pool for both budgets (Norse: tier 4, 1100k + 190k Skill Gold + 30k)
     go(page, 'list-l1')
+    def setstaff(k, target):
+        while int(page.inner_text(f'#l-{k}')) < target:
+            page.click(f'[data-act=lStaff][data-k={k}][data-d="1"]'); page.wait_for_timeout(80)
+        while int(page.inner_text(f'#l-{k}')) > target:
+            page.click(f'[data-act=lStaff][data-k={k}][data-d="-1"]'); page.wait_for_timeout(80)
     tiles = lambda: page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
     assert tiles()[:3] == ['550/1100k', '0/190k', '0/30k'], tiles()
     assert page.locator('#l-ff').count() == 0
-    page.fill('#l-rr', '8'); page.dispatch_event('#l-rr', 'change'); page.wait_for_timeout(200)   # Norse re-rolls 60k: +480 = 1030k
+    setstaff('rr', 8); page.wait_for_timeout(120)                                               # Norse re-rolls 60k: +480 = 1030k
     page.fill('#l-ind-chef', '1'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(200)   # +300 = 1330k: 230 over
     t = text(page); assert 'Over budget: 230k over the team budget, 230k in all, but Flowing Funds only cover 30k.' in t, t[:1500]
-    page.fill('#l-ind-chef', '0'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(200); page.fill('#l-ac', '6'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(200)   # +60 = 1090k
+    page.fill('#l-ind-chef', '0'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(200); setstaff('ac', 6); page.wait_for_timeout(120)   # +60 = 1090k
     page.fill('#l-ind-kegs', '1'); page.dispatch_event('#l-ind-kegs', 'change'); page.wait_for_timeout(200)   # +50 = 1140k: 40 over
     assert 'Flowing Funds only cover 30k' in text(page)
-    page.fill('#l-ch', '1'); page.dispatch_event('#l-ch', 'change'); page.wait_for_timeout(200); page.fill('#l-ac', '4'); page.dispatch_event('#l-ac', 'change'); page.wait_for_timeout(200)   # 1130k: 30 over
+    assert page.is_disabled('[data-act=lStaff][data-k=ch][data-d="1"]')                         # out of gold: can't buy more staff
+    setstaff('ac', 4); setstaff('ch', 1); page.wait_for_timeout(120)                            # 1130k: 30 over
     v = tiles(); t = text(page); assert v[0] == '1130/1100k' and v[2] == '30/30k' and 'Over budget' not in t and '30k of the 30k Flowing Funds used (30k over the team budget).' in t, (v, t[:1200])
     page.wait_for_timeout(1300)
     page.click('[data-act=lPrint]'); page.wait_for_timeout(300)
