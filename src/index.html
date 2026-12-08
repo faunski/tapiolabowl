@@ -1025,6 +1025,10 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=friendly]{--ma:var(--mk-friendly);--ma-hi:var(--mk-friendly-hi)}
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=lists]{--ma:var(--mk-lists);--ma-hi:var(--mk-lists-hi)}
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=playoff]{--ma:var(--mk-playoff);--ma-hi:var(--mk-playoff-hi)}
+/* match banners: the match type written small in the bottom left corner (the colour shows it too) */
+.big.mhead[data-mk]{position:relative}
+.big.mhead[data-mk]::before{position:absolute;left:22px;bottom:6px;z-index:2;pointer-events:none;font:700 10.5px/1 Barlow,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ma-hi);opacity:.9}
+.big.mhead[data-mk=league]::before{content:"League"}.big.mhead[data-mk=friendly]::before{content:"Friendly"}.big.mhead[data-mk=playoff]::before{content:"Playoff"}.big.mhead[data-mk=lists]::before{content:"One-off friendly"}
 .livebar{background:linear-gradient(165deg,rgba(44,18,22,.88),rgba(18,14,18,.90));color:#f7f1e3;border:1px solid rgba(220,62,62,.58);box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,140,140,.14);transition:border-color .18s,transform .18s,box-shadow .18s}
 .livebar:hover{border-color:rgba(240,86,86,.85);transform:translateY(-1px);box-shadow:0 10px 26px rgba(0,0,0,.28)}
 .livebar .mute{color:#d7c9c9}.livebar .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.24);color:#fff}
