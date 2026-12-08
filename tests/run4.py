@@ -55,19 +55,24 @@ with sync_playwright() as p:
     assert v[0] == '550k' and v[3] == '635k', v          # reds 450 + 2 journeymen; blues 635
     assert 'Needs 2 journeymen' in t and 'favourites by 85k' in t, t[:800]
     # favourite (blues) buys kegs from treasury -> petty 135
-    page.click('[data-act=preInd][data-k=a]'); page.wait_for_timeout(100)
-    assert page.eval_on_selector_all('#dlgForm [name=src] option', 'os=>os.map(o=>o.value)') == ['treasury', 'free']
-    fill(page, {'k': 'kegs'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    page.click('[data-act=preInd][data-k=a]'); page.wait_for_timeout(120)
+    assert page.eval_on_selector_all('#dlgForm [data-ind-src]', 'bs=>bs.map(b=>b.getAttribute("data-ind-src"))') == ['treasury', 'free']
+    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(200)
+    page.click('#dlgForm [data-close]'); page.wait_for_timeout(150); assert not dlg(page)
     pt = page.inner_text('.petty'); assert 'petty cash left' in pt.lower() and '135k' in pt and 'of 135k total' in pt and '50k of 50k left' in pt, pt
     assert 'added to the underdog' in text(page)
     page.screenshot(path=OUT + '/petty-light.png', full_page=True); page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(60); page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(100); page.screenshot(path=OUT + '/petty-dark-390.png', full_page=True); page.set_viewport_size({'width': 1280, 'height': 900}); page.evaluate('document.documentElement.dataset.theme="light"')
-    page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(100)
-    fill(page, {'k': 'bribes'}); submit(page); assert not dlg(page)   # 100 petty
-    page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(100); fill(page, {'k': 'kegs'}); submit(page)
-    assert dlg(page) and 'only 35k petty cash' in page.inner_text('#dmsg'), page.inner_text('#dmsg')
-    fill(page, {'src': 'treasury'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')   # 50 from treasury
-    page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(100); fill(page, {'k': 'mascot', 'src': 'treasury'}); submit(page)
-    assert dlg(page) and 'at most 50k' in page.inner_text('#dmsg'); page.click('#dlgForm [data-close]')
+    page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(120)
+    assert '135k' in page.inner_text('#indModal .ind-hud')
+    page.click('#dlgForm [data-ind-add="bribes"]'); page.wait_for_timeout(200)   # 100 petty -> 35k left
+    assert '35k' in page.inner_text('#indModal .ind-hud')
+    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(150)
+    assert 'only 35k petty cash' in page.inner_text('#indMsg'), page.inner_text('#indMsg')
+    page.click('#dlgForm [data-ind-src="treasury"]'); page.wait_for_timeout(80)
+    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(200)     # 50 from treasury
+    page.click('#dlgForm [data-ind-add="mascot"]'); page.wait_for_timeout(150)
+    assert 'at most 50k' in page.inner_text('#indMsg'), page.inner_text('#indMsg')
+    page.click('#dlgForm [data-close]'); page.wait_for_timeout(150); assert not dlg(page)
     led = store(page, 'ledger'); assert any(e['amount'] == -50 and e['teamId'] == 'blues' for e in led.values()) and any(e['amount'] == -50 and e['teamId'] == 'reds' for e in led.values())
     assert not any(e['amount'] == -100 for e in led.values())  # petty cash not charged
     # fans: roll buttons

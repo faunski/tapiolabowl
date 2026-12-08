@@ -129,9 +129,9 @@ with sync_playwright() as p:
     put(page, 'teams/foes', {'name': 'Foes', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'fans': 1, 'ownerId': ''})
     put(page, 'matches/mm', {'kind': 'league', 'round': 1, 'home': tid, 'away': 'foes', 'status': 'scheduled', 'createdAt': 1})
     go(page, 'team-' + tid); page.click('a[href="#pre-mm"]'); page.wait_for_timeout(300); page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(150)
-    assert page.locator('#dlgForm [name=cost]').get_attribute('readonly') is not None
-    page.evaluate("document.querySelector('#dlgForm [name=cost]').value='0'"); submit(page); page.wait_for_timeout(300)
-    ind = store(page, 'teams')[tid]['inducements'][0]; assert ind['cost'] > 0, ind
+    assert page.locator('#dlgForm [name=cost]').count() == 0 and page.locator('#dlgForm [data-ind-add="kegs"]').count() == 1
+    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(250); page.click('#dlgForm [data-close]'); page.wait_for_timeout(150)
+    ind = store(page, 'teams')[tid]['inducements'][0]; assert ind['cost'] == 50, ind
 
     # ---------- after the start: fans locked for coaches, team roster locked
     put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': True}); go(page, 'team-' + tid)

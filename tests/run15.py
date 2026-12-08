@@ -56,7 +56,9 @@ with sync_playwright() as p:
     J = [p for p in store(page, 'players').values() if p.get('journeyman')]
     assert len(J) == 2 and all(p['teamId'] == 'reds' and p['posKey'] == 'Human Lineman' and p['paid'] == 0 and 'Loner (4+)' in p['skills'] and p['jmMatch'] == 'm1' for p in J), J
     assert len({p['num'] for p in J} | {i + 1 for i in range(9)}) == 11   # numbers 10 and 11, no clashes
-    assert page.locator('[data-act=addJourney]').count() == 0 and text(page).count('Journeyman') >= 2
+    assert page.locator('[data-act=addJourney]').count() == 0 and '2 JM' in page.inner_text('#plfold-h summary')
+    page.click('#plfold-h summary'); page.wait_for_timeout(120)
+    assert text(page).count('Journeyman') >= 2
     page.screenshot(path=OUT + '/jm-pre.png', full_page=True)
     jids = [k for k, p in store(page, 'players').items() if p.get('journeyman')]
     page.click('[data-act=startLive]'); page.wait_for_timeout(300)

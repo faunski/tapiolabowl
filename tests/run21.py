@@ -61,32 +61,28 @@ with sync_playwright() as p:
     put(page, 'matches/m1', {'kind': 'league', 'round': 1, 'date': '2026-12-06', 'home': 'reds', 'away': 'blues', 'status': 'scheduled', 'createdAt': 1})
     as_user(page, 'own', True, 'pre-m1'); page.wait_for_timeout(300)
 
-    # ---------- desktop: the usual header and heading; the squad list shows positions and characteristics
+    # ---------- desktop: the usual header and heading; the collapsible roster shows positions, stats, MNG injuries, and zero checkboxes
     assert vis(page, 'header.top') and not vis(page, '#app .fbar') and vis(page, '#app h2.crh')
+    assert page.locator('#app .plr input').count() == 0 and page.locator('[data-act=plSet]').count() == 0
+    put(page, 'players/r11', {**store(page, 'players')['r11'], 'inj': [{'kind': 'sh', 'date': '2026-12-01', 'gp': 0}]})
+    go(page, 'pre-m1'); page.wait_for_timeout(200)
+    assert '11 fit' in page.inner_text('#plfold-h summary') and '1 MNG' in page.inner_text('#plfold-h summary')
+    page.click('#plfold-h summary'); page.wait_for_timeout(120)
     rows = page.locator('#app .plist').first.locator('.plr')
     assert rows.count() == 12
-    og = page.locator('#app .plr:has(input[value=r11])')
-    t = og.inner_text(); assert 'Grimm' in t and 'Ogre' in t and 'Mighty Blow' in t and 'Block' in t and '10+' in t, t
+    og = page.locator('#app .plr[data-pid=r11]')
+    t = og.inner_text(); assert 'Grimm' in t and 'Ogre' in t and 'MNG' in t and 'Mighty Blow' in t and 'Block' in t and '10+' in t, t
+    assert 'off' in og.get_attribute('class')
     assert og.locator('.plst span').all_inner_texts() == ['MA\n5', 'ST\n5', 'AG\n4+', 'PA\n5+', 'AV\n10+'], og.locator('.plst span').all_inner_texts()
-    assert page.inner_text('#plc-h') == '12' and '12 of 12 ticked' in page.inner_text('#app .plhead')
     page.screenshot(path=OUT + '/squad-light.png', full_page=True)
-    # untick by tapping anywhere on the row: counted at once, the row dims
-    page.locator('#app .plr:has(input[value=r3]) .plm').click(); page.wait_for_timeout(80)
-    assert page.inner_text('#plc-h') == '11' and 'off' in page.get_attribute('#app .plr:has(input[value=r3])', 'class')
-    # None, then All
-    page.click('[data-act=plSet][data-k=h][data-v=none]'); page.wait_for_timeout(150)
-    assert page.inner_text('#plc-h') == '0' and page.locator('#app .plist').first.locator('input:checked').count() == 0
-    page.click('[data-act=plSet][data-k=h][data-v=all]'); page.wait_for_timeout(150)
-    assert page.inner_text('#plc-h') == '12'
-    page.locator('#app .plr:has(input[value=r11])').click(); page.wait_for_timeout(80)   # the Ogre sits this one out
     page.click('[data-act=savePre]'); page.wait_for_timeout(300)
     assert sorted(store(page, 'matches')['m1']['pre']['plH']) == sorted(f'r{i}' for i in range(11))
-    # a coach from outside the match sees the list but can't change it
+    # a coach from outside the match sees the roster read-only too
     put(page, 'members/u3', {'name': 'Three', 'createdAt': 3}); put(page, 'roles/u3', {'role': 'coach'})
     as_user(page, 'u3', False, 'pre-m1'); page.wait_for_timeout(300)   # a coach from outside this match
-    assert page.locator('#app .plr input:disabled').count() == 23 and page.locator('[data-act=plSet]').count() == 0
+    assert page.locator('#app .plr input').count() == 0 and '11 fit' in page.inner_text('#plfold-h summary')
     as_user(page, 'own', True, 'pre-m1'); page.wait_for_timeout(300)
-    assert page.inner_text('#plc-h') == '11'
+    assert '11 fit' in page.inner_text('#plfold-h summary')
 
     # ---------- phone: pre-game
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(250)
@@ -96,6 +92,7 @@ with sync_playwright() as p:
     act = page.locator('#app .flowact').bounding_box(); assert abs(act['y'] + act['height'] - 844) < 2, act   # Kick off pinned to the bottom
     assert vis(page, '#app .flowact [data-act=startLive]') and not vis(page, '#app .flowact .ghost')
     page.screenshot(path=OUT + '/flow-pre-390.png')
+    page.click('#plfold-h summary'); page.wait_for_timeout(100)
     page.locator('#app .plist').first.scroll_into_view_if_needed(); page.wait_for_timeout(100)
     page.screenshot(path=OUT + '/flow-squad-390.png')
     page.evaluate('window.scrollTo(0,document.body.scrollHeight)'); page.wait_for_timeout(100)

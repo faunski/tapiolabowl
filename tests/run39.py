@@ -39,8 +39,9 @@ with sync_playwright() as p:
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
     page.goto(PAGE); as_user(page, 'own', True)
     put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
+    put(page, 'members/u1', {'name': 'One', 'createdAt': 1}); put(page, 'roles/u1', {'role': 'coach'})
     put(page, 'members/u2', {'name': 'Two', 'createdAt': 1}); put(page, 'roles/u2', {'role': 'coach'})
-    put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 0, 'rerollCost': 50, 'fans': 2, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
+    put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 0, 'rerollCost': 50, 'fans': 2, 'ownerId': 'u1', 'c1': '#aa2222', 'c2': '#ffffff'})
     put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 0, 'rerollCost': 60, 'fans': 3, 'ownerId': 'u2', 'c1': '#2233aa', 'c2': '#ffffff'})
     for t in ['reds', 'blues']: put(page, f'ledger/l{t}', {'teamId': t, 'amount': 1000, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
     for i in range(11): put(page, f'players/r{i}', {'teamId': 'reds', 'num': i + 1, 'name': f'Red{i+1}', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'pri': 'G', 'sec': 'ASD', 'status': 'active', 'adv': []})
@@ -59,25 +60,43 @@ with sync_playwright() as p:
     assert page.url.endswith('#match-m1') and 'Pre-game has started' in text(page) and page.locator("#app a.livebar[href='#pre-m1']").count() == 1
     assert 'watching the pre-game live' in (go(page, 'pre-m1') or text(page))
 
-    # ---------- the Blues coach rolls their fans and the weather: each roll is saved for everyone and locked
+    # ---------- the Blues coach rolls their fans, weather, stadium & secret objective: each roll locks and secrets stay hidden from the opponent
     as_user(page, 'u2', False, 'pre-m1'); page.wait_for_timeout(200)
+    assert page.locator('[data-prepl]').count() == 0 and page.locator('#pre-stadium').count() == 0 and page.locator('.pre-obj').count() == 0
     page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(300)
     pre = M1(page)['pre']; assert 1 <= pre['d3A'] <= 3 and pre['d3ALock']['how'] == 'rolled' and pre['d3ALock']['name'] == 'Two', pre
     assert page.locator('[data-act=preRoll][data-k=d3A]').count() == 0 and page.is_disabled('#pre-d3a') and 'rolled by Two' in text(page)
     page.click('[data-act=preWx]'); page.wait_for_timeout(300)
     pre = M1(page)['pre']; assert pre['weather'] and pre['wxLock']['how'] == 'rolled' and pre['wxRoll'], pre
     assert page.locator('[data-act=preWx]').count() == 0 and page.is_disabled('#pre-wxsel')
+    # Stadium optional toggle + one-time roll lock
+    page.check('[data-pre=useSt]'); page.wait_for_timeout(200)
+    assert page.locator('#pre-stadium').count() == 1 and page.locator('[data-act=preStRoll]').count() == 1
+    page.click('[data-act=preStRoll]'); page.wait_for_timeout(300)
+    pre = M1(page)['pre']; assert pre['stadium'] and pre['stLock']['how'] == 'rolled' and pre['stRoll'], pre
+    assert page.locator('[data-act=preStRoll]').count() == 0 and page.is_disabled('#pre-stadium') and page.is_disabled('[data-pre=useSt]')
+    # Secret objectives optional toggle + one-time roll lock + private to rolling coach
+    page.check('[data-pre=useObj]'); page.wait_for_timeout(200)
+    assert page.locator('[data-act=preObjRoll][data-k=a]').count() == 1 and page.locator('[data-act=preObjRoll][data-k=h]').count() == 0
+    page.click('[data-act=preObjRoll][data-k=a]'); page.wait_for_timeout(300)
+    pre = M1(page)['pre']; assert pre['objA']['name'] and pre['objALock']['how'] == 'rolled', pre
+    away_obj_name = pre['objA']['name']
+    assert away_obj_name in text(page) and page.locator('[data-act=preObjRoll][data-k=a]').count() == 0 and page.is_disabled('[data-pre=useObj]')
     assert page.locator('[data-act=preReset]').count() == 0   # only admins can reset a roll
-    # the line-up is shared too
-    page.locator("[data-prepl=a][value=b3]").uncheck(); page.wait_for_timeout(300)
-    assert 'b3' not in M1(page)['pre']['plA'] and len(M1(page)['pre']['plA']) == 10
     page.screenshot(path=OUT + '/g3-pre-coach.png', full_page=True)
-    # ---------- the commissioner sees who rolled and can reset a roll made by mistake
+    # opponent coach (Reds) does NOT see Blues' secret objective, only that one was drawn; can draw their own
+    as_user(page, 'u1', False, 'pre-m1'); page.wait_for_timeout(200)
+    away_box = page.locator('#app .obj-side').nth(1).inner_text()
+    assert away_obj_name not in away_box and 'hidden until revealed' in away_box and page.locator('#pre-obja').count() == 0, away_box
+    assert page.locator('[data-act=preObjRoll][data-k=h]').count() == 1
+    # ---------- the commissioner sees both secret objectives and who rolled, and can reset any roll made by mistake
     as_user(page, 'own', True, 'pre-m1'); page.wait_for_timeout(200)
-    assert page.locator('[data-act=preReset]').count() == 2
-    page.click('[data-act=preReset][data-k=d3A]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
-    pre = M1(page)['pre']; assert not pre['d3A'] and pre['d3ALock'] is None and pre['wxLock'], pre
-    assert 'b3' not in pre['plA']
+    assert away_obj_name in text(page) and page.locator('[data-act=preReset]').count() == 4
+    page.click('[data-act=preReset][data-k=d3A]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    page.click('[data-act=preReset][data-k=st]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    page.click('[data-act=preReset][data-k=objA]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    pre = M1(page)['pre']
+    assert not pre['d3A'] and pre['d3ALock'] is None and not pre['stadium'] and pre['stLock'] is None and pre['objA'] is None and pre['objALock'] is None and pre['wxLock'], pre
 
     # ---------- live: a Turnover button for the team whose turn it is
     put(page, 'matches/m1', {**M1(page), 'phase': 'live', 'live': {'on': True, 'half': 1, 'turnH': 1, 'turnA': 0, 'active': 'h', 'hs': 0, 'as': 0, 'hcas': 0, 'acas': 0, 'startedAt': 1, 'updatedAt': 1}})

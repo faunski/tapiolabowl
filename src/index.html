@@ -664,13 +664,20 @@ textarea{min-height:110px;resize:vertical}
 .danger-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px}
 .danger-row>div{flex:1 1 320px;min-width:0}
 .danger-row p{margin:4px 0 0}
-/* pre-game squad: one row per player, like the roster, with a tick for who plays */
-.plhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:18px 0 8px}.plhead h4{margin:0}
+/* pre-game squad: collapsible roster showing fit players, MNG injuries, and needed journeymen */
+.plfold{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--glass-soft);overflow:hidden}
+.plfold>summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:8px 12px;cursor:pointer;list-style:none}
+.plfold>summary::-webkit-details-marker{display:none}
+.plfold>summary h4{display:flex;align-items:center;gap:8px;margin:0;font-size:16px}
+.plfold>summary h4::before{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
+.plfold[open]>summary h4::before{transform:rotate(45deg)}
+.plfold-sum{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px}
 .plist{border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.plr{display:grid;grid-template-columns:26px 30px minmax(0,1fr) auto;grid-template-areas:"cb n nm st" "cb n sk sk";align-items:center;column-gap:8px;padding:8px 10px;border-top:1px solid var(--line);cursor:pointer;background:var(--card)}
-.plr:first-child{border-top:0}.plr:hover{background:var(--soft)}
-.plr input{grid-area:cb;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--acc)}
-.plr.off{background:color-mix(in srgb,var(--soft) 60%,var(--card))}.plr.off>:not(input){opacity:.5}
+.plfold .plist{border:0;border-top:1px solid var(--line);border-radius:0}
+.plr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"n nm st" "n sk sk";align-items:center;column-gap:8px;padding:7px 10px;border-top:1px solid var(--line);background:var(--card)}
+.plr:first-child{border-top:0}
+.plr.off{background:color-mix(in srgb,var(--soft) 60%,var(--card));opacity:.58}
+.plr.jm-need{background:color-mix(in srgb,var(--gold) 8%,var(--card));border-top-style:dashed}
 .pln{grid-area:n;font:800 18px/1 "Saira Condensed",sans-serif;text-align:center;color:var(--mute)}
 .plm{grid-area:nm;min-width:0;display:flex;flex-direction:column;line-height:1.2}.plm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plp{font-size:13px;color:var(--mute);overflow-wrap:anywhere}.plp .pill{margin-left:4px;vertical-align:1px}
@@ -735,8 +742,8 @@ textarea{min-height:110px;resize:vertical}
   html[data-flow] .flowact .btn{flex:1 1 0;justify-content:center;min-height:54px;padding:0 10px;text-align:center}html[data-flow] .flowact .btn.pri{flex-grow:1.6}
   /* pre-game */
   html[data-flow] .hero{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}html[data-flow] .hero .tile{padding:8px 9px}html[data-flow] .hero .tile .v{font-size:23px}html[data-flow] .hero .tile .k{font-size:12px;line-height:1.25}
-  html[data-flow] .wxcard{padding:10px 12px;gap:10px}
-  .plr{padding:9px 8px;column-gap:7px;grid-template-columns:26px 24px minmax(0,1fr) auto}.plst{gap:2px}.plst span{min-width:25px;font-size:14.5px}
+  html[data-flow] .wxcard,html[data-flow] .pre-strip{padding:9px 10px;gap:8px}
+  .plr{padding:8px 8px;column-gap:7px;grid-template-columns:24px minmax(0,1fr) auto}.plst{gap:2px}.plst span{min-width:25px;font-size:14.5px}
   /* live */
   html[data-flow] .big{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);text-align:center;gap:8px;padding:12px 8px}
   html[data-flow] .big .tn,html[data-flow] .big .tn.r{flex-direction:column;gap:4px;font-size:16px;justify-self:stretch;justify-content:center}html[data-flow] .big .tn.r{flex-direction:column-reverse}
@@ -768,12 +775,55 @@ textarea{min-height:110px;resize:vertical}
 .lv-obj-act{display:inline-flex;align-items:center;gap:5px;flex:none}
 .lv-obj-act .btn{min-height:26px;padding:2px 8px;font-size:12px}
 .envgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.pre-cond{padding:12px 14px}
+.pre-cond-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.pre-cond-top h3{margin:0;font-size:19px}
+.pre-togs{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pre-tog{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--glass-bd);background:var(--glass-soft);font:600 13px/1.15 Barlow,sans-serif;cursor:pointer;user-select:none}
+.pre-tog:has(input:checked){border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 14%,var(--glass-soft));color:var(--ink)}
+.pre-tog:has(input:disabled){opacity:.68;cursor:default}
+.pre-tog input{width:15px!important;height:15px!important;min-height:0!important;margin:0;accent-color:var(--acc)}
+.pre-env{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin-top:10px}
+.pre-strip{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);min-width:0}
+.pre-strip-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pre-strip-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.pre-strip-r select,.pre-strip-r input{width:auto;min-height:32px;padding:4px 8px;font-size:13.5px}
+.pre-strip-d{font-size:12px;line-height:1.3;color:var(--mute);margin:0}
+.pre-obj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(max-width:680px){.pre-obj{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){html[data-flow] main .pre-strip-r select,html[data-flow] main .pre-strip-r input{min-height:40px;font-size:15px}}
 .optfold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
 .optfold>summary::-webkit-details-marker{display:none}
 .optfold>summary h3{display:flex;align-items:center;gap:8px;margin:0;font-size:18px}
 .optfold>summary h3::before{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
 .optfold[open]>summary h3::before{transform:rotate(45deg)}
-.obj-side{padding:12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);display:flex;flex-direction:column;gap:8px}
+.obj-side{padding:9px 11px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);display:flex;flex-direction:column;gap:6px}
+.obj-got{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;font-size:13.5px;line-height:1.25}
+/* ---------- interactive pre-game inducements picker ---------- */
+.ind-hud{padding:10px 12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.ind-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.ind-stat{padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.ind-stat-k{font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.ind-stat-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-top:3px}.ind-stat-v b{font:800 22px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}.ind-stat-v span{font-size:12.5px;color:var(--mute)}
+.ind-src{display:flex;flex-wrap:wrap;gap:6px}
+.ind-sb{flex:1 1 auto;min-height:34px;padding:5px 10px;border-radius:8px;border:1px solid var(--glass-bd);background:var(--card);color:var(--ink);font:600 13px/1.2 Barlow,sans-serif;cursor:pointer;text-align:center;transition:border-color .14s,background .14s}
+.ind-sb:hover{border-color:var(--brass)}
+.ind-sb[aria-pressed=true]{background:var(--pitch);border-color:var(--pitch);color:#fff}
+#indMsg:empty{display:none}#indMsg{margin-bottom:8px}
+.ind-list{display:grid;gap:6px;max-height:46vh;overflow-y:auto;padding-right:2px}
+.ind-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
+.ind-row.maxed{opacity:.62}
+.ind-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.ind-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14.5px;line-height:1.2}
+.ind-have{font:700 11.5px/1 Barlow,sans-serif;padding:2px 6px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute)}
+.ind-have.on{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));color:var(--acc)}
+.ind-act{flex:none;display:inline-flex;align-items:center;gap:8px}
+.ind-cost{font:800 17px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
+.ind-unavail{margin-top:8px;font-size:13px}.ind-unavail summary{cursor:pointer;color:var(--mute);padding:4px 0}
+.ind-cur{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.ind-cur-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ind-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:var(--glass-soft);border:1px solid var(--glass-bd);font-size:12.5px}
+.ind-chip button{border:0;background:none;color:var(--mute);cursor:pointer;padding:0 2px;font-size:13px;line-height:1;min-height:0}.ind-chip button:hover{color:var(--red)}
 .st-badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--brass) 16%,var(--soft));border:1px solid color-mix(in srgb,var(--brass) 35%,var(--line));color:var(--ink)}
 .big.mhead .st-badge{color:#f2ecdc;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
 .mextras{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
@@ -1009,8 +1059,8 @@ main h2{padding-bottom:7px;background:var(--brush) 0 100%/104px 10px no-repeat}
 .empty{background:color-mix(in srgb,var(--card) 40%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .rdiag,.profline{background:color-mix(in srgb,var(--bg) 42%,var(--glass))}
 .round h3,.lv .turn,.pc-stats span,.mstat,.thrank,.nmatch,.ndiff-row,.rsh>div,.h2side,.sk,.skc,.plst span,.rolled>b,.skdesc,.rchip,.tlc,.pill{background:var(--glass-soft)}
-.plr{background:color-mix(in srgb,var(--card) 22%,transparent)}.plr.off{background:color-mix(in srgb,var(--soft) 38%,transparent)}
-.plr:hover,.fx:hover,tbody tr:has(a[href^="#"]):hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.plr{background:color-mix(in srgb,var(--card) 22%,transparent)}.plr.off{background:color-mix(in srgb,var(--soft) 38%,transparent)}.plr.jm-need{background:color-mix(in srgb,var(--gold) 8%,var(--glass-soft))}
+.fx:hover,tbody tr:has(a[href^="#"]):hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
 .btn{background:var(--glass-hi)}.btn:hover{background:color-mix(in srgb,var(--soft) 55%,var(--glass-hi))}
 .torow .btn.tobtn{background:color-mix(in srgb,var(--red) 8%,var(--glass-hi))}.torow .btn.tobtn:hover{background:color-mix(in srgb,var(--red) 16%,var(--glass-hi))}
 input,select,textarea,.rsearch input{background:color-mix(in srgb,var(--bg) 68%,transparent)}
@@ -5145,23 +5195,130 @@ function staffAct(tid,el){
   return up?staffBuy(tid,k):staffRemove(tid,k);
 }
 function indForm(tid,ctx){
-  const t=T(tid),RT=TEAMS[t.raceKey],tt=RT||{rules:'',leagues:''},tr=teamMoney(t).treasury;
-  const keys=Object.keys(IND),I=ctx&&ctx.I;
-  const srcOpts=!ctx?null:ctx.role==='fav'?[['treasury','Treasury'],['free','Agreed with the opponent, no cost']]:ctx.role==='dog'?[['petty',`Petty cash (${fmtK(I.petty-I.pettySpent)} left)`],['treasury',`Treasury, up to 50k (${fmtK(Math.max(0,50-I.dogTreasury))} left)`],['free','Agreed with the opponent, no cost']]:[['free','Agreed with the opponent, no cost']];
-  openDlg('Add an inducement',`${ctx&&ctx.role==='eq'?'<p class="note small">Current team values are equal, so the rules give no inducements. Only add one if both coaches agree.</p>':''}<div class="fields">${sel('Inducement','k',[...keys.map(k=>[k,`${IND[k].n} (${IND[k].c(tt)}k)`]),['star','Star Player'],['other','Something else']],'kegs','full')}
-  ${fld('Name','name',IND.kegs.n,'maxlength="60"','full')}${fld('How many','qty',1,'type="number" min="1" max="9" inputmode="numeric"')}${fld('Price each (k)','cost',IND.kegs.c(tt),'type="number" min="0" step="5" inputmode="numeric"')}
-  ${srcOpts?sel('Paid with','src',srcOpts,srcOpts[0][0],'full'):`<div class="full">${chk(`Pay from the treasury (${fmtK(tr)} available)`,'pay',true)}</div>`}</div><p class="tiny mute" id="indWhy"></p>`,{submit:'Add',handler:async(g,fd)=>{
-    const k=g('k'),qty=Math.min(9,Math.max(1,int0(g('qty')))),cost=IND[k]?IND[k].c(tt):Math.min(1000,Math.max(0,Math.round(num(g('cost'))/5)*5)),name=IND[k]?IND[k].n:(g('name')||'Inducement'),tot=cost*qty;
-    if(IND[k]){if(RT&&IND[k].ok&&!IND[k].ok(RT))bad(`${IND[k].n}: ${IND[k].why}.`);const have=(t.inducements||[]).filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0);if(have+qty>indMax(IND[k],RT))bad(`${IND[k].n}: at most ${indMax(IND[k],RT)} per game.`)}
-    let src=srcOpts?g('src'):(fd.has('pay')?'treasury':'');
-    if(ctx){if(src==='petty'&&I.pettySpent+tot>I.petty)bad(`That needs ${fmtK(tot)} but only ${fmtK(I.petty-I.pettySpent)} petty cash is left.`);
-      if(src==='treasury'&&ctx.role==='dog'&&I.dogTreasury+tot>50)bad(`The underdog may add at most 50k from its treasury (${fmtK(50-I.dogTreasury)} left).`);
-      if(src==='treasury'&&tot>tr)bad(`Only ${fmtK(tr)} in the treasury.`)}
-    const item={id:uid(),k,name,qty,cost,...(src?{src}:{}),...(ctx?{mid:ctx.mid}:{})};
-    const cur=T(tid);await saveTeam(cur,{inducements:[...(cur.inducements||[]),item]},src==='treasury'?{amount:-tot,note:'Inducement: '+(qty>1?qty+' × ':'')+name}:null);toast('Inducement added.')}});
-  const upd=()=>{const k=dform.k.value,d=IND[k];dform.cost.readOnly=!!d;dform.name.readOnly=!!d;if(d){dform.name.value=d.n;dform.cost.value=d.c(tt)}else{dform.name.value='';dform.cost.value=0}
-    $('#indWhy').textContent=d&&d.ok?(RT&&!d.ok(RT)?`Not available: ${d.why}.`:d.why+'.'):k==='star'?'Type the Star Player’s name and fee.':''};
-  dform.k.addEventListener('change',upd);upd();
+  if(!T(tid))return;
+  const st={tab:'std',src:'',q:'',msg:'',err:false};
+  let busy=false;
+  openDlg(`Inducements — ${tname(tid)}`,'<div id="indModal"></div>',{submit:'',wide:true,top:true});
+  const box=()=>$('#indModal');
+  const setMsg=(m,err=true)=>{st.msg=m;st.err=err;const el=$('#indMsg');if(el)el.innerHTML=m?`<p class="${err?'err':'small'}" style="margin:0">${esc(m)}</p>`:''};
+  const ctxState=()=>{
+    const cur=T(tid),m=ctx?M(ctx.mid):null,I=m?preState(m):null;
+    const tr=cur?teamMoney(cur).treasury:0;
+    const role=ctx&&m?(I?.fav===sideOf(m,tid)?'fav':I?.dog===sideOf(m,tid)?'dog':'eq'):null;
+    const pettyLeft=role==='dog'&&I?Math.max(0,I.petty-I.pettySpent):0;
+    const dogTrCap=role==='dog'&&I?Math.max(0,50-I.dogTreasury):0;
+    const dogTrLeft=role==='dog'?Math.min(tr,dogTrCap):tr;
+    const srcOpts=!ctx?[['treasury',`Treasury (${fmtK(tr)})`],['','Free / already paid']]
+      :role==='fav'?[['treasury',`Treasury (${fmtK(tr)})`],['free','Agreed / no cost']]
+      :role==='dog'?[['petty',`Petty cash (${fmtK(pettyLeft)} left)`],['treasury',`Dip into treasury (${fmtK(dogTrLeft)} left)`],['free','Agreed / no cost']]
+      :[['free','Agreed / no cost']];
+    return {cur,m,I,tr,role,pettyLeft,dogTrCap,dogTrLeft,srcOpts};
+  };
+  const buyInd=async({k,name,qty,cost,slots=1})=>{
+    if(busy)return;const S1=ctxState(),{cur,I,tr,role,pettyLeft,dogTrCap}=S1;if(!cur)return;
+    const RT=TEAMS[cur.raceKey],tt=RT||{rules:'',leagues:''};
+    qty=Math.min(9,Math.max(1,int0(qty)));
+    if(IND[k]){
+      cost=IND[k].c(tt);name=IND[k].n;
+      if(RT&&IND[k].ok&&!IND[k].ok(RT))return setMsg(`${name}: ${IND[k].why}.`);
+      const have=(cur.inducements||[]).filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0);
+      if(have+qty>indMax(IND[k],RT))return setMsg(`${name}: at most ${indMax(IND[k],RT)} per game.`);
+    }else if(k==='star'){
+      const starCur=(cur.inducements||[]).filter(x=>x.k==='star');
+      const used=starCur.reduce((a,x)=>a+(starInfo(x.name)?.pair?2:1),0);
+      if(used+slots>2)return setMsg(used>=2?'At most 2 Star Players per game.':'Only 1 Star Player slot left.');
+    }else{
+      cost=Math.min(1000,Math.max(0,Math.round(num(cost)/5)*5));name=String(name||'').trim()||'Inducement';
+    }
+    const tot=cost*qty,src=S1.srcOpts.some(([v])=>v===st.src)?st.src:S1.srcOpts[0][0];
+    if(ctx){
+      if(src==='petty'&&I&&I.pettySpent+tot>I.petty)return setMsg(`That needs ${fmtK(tot)} but only ${fmtK(pettyLeft)} petty cash is left.`);
+      if(src==='treasury'&&role==='dog'&&I&&I.dogTreasury+tot>50)return setMsg(`The underdog may add at most 50k from its treasury (${fmtK(dogTrCap)} left).`);
+      if(src==='treasury'&&tot>tr)return setMsg(`Only ${fmtK(tr)} in the treasury.`);
+    }else if(src==='treasury'&&tot>tr)return setMsg(`Only ${fmtK(tr)} in the treasury.`);
+    const list=[...(cur.inducements||[])];
+    const idx=IND[k]?list.findIndex(x=>x.k===k&&(x.src||'')===(src||'')&&(!ctx||x.mid===ctx.mid)&&num(x.cost)===cost):-1;
+    if(idx>=0)list[idx]={...list[idx],qty:(int0(list[idx].qty)||1)+qty};
+    else list.push({id:uid(),k,name,qty,cost,...(src?{src}:{}),...(ctx?{mid:ctx.mid}:{})});
+    busy=true;setMsg('');
+    try{
+      await saveTeam(cur,{inducements:list},src==='treasury'?{amount:-tot,note:'Inducement: '+(qty>1?qty+' × ':'')+name}:null);
+      toast(`Added ${name}.`);draw();
+    }catch(e){console.error(e);fail(e);setMsg('Not saved.')}finally{busy=false}
+  };
+  const draw=()=>{
+    const el=box();if(!el)return;
+    const S1=ctxState(),{cur,I,tr,role,pettyLeft,dogTrCap,srcOpts}=S1;if(!cur)return;
+    if(!st.src||!srcOpts.some(([v])=>v===st.src))st.src=srcOpts[0][0];
+    const RT=TEAMS[cur.raceKey],tt=RT||{rules:'',leagues:''};
+    const sortK=Object.keys(IND).sort((a,b)=>IND[a].c(tt)-IND[b].c(tt)||IND[a].n.localeCompare(IND[b].n));
+    const ls=cur.raceKey?legalStars(cur.raceKey,'custom'):{allowed:false,legal:[]};
+    const starCur=(cur.inducements||[]).filter(x=>x.k==='star');
+    const starUsed=starCur.reduce((a,x)=>a+(starInfo(x.name)?.pair?2:1),0);
+    const hiredStars=new Set(starCur.map(x=>starKey(x.name)).filter(Boolean));
+    const curFavs=new Set();
+    for(const x of starCur){const sp=starInfo(x.name);const pf=sp&&RT&&starPlaysFor(sp,RT);if(pf&&pf.needFav)curFavs.add(pf.needFav)}
+    const curInd=cur.inducements||[];
+    const availGold=st.src==='petty'?pettyLeft:st.src==='treasury'?(role==='dog'?S1.dogTrLeft:tr):1e9;
+    const pct=role==='dog'&&I&&I.petty?Math.round(pettyLeft/I.petty*100):0;
+    const hudHtml=`<div class="ind-hud">
+      ${role==='eq'?'<p class="note small" style="margin:0">Current team values are equal — only add an inducement if both coaches agree.</p>':''}
+      <div class="ind-stats">
+        ${role==='dog'&&I?`<div class="ind-stat"><div class="ind-stat-k">Petty cash left</div><div class="ind-stat-v"><b>${fmtK(pettyLeft)}</b><span>of ${fmtK(I.petty)} (${fmtK(I.diff)} gap + ${fmtK(I.favSpent)} fav)</span></div><div class="pt-bar"><i style="width:${pct}%"></i></div></div>`:''}
+        <div class="ind-stat"><div class="ind-stat-k">${role==='dog'?'Treasury (up to 50k cap)':'Treasury'}</div><div class="ind-stat-v"><b>${COIN}${fmtK(tr)}</b>${role==='dog'?`<span>${fmtK(dogTrCap)} of 50k cap left</span>`:role==='fav'&&I?`<span>Spent so far: ${fmtK(I.favSpent)}</span>`:''}</div></div>
+      </div>
+      <div><div class="ind-stat-k" style="margin-bottom:5px">Pay with</div><div class="ind-src" role="group" aria-label="Payment source">${srcOpts.map(([v,lbl])=>`<button type="button" class="ind-sb" data-ind-src="${esc(v)}" aria-pressed="${st.src===v}">${esc(lbl)}</button>`).join('')}</div></div>
+    </div><div id="indMsg">${st.msg?`<p class="${st.err?'err':'small'}" style="margin:0">${esc(st.msg)}</p>`:''}</div>`;
+    let tabHtml='';
+    if(st.tab==='std'){
+      const elig=[],inelig=[];
+      for(const k of sortK){const d=IND[k];(!RT||!d.ok||d.ok(RT)?elig:inelig).push(k)}
+      const rowHtml=(k,ok)=>{const d=IND[k],cost=d.c(tt),mx=indMax(d,RT),have=curInd.filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0),atMax=have>=mx,can=ok&&!atMax&&cost<=availGold;
+        return `<div class="ind-row${atMax||!ok?' maxed':''}"><div class="ind-info"><div class="ind-title"><b>${esc(d.n)}</b><span class="ind-have${have?' on':''}">${have}/${mx}</span></div>${d.why?`<span class="tiny mute">${esc(d.why)}</span>`:''}</div><div class="ind-act"><span class="ind-cost">${fmtK(cost)}</span>${ok?`<button type="button" class="btn sm${can?' pri':''}" data-ind-add="${k}"${atMax?' disabled':''}>${atMax?'Max':'+ Add'}</button>`:'<span class="tiny mute">N/A</span>'}</div></div>`};
+      tabHtml=`<div class="ind-list">${elig.map(k=>rowHtml(k,true)).join('')}</div>
+      ${inelig.length?`<details class="ind-unavail"><summary>Unavailable for ${esc(RT?.n||cur.race)} (${inelig.length})</summary><div class="ind-list" style="margin-top:6px;max-height:28vh">${inelig.map(k=>rowHtml(k,false)).join('')}</div></details>`:''}`;
+    }else if(st.tab==='star'){
+      const q=st.q.trim().toLowerCase();
+      const stars=(ls.legal||[]).filter(sp=>!q||[sp.n,sp.sr,sp.sk||'',sp.needFav||'',...(sp.pair?sp.pair.flatMap(x=>[x.n,x.sk]):[])].join(' ').toLowerCase().includes(q));
+      const statLine=p=>`<div class="sp-stats">${p.lbl?`<span class="sp-pnm">${esc(p.lbl)}</span>`:''}<span class="sp-stat"><i>MA</i><b>${p.ma}</b></span><span class="sp-stat"><i>ST</i><b>${p.st}</b></span><span class="sp-stat"><i>AG</i><b>${tgt(p.ag)}</b></span><span class="sp-stat"><i>PA</i><b>${tgt(p.pa)}</b></span><span class="sp-stat"><i>AV</i><b>${p.av}+</b></span></div>`;
+      tabHtml=`<div class="sp-bar"><input id="indSpSearch" type="search" value="${esc(st.q)}" autocomplete="off" placeholder="Search legal Star Players for ${esc(RT?.n||cur.race)}…"><span class="pill${starUsed>=2?' gold':''}">${starUsed}/2 Star slots</span></div>
+      <div class="sp-list" style="max-height:44vh;overflow-y:auto">${stars.length?stars.map(sp=>{
+        const slots=sp.pair?2:1;let why='';
+        if(hiredStars.has(starKey(sp.n)))why='Hired';
+        else if(starUsed+slots>2)why=starUsed>=2?'Max 2':'Needs 2 slots';
+        else if(sp.needFav&&curFavs.size&&!curFavs.has(sp.needFav))why='Conflicts';
+        const profs=sp.pair?sp.pair.map(mp=>`${statLine({...mp,lbl:mp.n})}<div class="sp-sk">${esc(mp.sk)}</div>`).join('')+`<div class="sp-sk"><span class="star-sr">★ ${esc(sp.sr)}</span></div>`:`${statLine(sp)}<div class="sp-sk"><span class="star-sr">★ ${esc(sp.sr)}</span>${esc(sp.sk)}</div>`;
+        return `<div class="sp-card${why?' dis':''}"><div class="sp-top"><div class="sp-title"><b>${esc(sp.n)}</b>${sp.pair?'<span class="pill">Pair</span>':''}${sp.needFav?`<span class="pill">${esc(sp.needFav)}</span>`:''}</div><div class="sp-act"><span class="sp-cost">${sp.c}k</span><button type="button" class="btn sm${!why&&sp.c<=availGold?' pri':''}" data-ind-star="${esc(sp.n)}"${why?' disabled':''}>${why?esc(why):'+ Hire'}</button></div></div>${profs}</div>`}).join(''):'<p class="mute small" style="margin:8px 0">No matching Star Players.</p>'}</div>`;
+    }else{
+      tabHtml=`<div class="fields" style="margin-top:4px">
+        <label class="f full">Name<input id="indCustName" type="text" maxlength="60" placeholder="Custom inducement or house-rule item"></label>
+        <label class="f">How many<input id="indCustQty" type="number" min="1" max="9" value="1" inputmode="numeric"></label>
+        <label class="f">Price each (k)<input id="indCustCost" type="number" min="0" step="5" value="0" inputmode="numeric"></label>
+      </div><p style="margin:10px 0 0"><button type="button" class="btn pri" id="indCustAdd">Add custom inducement</button></p>`;
+    }
+    const curHtml=curInd.length?`<div class="ind-cur"><div class="ind-stat-k">Current inducements (${curInd.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0)}k total)</div><div class="ind-cur-list">${curInd.map(x=>`<span class="ind-chip">${int0(x.qty)>1?int0(x.qty)+' × ':''}<b>${esc(x.name)}</b> <span class="mute">${fmtK(num(x.cost)*(int0(x.qty)||1))} · ${x.src==='petty'?'Petty':x.src==='treasury'?'Treasury':x.src==='free'?'Free':'Earlier'}</span>${isAdm()?`<button type="button" data-ind-del="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button>`:''}</span>`).join('')}</div></div>`:'';
+    el.innerHTML=`${hudHtml}<div class="qrtabs" role="tablist"><button type="button" class="qrtab" data-ind-tab="std" aria-selected="${st.tab==='std'}">Inducements</button><button type="button" class="qrtab" data-ind-tab="star" aria-selected="${st.tab==='star'}">Star Players</button><button type="button" class="qrtab" data-ind-tab="custom" aria-selected="${st.tab==='custom'}">Custom</button></div>${tabHtml}${curHtml}`;
+    const spIn=$('#indSpSearch');if(spIn&&st.tab==='star'){spIn.focus();spIn.setSelectionRange(spIn.value.length,spIn.value.length)}
+  };
+  box()?.addEventListener('click',e=>{
+    const t=e.target.closest('[data-ind-src],[data-ind-tab],[data-ind-add],[data-ind-star],[data-ind-del],#indCustAdd');if(!t)return;
+    if(t.hasAttribute('data-ind-src')){st.src=t.getAttribute('data-ind-src');setMsg('');draw();return}
+    if(t.hasAttribute('data-ind-tab')){st.tab=t.getAttribute('data-ind-tab');setMsg('');draw();return}
+    if(t.hasAttribute('data-ind-add')){buyInd({k:t.getAttribute('data-ind-add'),qty:1});return}
+    if(t.hasAttribute('data-ind-star')){
+      const nm=t.getAttribute('data-ind-star'),sp=starInfo(nm);if(!sp)return;
+      buyInd({k:'star',name:sp.n,qty:1,cost:sp.c,slots:sp.pair?2:1});return;
+    }
+    if(t.id==='indCustAdd'){
+      buyInd({k:'other',name:$('#indCustName')?.value,qty:$('#indCustQty')?.value,cost:$('#indCustCost')?.value});return;
+    }
+    if(t.hasAttribute('data-ind-del')&&isAdm()){
+      const cur=T(tid),id=t.getAttribute('data-ind-del');if(!cur||busy)return;busy=true;
+      saveTeam(cur,{inducements:(cur.inducements||[]).filter(x=>x.id!==id)}).then(()=>{toast('Removed.');draw()}).catch(fail).finally(()=>{busy=false});
+    }
+  });
+  box()?.addEventListener('input',e=>{if(e.target.id==='indSpSearch'){st.q=e.target.value;draw()}});
+  draw();
 }
 /* ---------- match day: pre-game, live match, post-game ---------- */
 const M=id=>S.data.matches.get(id);
@@ -5182,7 +5339,7 @@ function ensurePreStarted(m){
   if(!m||m.status==='played'||m.phase||!canMatch(m)||preStartSent.has(m.id))return;
   preStartSent.add(m.id);
   const h=sideInfo(m,'h'),a=sideInfo(m,'a'),p=m.pre||{};
-  patch('matches',m.id,{phase:'pre',pre:{d3H:int0(p.d3H),d3A:int0(p.d3A),ffH:int0(p.ffH),ffA:int0(p.ffA),weather:p.weather||'',wxRoll:p.wxRoll||'',wxLock:p.wxLock||null,stadium:p.stadium||'',stRoll:p.stRoll||'',objH:p.objH||null,objA:p.objA||null,d3HLock:p.d3HLock||null,d3ALock:p.d3ALock||null,plH:Array.isArray(p.plH)?p.plH:(h?h.avail.map(x=>x.id):[]),plA:Array.isArray(p.plA)?p.plA:(a?a.avail.map(x=>x.id):[]),jmH:h?h.jm:0,jmA:a?a.jm:0,startedAt:p.startedAt||Date.now(),at:Date.now()}}).catch(()=>{preStartSent.delete(m.id)});
+  patch('matches',m.id,{phase:'pre',pre:{d3H:int0(p.d3H),d3A:int0(p.d3A),ffH:int0(p.ffH),ffA:int0(p.ffA),weather:p.weather||'',wxRoll:p.wxRoll||'',wxLock:p.wxLock||null,useSt:p.useSt!=null?!!p.useSt:!!(p.stadium||p.stLock),stadium:p.stadium||'',stRoll:p.stRoll||'',stLock:p.stLock||null,useObj:p.useObj!=null?!!p.useObj:!!(p.objH?.name||p.objA?.name||p.objHLock||p.objALock),objH:p.objH||null,objA:p.objA||null,objHLock:p.objHLock||null,objALock:p.objALock||null,d3HLock:p.d3HLock||null,d3ALock:p.d3ALock||null,plH:h?h.avail.map(x=>x.id):[],plA:a?a.avail.map(x=>x.id):[],jmH:h?h.jm:0,jmA:a?a.jm:0,startedAt:p.startedAt||Date.now(),at:Date.now()}}).catch(()=>{preStartSent.delete(m.id)});
 }
 function phaseRedirect(r){
   if(r.v!=='match'){seenMatchId='';seenMatchPhase=''}
@@ -5264,11 +5421,13 @@ function preState(m){
   if(fav){const F=info[fav],Dg=info[dog];info.favSpent=ind(F.tid,'treasury');info.petty=info.diff+info.favSpent;info.pettySpent=ind(Dg.tid,'petty');info.dogTreasury=ind(Dg.tid,'treasury')}
   return info;
 }
-/* pre-game: live-synced via m.pre in Firestore so all viewers see rolls and line-ups immediately */
+/* pre-game: live-synced via m.pre in Firestore so all viewers see rolls and rosters immediately */
 const preUi={};
 function preOf(m){
   const p=m.pre||{},h=sideInfo(m,'h'),a=sideInfo(m,'a'),u=preUi[m.id]||(preUi[m.id]={});
-  return {d3H:p.d3H||'',d3A:p.d3A||'',weather:p.weather||'',wxRoll:p.wxRoll||'',wxLock:p.wxLock||null,stadium:p.stadium||'',stRoll:p.stRoll||'',objH:p.objH||null,objA:p.objA||null,d3HLock:p.d3HLock||null,d3ALock:p.d3ALock||null,wxOther:!!u.wxOther,plH:Array.isArray(p.plH)?p.plH:(h?h.avail.map(x=>x.id):[]),plA:Array.isArray(p.plA)?p.plA:(a?a.avail.map(x=>x.id):[])};
+  const useSt=p.useSt!=null?!!p.useSt:!!(p.stadium||p.stLock);
+  const useObj=p.useObj!=null?!!p.useObj:!!(p.objH?.name||p.objA?.name||p.objHLock||p.objALock);
+  return {d3H:p.d3H||'',d3A:p.d3A||'',weather:p.weather||'',wxRoll:p.wxRoll||'',wxLock:p.wxLock||null,useSt,stadium:p.stadium||'',stRoll:p.stRoll||'',stLock:p.stLock||null,useObj,objH:p.objH||null,objA:p.objA||null,objHLock:p.objHLock||null,objALock:p.objALock||null,d3HLock:p.d3HLock||null,d3ALock:p.d3ALock||null,wxOther:!!u.wxOther,plH:h?h.avail.map(x=>x.id):[],plA:a?a.avail.map(x=>x.id):[]};
 }
 function prePatch(id,fields){
   const m=M(id);if(!m||!['pre','live'].includes(mPhase(m)))return Promise.resolve();
@@ -5281,12 +5440,9 @@ function prePatch(id,fields){
   return patch('matches',id,{phase:ph,pre:delta});
 }
 const whoName=()=>memberOf(S.me.id)?.name||(S.me.owner?'Commissioner':'');
-function plRow(p,s,on,dis){   // one player in the pre-game squad list: tick, number, name and position, characteristics, skills
+function plRow(p){   // one read-only player row in the collapsible pre-game roster
   const st=pStats(p),mng=pst(p.id).mng,sk=skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]));
-  return `<label class="plr${on?'':' off'}"><input type="checkbox" data-prepl="${s}" value="${esc(p.id)}"${on?' checked':''}${dis} aria-label="${esc(p.name||'Player')} plays">
-    <span class="pln">${esc(p.num??'')}</span><span class="plm"><b>${esc(p.name||'Unnamed')}</b><span class="plp">${esc(p.pos||'')}${mng?' <span class="pill red">MNG</span>':''}${p.journeyman?' <span class="pill">Journeyman</span>':''}</span></span>
-    <span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>
-    ${sk?`<span class="plsk">${sk}</span>`:''}</label>`;
+  return `<div class="plr${mng?' off':''}" data-pid="${esc(p.id)}"><span class="pln">${esc(p.num??'')}</span><span class="plm"><b>${esc(p.name||'Unnamed')}</b><span class="plp">${esc(p.pos||'')}${mng?' <span class="pill red">MNG</span>':''}${p.journeyman?' <span class="pill gold">Journeyman</span>':''}</span></span><span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>${sk?`<span class="plsk">${sk}</span>`:''}</div>`;
 }
 function flowBar(m,ph,score){   // phones only (CSS): replaces the site header on the pre-game, live and post-game pages
   const st=['pre','live','post'],i=st.indexOf(ph),nm=tid=>`<span class="fbn">${crest(T(tid),22)}<b>${esc(tname(tid))}</b></span>`;
@@ -5298,12 +5454,17 @@ function vPre(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist. <a class="btn sm" href="#fixtures">Back to fixtures</a></div>`;
   const I=preState(m);if(!I)return `<div class="empty">Both teams need to exist for the pre-game sequence.</div>`;
   ensurePreStarted(m);
-  const ed=canMatch(m)&&mPhase(m)==='pre',P=preOf(m),dis=ed?'':' disabled',adm=adminUI();
+  const ed=canMatch(m)&&mPhase(m)==='pre',P=preOf(m),adm=adminUI(),u=preUi[m.id]||(preUi[m.id]={});
   const wxLk=P.wxLock,wxLocked=!!wxLk&&!adm,wxDis=(!ed||wxLocked)?' disabled':'';
-  const card=s=>{const X=I[s],S_=s.toUpperCase(),d3=int0(P['d3'+S_]),ff=d3?d3+X.df:null,pl=P['pl'+S_];
+  const stLk=P.stLock,stLocked=!!stLk&&!adm,stDis=(!ed||stLocked)?' disabled':'';
+  const stTogDis=(!ed||(!!stLk&&!adm))?' disabled':'';
+  const objTogDis=(!ed||((!!P.objHLock||!!P.objALock)&&!adm))?' disabled':'';
+  const card=s=>{const X=I[s],S_=s.toUpperCase(),d3=int0(P['d3'+S_]),ff=d3?d3+X.df:null;
     const lk=P['d3'+S_+'Lock'],d3Locked=!!lk&&!adm,d3Dis=(!ed||d3Locked)?' disabled':'';
     const role=I.fav===s?'fav':I.dog===s?'dog':'eq';
     const indL=(X.t.inducements||[]);
+    const mngN=X.act.length-X.avail.length,jmHave=X.avail.filter(p=>p.journeyman).length;
+    const jmRow=X.jm?`<div class="plr jm-need"><span class="pln">+${X.jm}</span><span class="plm"><b>${X.jm} Journeym${X.jm===1?'an':'en'} required</b><span class="plp">${X.jp?`${esc(X.jp.n)} · free for this game · Loner (4+)`:'Add players to reach 11 fit'}</span></span></div>`:'';
     return `<section class="card"><div class="row between"><h3>${tl(X.tid,28)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
     <div class="hero" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))"><div class="tile"><div class="v">${fmtK(X.ctv)}</div><div class="k">Current team value${X.jm?' incl. journeymen':''}</div></div><div class="tile"><div class="v">${X.avail.length}</div><div class="k">Players available</div></div><div class="tile"><div class="v">${fmtK(X.$m.treasury)}</div><div class="k">${COIN}Treasury</div></div></div>
     ${X.jm?`<div class="note small row between" style="margin-top:12px"><span>Needs <b>${X.jm} journeym${X.jm===1?'an':'en'}</b> to reach 11 players${X.jp?` (${esc(X.jp.n)}, free for this game, with Loner (4+))`:''}. They count towards current team value.</span>${ed&&X.jp?`<button class="btn sm pri" data-act="addJourney" data-id="${esc(id)}" data-k="${s}">Add ${X.jm} journeym${X.jm===1?'an':'en'}</button>`:''}</div>`:''}
@@ -5317,42 +5478,45 @@ function vPre(id){
       <p class="tiny" style="margin:6px 0 0">${fmtK(I.diff)} value gap + ${fmtK(I.favSpent)} the favourite spent from its treasury · ${fmtK(I.pettySpent)} spent so far</p>
       <p class="tiny mute" style="margin:4px 0 0">May also add up to 50k from its own treasury: <b>${fmtK(trLeft)}</b> of 50k left.</p></div>`})():''}
     ${role==='fav'&&I.favSpent?`<p class="tiny mute" style="margin:0 0 8px">Spent from the treasury so far: <b>${fmtK(I.favSpent)}</b> (added to the underdog's petty cash).</p>`:''}
-    ${indL.length?`<table><tbody>${indL.map(x=>`<tr><td>${int0(x.qty)>1?int0(x.qty)+' × ':''}${esc(x.name)}<div class="tiny mute">${x.src==='petty'?'Petty cash':x.src==='treasury'?COIN+'Treasury':x.src==='free'?'Agreed, no cost':'Bought earlier'}</div></td><td class="n">${fmtK(num(x.cost)*(int0(x.qty)||1))}</td><td style="width:44px">${canTeam(X.tid)&&ed?`<button class="btn sm" data-act="delInd" data-id="${esc(X.tid)}" data-i="${esc(x.id)}" aria-label="Remove">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">No inducements.</p>'}
-    ${ed&&canTeam(X.tid)?`<p style="margin:8px 0 0"><button class="btn sm" data-act="preInd" data-id="${esc(id)}" data-k="${s}">Add inducement</button></p>`:''}
-    <div class="plhead"><h4>Who's playing</h4><span class="small"><b id="plc-${s}">${X.act.filter(p=>pl.includes(p.id)).length}</b> of ${X.act.length} ticked</span>${ed&&X.act.length?`<span class="row" style="gap:6px;margin-left:auto"><button class="btn sm" data-act="plSet" data-id="${esc(id)}" data-k="${s}" data-v="all">All</button><button class="btn sm" data-act="plSet" data-id="${esc(id)}" data-k="${s}" data-v="none">None</button></span>`:''}</div>
-    ${X.act.length?`<div class="plist" role="group" aria-label="Who's playing for ${esc(X.t.name)}">${X.act.map(p=>plRow(p,s,pl.includes(p.id),dis)).join('')}</div>`:'<p class="mute small">No players on the roster.</p>'}
+    ${indL.length?`<table><tbody>${indL.map(x=>`<tr><td>${int0(x.qty)>1?int0(x.qty)+' × ':''}${esc(x.name)}<div class="tiny mute">${x.src==='petty'?'Petty cash':x.src==='treasury'?COIN+'Treasury':x.src==='free'?'Agreed, no cost':'Bought earlier'}</div></td><td class="n">${fmtK(num(x.cost)*(int0(x.qty)||1))}</td><td style="width:44px">${adm&&ed?`<button class="btn sm" data-act="delInd" data-id="${esc(X.tid)}" data-i="${esc(x.id)}" aria-label="Remove">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">No inducements.</p>'}
+    ${ed&&canTeam(X.tid)?`<p style="margin:8px 0 0"><button class="btn sm" data-act="preInd" data-id="${esc(id)}" data-k="${s}">Inducements…</button></p>`:''}
+    <details class="plfold" id="plfold-${s}" data-plfold="${s}"${u['plOpen'+S_]?' open':''}><summary><h4>Roster</h4><span class="plfold-sum"><span class="pill${X.jm?' red':''}">${X.avail.length}${X.jm?' / 11':''} fit</span>${mngN?`<span class="pill red">${mngN} MNG</span>`:''}${jmHave?`<span class="pill gold">${jmHave} JM</span>`:''}${X.jm?`<span class="pill gold">Needs ${X.jm} JM</span>`:''}</span></summary>
+    ${X.act.length||jmRow?`<div class="plist" role="list" aria-label="Roster for ${esc(X.t.name)}">${X.act.map(p=>plRow(p)).join('')}${jmRow}</div>`:'<p class="mute small" style="padding:10px 12px;margin:0">No players on the roster.</p>'}</details>
     </section>`};
   const stInf=P.stadium?stInfo(P.stadium):null;
-  const objBox=s=>{const X=I[s],S_=s.toUpperCase(),obj=P['obj'+S_],own=ed&&canTeam(X.tid),canSee=!obj||!obj.hidden||canTeam(X.tid);
-    return `<div class="obj-side"><div class="row between"><b class="row" style="gap:6px">${crest(X.t,20)}${esc(X.t.name)}</b>${own?`<button type="button" class="btn sm" data-act="preObjRoll" data-id="${esc(id)}" data-k="${s}">Roll D16</button>`:''}</div>
-    ${canSee?`<select id="pre-obj${s}" data-pre="obj${S_}"${own?'':' disabled'} aria-label="Secret objective for ${esc(X.t.name)}"><option value="">None (not using)</option>${SECRET_OBJS.map(([n,nm])=>`<option value="${esc(nm)}"${obj?.name===nm?' selected':''}>${n}. ${esc(nm)}</option>`).join('')}</select>
-    ${obj?.desc?`<p class="tiny mute" style="margin:0">${esc(obj.desc)}</p>`:''}
-    ${obj?.name&&own?`<label class="c tiny" style="min-height:24px"><input type="checkbox" data-pre="obj${S_}Hide"${obj.hidden?' checked':''}> Keep hidden from opponent until revealed</label>`:''}`
-    :`<p class="small mute" style="margin:2px 0">🔒 Secret objective set (hidden until revealed).</p>`}</div>`};
-  const hasObj=!!(P.objH?.name||P.objA?.name);
+  const objBox=s=>{const X=I[s],S_=s.toUpperCase(),obj=P['obj'+S_],objLk=P['obj'+S_+'Lock'],objLocked=!!objLk&&!adm,canOwn=canTeam(X.tid);
+    const lockTag=objLk?`<span class="tiny mute">${objLk.how==='entered'?'chosen':'locked'}${objLk.name?' by '+esc(objLk.name):''} · hidden from opponent</span>`:'';
+    return `<div class="obj-side"><div class="row between"><b class="row" style="gap:6px">${crest(X.t,18)}${esc(X.t.name)}</b><span class="row" style="gap:5px">${canOwn&&ed&&!objLocked?`<button type="button" class="btn sm" data-act="preObjRoll" data-id="${esc(id)}" data-k="${s}">Roll D16</button>`:''}${ed&&adm&&objLk?`<button type="button" class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="obj${S_}" title="Admins only: clear secret objective">Reset</button>`:''}</span></div>
+    ${!canOwn?`<p class="pre-strip-d">${obj?.name?'🔒 Secret objective drawn · hidden until revealed':'Not drawn yet.'}</p>`
+      :obj?.name&&objLocked?`<div class="obj-got"><b>🔒 ${esc(obj.name)}</b>${obj.roll?`<span class="pill">D16: ${int0(obj.roll)}</span>`:''}${lockTag}</div>${obj.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`
+      :`<select id="pre-obj${s}" data-pre="obj${S_}"${!ed||objLocked?' disabled':''} aria-label="Secret objective for ${esc(X.t.name)}"><option value="">Not drawn…</option>${SECRET_OBJS.map(([n,nm])=>`<option value="${esc(nm)}"${obj?.name===nm?' selected':''}>${n}. ${esc(nm)}</option>`).join('')}</select>${obj?.name&&lockTag?lockTag:''}${obj?.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`}</div>`};
   return `${flowBar(m,'pre')}<p class="nofl"><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
   <div class="row between nofl"><h2 class="crh">Pre-game: ${crest(T(m.home),30)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),30)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><span class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></div>
   ${m.status==='played'?'<div class="note sec small">This match already has a result.</div>':''}
-  ${I.fav?`<p class="small sec" style="margin-top:12px"><b>${esc(I[I.fav].t.name)}</b> are the favourites by ${fmtK(I.diff)}.</p>`:'<p class="small sec" style="margin-top:12px">Both teams have the same current team value.</p>'}
-  <div class="envgrid sec">
-    <div class="card wxcard">${wxIcon(P.weather,52)}<div style="flex:1;min-width:200px"><b>Weather</b><div class="row" style="margin-top:6px"><select id="pre-wxsel" data-pre="wxSel" style="width:auto"${wxDis}><option value="">Not set</option>${WXT.map(w=>`<option${w.n===P.weather?' selected':''}>${w.n}</option>`).join('')}<option value="__other"${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?' selected':''}>Something else…</option></select>${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?`<input id="pre-weather" data-pre="weather" value="${esc(P.weather)}" placeholder="Type the weather" style="max-width:220px"${wxDis}>`:''}${ed&&!wxLocked?`<button class="btn sm" data-act="preWx" data-id="${esc(id)}">Roll 2D6</button>`:''}${P.wxRoll?`<span class="tiny mute">Rolled ${esc(P.wxRoll)}${wxLk?.name?' · '+esc(wxLk.name):''}</span>`:wxLk?`<span class="tiny mute">${wxLk.how==='entered'?'entered':'rolled'}${wxLk.name?' by '+esc(wxLk.name):''}</span>`:''}${ed&&adm&&wxLk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="wx" title="Admins only: clear weather so it can be rolled again">Reset</button>`:''}</div></div></div>
-    <div class="card wxcard"><div style="flex:1;min-width:200px"><b>Stadium <span class="tiny mute" style="font-weight:500">· optional</span></b><div class="row" style="margin-top:6px"><select id="pre-stadium" data-pre="stadium" style="width:auto"${dis}><option value="">Standard pitch (none)</option>${STADIUMS.map(st=>`<option value="${esc(st.n)}"${st.n===P.stadium?' selected':''}>${st.lo}. ${esc(st.n)}</option>`).join('')}</select>${ed?`<button class="btn sm" data-act="preStRoll" data-id="${esc(id)}">Roll 2D6</button>`:''}${P.stRoll?`<span class="tiny mute">${esc(P.stRoll)}</span>`:''}</div>${stInf?`<p class="tiny mute" style="margin:6px 0 0">${esc(stInf.d)}</p>`:''}</div></div>
-  </div>
-  <details class="card sec optfold" id="preObjFold"${hasObj?' open':''}><summary><h3>Secret Objectives <span class="tiny mute" style="font-weight:500">· optional (Matched Play)</span></h3><span class="tiny mute">${hasObj?'Active for this match':'Click to draw or pick'}</span></summary><div class="grid g2" style="margin-top:12px">${objBox('h')}${objBox('a')}</div></details>
+  <section class="card sec pre-cond">
+    <div class="pre-cond-top"><div><h3>${hico('whistle','Match setup')}</h3><p class="tiny mute" style="margin:2px 0 0">${I.fav?`<b>${esc(I[I.fav].t.name)}</b> are the favourites by ${fmtK(I.diff)}.`:'Both teams have the same current team value.'}</p></div>
+    <div class="pre-togs"><label class="pre-tog"><input type="checkbox" data-pre="useSt"${P.useSt?' checked':''}${stTogDis}><span>Stadium rules</span></label><label class="pre-tog"><input type="checkbox" data-pre="useObj"${P.useObj?' checked':''}${objTogDis}><span>Secret objectives</span></label></div></div>
+    <div class="pre-env">
+      <div class="pre-strip">${wxIcon(P.weather,34)}<div class="pre-strip-b"><div class="pre-strip-r"><b>Weather</b><select id="pre-wxsel" data-pre="wxSel"${wxDis}><option value="">Not set</option>${WXT.map(w=>`<option${w.n===P.weather?' selected':''}>${w.n}</option>`).join('')}<option value="__other"${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?' selected':''}>Something else…</option></select>${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?`<input id="pre-weather" data-pre="weather" value="${esc(P.weather)}" placeholder="Type the weather" style="max-width:190px"${wxDis}>`:''}${ed&&!wxLocked?`<button class="btn sm" data-act="preWx" data-id="${esc(id)}">Roll 2D6</button>`:''}${ed&&adm&&wxLk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="wx" title="Admins only: clear weather so it can be rolled again">Reset</button>`:''}</div>${P.wxRoll?`<p class="pre-strip-d">Rolled ${esc(P.wxRoll)}${wxLk?.name?' · '+esc(wxLk.name):''}</p>`:wxLk?`<p class="pre-strip-d">${wxLk.how==='entered'?'Entered':'Rolled'}${wxLk.name?' by '+esc(wxLk.name):''}</p>`:''}</div></div>
+      ${P.useSt?`<div class="pre-strip"><div class="pre-strip-b"><div class="pre-strip-r"><b>Stadium</b><select id="pre-stadium" data-pre="stadium"${stDis}><option value="">Standard pitch (none)</option>${STADIUMS.map(st=>`<option value="${esc(st.n)}"${st.n===P.stadium?' selected':''}>${st.lo}. ${esc(st.n)}</option>`).join('')}</select>${ed&&!stLocked?`<button class="btn sm" data-act="preStRoll" data-id="${esc(id)}">Roll 2D6</button>`:''}${ed&&adm&&stLk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="st" title="Admins only: clear stadium so it can be rolled again">Reset</button>`:''}</div>${P.stRoll||stLk?`<p class="pre-strip-d">${P.stRoll?'Rolled '+esc(P.stRoll):stLk.how==='entered'?'Entered':'Rolled'}${stLk?.name?' · '+esc(stLk.name):''}</p>`:''}${stInf?`<p class="pre-strip-d">${esc(stInf.d)}</p>`:''}</div></div>`:''}
+    </div>
+    ${P.useObj?`<div class="pre-obj">${objBox('h')}${objBox('a')}</div>`:''}
+  </section>
   <div class="grid g2 sec">${card('h')}${card('a')}</div>
-  ${ed?`<div class="row sec flowact"><button class="btn pri" data-act="startLive" data-id="${esc(id)}">${m.live&&m.live.on?'Back to the live match':'Kick off: start live match'}</button><button class="btn" data-act="savePre" data-id="${esc(id)}">Save pre-game</button><a class="btn ghost" href="#match-${esc(id)}">Skip, enter the result later</a></div>`:'<p class="tiny mute sec">You’re watching the pre-game live. Weather, fan rolls and line-ups update automatically.</p>'}
+  ${ed?`<div class="row sec flowact"><button class="btn pri" data-act="startLive" data-id="${esc(id)}">${m.live&&m.live.on?'Back to the live match':'Kick off: start live match'}</button><button class="btn" data-act="savePre" data-id="${esc(id)}">Save pre-game</button><a class="btn ghost" href="#match-${esc(id)}">Skip, enter the result later</a></div>`:'<p class="tiny mute sec">You’re watching the pre-game live. Weather, fan rolls and rosters update automatically.</p>'}
   <p class="tiny mute sec">Pre-game steps follow the Third Season league rules: fan factor is D3 plus dedicated fans; the higher current team value spends treasury first and the underdog gets the gap plus that spend as petty cash, and may add up to 50k of its own.</p>`;
 }
 async function savePre(id,start){
   const m=M(id),P=preOf(m),h=sideInfo(m,'h'),a=sideInfo(m,'a');
   const d3H=int0(P.d3H),d3A=int0(P.d3A);
-  const pre={d3H,d3A,ffH:d3H?d3H+h.df:0,ffA:d3A?d3A+a.df:0,weather:P.weather||'',wxRoll:P.wxRoll||'',wxLock:P.wxLock||null,stadium:P.stadium||'',stRoll:P.stRoll||'',objH:P.objH||null,objA:P.objA||null,d3HLock:P.d3HLock||null,d3ALock:P.d3ALock||null,plH:P.plH,plA:P.plA,jmH:h.jm,jmA:a.jm,startedAt:m.pre?.startedAt||Date.now(),at:Date.now()};
+  const pre={d3H,d3A,ffH:d3H?d3H+h.df:0,ffA:d3A?d3A+a.df:0,weather:P.weather||'',wxRoll:P.wxRoll||'',wxLock:P.wxLock||null,useSt:!!P.useSt,stadium:P.useSt?(P.stadium||''):'',stRoll:P.useSt?(P.stRoll||''):'',stLock:P.useSt?(P.stLock||null):null,useObj:!!P.useObj,objH:P.useObj?(P.objH||null):null,objA:P.useObj?(P.objA||null):null,objHLock:P.useObj?(P.objHLock||null):null,objALock:P.useObj?(P.objALock||null):null,d3HLock:P.d3HLock||null,d3ALock:P.d3ALock||null,plH:h?h.avail.map(x=>x.id):[],plA:a?a.avail.map(x=>x.id):[],jmH:h.jm,jmA:a.jm,startedAt:m.pre?.startedAt||Date.now(),at:Date.now()};
   const o={pre,phase:start?'live':'pre'};
   if(start&&mPhase(M(id))!=='pre')throw {message:'This game has already moved on from the pre-game.'};
   if(start&&!(m.live&&m.live.on)){const tot=evTotals(evList());o.live={on:true,startedAt:Date.now(),half:1,turnH:0,turnA:0,...tot,by:S.me.id||'',updatedAt:Date.now()}}
   await patch('matches',id,o);delete preUi[id];
   if(start){location.hash='#live-'+id}else toast('Pre-game saved.');
 }
+document.addEventListener('toggle',e=>{const el=e.target,r=route();if(r.v==='pre'&&el.dataset?.plfold){const u=preUi[r.id]||(preUi[r.id]={});u['plOpen'+el.dataset.plfold.toUpperCase()]=el.open}},true);
 document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='pre')return;const m=M(r.id);if(!m||!canMatch(m)||mPhase(m)!=='pre')return;const P=preOf(m),u=preUi[m.id]||(preUi[m.id]={});
   if(el.dataset.pre==='wxSel'){
     if(P.wxLock&&!adminUI())return;
@@ -5365,26 +5529,28 @@ document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='pre
     const v=el.value.trim();u.wxOther=!!v;
     prePatch(m.id,{weather:v,wxRoll:'',wxLock:v?{how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}:null}).catch(fail);
   }
+  else if(el.dataset.pre==='useSt'){
+    if(!el.checked&&P.stLock&&!adminUI()){el.checked=true;return}
+    prePatch(m.id,el.checked?{useSt:true}:{useSt:false,stadium:'',stRoll:'',stLock:null}).catch(fail);
+  }
   else if(el.dataset.pre==='stadium'){
-    prePatch(m.id,{stadium:el.value,stRoll:''}).catch(fail);
+    if(P.stLock&&!adminUI())return;
+    prePatch(m.id,{useSt:true,stadium:el.value,stRoll:'',stLock:el.value?{how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}:null}).catch(fail);
+  }
+  else if(el.dataset.pre==='useObj'){
+    if(!el.checked&&(P.objHLock||P.objALock)&&!adminUI()){el.checked=true;return}
+    prePatch(m.id,el.checked?{useObj:true}:{useObj:false,objH:null,objA:null,objHLock:null,objALock:null}).catch(fail);
   }
   else if(el.dataset.pre==='objH'||el.dataset.pre==='objA'){
-    const k=el.dataset.pre,s=k==='objH'?'h':'a';if(!canTeam(tidOf(m,s)))return;
-    const nm=el.value,found=SECRET_OBJS.find(x=>x[1]===nm),prev=P[k];
-    prePatch(m.id,{[k]:nm?{name:nm,desc:found?found[2]:'',hidden:prev?!!prev.hidden:true,done:false}:null}).catch(fail);
-  }
-  else if(el.dataset.pre==='objHHide'||el.dataset.pre==='objAHide'){
-    const k=el.dataset.pre.slice(0,4),s=k==='objH'?'h':'a';if(!canTeam(tidOf(m,s))||!P[k])return;
-    prePatch(m.id,{[k]:{...P[k],hidden:el.checked}}).catch(fail);
+    const k=el.dataset.pre,s=k==='objH'?'h':'a';if(!canTeam(tidOf(m,s))||(P[k+'Lock']&&!adminUI()))return;
+    const nm=el.value,found=SECRET_OBJS.find(x=>x[1]===nm);
+    prePatch(m.id,{useObj:true,[k]:nm?{name:nm,desc:found?found[2]:'',hidden:true,done:false}:null,[k+'Lock']:nm?{how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}:null}).catch(fail);
   }
   else if(el.dataset.pre==='d3H'||el.dataset.pre==='d3A'){
     const lkKey=el.dataset.pre+'Lock';if(P[lkKey]&&!adminUI())return;
     const v=int0(el.value);
     prePatch(m.id,{[el.dataset.pre]:v,[lkKey]:v?{how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}:null}).catch(fail);
   }
-  else if(el.dataset.prepl){const k='pl'+el.dataset.prepl.toUpperCase();const next=el.checked?[...new Set([...P[k],el.value])]:P[k].filter(x=>x!==el.value);
-    el.closest('.plr')?.classList.toggle('off',!el.checked);const c=$('#plc-'+el.dataset.prepl);if(c)c.textContent=el.closest('.plist').querySelectorAll('input:checked').length;
-    prePatch(m.id,{[k]:next}).catch(fail)}
 });
 /* live match */
 function evText(e,m){
@@ -5952,10 +6118,13 @@ const MD_ACT={
     const a=roll(6),b=roll(6),w=wxFromRoll(a+b),wxRoll=`${a} + ${b} = ${a+b}: ${w}`;
     if(preUi[id])preUi[id].wxOther=false;
     try{await prePatch(id,{weather:w,wxRoll,wxLock:{how:'rolled',by:S.me.id||'',name:whoName(),at:Date.now()}});toast('Weather: '+w)}catch(e){fail(e)}},
-  async preStRoll(id){const a=roll(6),b=roll(6),st=stFromRoll(a+b);
-    try{await prePatch(id,{stadium:st.n,stRoll:`Rolled ${a} + ${b} = ${a+b}`});toast('Stadium: '+st.n)}catch(e){fail(e)}},
-  async preObjRoll(id,el){const s=el.dataset.k==='a'?'a':'h',S_=s.toUpperCase(),r=roll(16),ob=SECRET_OBJS[r-1];
-    try{await prePatch(id,{['obj'+S_]:{name:ob[1],desc:ob[2],hidden:true,done:false}});toast(`Secret objective drawn (D16: ${r}).`)}catch(e){fail(e)}},
+  async preStRoll(id){const m=M(id),P=preOf(m);if(P.stLock&&!adminUI())return toast('Stadium has already been rolled.');
+    const a=roll(6),b=roll(6),st=stFromRoll(a+b);
+    try{await prePatch(id,{useSt:true,stadium:st.n,stRoll:`${a} + ${b} = ${a+b}`,stLock:{how:'rolled',by:S.me.id||'',name:whoName(),at:Date.now()}});toast('Stadium: '+st.n)}catch(e){fail(e)}},
+  async preObjRoll(id,el){const m=M(id),P=preOf(m),s=el.dataset.k==='a'?'a':'h',S_=s.toUpperCase();
+    if(!canTeam(tidOf(m,s)))return;if(P['obj'+S_+'Lock']&&!adminUI())return toast('Secret objective has already been drawn.');
+    const r=roll(16),ob=SECRET_OBJS[r-1];
+    try{await prePatch(id,{useObj:true,['obj'+S_]:{name:ob[1],desc:ob[2],roll:r,hidden:true,done:false},['obj'+S_+'Lock']:{how:'rolled',by:S.me.id||'',name:whoName(),at:Date.now()}});toast('Secret objective drawn.')}catch(e){fail(e)}},
   async objToggle(id,el){const m=M(id),s=el.dataset.k==='a'?'a':'h',k='obj'+s.toUpperCase(),cur=m?.pre?.[k];if(!cur||!cur.name)return;
     const next=el.dataset.m==='vis'?{...cur,hidden:!cur.hidden}:{...cur,done:!cur.done};
     try{await prePatch(id,{[k]:next});toast(el.dataset.m==='vis'?(next.hidden?'Secret objective hidden.':'Secret objective revealed.'):(next.done?'Secret objective marked achieved!':'Secret objective unmarked.'))}catch(e){fail(e)}},
@@ -5964,8 +6133,9 @@ const MD_ACT={
     const d=roll(3);try{await prePatch(id,{[k]:d,[k+'Lock']:{how:'rolled',by:S.me.id||'',name:whoName(),at:Date.now()}});toast('Rolled D3: '+d)}catch(e){fail(e)}},
   async preReset(id,el){const k=el.dataset.k;if(!await confirmDlg('Reset this roll','Clear this pre-game roll so it can be rolled again? Only do this if it was rolled by mistake.','Reset'))return;closeDlg();
     try{if(k==='wx'){if(preUi[id])preUi[id].wxOther=false;await prePatch(id,{weather:'',wxRoll:'',wxLock:null})}
+      else if(k==='st'){await prePatch(id,{stadium:'',stRoll:'',stLock:null})}
+      else if(k==='objH'||k==='objA'){await prePatch(id,{[k]:null,[k+'Lock']:null})}
       else await prePatch(id,{[k]:0,[k+'Lock']:null});toast('Roll reset.')}catch(e){fail(e)}},
-  plSet(id,el){const m=M(id),X=preState(m)?.[el.dataset.k];if(!X)return;const k='pl'+el.dataset.k.toUpperCase();prePatch(id,{[k]:el.dataset.v==='all'?X.act.map(p=>p.id):[]}).catch(fail)},
   preInd(id,el){const m=M(id),I=preState(m),s=el.dataset.k;indForm(tidOf(m,s),{mid:id,role:I.fav===s?'fav':I.dog===s?'dog':'eq',I})},
   savePre:id=>savePre(id,false).catch(fail),
   startLive:id=>{const m=M(id);if(m.live&&m.live.on){location.hash='#live-'+id;return}return savePre(id,true).catch(fail)},
@@ -6038,7 +6208,7 @@ const MD_ACT={
   postSave:id=>postSave(id),
 };
 const isLive=id=>mPhase(M(id))==='live';
-const MD_PERM={backToLive:id=>canMatch(M(id))&&mPhase(M(id))==='post',poPicDel:id=>canMatch(M(id)),preWx:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preStRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preObjRoll:(id,el)=>{const m=M(id);return canMatch(m)&&mPhase(m)==='pre'&&canTeam(tidOf(m,el.dataset.k))},objToggle:(id,el)=>{const m=M(id);return canMatch(m)&&['pre','live'].includes(mPhase(m))&&canTeam(tidOf(m,el.dataset.k))},preReset:()=>adminUI(),wxChange:id=>canMatch(M(id))&&isLive(id),kickoff:id=>canMatch(M(id))&&isLive(id),preRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',plSet:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preInd:(id,el)=>{const m=M(id);return canMatch(m)&&canTeam(tidOf(m,el.dataset.k))},savePre:id=>canMatch(M(id))&&mPhase(M(id))==='pre',startLive:id=>canMatch(M(id))&&['pre','live'].includes(mPhase(M(id))),dice:()=>true,ev:id=>canMatch(M(id))&&isLive(id),turnover:id=>canMatch(M(id))&&isLive(id),evDel:id=>canMatch(M(id))&&isLive(id),endTurn:id=>canMatch(M(id))&&isLive(id),turnBack:id=>canMatch(M(id))&&isLive(id),half:id=>canMatch(M(id))&&isLive(id),rrSet:id=>canMatch(M(id))&&isLive(id),rrAdd:id=>canMatch(M(id))&&isLive(id),apoTog:id=>canMatch(M(id))&&isLive(id),bribeUse:id=>canMatch(M(id))&&isLive(id),endLive:id=>canMatch(M(id))&&['live','post'].includes(mPhase(M(id))),forfeit:id=>canMatch(M(id))&&isLive(id),addJourney:id=>canMatch(M(id))&&mPhase(M(id))==='pre',loreAdd:id=>isCoach()&&['live','post'].includes(mPhase(M(id))),loreDel:(id,el)=>{const e=EV.list.get(el.dataset.i);return !!e&&(isAdm()||e.by===S.me.id)},cancelLive:id=>canMatch(M(id))&&mPhase(M(id))!=='done',poRoll:(id,el)=>canMatch(M(id))&&mPhase(M(id))!=='done'&&ownRoll(M(id),el.dataset.k),poReset:()=>adminUI(),mvpRoll:id=>canMatch(M(id)),mvpEnter:id=>canMatch(M(id)),mvpClear:()=>adminUI(),ffRoll:id=>canMatch(M(id)),postSave:id=>canMatch(M(id))};
+const MD_PERM={backToLive:id=>canMatch(M(id))&&mPhase(M(id))==='post',poPicDel:id=>canMatch(M(id)),preWx:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preStRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preObjRoll:(id,el)=>{const m=M(id);return canMatch(m)&&mPhase(m)==='pre'&&canTeam(tidOf(m,el.dataset.k))},objToggle:(id,el)=>{const m=M(id);return canMatch(m)&&['pre','live'].includes(mPhase(m))&&canTeam(tidOf(m,el.dataset.k))},preReset:()=>adminUI(),wxChange:id=>canMatch(M(id))&&isLive(id),kickoff:id=>canMatch(M(id))&&isLive(id),preRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preInd:(id,el)=>{const m=M(id);return canMatch(m)&&canTeam(tidOf(m,el.dataset.k))},savePre:id=>canMatch(M(id))&&mPhase(M(id))==='pre',startLive:id=>canMatch(M(id))&&['pre','live'].includes(mPhase(M(id))),dice:()=>true,ev:id=>canMatch(M(id))&&isLive(id),turnover:id=>canMatch(M(id))&&isLive(id),evDel:id=>canMatch(M(id))&&isLive(id),endTurn:id=>canMatch(M(id))&&isLive(id),turnBack:id=>canMatch(M(id))&&isLive(id),half:id=>canMatch(M(id))&&isLive(id),rrSet:id=>canMatch(M(id))&&isLive(id),rrAdd:id=>canMatch(M(id))&&isLive(id),apoTog:id=>canMatch(M(id))&&isLive(id),bribeUse:id=>canMatch(M(id))&&isLive(id),endLive:id=>canMatch(M(id))&&['live','post'].includes(mPhase(M(id))),forfeit:id=>canMatch(M(id))&&isLive(id),addJourney:id=>canMatch(M(id))&&mPhase(M(id))==='pre',loreAdd:id=>isCoach()&&['live','post'].includes(mPhase(M(id))),loreDel:(id,el)=>{const e=EV.list.get(el.dataset.i);return !!e&&(isAdm()||e.by===S.me.id)},cancelLive:id=>canMatch(M(id))&&mPhase(M(id))!=='done',poRoll:(id,el)=>canMatch(M(id))&&mPhase(M(id))!=='done'&&ownRoll(M(id),el.dataset.k),poReset:()=>adminUI(),mvpRoll:id=>canMatch(M(id)),mvpEnter:id=>canMatch(M(id)),mvpClear:()=>adminUI(),ffRoll:id=>canMatch(M(id)),postSave:id=>canMatch(M(id))};
 function liveBanner(){
   const lv=[...S.data.matches.values()].filter(m=>m.live&&m.live.on&&T(m.home)&&T(m.away));if(!lv.length)return '';
   return lv.map(m=>`<a class="livebar" href="#live-${esc(m.id)}"><span class="livepill">Live</span>${m.pre?.weather?wxIcon(m.pre.weather,30):''}<span class="lt"><b class="row" style="gap:6px;flex-wrap:nowrap">${crest(T(m.home),24)}${esc(tname(m.home))} ${int0(m.live.hs)} – ${int0(m.live.as)} ${esc(tname(m.away))}${crest(T(m.away),24)}</b><span class="mute small">${int0(m.live.half)===2?'2nd half':'1st half'}${m.live.last?' · '+esc(m.live.last):''}</span></span><span class="btn sm">Watch</span></a>`).join('');
