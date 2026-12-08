@@ -42,7 +42,7 @@ with sync_playwright() as p:
 
     # ---------- menu: Rules and Training both there, in order, and still one row at 1280 px
     tabs = page.eval_on_selector_all('#tabs a', 'a=>a.map(x=>x.getAttribute("href"))')
-    assert tabs == ['#standings', '#fixtures', '#teams', '#playoffs', '#leaders', '#lists', '#rules', '#training', '#members', '#league'], tabs
+    assert tabs == ['#standings', '#fixtures', '#teams', '#playoffs', '#stats', '#lists', '#rules', '#training', '#members', '#league'], tabs
     assert 'mnav' not in (page.get_attribute('.top', 'class') or ''), 'menu folded at 1280 px'
 
     # ---------- home: latest league result as the big card; the list below mixes in the friendly

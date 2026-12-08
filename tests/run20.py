@@ -66,7 +66,7 @@ with sync_playwright() as p:
     # leaving the menu: back to the open page's tab
     page.mouse.move(640, 500); page.wait_for_timeout(500); h = pill(page); assert near(h['x'], st['x']), (h, st)
     # keyboard focus moves it too
-    page.focus('#tabs a[href="#leaders"]'); page.wait_for_timeout(500); h = pill(page); le = tab(page, 'leaders'); assert near(h['x'], le['x']), (h, le)
+    page.focus('#tabs a[href="#stats"]'); page.wait_for_timeout(500); h = pill(page); le = tab(page, 'stats'); assert near(h['x'], le['x']), (h, le)
     page.evaluate('document.activeElement.blur()'); page.wait_for_timeout(500); assert near(pill(page)['x'], st['x'])
     # clicking a tab: it stays on the new page's tab
     page.click('#tabs a[href="#teams"]'); page.wait_for_timeout(300); page.mouse.move(640, 500); page.wait_for_timeout(500)

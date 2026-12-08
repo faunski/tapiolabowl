@@ -175,7 +175,7 @@ with sync_playwright() as p:
 
     # ---------- league records
     go(page, 'leaders'); page.wait_for_timeout(200); page.click("#app a[href='#records']"); page.wait_for_timeout(300)
-    assert page.url.endswith('#records') and page.get_attribute("#tabs a[href='#leaders']", 'aria-current') == 'page'
+    assert page.url.endswith('#records') and page.get_attribute("#tabs a[href='#stats']", 'aria-current') == 'page'
     rec = page.eval_on_selector_all('#app .rec', 'cs=>Object.fromEntries(cs.map(c=>[c.closest(".grid").previousElementSibling.innerText+" / "+c.querySelector("h4").innerText,[c.querySelector(".recv b")?.innerText||"",c.querySelector("ul")?.innerText||""]]))')
     def R(k): assert k in rec, (k, list(rec)); return rec[k]
     v, w = R('In one game: players / MOST TOUCHDOWNS'); assert v == '2' and 'Bjorn' in w and 'Red Rick' in w, (v, w)
