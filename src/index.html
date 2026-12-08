@@ -720,8 +720,8 @@ body{background-image:none}
 .bgart.both .bgs.l{-webkit-mask-image:none;mask-image:none}
 .bgs.r{right:0;-webkit-mask-image:linear-gradient(270deg,#000 50%,transparent);mask-image:linear-gradient(270deg,#000 50%,transparent)}
 .bgart.duel::after{content:'';position:absolute;inset:0;background:light-dark(rgba(239,233,220,.72),rgba(11,16,13,.75))}
-.herowrap.logo{min-height:0;background:url(banner-hero.jpg) center 38%/cover no-repeat,#1d1410;border:1px solid color-mix(in srgb,var(--brass) 45%,transparent);box-shadow:0 12px 32px rgba(0,0,0,.28)}
-.hb{position:relative;aspect-ratio:2400/694}   /* the artwork's height; the picture continues behind the bar below */
+.herowrap.logo{min-height:0;background:url(banner-hero.jpg) center 46%/cover no-repeat,#1d1410;border:1px solid color-mix(in srgb,var(--brass) 45%,transparent);box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.hb{position:relative;aspect-ratio:2400/540}   /* a bit lower than the artwork (2400×694): some sky and the feet are cropped, the title stays whole; the picture continues behind the bar below */
 .herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:12px 16px 12px;margin-top:-14px;background:linear-gradient(180deg,transparent,rgba(14,11,8,.6) 22px,rgba(14,11,8,.72));color:#f1ece3;font-size:15px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7);position:relative}
 .herobar .heronext{margin:0;align-self:center}
 /* next-match pill: always one line; it drops below the season text when it can't fit beside it, and long team names end in "…" only when even a full line is too narrow */
@@ -731,7 +731,7 @@ body{background-image:none}
 .heronext svg,.heronext img{margin:0}.heronext .ds{display:none}
 @media(max-width:600px){.herobar{padding-left:10px;padding-right:10px}.heronext{font-size:13px;padding:6px 10px;gap:4px}.heronext .crest{width:18px;height:auto}.heronext .dl{display:none}.heronext .ds{display:inline}}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:600px){.herowrap.logo{background-position:center top;background-size:165% auto}.hb{aspect-ratio:auto;height:37vw}.herobar{font-size:14px}}   /* phones: sized so the whole title fits; the picture still runs on behind the bar */
+@media(max-width:600px){.herowrap.logo{background-position:center -6vw;background-size:165% auto}.hb{aspect-ratio:auto;height:31vw}.herobar{font-size:14px}}   /* phones: sized so the whole title fits; the picture still runs on behind the bar */
 .th{display:flex;gap:18px;align-items:center}.crest{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .big.night{position:relative;overflow:hidden;background:#0c1724;color:#f4f1e8;border-color:#26323f}
 .big.night{background:linear-gradient(rgba(10,8,6,.6),rgba(10,8,6,.78)),url(banner-tapiola.jpg) 4% 30%/max(220%,620px) auto no-repeat,#17130f;border-color:transparent}.big.night .wx{color:#efe9df;background:rgba(255,255,255,.12)}.big.night>*{position:relative}.big.night .meta{color:#dfe5ea}.big.night .sc{background:rgba(6,12,18,.82);box-shadow:0 0 0 2px rgba(255,255,255,.15)}
