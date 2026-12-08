@@ -507,7 +507,46 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .thmain{flex:1;min-width:0}.thmain .tag{margin-left:8px;vertical-align:middle}.pmain .tag{margin-left:0}.teamhead .sub a{color:inherit;font-weight:600}
 /* a team's or player's motto, at the right of the banner; coaches who can edit set it by clicking that space */
 .motto{flex:1 1 220px;align-self:stretch;display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0;margin:-8px 0}
-.motto .mq{margin:0;font:italic 600 clamp(24px,2.6vw,34px)/1.2 "Dancing Script",Georgia,serif;font-synthesis:none;color:var(--ink);max-width:30ch;text-align:right;text-wrap:balance;overflow-wrap:anywhere}
+.motto .mq,.mfprev .mq{margin:0;font:italic 600 clamp(24px,2.6vw,34px)/1.2 "Dancing Script",Georgia,serif;font-synthesis:none;color:var(--ink);max-width:30ch;text-align:right;text-wrap:balance;overflow-wrap:anywhere}
+.mfprev{display:flex;align-items:center;justify-content:center;min-height:76px;padding:12px 16px;border-radius:10px;border:1px solid var(--line);border-left:5px solid var(--pri,var(--brass));background:linear-gradient(125deg,var(--card) 58%,color-mix(in srgb,var(--pri,var(--brass)) 12%,var(--card)));overflow:hidden}
+.mfprev .mq{text-align:center;max-width:100%}.mfprev .mq.empty-p{opacity:.55}
+.mq.mf-script{font-family:"Dancing Script",Georgia,serif;font-style:italic;font-weight:600}
+.mq.mf-blood{position:relative;font-family:"Nosifer",Impact,serif;font-style:normal;font-weight:400;font-size:clamp(15px,1.75vw,21px);line-height:1.45;letter-spacing:.02em;color:light-dark(#8f0d12,#e32b31);text-shadow:0 2px 6px light-dark(rgba(120,8,12,.22),rgba(0,0,0,.65)),0 1px 0 light-dark(rgba(80,0,4,.2),rgba(60,0,4,.85));padding:6px 12px 10px 16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 90' preserveAspectRatio='none'%3E%3Cg fill='%23b51218'%3E%3Cpath opacity='.26' d='M36 22c7-4 14 1 13 8-1 6-6 9-12 7-5-2-9 2-11-4-2-5 4-8 10-11zM218 48c9-5 19 0 18 9-1 7-8 12-16 10-7-2-10-8-8-14 1-3 3-4 6-5z'/%3E%3Cpath opacity='.38' d='M232 18c3 0 5 3 4 6-1 3-5 4-7 2-3-2-2-7 3-8zM244 30c2 0 3 2 2 4-1 1-3 2-4 0-1-1 0-4 2-4zM20 56c3-1 6 2 5 5-1 3-5 4-7 2-2-2-1-6 2-7zM11 45c1.6 0 2.6 1.5 2 3-.6 1.5-2.6 1.8-3.4.5-.8-1.2 0-3.3 1.4-3.5zM56 14c2 0 3 1.8 2.2 3.4-.8 1.5-3 1.6-3.8 0-.7-1.4.2-3.3 1.6-3.4zM198 68c2.4 0 4 2.2 3 4.5-1 2-4 2.4-5.2.6-1.2-1.8.2-4.8 2.2-5.1zM248 64c1.8 0 3 1.6 2.2 3.2-.8 1.5-2.8 1.6-3.6.2-.8-1.4.2-3.2 1.4-3.4zM132 10c2.2 0 3.6 2 2.8 4-.8 1.8-3.4 2-4.4.4-1-1.6.2-4.2 1.6-4.4zM88 70c2.5 0 4 2.4 3 4.6-1 2-4 2.2-5.2.4-1.2-1.8.2-4.8 2.2-5z'/%3E%3Cpath opacity='.34' d='M44 37c1.6 0 2.4 3 2 7.5-.3 3.4-1.2 6.5-2.3 6.5s-1.9-3.1-2-6.5c-.1-4.5.7-7.5 2.3-7.5zM226 65c1.5 0 2.3 2.8 2 7-.3 3.2-1.1 6-2.1 6s-1.8-2.8-1.9-6c-.1-4.2.6-7 2-7zM168 62c1.2 0 1.9 2.2 1.6 5.5-.2 2.6-.9 4.8-1.7 4.8s-1.4-2.2-1.5-4.8c-.1-3.3.5-5.5 1.6-5.5z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-size:100% 100%}
+.mq.mf-blackletter{font-family:"UnifrakturMaguntia",Georgia,serif;font-style:normal;font-weight:400;font-size:clamp(22px,2.4vw,32px);line-height:1.22}
+.mq.mf-imperial{font-family:"Cinzel Decorative",Georgia,serif;font-style:normal;font-weight:700;font-size:clamp(17px,1.9vw,25px);line-height:1.28;letter-spacing:.03em}
+.mq.mf-elven{font-family:"Great Vibes",Georgia,cursive;font-style:normal;font-weight:400;font-size:clamp(26px,2.9vw,38px);line-height:1.18}
+.mq.mf-dwarven{font-family:"Uncial Antiqua",Georgia,serif;font-style:normal;font-weight:400;font-size:clamp(18px,2vw,26px);line-height:1.28}
+.mq.mf-orcish{font-family:"Metal Mania",Impact,fantasy;font-style:normal;font-weight:400;font-size:clamp(22px,2.4vw,31px);line-height:1.22;letter-spacing:.03em}
+.mq.mf-undead{font-family:"Creepster",Impact,fantasy;font-style:normal;font-weight:400;font-size:clamp(23px,2.5vw,32px);line-height:1.2;letter-spacing:.04em}
+.mq.mf-plague{font-family:"Eater",Impact,fantasy;font-style:normal;font-weight:400;font-size:clamp(15px,1.7vw,22px);line-height:1.38;letter-spacing:.02em}
+.mq.mf-chronicle{font-family:"MedievalSharp",Georgia,serif;font-style:normal;font-weight:400;font-size:clamp(20px,2.2vw,29px);line-height:1.24}
+.mq.mf-pirata{font-family:"Pirata One",Georgia,serif;font-style:normal;font-weight:400;font-size:clamp(24px,2.6vw,34px);line-height:1.18;letter-spacing:.02em}
+.mq.mf-arcane{font-family:"Eagle Lake",Georgia,cursive;font-style:normal;font-weight:400;font-size:clamp(19px,2.05vw,27px);line-height:1.3}
+.mq.mf-goblin{font-family:"Irish Grover",Impact,fantasy;font-style:normal;font-weight:400;font-size:clamp(20px,2.2vw,29px);line-height:1.26}
+.mq.mf-stadium{font-family:"Rye",Georgia,serif;font-style:normal;font-weight:400;font-size:clamp(16px,1.8vw,23px);line-height:1.34;letter-spacing:.02em}
+.mfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:7px}
+.mfopt{position:relative;display:block;cursor:pointer}.mfopt input{position:absolute;opacity:0;pointer-events:none}
+.mfopt>span{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);transition:border-color .14s,background .14s}
+.mfopt:hover>span{background:var(--soft);border-color:color-mix(in srgb,var(--brass) 55%,var(--line))}
+.mfopt input:checked+span{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card));box-shadow:inset 0 0 0 1.5px var(--acc)}
+.mfopt input:focus-visible+span{outline:2px solid var(--gold);outline-offset:1px}
+.mfopt .mfsamp{display:block;font-size:19px;line-height:1.25;color:var(--ink);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfopt i{display:block;font-style:normal;font-size:11.5px;color:var(--mute);line-height:1.2}
+.mfsamp.mf-script{font-family:"Dancing Script",Georgia,serif;font-style:italic;font-weight:600;font-size:21px}
+.mfsamp.mf-blood{font-family:"Nosifer",Impact,serif;font-size:12.5px;line-height:1.45;color:light-dark(#8f0d12,#e32b31);text-shadow:0 1px 4px light-dark(rgba(120,8,12,.2),rgba(0,0,0,.6))}
+.mfopt.is-blood>span{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 60' preserveAspectRatio='none'%3E%3Cg fill='%23b51218'%3E%3Cpath opacity='.18' d='M188 14c7-4 15 0 14 7-1 6-6 9-13 8-5-1-8-6-6-11 1-2 2-3 5-4z'/%3E%3Cpath opacity='.28' d='M206 34c2 0 3.5 2 2.6 4-.8 2-3.2 2.2-4.2.5-.9-1.6.1-4.2 1.6-4.5zM176 44c1.6 0 2.8 1.5 2.1 3-.7 1.5-2.6 1.6-3.4.3-.7-1.2.1-3.1 1.3-3.3zM198 44c1.2 0 1.8 2.2 1.5 5.4-.2 2.4-.8 4.4-1.6 4.4s-1.3-2-1.4-4.4c-.1-3.2.4-5.4 1.5-5.4z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-size:100% 100%}
+.mfsamp.mf-blackletter{font-family:"UnifrakturMaguntia",Georgia,serif;font-size:20px}
+.mfsamp.mf-imperial{font-family:"Cinzel Decorative",Georgia,serif;font-weight:700;font-size:14.5px}
+.mfsamp.mf-elven{font-family:"Great Vibes",Georgia,cursive;font-size:23px}
+.mfsamp.mf-dwarven{font-family:"Uncial Antiqua",Georgia,serif;font-size:15.5px}
+.mfsamp.mf-orcish{font-family:"Metal Mania",Impact,fantasy;font-size:19.5px;letter-spacing:.02em}
+.mfsamp.mf-undead{font-family:"Creepster",Impact,fantasy;font-size:20px;letter-spacing:.03em}
+.mfsamp.mf-plague{font-family:"Eater",Impact,fantasy;font-size:12.5px;line-height:1.4}
+.mfsamp.mf-chronicle{font-family:"MedievalSharp",Georgia,serif;font-size:18px}
+.mfsamp.mf-pirata{font-family:"Pirata One",Georgia,serif;font-size:21px}
+.mfsamp.mf-arcane{font-family:"Eagle Lake",Georgia,cursive;font-size:16px}
+.mfsamp.mf-goblin{font-family:"Irish Grover",Impact,fantasy;font-size:18px}
+.mfsamp.mf-stadium{font-family:"Rye",Georgia,serif;font-size:14px}
 .motto .mbtn{flex:1;align-self:stretch;min-height:56px;display:flex;align-items:center;justify-content:flex-end;padding:6px 10px;border:1px dashed transparent;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:right}
 .motto .mbtn:hover,.motto .mbtn:focus-visible{border-color:color-mix(in srgb,var(--pri) 45%,var(--line));background:color-mix(in srgb,var(--pri) 7%,transparent)}
 .motto .mhint{font-size:13px;color:var(--mute);font-style:normal}.motto .mx{flex:none;align-self:center;border:0;background:none;color:var(--mute);font-size:13px;line-height:1;padding:6px;border-radius:6px;cursor:pointer}.motto .mx:hover{color:var(--ink);background:var(--soft)}
@@ -1288,6 +1327,7 @@ button.mtl-turn.mtl-tbtn.ed{border-style:dashed;border-color:var(--gold);color:v
 @media (max-width:600px){.big.mhead .tn .tnn .trace.fx-meta,.big.mhead .tn.r .tnn .trace.fx-meta{justify-content:center}.big.mhead .trace.fx-meta .tr-r{white-space:normal}}
 .fx-ico{flex:none;width:14px;height:14px;display:inline-block;vertical-align:middle;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 .fxmotto{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 500 12.5px/1.3 Barlow,sans-serif;color:#d6ccb5;opacity:.9}
+.fxmotto.mf-blood{font-family:"Nosifer",Impact,serif;font-style:normal;font-size:10px;color:#ff6166;letter-spacing:.02em}.fxmotto.mf-blackletter{font-family:"UnifrakturMaguntia",Georgia,serif;font-style:normal;font-size:13.5px}.fxmotto.mf-imperial{font-family:"Cinzel Decorative",Georgia,serif;font-style:normal;font-weight:700;font-size:10.5px}.fxmotto.mf-elven{font-family:"Great Vibes",Georgia,cursive;font-style:normal;font-size:15px}.fxmotto.mf-dwarven{font-family:"Uncial Antiqua",Georgia,serif;font-style:normal;font-size:11px}.fxmotto.mf-orcish{font-family:"Metal Mania",Impact,fantasy;font-style:normal;font-size:13px}.fxmotto.mf-undead{font-family:"Creepster",Impact,fantasy;font-style:normal;font-size:13.5px;letter-spacing:.03em}.fxmotto.mf-plague{font-family:"Eater",Impact,fantasy;font-style:normal;font-size:10px}.fxmotto.mf-chronicle{font-family:"MedievalSharp",Georgia,serif;font-style:normal;font-size:12.5px}.fxmotto.mf-pirata{font-family:"Pirata One",Georgia,serif;font-style:normal;font-size:14px}.fxmotto.mf-arcane{font-family:"Eagle Lake",Georgia,cursive;font-style:normal;font-size:11.5px}.fxmotto.mf-goblin{font-family:"Irish Grover",Impact,fantasy;font-style:normal;font-size:12.5px}.fxmotto.mf-stadium{font-family:"Rye",Georgia,serif;font-style:normal;font-size:10.5px}
 .big.mhead.hres{container-type:inline-size}
 .big.mhead .mh,.big.mhead .ma{display:flex;align-items:center;gap:14px;min-width:0;justify-self:stretch}
 .big.mhead .mh{justify-content:flex-end;text-align:right}.big.mhead .ma{justify-content:flex-start}
@@ -2038,7 +2078,7 @@ function fxWings(m){
       if(!t)return '';
       const ctv=fmtK(teamMoney(t).ctv);
       out.push(fxTv('CTV',ctv,`Current Team Value: ${ctv}`));
-      if(t.motto&&String(t.motto).trim()){const mt=String(t.motto).trim();out.push(`<span class="fxmotto" title="${esc(mt)}">“${esc(mt)}”</span>`)}
+      if(t.motto&&String(t.motto).trim()){const mt=String(t.motto).trim(),fk=mottoFontKey(t.mottoFont);loadMottoFonts([fk]);out.push(`<span class="fxmotto${fk!=='script'?' mf-'+fk:''}" title="${esc(mt)}">“${esc(mt)}”</span>`)}
       return `<span class="fx-wing w${s}">${out.join('')}</span>`;
     }
     const nums=[],who=[];
@@ -2762,22 +2802,61 @@ function teamTabs(id,tab){
 }
 const TROPHY=['#d4a017','#a8b0b8','#b8733a'];   // gold, silver, bronze
 const trophySvg=(c,sz=34)=>`<svg class="trophy" viewBox="0 0 32 32" width="${sz}" height="${sz}" aria-hidden="true"><path d="M9 4h14v7a7 7 0 0 1-14 0z" fill="${c}"/><path d="M9 6H5v3a5 5 0 0 0 5 5M23 6h4v3a5 5 0 0 1-5 5" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M14 18h4v5h-4z" fill="${c}"/><path d="M10 24h12v4H10z" fill="${c}"/><path d="M12.5 7.5v3.5a3.5 3.5 0 0 0 2 3.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const MOTTO_FONTS={
+  script:     {n:'Classic Script',    sub:'Flowing tavern ink',          gf:''},
+  blood:      {n:'Written in Blood',  sub:'Dripping crimson & splatters',gf:'Nosifer',blood:true},
+  blackletter:{n:'Old World Gothic',  sub:'Medieval blackletter',        gf:'UnifrakturMaguntia'},
+  imperial:   {n:'Imperial Carved',   sub:'Chiseled royal serif',        gf:'Cinzel+Decorative:wght@700'},
+  elven:      {n:'Elven Quill',       sub:'Graceful calligraphy',        gf:'Great+Vibes'},
+  dwarven:    {n:'Dwarven Runic',     sub:'Ancient stone uncial',        gf:'Uncial+Antiqua'},
+  orcish:     {n:'Orcish Warcry',     sub:'Spiky brutal warpaint',       gf:'Metal+Mania'},
+  undead:     {n:'Crypt Horror',      sub:'Graveyard chills',            gf:'Creepster'},
+  plague:     {n:'Plague-Gnawed',     sub:'Corroded Nurgle rot',         gf:'Eater'},
+  chronicle:  {n:'Tavern Chronicle',  sub:'Inked Old World lore',        gf:'MedievalSharp'},
+  pirata:     {n:'Woodcut Banner',    sub:'Bold dark woodcut',           gf:'Pirata+One'},
+  arcane:     {n:'Arcane Tome',       sub:'Wizardly grimoire',           gf:'Eagle+Lake'},
+  goblin:     {n:'Goblin Scrawl',     sub:'Crooked & mischievous',       gf:'Irish+Grover'},
+  stadium:    {n:'Stadium Woodblock', sub:'Arena poster print',          gf:'Rye'}
+};
+const MOTTO_FONT_KEYS=Object.keys(MOTTO_FONTS);
+const mottoFontKey=k=>MOTTO_FONTS[k]?k:'script';
+const _mfLoaded=new Set(['script']);
+function loadMottoFonts(keys){
+  const list=[...new Set((keys||[]).filter(k=>MOTTO_FONTS[k]?.gf&&!_mfLoaded.has(k)))];
+  if(!list.length)return;
+  for(const k of list)_mfLoaded.add(k);
+  const lk=document.createElement('link');
+  lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?'+list.map(k=>'family='+MOTTO_FONTS[k].gf).join('&')+'&display=swap';
+  document.head.appendChild(lk);
+}
 function mottoBox(k,o,can){   // k 'team' or 'player'; o the team or player; can: the viewer may edit it
-  const m=String(o.motto||'').trim(),q=m?`<p class="mq">“${esc(m)}”</p>`:'';
+  const m=String(o.motto||'').trim(),fk=mottoFontKey(o.mottoFont);
+  if(m)loadMottoFonts([fk]);
+  const q=m?`<p class="mq mf-${fk}">“${esc(m)}”</p>`:'';
   if(!can)return m?`<div class="motto">${q}</div>`:'';
   const hint=!m&&o.mottoHint!==false;
-  return `<div class="motto"><button type="button" class="mbtn" data-act="motto" data-k="${k}" data-id="${esc(o.id)}" title="${m?'Change the motto':'Set up a motto'}" aria-label="${m?'Change the motto':'Set up a motto'}">${q||(hint?'<span class="mhint">Set up a motto here</span>':'')}</button>${hint?`<button type="button" class="mx" data-act="mottoHint" data-k="${k}" data-id="${esc(o.id)}" title="Hide this text (you can still click here to set a motto)" aria-label="Hide the motto hint">✕</button>`:''}</div>`;
+  return `<div class="motto"><button type="button" class="mbtn" data-act="motto" data-k="${k}" data-id="${esc(o.id)}" title="${m?'Change the motto or font':'Set up a motto'}" aria-label="${m?'Change the motto or font':'Set up a motto'}">${q||(hint?'<span class="mhint">Set up a motto here</span>':'')}</button>${hint?`<button type="button" class="mx" data-act="mottoHint" data-k="${k}" data-id="${esc(o.id)}" title="Hide this text (you can still click here to set a motto)" aria-label="Hide the motto hint">✕</button>`:''}</div>`;
 }
 function mottoForm(k,id){
-  const col=k==='team'?'teams':'players',o=k==='team'?T(id):P(id);if(!o)return;
-  openDlg(k==='team'?'Team motto':'Player motto',`<div class="fields"><label class="f full">Motto<input name="motto" value="${esc(o.motto||'')}" maxlength="120" placeholder="${k==='team'?'e.g. Blood for the Blood Bowl!':'e.g. Nobody passes me twice.'}"></label>
+  const cn=k==='team'?'teams':'players',o=k==='team'?T(id):P(id);if(!o)return;
+  loadMottoFonts(MOTTO_FONT_KEYS);
+  const curF=mottoFontKey(o.mottoFont),pri=col(k==='team'?o.c1:T(o.teamId)?.c1,'#b88a30'),ph=k==='team'?'Blood for the Blood Bowl!':'Nobody passes me twice.';
+  openDlg(k==='team'?'Team motto':'Player motto',`<div class="fields"><label class="f full">Motto<input name="motto" value="${esc(o.motto||'')}" maxlength="120" placeholder="e.g. ${ph}"></label>
   <p class="tiny mute full" style="margin:-4px 0 0">Shown in quotation marks on the right of the ${k==='team'?'team':'player'}'s banner. Leave it empty to remove the motto.</p>
+  <div class="full"><div class="mfprev" style="--pri:${pri}"><p class="mq mf-${curF}" id="mfPrev"></p></div></div>
+  <div class="full"><div style="font-size:14px;font-weight:600;margin-bottom:6px">Motto font</div><div class="mfgrid" role="radiogroup" aria-label="Motto font">${MOTTO_FONT_KEYS.map(fk=>{const f=MOTTO_FONTS[fk];return `<label class="mfopt${f.blood?' is-blood':''}"><input type="radio" name="mottoFont" value="${fk}"${fk===curF?' checked':''}><span><b class="mfsamp mf-${fk}">${esc(f.n)}</b><i>${esc(f.sub)}</i></span></label>`}).join('')}</div></div>
   <div class="full">${chk('While there is no motto, show “Set up a motto here” on the banner','hint',o.mottoHint!==false)}</div></div>`,{handler:async(g,fd)=>{
     const cur=k==='team'?T(id):P(id);if(!cur)bad('This '+k+' no longer exists.');
-    const m=g('motto').replace(/\s+/g,' ').trim().replace(/^["“”']+|["“”']+$/g,'').trim(),prev=snap(cur),o2={...strip(cur),mottoHint:fd.has('hint'),updatedAt:Date.now()};
+    const m=g('motto').replace(/\s+/g,' ').trim().replace(/^["“”']+|["“”']+$/g,'').trim(),fk=mottoFontKey(g('mottoFont')),prev=snap(cur),o2={...strip(cur),mottoHint:fd.has('hint'),updatedAt:Date.now()};
     if(m)o2.motto=m;else delete o2.motto;
-    await put(col,id,o2);const nm=cur.name||'Unnamed',what=m?`${nm}: motto set to “${m}”`:`${nm}: motto removed`;logEv(what,k==='team'?'#team-'+id:'#player-'+id);
-    undoToast(m?'Motto saved.':String(cur.motto||'').trim()?'Motto removed.':'Saved.',[[col,id,prev]],what)}});
+    if(fk!=='script')o2.mottoFont=fk;else delete o2.mottoFont;
+    await put(cn,id,o2);const nm=cur.name||'Unnamed',what=m?`${nm}: motto set to “${m}”`:`${nm}: motto removed`;logEv(what,k==='team'?'#team-'+id:'#player-'+id);
+    undoToast(m?'Motto saved.':String(cur.motto||'').trim()?'Motto removed.':'Saved.',[[cn,id,prev]],what)}});
+  const updPrev=()=>{const pv=$('#mfPrev');if(!pv)return;const raw=dform.motto.value.replace(/\s+/g,' ').trim().replace(/^["“”']+|["“”']+$/g,'').trim(),fk=mottoFontKey(dform.querySelector('input[name="mottoFont"]:checked')?.value);
+    pv.className='mq mf-'+fk+(raw?'':' empty-p');pv.textContent=`“${raw||ph}”`};
+  dform.motto.addEventListener('input',updPrev);
+  for(const r of dform.querySelectorAll('input[name="mottoFont"]'))r.addEventListener('change',updPrev);
+  updPrev();
 }
 async function mottoHintOff(k,id){
   const col=k==='team'?'teams':'players',cur=k==='team'?T(id):P(id);if(!cur)return;
@@ -3464,15 +3543,18 @@ function teamForm(t){
   ${n?'':isAdm()?fld('Dedicated fans (commissioner correction)','fans',int0(t.fans)||1,'type="number" min="1" max="7" inputmode="numeric"'):''}
   <p class="tiny mute full" style="margin:0">Re-rolls, assistant coaches, cheerleaders, the apothecary and extra dedicated fans are bought on the team page${n?' once the team exists':''}; the treasury is updated automatically.</p>
   <div class="full">${chk('Brawlin’ Brutes team (uses the Brutes touchdown and casualty SPP from the league settings)','brutes',t.brutes)}${!n?chk('Retired from the league','retired',t.retired):''}</div>
-  ${fld('Team motto (optional)','motto',t.motto||'','maxlength="120" placeholder="e.g. Smash first, score later"','full')}
+  ${fld('Team motto (optional)','motto',t.motto||'','maxlength="120" placeholder="e.g. Smash first, score later"','w2')}
+  ${sel('Motto font','mottoFont',MOTTO_FONT_KEYS.map(fk=>[fk,MOTTO_FONTS[fk].n]),mottoFontKey(t.mottoFont))}
   <label class="f full">Notes<textarea name="notes" maxlength="4000">${esc(t.notes||'')}</textarea></label></div>`,{handler:async(g,fd)=>{
-    if(locked){const cur=T(t.id);if(!cur)bad('This team no longer exists.');await put('teams',t.id,{...strip(cur),motto:g('motto'),notes:g('notes'),updatedAt:Date.now()});logEv(`Edited the notes of ${cur.name}`,'#team-'+t.id);toast('Saved.');return}
+    const mf=mottoFontKey(g('mottoFont'));
+    if(locked){const cur=T(t.id);if(!cur)bad('This team no longer exists.');const u={...strip(cur),motto:g('motto'),notes:g('notes'),updatedAt:Date.now()};if(mf!=='script')u.mottoFont=mf;else delete u.mottoFont;await put('teams',t.id,u);logEv(`Edited the notes of ${cur.name}`,'#team-'+t.id);toast('Saved.');return}
     const name=g('name');if(!name)bad('Give the team a name.');
     const rkv=dform.raceKey.disabled?(t.raceKey||''):g('raceKey'),rk=TEAMS[rkv]?rkv:'';if(!rk&&!g('race'))bad('Choose a roster or type the race name.');
     const reset=!n&&rk!==(t.raceKey||'');
     if(reset&&!fd.has('raceOk'))bad('Changing the race starts the team again. Tick the box under the roster to confirm, or put the race back.');
     const RT=TEAMS[rk],rrc=RT?RT.rr:Math.min(150,Math.max(10,Math.round(num(g('rerollCost'))/10)*10||50)),start=n?startTr():0,fans=n?1:isAdm()?Math.min(7,Math.max(1,int0(g('fans'))||1)):(int0(t.fans)||1);
     const o={...(n?{}:strip(T(t.id)||t)),name,raceKey:rk,race:rk?TEAMS[rk].n:g('race'),coach:g('coach'),c1:col(g('c1'),'#1b5a35'),c2:col(g('c2'),'#f2f6f0'),rerollCost:rrc,...(n?{rerolls:0,assistants:0,cheerleaders:0,apothecary:false}:{}),fans,brutes:RT?hasRule(RT,"Brawlin' Brutes"):fd.has('brutes'),motto:g('motto'),notes:g('notes'),updatedAt:Date.now()};
+    if(mf!=='script')o.mottoFont=mf;else delete o.mottoFont;
     if(!n)o.retired=fd.has('retired');
     if(isAdm()){o.division=g('division');o.ownerId=g('ownerId')}else if(n)o.ownerId=S.me.id;
     const id=n?uid():t.id;if(n){o.createdAt=Date.now();o.retired=false;o.staffPaid={}}
@@ -3494,7 +3576,7 @@ function teamForm(t){
     const ps=roster(t.id),kept=ps.filter(p=>pUsed(p.id)).length,tr=teamMoney(T(t.id)||t).treasury;
     $('#raceWhat').textContent=`${ps.length?`All ${ps.length} player${ps.length===1?' is':'s are'} removed${kept?` (${kept} with match history ${kept===1?'stays':'stay'} on record as released)`:''}; `:''}re-rolls, sideline staff, extra dedicated fans and inducements are cleared; and the treasury goes back to ${fmtK(startTr())} (it's ${fmtK(tr)} now).`};
   dform.raceKey.addEventListener('change',()=>{syncRace();warnRace()});syncRace();warnRace();
-  if(locked)for(const el of dform.elements)if(el.name!=='notes'&&el.name!=='motto'&&el.id!=='dsub'&&el.type!=='submit'&&el.type!=='button')el.disabled=true;
+  if(locked)for(const el of dform.elements)if(el.name!=='notes'&&el.name!=='motto'&&el.name!=='mottoFont'&&el.id!=='dsub'&&el.type!=='submit'&&el.type!=='button')el.disabled=true;
 }
 function playerForm(tid,p,initPos){
   const n=!p,c=cfg();p=p||{ma:6,st:3,ag:3,pa:4,av:9,cost:50,num:(Math.max(0,...roster(tid).map(x=>int0(x.num)))+1)};

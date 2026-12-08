@@ -141,7 +141,7 @@ with sync_playwright() as p:
     page.click('[data-act=editTeam]'); page.wait_for_timeout(250)
     assert page.locator('#teamLocked').is_visible() and 'only the motto and notes' in page.inner_text('#teamLocked')
     dis = page.eval_on_selector_all('#dlgForm input, #dlgForm select, #dlgForm textarea', 'es=>es.filter(e=>!e.disabled).map(e=>e.name)')
-    assert dis == ['motto', 'notes'], dis   # only the motto and notes stay editable
+    assert dis == ['motto', 'mottoFont', 'notes'], dis   # only the motto, motto font and notes stay editable
     page.screenshot(path=OUT + '/team-edit-locked.png')
     page.fill('#dlgForm [name=notes]', 'Bring snacks'); submit(page); page.wait_for_timeout(400)
     st = store(page, 'teams')['t4']; assert st['notes'] == 'Bring snacks' and st['name'] == 'Red Dwarfs' and st['raceKey'] == 'dwarf', st
