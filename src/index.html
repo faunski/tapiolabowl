@@ -1170,12 +1170,13 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .resbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
 .resgrp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .reslbl{font:700 11.5px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-.rrbox,.brbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 12px 6px 10px;border-radius:12px;border:1px solid var(--glass-bd);background:var(--glass-hi)}
-.rrnum{display:flex;align-items:baseline;gap:7px}.rrnum b{font:800 34px/1 Barlow,sans-serif;color:var(--acc);min-width:.7em;text-align:center}.rrnum span{font:700 11.5px/1.1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.rrbox,.brbox{flex:1 1 100%;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:7px 12px;border-radius:12px;border:1px solid var(--glass-bd);background:var(--glass-hi)}
+.rrnum{display:flex;align-items:baseline;gap:7px}.rrnum b{font:800 34px/1 Barlow,sans-serif;color:var(--acc);min-width:.7em;text-align:center}.rrnum.zero b{color:var(--mute);opacity:.65}.rrnum span{font:700 11.5px/1.1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 .rrmeta{display:flex;flex-direction:column;gap:2px;font:600 12px/1.2 Barlow,sans-serif;color:var(--mute)}
 .rrbtns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 .rrbtns .btn{min-height:40px;padding:0 16px;font-size:14px;font-weight:700}
 .rradd{border-style:dashed}
+@media(max-width:520px){.rrbtns{width:100%;margin-left:0}.rrbtns .btn{flex:1 1 0;justify-content:center}}
 .reschip{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:2px 9px;border-radius:99px;font:700 12px/1 Barlow,sans-serif;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 14%,var(--glass-hi));color:var(--acc);cursor:pointer}
 .reschip.used{border-color:var(--line);background:transparent;color:var(--mute);text-decoration:line-through;opacity:.7}
 .reschip[disabled]{cursor:default}
@@ -5591,15 +5592,16 @@ function liveResOf(m,s){
   const rrUsed=int0(L['rrUsed'+S_]);
   const hasApo=!!(t?.apothecary||t?.apo||inds.some(x=>/apothecar/i.test(x.name||'')));
   const apoUsed=!!L['apo'+S_];
-  const bribeMax=inds.filter(x=>/bribe/i.test(x.name||'')).reduce((a,x)=>a+(int0(x.qty)||1),0);
+  const refBribes=EV.mid===m.id?evList().filter(e=>e.t==='kick'&&int0(e.roll)===2).length:0;
+  const bribeMax=inds.filter(x=>/bribe/i.test(x.name||'')).reduce((a,x)=>a+(int0(x.qty)||1),0)+refBribes;
   const bribeUsed=Math.min(bribeMax,int0(L['bribe'+S_]));
   return {baseRR,rrMax,rr,rrUsed,hasApo,apoUsed,bribeMax,bribeUsed,bribeLeft:bribeMax-bribeUsed};
 }
 function liveResBar(m,s,ed){
   const R=liveResOf(m,s),id=esc(m.id),a=(act,txt,cls='',dis='',title='')=>`<button type="button" class="btn ${cls}" data-act="${act}" data-id="${id}" data-s="${s}"${dis}${title?` title="${esc(title)}"`:''}>${txt}</button>`;
-  const rrBox=`<div class="rrbox"><div class="rrnum" aria-label="Re-rolls left"><b>${R.rr}</b><span>Re-rolls left</span></div><div class="rrmeta"><span>${R.rrMax} per half</span><span>${R.rrUsed} used</span></div>${ed?`<div class="rrbtns">${a('rrUse','Use re-roll','pri rruse',R.rr>0?'':' disabled','Spend one team re-roll and log it')}${a('rrAdd','+ Add re-roll','rradd','','Only if something in the game earned this team an extra re-roll')}</div>`:''}</div>`;
+  const rrBox=`<div class="rrbox"><div class="rrnum${R.rr?'':' zero'}" aria-label="Re-rolls left"><b>${R.rr}</b><span>Re-roll${R.rr===1?'':'s'} left</span></div><div class="rrmeta"><span>${R.rrMax} per half</span><span>${R.rrUsed} used</span></div>${ed?`<div class="rrbtns">${a('rrUse','Use re-roll','pri rruse',R.rr>0?'':' disabled','Spend one team re-roll and log it')}${a('rrAdd','+ Add re-roll','rradd','','Only if something in the game earned this team an extra re-roll')}</div>`:''}</div>`;
   const apo=R.hasApo?`<button type="button" class="reschip${R.apoUsed?' used':''}" data-act="apoTog" data-id="${id}" data-s="${s}"${ed?'':' disabled'} title="Toggle Apothecary used">${R.apoUsed?'Apo used':'Apo ready'}</button>`:'';
-  const br=R.bribeMax?`<div class="brbox"><div class="rrnum" aria-label="Bribes left"><b>${R.bribeLeft}</b><span>Bribe${R.bribeMax===1?'':'s'} left</span></div><div class="rrmeta"><span>of ${R.bribeMax}</span><span>${R.bribeUsed} used</span></div>${ed?`<div class="rrbtns">${a('bribeUse','Use bribe','rruse',R.bribeLeft>0?'':' disabled','Spend a Bribe and log it')}</div>`:''}</div>`:'';
+  const br=R.bribeMax?`<div class="brbox"><div class="rrnum${R.bribeLeft?'':' zero'}" aria-label="Bribes left"><b>${R.bribeLeft}</b><span>Bribe${R.bribeLeft===1?'':'s'} left</span></div><div class="rrmeta"><span>of ${R.bribeMax}</span><span>${R.bribeUsed} used</span></div>${ed?`<div class="rrbtns">${a('bribeUse','Use bribe','rruse',R.bribeLeft>0?'':' disabled','Spend a Bribe and log it')}</div>`:''}</div>`:'';
   return `<div class="resbar">${rrBox}${br}${apo?`<span class="resgrp" style="margin-left:auto">${apo}</span>`:''}</div>`;
 }
 function vLive(id){
@@ -5641,8 +5643,8 @@ function evForm(id,k,s){
     k==='ttm'?sel('Thrower','pid',plOpts(m,s,'Unknown'),'','full')+sel('Thrown player','tpid',plOpts(m,s,'Unknown'),'','full')+`<div class="full">${chk('Landed safely','land',true)}</div>`:
     k==='cas'?sel(`${tn} player who caused it`,'pid',plOpts(m,s,'No player (crowd, foul, other)'),'','full')+`<div class="full">${chk('Earns Star Player Points','spp',true)}</div>`+sel(`Injured ${esc(tname(tidOf(m,o)))} player`,'vpid',plOpts(m,o,'Unknown / journeyman'),'','full')+casRollUI+sel('Casualty result','out',injOpts,'bh','full'):
     k==='inj'?sel(`Injured ${tn} player`,'vpid',plOpts(m,s,'Unknown / journeyman'),'','full')+casRollUI+sel('Result','out',injOpts,'bh','full')+'<p class="full tiny mute">For injuries with no opposing player to credit (such as a failed dodge or rush). These don’t count as casualties caused, and cause a turnover advancing to the opponent’s turn.</p>':
-    k==='foul'?sel(`Fouling ${tn} player`,'pid',plOpts(m,s,'Unknown / journeyman'),'','full')+sel(`Fouled ${esc(tname(tidOf(m,o)))} player (optional)`,'vpid',plOpts(m,o,'None / unknown'),'','full')+`<div class="full">${chk('Sent off by the ref','sent',false)}</div>`+fld('Note (optional)','text','','maxlength="120" placeholder="e.g. Bribe used, Argued the Call"','full'):
-    k==='sent'?sel(`Sent-off ${tn} player`,'pid',plOpts(m,s,'Unknown / journeyman'),'','full')+sel('Reason','reason',[['Foul','Foul'],['Secret Weapon','Secret Weapon'],['Other','Other']],'Foul','full'):
+    k==='foul'?sel(`Fouling ${tn} player`,'pid',plOpts(m,s,'Unknown / journeyman'),'','full')+sel(`Fouled ${esc(tname(tidOf(m,o)))} player (optional)`,'vpid',plOpts(m,o,'None / unknown'),'','full')+`<div class="full">${chk('Sent off by the ref','sent',false)}</div>`+fld('Note (optional)','text','','maxlength="120" placeholder="e.g. Bribe used, Argued the Call"','full')+'<p class="full tiny mute">Ticking “Sent off by the ref” causes a turnover and automatically advances to the opponent’s turn.</p>':
+    k==='sent'?sel(`Sent-off ${tn} player`,'pid',plOpts(m,s,'Unknown / journeyman'),'','full')+sel('Reason','reason',[['Foul','Foul'],['Secret Weapon','Secret Weapon'],['Other','Other']],'Foul','full')+'<p class="full tiny mute">A sent-off during this team’s turn causes a turnover and automatically advances to the opponent’s turn.</p>':
     k==='surf'?sel(`${tn} player who pushed them out`,'pid',plOpts(m,s,'Unknown / journeyman'),'','full')+sel(`Surfed ${esc(tname(tidOf(m,o)))} player`,'vpid',plOpts(m,o,'Unknown / journeyman'),'','full')+'<p class="full tiny mute">If the crowd caused a Casualty, log a Casualty separately (with no SPP unless Fan Interaction applies).</p>':
     k==='prayer'?prayRollUI+sel('Prayer to Nuffle','prayer',[['','Choose a prayer…'],...PRAYERS.map(([n,nm])=>[nm,`${n}. ${nm}`]),['__other','Other / custom']],'','full')+fld('Affected player or note (optional)','text','','maxlength="120" placeholder="e.g. #4 Blitzer, or custom prayer name"','full'):
     fld('Note','text','','maxlength="200" placeholder="Kick-off event, prayer to Nuffle, anything else"','full');
@@ -6161,33 +6163,35 @@ const MD_ACT={
       toast(lp&&lp.active?`Turnover — ${tname(tidOf(m,lp.active))}'s turn.`:'Turnover logged.')}catch(err){fail(err)}},
   async evDel(id,el){const eid=el.dataset.i,ev=EV.list.get(eid);if(ev&&['dice','kick','wx'].includes(ev.t)&&!adminUI())return toast('Only admins can remove a roll from the feed.');
     try{await del('matches/'+id+'/events',eid);await pushTotals(id,evList().filter(x=>x.id!==eid));
-      if(ev&&(ev.t==='rr'||ev.t==='bribe')){const s=ev.team==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(M(id),s),p={updatedAt:Date.now()};   // undoing a re-roll or bribe gives the count back
-        if(ev.t==='bribe')p['bribe'+S_]=Math.max(0,R.bribeUsed-1);else if(ev.kind==='add')p['rr'+S_]=Math.max(0,R.rr-1);else{p['rr'+S_]=R.rr+1;p['rrUsed'+S_]=Math.max(0,R.rrUsed-1)}
-        await patch('matches',id,{live:p})}
+      if(ev&&(ev.t==='rr'||ev.t==='bribe')){const m=M(id),s=ev.team==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),sameHalf=(int0(ev.half)||1)===(int0(m?.live?.half)||1),p={updatedAt:Date.now()};   // undoing a re-roll (same half) or bribe gives the count back
+        if(ev.t==='bribe'){p['bribe'+S_]=Math.max(0,R.bribeUsed-1);await patch('matches',id,{live:p})}
+        else if(sameHalf){if(ev.kind==='add')p['rr'+S_]=Math.max(0,R.rr-1);else{p['rr'+S_]=R.rr+1;p['rrUsed'+S_]=Math.max(0,R.rrUsed-1)}await patch('matches',id,{live:p})}}
       toast('Undone.')}catch(e){fail(e)}},
   async endTurn(id){const lp=nextTurnPatch(M(id).live);if(!lp)return;
     try{await patch('matches',id,{live:{...lp,updatedAt:Date.now()}})}catch(e){fail(e)}},
   async turnBack(id){const L=M(id).live||{},s=L.active;if(!s)return;const k='turn'+s.toUpperCase(),t=int0(L[k]);if(t<=1&&!int0(L['turn'+other(s).toUpperCase()]))return toast('This is the first turn of the half.');
     try{await patch('matches',id,{live:{active:int0(L['turn'+other(s).toUpperCase()])?other(s):s,[k]:Math.max(0,t-1),updatedAt:Date.now()}})}catch(e){fail(e)}},
   async half(id){if(!await confirmDlg('Start the 2nd half','Start the second half? Both turn counters go back to 0, Team Re-rolls reset for the new half, and the team that received in the first half kicks off.','Start 2nd half'))return;closeDlg();try{const m=M(id),hr=liveResOf(m,'h').baseRR,ar=liveResOf(m,'a').baseRR;await patch('matches',id,{live:{half:2,turnH:0,turnA:0,active:'',rrH:hr,rrMaxH:hr,rrUsedH:0,rrA:ar,rrMaxA:ar,rrUsedA:0,updatedAt:Date.now()}});await put('matches/'+id+'/events',uid(),{t:'turn',text:'Second half kicked off (re-rolls reset)',half:2,turn:0,at:Date.now(),by:S.me.id||''})}catch(e){fail(e)}},
-  async rrUse(id,el){const m=M(id);if(!isLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};if(R.rr<=0)return toast('No re-rolls left.');
+  async rrUse(id,el){const m=M(id);if(!isLive(id)||el.disabled)return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};if(R.rr<=0)return toast('No re-rolls left.');
+    el.disabled=true;
     try{await put('matches/'+id+'/events',uid(),{t:'rr',kind:'use',team:s,left:R.rr-1,half:int0(L.half)||1,turn:int0(L['turn'+S_]),at:Date.now(),by:S.me.id||''});
-      await patch('matches',id,{live:{['rr'+S_]:R.rr-1,['rrMax'+S_]:R.rrMax,['rrUsed'+S_]:R.rrUsed+1,updatedAt:Date.now(),last:`Re-roll used ${tname(tidOf(m,s))}`}});toast(`Re-roll used: ${R.rr-1} left.`)}catch(e){fail(e)}},
+      await patch('matches',id,{live:{['rr'+S_]:R.rr-1,['rrMax'+S_]:R.rrMax,['rrUsed'+S_]:R.rrUsed+1,updatedAt:Date.now(),last:`Re-roll used ${tname(tidOf(m,s))}`}});toast(`Re-roll used: ${R.rr-1} left.`)}catch(e){el.disabled=false;fail(e)}},
   rrAdd(id,el){const m=M(id);if(!isLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{},tid=tidOf(m,s),list=evList();
-    const lastKick=[...list].reverse().find(e=>e.t==='kick'),hasLeader=roster(tid).some(p=>pActive(p)&&!pst(p.id).mng&&/\bleader\b/i.test(p.skills||'')),brilliant=lastKick&&int0(lastKick.roll)===7;
+    const lastKick=[...list].reverse().find(e=>e.t==='kick'),hasLeader=roster(tid).some(p=>pActive(p)&&!pst(p.id).mng&&pSkills(p).some(sk=>/^leader$/i.test(sk))),brilliant=lastKick&&int0(lastKick.roll)===7;
     const hints=[brilliant?'The latest kick-off was <b>Brilliant Coaching</b> (7).':'',hasLeader?'This team has a player with <b>Leader</b> on its roster.':'',list.some(e=>e.t==='prayer'&&e.team===s)?'This team has a Prayer to Nuffle in the feed.':''].filter(Boolean);
     openDlg(`Add a re-roll: ${tname(tid)}`,`<div class="fields">${sel('What earned the re-roll?','why',[['','Choose the reason…'],['Brilliant Coaching (kick-off)','Brilliant Coaching (kick-off)'],['Leader skill','Leader skill'],['Prayer to Nuffle','Prayer to Nuffle'],['Other','Other (explain below)']],brilliant?'Brilliant Coaching (kick-off)':'','full')}${fld('Note (optional)','text','','maxlength="120" placeholder="e.g. won the Brilliant Coaching roll"','full')}</div>
     <div class="note small" style="margin-top:10px">${hints.length?hints.join('<br>'):'Nothing in the match log shows this team earning a re-roll yet.'}</div>
     <p class="small mute" style="margin:10px 0 6px">This adds one re-roll for now only. The team’s ${R.rrMax} re-rolls per half stay the same.</p><div class="full">${chk('Yes, a rule gave this team an extra re-roll','sure',false)}</div>`,{submit:'Add re-roll',handler:async(g,fd)=>{
-      if(!isLive(id))bad('The match is no longer live.');const why=g('why');if(!why)bad('Choose what earned the re-roll.');if(!fd.has('sure'))bad('Tick the box to confirm a re-roll was really earned.');
-      const R2=liveResOf(M(id),s),L2=M(id).live||{},tx=g('text');
+      if(!isLive(id))bad('The match is no longer live.');const why=g('why'),tx=g('text');if(!why)bad('Choose what earned the re-roll.');if(why==='Other'&&!tx)bad('Explain what earned the re-roll in the note field.');if(!fd.has('sure'))bad('Tick the box to confirm a re-roll was really earned.');
+      const R2=liveResOf(M(id),s),L2=M(id).live||{};
       await put('matches/'+id+'/events',uid(),{t:'rr',kind:'add',team:s,reason:why+(tx?' – '+tx:''),left:R2.rr+1,half:int0(L2.half)||1,turn:int0(L2['turn'+S_]),at:Date.now(),by:S.me.id||''});
       await patch('matches',id,{live:{['rr'+S_]:R2.rr+1,['rrMax'+S_]:R2.rrMax,updatedAt:Date.now(),last:`Re-roll gained ${tname(tid)}`}});toast(`+1 re-roll for ${tname(tid)}.`)}})},
   async apoTog(id,el){const m=M(id);if(!isLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s);
     try{await patch('matches',id,{live:{['apo'+S_]:!R.apoUsed,updatedAt:Date.now()}})}catch(e){fail(e)}},
-  async bribeUse(id,el){const m=M(id);if(!isLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};if(!R.bribeMax||R.bribeLeft<=0)return toast('No bribes left.');
+  async bribeUse(id,el){const m=M(id);if(!isLive(id)||el.disabled)return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};if(!R.bribeMax||R.bribeLeft<=0)return toast('No bribes left.');
+    el.disabled=true;
     try{await put('matches/'+id+'/events',uid(),{t:'bribe',team:s,left:R.bribeLeft-1,half:int0(L.half)||1,turn:int0(L['turn'+S_]),at:Date.now(),by:S.me.id||''});
-      await patch('matches',id,{live:{['bribe'+S_]:R.bribeUsed+1,updatedAt:Date.now(),last:`Bribe used ${tname(tidOf(m,s))}`}});toast(`Bribe used: ${R.bribeLeft-1} left.`)}catch(e){fail(e)}},
+      await patch('matches',id,{live:{['bribe'+S_]:R.bribeUsed+1,updatedAt:Date.now(),last:`Bribe used ${tname(tidOf(m,s))}`}});toast(`Bribe used: ${R.bribeLeft-1} left.`)}catch(e){el.disabled=false;fail(e)}},
   async endLive(id){if(mPhase(M(id))==='live'&&!fullTime(M(id)))return toast('The match ends after both teams have played all 8 turns of the second half. If a team gives up, use Forfeit.');if(!await confirmDlg('End the match',"End the match and move on to the post-game? Logging stops for everyone, and anyone watching moves to the post-game. If it was a mistake, there's a button there to go back to the live match.",'End match'))return;closeDlg();
     try{const m=M(id);if(mPhase(m)!=='live'){location.hash='#post-'+id;return}await patch('matches',id,{phase:'post',live:{on:false,endedAt:Date.now(),updatedAt:Date.now()}});logEv(`Ended the live match ${tname(m.home)} v ${tname(m.away)}`,'#match-'+id);location.hash='#post-'+id}catch(e){fail(e)}},
   forfeit(id){const m=M(id),L=m.live||{};
