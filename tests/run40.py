@@ -68,14 +68,14 @@ with sync_playwright() as p:
     go(page, 'leaders'); t = text(page)
     assert 'Season awards' not in t and 'Golden Boot' not in t and page.locator('#app .award').count() == 0 and 'Red1' in t, t[:1500]
 
-    # ---------- match preview ("tale of the tape") on an unplayed match; "current stats" on a played one; timeline only for live games
+    # ---------- match preview ("tale of the tape") on an unplayed match; "post-match stats" on a played one; timeline only for live games
     go(page, 'match-m1'); assert page.locator('#app .tape').count() == 1 and 'Tale of the tape' in text(page)
     assert page.locator('#app .tw-card').count() == 2 and 'Player to watch' in text(page)
     page.locator('#app .tape').screenshot(path=f'{OUT}/r40_tape.png')
     go(page, 'match-m0'); assert page.locator('#app .tape.tape-post').count() == 1
     tp = page.inner_text('#app .tape.tape-post')
-    assert 'Current stats' in tp and 'Tale of the tape' not in tp and 'Squad ready' not in tp and 'Re-rolls' not in tp and 'Player to watch' not in tp, tp
-    assert 'current tv' in tp.lower() and 'usable treasury' in tp.lower() and 'injuries' in tp.lower() and 'league record' in tp.lower() and 'NI+MNG' in tp, tp
+    assert 'Post-match stats' in tp and 'Tale of the tape' not in tp and 'Squad ready' not in tp and 'Re-rolls' not in tp and 'Player to watch' not in tp, tp
+    assert 'tv after match' in tp.lower() and 'treasury after match' in tp.lower() and 'injuries' in tp.lower() and 'league record' in tp.lower() and 'NI+MNG' in tp, tp
     assert page.locator('#app .mtimeline').count() == 0, 'manual match must omit timeline'
     # when live events were recorded, show the horizontal timeline (include lore at its turn; keep dice/turn markers out)
     evs0 = [

@@ -1097,7 +1097,7 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .tape-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,auto) minmax(0,1fr);align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
 .tape-row:last-child{border-bottom:0}
 .tape-row .tv{font-weight:700;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:break-word}.tape-row .tv.h{text-align:left}.tape-row .tv.a{text-align:right}
-.tape-row .tl{text-align:center;font:700 11.5px/1.15 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.tape-row .tl{padding:0;text-align:center;font:700 11.5px/1.15 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.tape-row .tl:before{display:none}
 .tape-watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:12px}
 .tw-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);text-decoration:none;color:inherit;transition:border-color .14s}
 .tw-card:hover{border-color:var(--brass)}.tw-num{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font:800 16px/1 "Saira Condensed",sans-serif;background:var(--pri,var(--pitch));color:var(--sec,#fff)}
@@ -1111,7 +1111,9 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .tp-inj{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;font:600 12px/1.2 Barlow,sans-serif;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--red) 14%,var(--glass-soft));border:1px solid color-mix(in srgb,var(--red) 34%,var(--line));color:light-dark(#8c161b,#ffb3b6);max-width:100%;overflow-wrap:break-word}
 .tp-inj b{white-space:nowrap;flex:none}
 .tp-inj.dead{background:color-mix(in srgb,var(--red) 24%,var(--glass-soft));border-color:color-mix(in srgb,var(--red) 60%,var(--line));color:var(--red);font-weight:700}
-@media(max-width:640px){.tape-side{font-size:15.5px;gap:6px}.tape-row{grid-template-columns:minmax(0,1fr) minmax(76px,auto) minmax(0,1fr);gap:6px;font-size:13.5px}}
+.tape-post>.row.between{align-items:flex-start}
+.tape-sub{margin:2px 0 0}
+@media(max-width:640px){.tape-side{font-size:15.5px;gap:6px}.tape-row{grid-template-columns:minmax(0,1fr) minmax(76px,112px) minmax(0,1fr);gap:6px;font-size:13.5px}}
 /* ---------- Live-match visual timeline (horizontal) ---------- */
 .card.mtimeline{overflow:visible;position:relative;z-index:4}
 .mtl-top{gap:8px 12px;align-items:center}
@@ -1618,17 +1620,39 @@ const strip=o=>{const c={...o};delete c.id;return c};
 const cmpM=(a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||num(a.round)-num(b.round)||num(a.createdAt)-num(b.createdAt)||String(a.id).localeCompare(String(b.id));
 function mRes(m){if(m.conc==='home')return ['L','W'];if(m.conc==='away')return ['W','L'];const h=int0(m.hs),a=int0(m.as);return h>a?['W','L']:h<a?['L','W']:['D','D']}
 function mWinner(m){if(m.conc==='home')return m.away;if(m.conc==='away')return m.home;const h=num(m.hs),a=num(m.as);if(h>a)return m.home;if(a>h)return m.away;return (m.winner===m.home||m.winner===m.away)?m.winner:null}
+function buildStandings(c,playedSeason,winMatches){
+  const ts={},tS=id=>ts[id]||(ts[id]={id,p:0,w:0,d:0,l:0,tf:0,ta:0,cf:0,ca:0,pts:0,base:0,bonus:0,conc:0,h2h:0,form:[],all:{w:0,d:0,l:0},win:0});
+  const ptsFor=(r,cc)=>cc?c.ptsConc:r==='W'?c.ptsW:r==='D'?c.ptsD:c.ptsL;
+  for(const t of S.data.teams.values())tS(t.id);
+  for(const m of winMatches||[]){tS(m.home).win+=num(m.winH);tS(m.away).win+=num(m.winA)}
+  for(const m of playedSeason){
+    const h=tS(m.home),a=tS(m.away),hs=int0(m.hs),as=int0(m.as),[rh,ra]=mRes(m);
+    h.all[rh.toLowerCase()]++;a.all[ra.toLowerCase()]++;
+    if(kindOf(m)==='league'){
+      for(const [x,r,f,ag,cf,ca,cc] of [[h,rh,hs,as,int0(m.hcas),int0(m.acas),m.conc==='home'],[a,ra,as,hs,int0(m.acas),int0(m.hcas),m.conc==='away']]){
+        x.p++;x[r.toLowerCase()]++;x.tf+=f;x.ta+=ag;x.cf+=cf;x.ca+=ca;x.form.push(r);x.base+=ptsFor(r,cc);if(cc)x.conc++;
+        if(c.bTd&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
+    }
+  }
+  for(const x of Object.values(ts))x.pts=x.base+x.bonus;
+  const lms=playedSeason.filter(m=>kindOf(m)==='league');
+  const h2hPts=ids=>{const st=new Set(ids),o={};for(const id of ids)o[id]=0;for(const m of lms)if(st.has(m.home)&&st.has(m.away)&&m.home!==m.away){const [rh,ra]=mRes(m);o[m.home]+=ptsFor(rh,m.conc==='home');o[m.away]+=ptsFor(ra,m.conc==='away')}return o};
+  const tbs=(Array.isArray(c.tb)?c.tb:DEF.tb).filter(k=>TBK[k]);
+  const sortRows=rows=>{const g={};for(const r of rows)(g[r.pts]=g[r.pts]||[]).push(r);
+    for(const grp of Object.values(g)){if(grp.length>1){const o=h2hPts(grp.map(r=>r.id));for(const r of grp)r.h2h=o[r.id]}else grp[0].h2h=0}
+    return rows.sort((a,b)=>b.pts-a.pts||tbs.reduce((v,k)=>v||TBK[k].f(b)-TBK[k].f(a),0)||tname(a.id).localeCompare(tname(b.id)))};
+  const eligible=Object.values(ts).filter(x=>T(x.id)&&(!T(x.id).retired||x.p>0)).map(x=>({...x}));
+  const table=sortRows(eligible.map(x=>({...x})));
+  return {ts,table,eligible,sortRows};
+}
 function derive(){
   if(dVer===ver)return D;
   const c=cfg();
   const view=S.view&&[...S.data.matches.values()].some(m=>m.archived===S.view)||S.view&&seasonNames().includes(S.view)?S.view:'';
   const allMs=[...S.data.matches.values()].sort(cmpM),ms=allMs.filter(m=>view?m.archived===view:!m.archived);   // archived = from an earlier season; view = the season being looked at
   const allPlayed=allMs.filter(m=>m.status==='played'),played=ms.filter(m=>m.status==='played');
-  const ps={},ts={},last={};
+  const ps={},last={};
   const pS=id=>ps[id]||(ps[id]={gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false});
-  const tS=id=>ts[id]||(ts[id]={id,p:0,w:0,d:0,l:0,tf:0,ta:0,cf:0,ca:0,pts:0,base:0,bonus:0,conc:0,h2h:0,form:[],all:{w:0,d:0,l:0},win:0});
-  const ptsFor=(r,cc)=>cc?c.ptsConc:r==='W'?c.ptsW:r==='D'?c.ptsD:c.ptsL;
-  for(const t of S.data.teams.values())tS(t.id);
   for(const m of allPlayed){
     last[m.home]=m;last[m.away]=m;
     for(const [pid,s] of Object.entries(m.stats||{})){
@@ -1641,15 +1665,6 @@ function derive(){
       if(j.kind==='si')x.ni++;if(j.kind==='dead')x.dead=true;
       if(j.kind.startsWith('li-')){const st=j.kind.slice(3);x.mod[st]+=(st==='ag'||st==='pa')?1:-1}
     }
-    const h=tS(m.home),a=tS(m.away),hs=int0(m.hs),as=int0(m.as),[rh,ra]=mRes(m);
-    h.win+=num(m.winH);a.win+=num(m.winA);
-    if(view?m.archived!==view:m.archived)continue;   // standings: only the season being looked at
-    h.all[rh.toLowerCase()]++;a.all[ra.toLowerCase()]++;
-    if(kindOf(m)==='league'){
-      for(const [x,r,f,ag,cf,ca,cc] of [[h,rh,hs,as,int0(m.hcas),int0(m.acas),m.conc==='home'],[a,ra,as,hs,int0(m.acas),int0(m.hcas),m.conc==='away']]){
-        x.p++;x[r.toLowerCase()]++;x.tf+=f;x.ta+=ag;x.cf+=cf;x.ca+=ca;x.form.push(r);x.base+=ptsFor(r,cc);if(cc)x.conc++;
-        if(c.bTd&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
-    }
   }
   const gpT={};for(const m of allPlayed){gpT[m.home]=(gpT[m.home]||0)+1;gpT[m.away]=(gpT[m.away]||0)+1}
   for(const p of S.data.players.values()){   // events and injuries added by hand on the player page
@@ -1661,19 +1676,15 @@ function derive(){
       if(MNG_KINDS.has(j.kind)&&j.mng!==false&&int0(j.gp)===(gpT[p.teamId]||0))x.mng=true}
   }
   for(const [pid,x] of Object.entries(ps)){const p=P(pid);if(!p)continue;const lm=last[p.teamId];if(lm&&(lm.injuries||[]).some(j=>j.pid===pid&&MNG_KINDS.has(j.kind)))x.mng=true}
-  for(const x of Object.values(ts))x.pts=x.base+x.bonus;
-  const lms=played.filter(m=>kindOf(m)==='league');
-  const h2hPts=ids=>{const st=new Set(ids),o={};for(const id of ids)o[id]=0;for(const m of lms)if(st.has(m.home)&&st.has(m.away)&&m.home!==m.away){const [rh,ra]=mRes(m);o[m.home]+=ptsFor(rh,m.conc==='home');o[m.away]+=ptsFor(ra,m.conc==='away')}return o};
-  const tbs=(Array.isArray(c.tb)?c.tb:DEF.tb).filter(k=>TBK[k]);
-  const sortRows=rows=>{const g={};for(const r of rows)(g[r.pts]=g[r.pts]||[]).push(r);
-    for(const grp of Object.values(g)){if(grp.length>1){const o=h2hPts(grp.map(r=>r.id));for(const r of grp)r.h2h=o[r.id]}else grp[0].h2h=0}
-    return rows.sort((a,b)=>b.pts-a.pts||tbs.reduce((v,k)=>v||TBK[k].f(b)-TBK[k].f(a),0)||tname(a.id).localeCompare(tname(b.id)))};
-  const eligible=Object.values(ts).filter(x=>T(x.id)&&(!T(x.id).retired||x.p>0)).map(x=>({...x}));
-  const table=sortRows(eligible.map(x=>({...x})));
+  const {ts,table,eligible,sortRows}=buildStandings(c,played,allPlayed);
   const divs=[...new Set(eligible.map(x=>(T(x.id).division||'').trim()))];
   const groups=divs.length>1||(divs.length===1&&divs[0])?divs.sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b)).map(n=>({name:n||'No division',rows:sortRows(eligible.filter(x=>(T(x.id).division||'').trim()===n).map(x=>({...x})))})):[{name:'',rows:table}];
   const ledgerSum={};for(const e of S.data.ledger.values())ledgerSum[e.teamId]=(ledgerSum[e.teamId]||0)+num(e.amount);
   D={c,view,ms,played,allMs,allPlayed,ps,ts,table,groups,ledgerSum,last,gpT};dVer=ver;return D;
+}
+function standingsAt(m){
+  const arch=m.archived||'',ms=[...S.data.matches.values()].filter(x=>x.status==='played'&&(arch?x.archived===arch:!x.archived)&&(x.id===m.id||cmpM(x,m)<=0)).sort(cmpM);
+  return buildStandings(cfg(),ms);
 }
 const pst=id=>derive().ps[id]||{gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false};
 function pDead(p){return pst(p.id).dead||p.status==='dead'}
@@ -1696,6 +1707,31 @@ function teamMoney(t){
   const staff=int0(t.rerolls)*num(t.rerollCost)+int0(t.assistants)*c.staff.asst+int0(t.cheerleaders)*c.staff.cheer+(t.apothecary?c.staff.apo:0);
   const pv=act.reduce((s,p)=>s+pValue(p),0),mngV=act.filter(p=>pst(p.id).mng).reduce((s,p)=>s+pValue(p),0);
   return {tv:pv+staff,ctv:pv-mngV+staff,treasury:(d.ledgerSum[t.id]||0)+(d.ts[t.id]?.win||0),count:act.length,staff};
+}
+function captureMatchSnap(mObj){
+  const ht=T(mObj.home),at=T(mObj.away);if(!ht||!at)return null;
+  const prev=S.data.matches.get(mObj.id);
+  S.data.matches.set(mObj.id,mObj);ver++;
+  try{
+    const d=derive(),c=d.c,st=standingsAt(mObj);
+    const sppFor=(tid,t)=>Object.entries(mObj.stats||{}).filter(([pid])=>P(pid)?.teamId===tid).reduce((a,[,st_])=>a+STATKEYS.reduce((s,k)=>s+int0(st_[k])*sppOf(c,k,!!t.brutes),0),0);
+    const side=(tid,t)=>{const mm=teamMoney(t),x=st.ts[tid]||{p:0,w:0,d:0,l:0,pts:0,form:[]};const rk=x.p>0?st.table.findIndex(r=>r.id===tid)+1:0;
+      return {tv:mm.tv,ctv:mm.ctv,treasury:mm.treasury,fans:int0(t.fans)||1,spp:sppFor(tid,t),p:int0(x.p),w:int0(x.w),d:int0(x.d),l:int0(x.l),pts:int0(x.pts),rank:int0(rk),form:x.form.slice(-3)}};
+    return {at:Date.now(),h:side(mObj.home,ht),a:side(mObj.away,at)};
+  }finally{if(prev)S.data.matches.set(mObj.id,prev);else S.data.matches.delete(mObj.id);ver++}
+}
+function updateMatchSnap(cur,nextM){
+  const sn=cur?.snap;if(!sn||!sn.h||!sn.a)return null;
+  const ht=T(nextM.home),at=T(nextM.away);if(!ht||!at)return null;
+  const prev=S.data.matches.get(nextM.id);
+  S.data.matches.set(nextM.id,nextM);ver++;
+  try{
+    const c=cfg(),st=standingsAt(nextM);
+    const sppFor=(tid,t)=>Object.entries(nextM.stats||{}).filter(([pid])=>P(pid)?.teamId===tid).reduce((a,[,st_])=>a+STATKEYS.reduce((s,k)=>s+int0(st_[k])*sppOf(c,k,!!t.brutes),0),0);
+    const side=(s,tid,t)=>{const S_=s.toUpperCase(),old=sn[s]||{},x=st.ts[tid]||{p:0,w:0,d:0,l:0,pts:0,form:[]},rk=x.p>0?st.table.findIndex(r=>r.id===tid)+1:0;
+      return {tv:num(old.tv),ctv:num(old.ctv),treasury:num(old.treasury)+(num(nextM['win'+S_])-num(cur['win'+S_])),fans:int0(old.fans)||int0(t.fans)||1,spp:sppFor(tid,t),p:int0(x.p),w:int0(x.w),d:int0(x.d),l:int0(x.l),pts:int0(x.pts),rank:int0(rk),form:x.form.slice(-3)}};
+    return {at:sn.at||Date.now(),h:side('h',nextM.home,ht),a:side('a',nextM.away,at)};
+  }finally{if(prev)S.data.matches.set(nextM.id,prev);else S.data.matches.delete(nextM.id);ver++}
 }
 
 /* ---------- artwork: original SVG drawn for this site ---------- */
@@ -2037,7 +2073,7 @@ function fxWings(m){
     if(win>0)nums.push(fxAw('gold',`+${fmtK(win)}`,'gold',`Treasury winnings: +${fmtK(win)}`));
     const emLoss=num(m.post?.em?.[s]?.loss);
     if(emLoss>0)nums.push(fxAw('em',`−${fmtK(emLoss)}`,'inj',`Expensive mistakes: −${fmtK(emLoss)}`));
-    const fanD=int0(m.post?.fans?.[s]);
+    const fanD=Math.trunc(num(m.post?.fans?.[s]));
     if(fanD)nums.push(fxAw(fanD>0?'fanUp':'fanDn',`${sign(fanD)} Fan`,fanD>0?'td':'inj',`Dedicated fans: ${sign(fanD)}`));
     const tds=[],mvps=[];
     for(const [pid,st] of Object.entries(m.stats||{})){
@@ -2501,17 +2537,25 @@ function matchPreviewCard(m){
 }
 function matchCurrentStatsCard(m){
   const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
-  const d=derive(),c=d.c,mh=teamMoney(ht),ma=teamMoney(at);
-  const hs=d.ts[m.home]||{p:0,w:0,d:0,l:0,pts:0,form:[]},as=d.ts[m.away]||{p:0,w:0,d:0,l:0,pts:0,form:[]};
-  const totCtv=Math.max(1,mh.ctv+ma.ctv),hp=Math.round(mh.ctv/totCtv*100),diff=Math.abs(mh.ctv-ma.ctv);
+  const sn=m.snap&&m.snap.h&&m.snap.a?m.snap:null;
+  let H,A;
+  if(sn){H=sn.h;A=sn.a}
+  else{
+    const d=derive(),c=d.c,st=standingsAt(m),mh=teamMoney(ht),ma=teamMoney(at);
+    const sppFor=(tid,t)=>Object.entries(m.stats||{}).filter(([pid])=>P(pid)?.teamId===tid).reduce((a,[,s_])=>a+STATKEYS.reduce((s,k)=>s+int0(s_[k])*sppOf(c,k,!!t.brutes),0),0);
+    const leg=(tid,t,mm)=>{const x=st.ts[tid]||{p:0,w:0,d:0,l:0,pts:0,form:[]};const rk=x.p>0?st.table.findIndex(r=>r.id===tid)+1:0;
+      return {tv:mm.tv,ctv:mm.ctv,treasury:mm.treasury,fans:int0(t.fans)||1,spp:sppFor(tid,t),p:int0(x.p),w:int0(x.w),d:int0(x.d),l:int0(x.l),pts:int0(x.pts),rank:int0(rk),form:x.form.slice(-3)}};
+    H=leg(m.home,ht,mh);A=leg(m.away,at,ma);
+  }
+  const totCtv=Math.max(1,num(H.ctv)+num(A.ctv)),hp=Math.round(num(H.ctv)/totCtv*100),diff=Math.abs(num(H.ctv)-num(A.ctv));
   const row=(l,hv,av)=>`<div class="tape-row"><span class="tv h">${hv}</span><span class="tl">${l}</span><span class="tv a">${av}</span></div>`;
   const valSide=(s,main,sub)=>sub?`<span class="tp-val${s==='a'?' r':''}">${s==='a'?sub+main:main+sub}</span>`:main;
-  const tvCell=(s,mm)=>valSide(s,esc(fmtK(mm.ctv)),mm.tv!==mm.ctv?`<span class="tp-sub" title="Full TV including MNG players">(${esc(fmtK(mm.tv))} TV)</span>`:'');
+  const tvCell=(s,mm)=>valSide(s,esc(fmtK(num(mm.ctv))),num(mm.tv)!==num(mm.ctv)?`<span class="tp-sub" title="Full TV including MNG players">(${esc(fmtK(num(mm.tv)))} TV)</span>`:'');
   const trCell=(s,mm)=>{
     const win=num(s==='h'?m.winH:m.winA),loss=num(m.post?.em?.[s]?.loss),net=win-loss;
     const tip=[win?`+${fmtK(win)} winnings`:'',loss?`−${fmtK(loss)} expensive mistakes`:''].filter(Boolean).join(', ');
     const badge=net?`<span class="tp-d ${net>0?'pos':'neg'}" title="${esc(tip)}">${net>0?'+':'−'}${esc(fmtK(Math.abs(net)))}</span>`:'';
-    return valSide(s,`${COIN}<b>${esc(fmtK(mm.treasury))}</b>`,badge);
+    return valSide(s,`${COIN}<b>${esc(fmtK(num(mm.treasury)))}</b>`,badge);
   };
   const injCell=(s,tid)=>{
     const list=(m.injuries||[]).filter(j=>P(j.pid)?.teamId===tid&&INJ[j.kind]);
@@ -2523,22 +2567,22 @@ function matchCurrentStatsCard(m){
     const bhTag=bh?`<span class="tp-sub" title="${bh} Badly Hurt">${ser.length?'+':''}${bh} BH</span>`:'';
     return `<span class="tp-injs${s==='a'?' r':''}">${chips}${more}${bhTag}</span>`;
   };
-  const sppFor=(tid,t)=>Object.entries(m.stats||{}).filter(([pid])=>P(pid)?.teamId===tid).reduce((a,[,st])=>a+STATKEYS.reduce((s,k)=>s+int0(st[k])*sppOf(c,k,!!t.brutes),0),0);
-  const hSpp=sppFor(m.home,ht),aSpp=sppFor(m.away,at);
-  const dfH=int0(m.post?.fans?.h),dfA=int0(m.post?.fans?.a);
-  const fanCell=(s,t,df)=>{const dSign=df>0?'+':df<0?'−':'';const badge=df?`<span class="tp-d ${df>0?'pos':'neg'}" title="Dedicated fans change after this match">${dSign}${Math.abs(df)}</span>`:'';return valSide(s,`${int0(t.fans)||1} DF`,badge)};
-  const rkCell=tid=>{const i=d.table.findIndex(r=>r.id===tid),x=d.ts[tid];return i>=0&&x&&x.p>0?`#${i+1} · ${x.pts} pts`:'—'};
-  return `<section class="card sec tape tape-post"><div class="row between"><h3>${hico('scales','Current stats')}</h3><span class="pill">${diff?`CTV gap ${fmtK(diff)}`:'Equal CTV'}</span></div>
+  const hSpp=int0(H.spp),aSpp=int0(A.spp);
+  const dfH=Math.trunc(num(m.post?.fans?.h)),dfA=Math.trunc(num(m.post?.fans?.a));
+  const fanCell=(s,mm,df)=>{const dSign=df>0?'+':df<0?'−':'';const badge=df?`<span class="tp-d ${df>0?'pos':'neg'}" title="Dedicated fans change after this match">${dSign}${Math.abs(df)}</span>`:'';return valSide(s,`${int0(mm.fans)||1} DF`,badge)};
+  const recCell=(s,mm)=>{const f=Array.isArray(mm.form)?mm.form.slice(-3):[];return s==='h'?`${int0(mm.w)}-${int0(mm.d)}-${int0(mm.l)}${f.length?' '+formChips(f):''}`:`${f.length?formChips(f)+' ':''}${int0(mm.w)}-${int0(mm.d)}-${int0(mm.l)}`};
+  const rkCell=mm=>int0(mm.rank)>0&&int0(mm.p)>0?`#${int0(mm.rank)} · ${int0(mm.pts)} pts`:'—';
+  return `<section class="card sec tape tape-post"><div class="row between"><div><h3>${hico('scales','Post-match stats')}</h3><p class="tiny mute tape-sub">${sn?'Snapshot of both teams right after this match.':'Legacy match: TV, treasury and fans show current team values.'}</p></div><span class="pill">${diff?`CTV gap ${fmtK(diff)}`:'Equal CTV'}</span></div>
   <div class="tape-head"><span class="tape-side">${crest(ht,24)}<span>${esc(ht.name)}</span></span><span class="tiny mute">CTV</span><span class="tape-side r"><span>${esc(at.name)}</span>${crest(at,24)}</span></div>
   <div class="tape-bar" aria-hidden="true"><i style="width:${hp}%;background:${col(ht.c1,'#1b5a35')}"></i><i style="width:${100-hp}%;background:${col(at.c1,'#4a5b52')}"></i></div>
   <div class="tape-rows">
-    ${row('Current TV',tvCell('h',mh),tvCell('a',ma))}
-    ${row('Usable treasury',trCell('h',mh),trCell('a',ma))}
+    ${row('TV after match',tvCell('h',H),tvCell('a',A))}
+    ${row('Treasury after match',trCell('h',H),trCell('a',A))}
     ${row('Injuries',injCell('h',m.home),injCell('a',m.away))}
     ${hSpp||aSpp?row('SPP earned',`${hSpp} SPP`,`${aSpp} SPP`):''}
-    ${dfH||dfA?row('Dedicated fans',fanCell('h',ht,dfH),fanCell('a',at,dfA)):''}
-    ${row('League record',`${hs.w}-${hs.d}-${hs.l}${hs.form.length?' '+formChips(hs.form.slice(-3)):''}`,`${as.form.length?formChips(as.form.slice(-3))+' ':''}${as.w}-${as.d}-${as.l}`)}
-    ${hs.p||as.p?row('Standing',rkCell(m.home),rkCell(m.away)):''}
+    ${dfH||dfA?row('Dedicated fans',fanCell('h',H,dfH),fanCell('a',A,dfA)):''}
+    ${row('League record',recCell('h',H),recCell('a',A))}
+    ${int0(H.p)||int0(A.p)?row('Standing',rkCell(H),rkCell(A)):''}
   </div></section>`;
 }
 function matchTimelineCard(m){
@@ -3772,7 +3816,10 @@ function reportForm(m){
     if(warn.length&&!reportForm.ok){reportForm.ok=true;dmsg(`<div class="note warn small"><b>Please check:</b><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>Press “Save result” again to save anyway.</div>`);return false}
     reportForm.ok=false;
     const cur=S.data.matches.get(m.id)||m;
-    await put('matches',m.id,{...strip(cur),...(cur.live?{live:{...cur.live,on:false,endedAt:Date.now()}}:{}),phase:'done',status:'played',date,hs,as,hcas:int0(g('hcas')),acas:int0(g('acas')),winH:Math.max(0,num(g('winH'))),winA:Math.max(0,num(g('winA'))),winner,conc,stats,injuries,notes:g('notes'),updatedAt:Date.now()});
+    const nextM={...strip(cur),...(cur.live?{live:{...cur.live,on:false,endedAt:Date.now()}}:{}),phase:'done',status:'played',date,hs,as,hcas:int0(g('hcas')),acas:int0(g('acas')),winH:Math.max(0,num(g('winH'))),winA:Math.max(0,num(g('winA'))),winner,conc,stats,injuries,notes:g('notes'),updatedAt:Date.now()};
+    if(cur.status!=='played'){const ms=captureMatchSnap({...nextM,id:m.id});if(ms)nextM.snap=ms}
+    else if(cur.snap&&cur.snap.h&&cur.snap.a){const ms=updateMatchSnap(cur,{...nextM,id:m.id});if(ms)nextM.snap=ms}
+    await put('matches',m.id,nextM);S.data.matches.set(m.id,{...nextM,id:m.id});ver++;
     logEv(`Result: ${tname(m.home)} ${hs} – ${as} ${tname(m.away)}`,'#match-'+m.id);toast('Result saved.');
   }});
   reportForm.ok=false;
@@ -5646,7 +5693,9 @@ async function hireJourneyman(pid,{quiet=false}={}){   // keep a journeyman for 
   if(!isAdm()&&cost>teamMoney(T(p.teamId)).treasury){if(!quiet)toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);return false}
   const sk=def&&!/loner/i.test(def.sk||'')?String(p.skills||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^loner/i.test(x)).join(', '):p.skills;
   const o={...strip(p),journeyman:false,skills:sk,paid:cost,updatedAt:Date.now()};delete o.jmMatch;
-  await put('players',pid,o);await put('ledger',uid(),{teamId:p.teamId,amount:-cost,note:`Hired journeyman ${p.name} permanently`,date:today(),at:Date.now()});
+  await put('players',pid,o);S.data.players.set(pid,{...o,id:pid});
+  const lid=uid(),le={teamId:p.teamId,amount:-cost,note:`Hired journeyman ${p.name} permanently`,date:today(),at:Date.now()};
+  await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++;
   logEv(`${tname(p.teamId)}: hired journeyman ${p.name} for ${fmtK(cost)}`,'#player-'+pid);if(!quiet)toast(`${p.name} is now a permanent player.`);return true;
 }
 function journeyPos(t){const RT=TEAMS[t?.raceKey];return RT?RT.p.find(p=>p.max>=11)||null:null}
@@ -6487,11 +6536,12 @@ async function postSave(id){
   delete o.postState;
   if(cur.live)o.live={...cur.live,on:false,endedAt:Date.now(),...ex};
   try{
-    await put('matches',id,o);
+    await put('matches',id,o);S.data.matches.set(id,{...o,id});ver++;
     for(const s of ['h','a']){const t=T(tidOf(m,s));if(!t)continue;const pt={};if(O['fan'+s].d)pt.fans=O['fan'+s].df+O['fan'+s].d;if(D.clearInd)pt.inducements=[];
       if(Object.keys(pt).length)await saveTeam(t,pt);
-      const E=O['em'+s];if(E&&E.loss)await put('ledger',uid(),{teamId:t.id,amount:-E.loss,note:'Expensive mistakes: '+EMN[E.out],date:D.date,at:Date.now()})}
-    for(const p of jmOf(id)){if(keep.includes(p))await hireJourneyman(p.id,{quiet:true});else await put('players',p.id,{...strip(p),status:'released',releasedAt:Date.now(),updatedAt:Date.now()})}   // journeymen: kept ones are hired, the rest leave
+      const E=O['em'+s];if(E&&E.loss){const lid=uid(),le={teamId:t.id,amount:-E.loss,note:'Expensive mistakes: '+EMN[E.out],date:D.date,at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}}
+    for(const p of jmOf(id)){if(keep.includes(p))await hireJourneyman(p.id,{quiet:true});else{const rp={...strip(p),status:'released',releasedAt:Date.now(),updatedAt:Date.now()};await put('players',p.id,rp);S.data.players.set(p.id,{...rp,id:p.id});ver++}}   // journeymen: kept ones are hired, the rest leave
+    const ms=captureMatchSnap({...o,id});if(ms){o.snap=ms;await patch('matches',id,{snap:ms});S.data.matches.set(id,{...o,id});ver++}
     const story=(D.storyTitle||'').trim()||(D.storyText||'').trim()||(D.pics||[]).length;let storyErr=false;
     if(story){try{await saveNews({title:(D.storyTitle||'').trim()||`${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,text:D.storyText||'',mid:id,add:D.pics||[]},null)}catch(e){storyErr=true;console.error(e)}}
     delete postDraft[id];delete postUi[id];delete liveUi[id];if(storyErr){toast("Result saved, but the story couldn't be saved. The commissioner may need to update the database rules.");location.hash='#match-'+id;return}
@@ -6598,7 +6648,7 @@ const MD_ACT={
   async backToLive(id){if(!await confirmDlg('Back to the live match','Go back to the live match? Everyone moves back to the live page and logging opens again.','Back to live'))return;closeDlg();
     try{if(mPhase(M(id))!=='post')return;delete postDraft[id];delete postUi[id];for(const e of evList().filter(e=>e.t==='forfeit'))await del('matches/'+id+'/events',e.id).catch(()=>{});await patch('matches',id,{phase:'live',forfeit:null,postState:null,live:{on:true,updatedAt:Date.now()}});location.hash='#live-'+id}catch(e){fail(e)}},
   async cancelLive(id){if(!await confirmDlg('Cancel live match','Stop the live match and delete everything logged in it? Pre-game and post-game rolls will be reset, and the match goes back to “still to play”.','Cancel live match'))return;
-    try{for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting');const cur=M(id),o=strip(cur);for(const k of ['live','phase','pre','postState','postRolls','mvpRoll','forfeit'])delete o[k];o.updatedAt=Date.now();delete preUi[id];delete postDraft[id];delete postUi[id];delete liveUi[id];delete diceLast[id];preStartSent.delete(id);await put('matches',id,o);closeDlg();location.hash='#match-'+id;toast('Live match cancelled.')}catch(e){closeDlg();fail(e)}},
+    try{for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting');const cur=M(id),o=strip(cur);for(const k of ['live','phase','pre','postState','postRolls','mvpRoll','forfeit','snap'])delete o[k];o.updatedAt=Date.now();delete preUi[id];delete postDraft[id];delete postUi[id];delete liveUi[id];delete diceLast[id];preStartSent.delete(id);await put('matches',id,o);closeDlg();location.hash='#match-'+id;toast('Live match cancelled.')}catch(e){closeDlg();fail(e)}},
   poPicDel(id,el){const D=postOf(M(id));(D.pics||[]).splice(int0(el.dataset.i),1);D.picMsg='';schedule()},
   poRoll(id,el){const m=M(id),n=el.dataset.n,k=el.dataset.k;
     if(n==='ff'){const df=int0(T(tidOf(m,k.slice(-1).toLowerCase()))?.fans)||1,d=roll(3);return savePostRoll(id,k,df+d,'rolled',`D3 ${d} + ${df} dedicated fans`)}
@@ -6678,15 +6728,15 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...TR_ACT,...LIST_ACT,...LFX
     const hits=[];for(const tid of [m.home,m.away]){const next=derive().allPlayed.filter(x=>x.id!==id&&(x.home===tid||x.away===tid)).map(pAt).filter(t=>t>pa).sort((x,y)=>x-y)[0]||Infinity;
       for(const p of roster(tid)){const took=!!(m.stats||{})[p.id],from=a=>a&&(a.mid===id||(!a.mid&&took&&num(a.at)>pa&&num(a.at)<next));
         const rm=(p.adv||[]).filter(from),pend=from(p.pendingRoll);if(rm.length||pend)hits.push({p,rm,pend})}}
-    const done=m.post&&m.post.done,fans=done?m.post.fans||{}:{},em=done?m.post.em||{}:{};
+    const done=m.post&&m.post.done,fans=done?m.post.fans||{}:{},em=done?m.post.em||{}:{},fanD=s=>Math.trunc(num(fans[s]));
     const undo=[...hits.map(h=>`<li>${esc(h.p.name)}: ${h.rm.map(a=>esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:a.skill)).join(', ')}${h.pend?`${h.rm.length?', ':''}an unchosen random skill roll`:''}</li>`),
-      ...['h','a'].filter(s=>int0(fans[s])).map(s=>`<li>${esc(tname(tidOf(m,s)))}: dedicated fans ${sign(-int0(fans[s]))}</li>`),
+      ...['h','a'].filter(s=>fanD(s)).map(s=>`<li>${esc(tname(tidOf(m,s)))}: dedicated fans ${sign(-fanD(s))}</li>`),
       ...['h','a'].filter(s=>em[s]&&num(em[s].loss)).map(s=>`<li>${esc(tname(tidOf(m,s)))}: ${fmtK(num(em[s].loss))} lost to expensive mistakes is given back</li>`)];
     if(!await confirmDlg('Clear result','Clear the result of this match? Scores, player stats, injuries, winnings and the post-game rolls (MVP, fans, expensive mistakes) are removed and it goes back to “still to play”.','Clear result',undo.length?`<p class="small" style="margin:10px 0 4px"><b>Also undone:</b></p><ul class="small">${undo.join('')}</ul>`:''))return;
-    try{const o=strip(m);for(const k of ['hs','as','hcas','acas','winH','winA','winner','conc','stats','injuries','extras','prayers','phase','post','postState','mvpRoll','postRolls','forfeit'])delete o[k];preStartSent.delete(id);
+    try{const o=strip(m);for(const k of ['hs','as','hcas','acas','winH','winA','winner','conc','stats','injuries','extras','prayers','phase','post','postState','mvpRoll','postRolls','forfeit','snap'])delete o[k];preStartSent.delete(id);
       await put('matches',id,{...o,status:'scheduled',updatedAt:Date.now()});delete postDraft[id];
       for(const h of hits){const cur=P(h.p.id),q={...strip(cur),adv:(cur.adv||[]).filter(a=>!h.rm.some(r=>num(r.at)===num(a.at)&&r.vt===a.vt&&(r.skill||'')===(a.skill||''))),updatedAt:Date.now()};if(h.pend)delete q.pendingRoll;await put('players',cur.id,q)}
-      for(const s of ['h','a']){const t=T(tidOf(m,s));if(!t)continue;if(int0(fans[s]))await saveTeam(t,{fans:Math.min(7,Math.max(1,int0(t.fans)-int0(fans[s])))});
+      for(const s of ['h','a']){const t=T(tidOf(m,s));if(!t)continue;if(fanD(s))await saveTeam(t,{fans:Math.min(7,Math.max(1,int0(t.fans)-fanD(s)))});
         if(em[s]&&num(em[s].loss))await put('ledger',uid(),{teamId:t.id,amount:num(em[s].loss),note:'Expensive mistakes given back (result cleared)',date:today(),at:Date.now()})}
       logEv(`Cleared the result of ${tname(m.home)} v ${tname(m.away)}`,'#match-'+id);closeDlg();toast('Result cleared.')}catch(e){closeDlg();fail(e)}},
   async delMatch(id){if(!await confirmDlg('Delete match','Delete this match for good? Any stats, injuries and winnings recorded on it go with it.','Delete'))return;try{await del('matches',id);closeDlg();location.hash='#fixtures';toast('Match deleted.')}catch(e){closeDlg();fail(e)}},
