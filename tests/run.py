@@ -252,6 +252,7 @@ with sync_playwright() as p:
     for h in ['home', 'standings', 'fixtures', 'teams', 'playoffs', 'leaders', 'league', 'team-' + tid['Grudgebearers'], 'player-' + pid['Linus'], 'match-' + mid, 'team-zzz', 'match-zzz']:
         page.goto(PAGE + '#' + h); page.wait_for_timeout(150)
         assert 'Something went wrong' not in text(page), h
+        if h == 'leaders': assert 'Touchdowns' in text(page) and 'Season awards' not in text(page) and page.locator('#app .award').count() == 0   # awards taken out for now: the top lists show the same
     # delete protections
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(100)
     page.click('[data-act=delPlayer]'); page.wait_for_timeout(100)

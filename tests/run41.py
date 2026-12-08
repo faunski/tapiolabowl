@@ -1,4 +1,4 @@
-# One-off team list page: Stat block and printable roster at the top right, compact staff and inducement cards (unavailable inducements folded away); the profile shows each team list once, not every variant; season awards are compact and sit below the SPP, touchdown and casualty leader lists.
+# One-off team list page: Stat block and printable roster at the top right, compact staff and inducement cards (unavailable inducements folded away); the profile shows each team list once, not every variant; the Leaders page has just the top lists (season awards taken out).
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     assert '3 variants' in page.inner_text('#app'), page.inner_text('#app')[:1500]
     page.screenshot(path=f'{OUT}/r41_profile.png', full_page=True)
 
-    # ---------- leaders: season awards below the SPP / TD / casualty lists, compact
+    # ---------- leaders: the seven top lists in order (season awards were taken out)
     put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
     put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 1, 'rerollCost': 60, 'fans': 3, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
     for t, pre, pos in [('reds', 'r', 'Human Lineman'), ('blues', 'b', 'Orc Lineman')]:
@@ -91,12 +91,9 @@ with sync_playwright() as p:
     put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'date': '2026-12-01', 'home': 'reds', 'away': 'blues', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 1, 'acas': 0, 'createdAt': 1,
         'stats': {'r0': {'td': 2, 'mvp': 1}, 'b0': {'td': 1, 'cp': 3}, 'r1': {'cas': 1}}, 'injuries': [{'pid': 'b0', 'kind': 'si'}]})
     go(page, 'leaders')
-    order = page.evaluate("""(()=>{const el=[...document.querySelectorAll('#app .card h3, #app .awardgrid')];return el.map(e=>e.classList.contains('awardgrid')?'AWARDS':e.textContent.trim())})()""")
-    ai = order.index('AWARDS')
-    assert order[:ai] == ['Star Player Points', 'Touchdowns', 'Casualties'], order
-    assert order[ai + 1:ai + 3] == ['Completed passes', 'Interceptions'], order
-    aw = page.locator('#app .award').first.bounding_box()
-    if aw['height'] > 120 or aw['width'] > 330: errors.append(f'award cards still big: {aw}')
+    order = page.eval_on_selector_all('#app .card h3', 'es=>es.map(e=>e.textContent.trim())')
+    assert order == ['Star Player Points', 'Touchdowns', 'Casualties', 'Completed passes', 'Interceptions', 'MVP awards', 'Games played'], order
+    assert page.locator('#app .award, #app .awardgrid').count() == 0
     page.screenshot(path=f'{OUT}/r41_leaders.png', full_page=True)
     page.set_viewport_size({'width': 390, 'height': 900}); go(page, 'leaders'); no_overflow(page)
     page.screenshot(path=f'{OUT}/r41_leaders_390.png', full_page=True)

@@ -1,4 +1,4 @@
-# Gemini's preview batch: quick reference tabs, odds calculator, match preview (tale of the tape), season awards, star titles by advancements, the live re-roll / apothecary / bribe tracker, logo randomiser.
+# Gemini's preview batch: quick reference tabs, odds calculator, match preview (tale of the tape), star titles by advancements, the live re-roll / apothecary / bribe tracker, logo randomiser.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -64,13 +64,9 @@ with sync_playwright() as p:
         go(page, 'team-reds'); page.screenshot(path=f'{OUT}/r40_tiers_{th}.png', full_page=False)
 
     
-    # ---------- season awards on the Leaders page
+    # ---------- season awards were taken out (the Leaders lists show the same); the Leaders page still works
     go(page, 'leaders'); t = text(page)
-    assert 'Season awards' in t and 'Golden Boot' in t and 'Butcher' in t and 'Passing Ace' in t and 'Crowd Favourite' in t, t[:1500]
-    gb = page.locator('#app .award', has_text='Golden Boot').inner_text(); assert 'Red1' in gb and '2 touchdowns' in gb, gb
-    assert 'Blue1' in page.locator('#app .award', has_text='Passing Ace').inner_text()
-    assert page.locator('#app .award', has_text='Golden Boot').locator("a.ltm[href='#team-reds']").count() == 1
-    page.locator('#app .awardgrid').screenshot(path=f'{OUT}/r40_awards.png')
+    assert 'Season awards' not in t and 'Golden Boot' not in t and page.locator('#app .award').count() == 0 and 'Red1' in t, t[:1500]
 
     # ---------- match preview ("tale of the tape") on an unplayed match, not on a played one
     go(page, 'match-m1'); assert page.locator('#app .tape').count() == 1 and 'Tale of the tape' in text(page)

@@ -823,8 +823,8 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .dh,.df{background:color-mix(in srgb,var(--card) 96%,transparent)}
 .card :is(.tile,.seg,.rsub,.ttabs,.tbar-sec,.note,.petty,.card),.rhead .rsub{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* ---------- interactive frosted card rim glow ---------- */
-.tcard,.pcard,.rcard,.ngrid .ncard,.nlist .ncard,.rskhit,.rnafhit,.award{transition:border-color .16s,transform .16s,box-shadow .16s}
-.tcard:hover,.pcard:hover,.rcard:hover,.ngrid .ncard:hover,.nlist .ncard:hover,.rskhit:hover,.rnafhit:hover,.award:hover{border-color:color-mix(in srgb,var(--brass) 65%,var(--line));box-shadow:0 10px 24px var(--shad),inset 0 1px 0 color-mix(in srgb,var(--brass) 52%,var(--hi)),0 0 0 1px color-mix(in srgb,var(--brass) 22%,transparent)}
+.tcard,.pcard,.rcard,.ngrid .ncard,.nlist .ncard,.rskhit,.rnafhit{transition:border-color .16s,transform .16s,box-shadow .16s}
+.tcard:hover,.pcard:hover,.rcard:hover,.ngrid .ncard:hover,.nlist .ncard:hover,.rskhit:hover,.rnafhit:hover{border-color:color-mix(in srgb,var(--brass) 65%,var(--line));box-shadow:0 10px 24px var(--shad),inset 0 1px 0 color-mix(in srgb,var(--brass) 52%,var(--hi)),0 0 0 1px color-mix(in srgb,var(--brass) 22%,transparent)}
 .tcard:hover,.pcard:hover{border-color:color-mix(in srgb,var(--pri,var(--brass)) 58%,var(--brass));box-shadow:0 10px 24px var(--shad),inset 0 1px 0 color-mix(in srgb,var(--pri,var(--brass)) 42%,var(--hi))}
 /* ---------- weather-tinted live scoreboard ---------- */
 .big.mhead.live::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;transition:background .35s,box-shadow .35s}
@@ -857,17 +857,6 @@ dialog,#skPop,.seasmenu{background:color-mix(in srgb,var(--card) 92%,transparent
 .tw-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);text-decoration:none;color:inherit;transition:border-color .14s}
 .tw-card:hover{border-color:var(--brass)}.tw-num{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font:800 16px/1 "Saira Condensed",sans-serif;background:var(--pri,var(--pitch));color:var(--sec,#fff)}
 .tw-info{min-width:0;flex:1}.tw-info b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;line-height:1.25}.tw-info>span{display:block;font-size:12.5px;color:var(--mute)}
-/* ---------- Season awards & titles ---------- */
-.awardgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));margin-top:8px}
-.award{position:relative;display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:10px;border:1px solid var(--glass-bd);border-top:2px solid color-mix(in srgb,var(--brass) 65%,var(--line));background:var(--glass);-webkit-backdrop-filter:blur(11px) saturate(1.22);backdrop-filter:blur(11px) saturate(1.22);box-shadow:0 3px 12px var(--shad),inset 0 1px 0 var(--hi)}
-.award.blood{border-top-color:color-mix(in srgb,var(--red) 68%,var(--line))}.award.pitch{border-top-color:color-mix(in srgb,var(--acc) 68%,var(--line))}.award.gold{border-top-color:color-mix(in srgb,var(--gold) 78%,var(--line))}
-.aw-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.aw-k{font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
-.aw-ico{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--brass) 16%,var(--glass-soft));color:var(--brass);border:1px solid color-mix(in srgb,var(--brass) 32%,var(--line));flex:none}
-.award.blood .aw-ico{background:color-mix(in srgb,var(--red) 15%,var(--glass-soft));color:var(--red);border-color:color-mix(in srgb,var(--red) 32%,var(--line))}
-.award.pitch .aw-ico{background:color-mix(in srgb,var(--acc) 15%,var(--glass-soft));color:var(--acc);border-color:color-mix(in srgb,var(--acc) 32%,var(--line))}
-.aw-title{font:800 16px/1.05 "Saira Condensed",sans-serif;margin:0}.aw-ico svg{width:15px;height:15px}
-.aw-who{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;font-weight:700;font-size:13.5px}
-.aw-stat{font:800 12.5px/1.2 Barlow,sans-serif;color:var(--mute);margin-top:auto}
 /* ---------- Live re-roll, apothecary & bribe tracker ---------- */
 .resbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd)}
 .resgrp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -2056,43 +2045,8 @@ function vRecords(){   // all-time bests: every season and every kind of game
   ${sec('Careers',[card('Most Star Player Points',best(car('spp')),()=>'SPP','gold-top','star'),card('Most touchdowns',best(car('td')),n('touchdown','touchdowns'),'pitch-top','ball'),card('Deadliest player',best(car('cas')),n('casualty caused','casualties caused'),'blood','skull'),card('Most MVP awards',best(car('mvp')),n('MVP','MVPs'),'gold-top','trophy'),card('Most games played',best(car('gp')),n('game','games'),'','whistle')])}
   ${sec('Teams, all time',[card('Longest winning run',best(runs('bw')),n('win in a row','wins in a row'),'gold-top','trophy'),card('Longest unbeaten run',best(runs('bu')),n('game without a defeat','games without a defeat'),'','shield'),card('Most wins',best(team('w')),n('win','wins'),'gold-top','trophy'),card('Most casualties caused',best(team('cas')),n('casualty','casualties'),'blood','skull'),card('Most players lost',best(team('dead')),n('player killed','players killed'),'blood','skull')])}`;
 }
-function seasonAwards(){
-  const d=derive(),G=d.allPlayed;if(!G.length)return '';
-  const pBest=(k,lbl,sg,pl,title,ic,tone)=>{
-    let hi=0,win=[];
-    for(const [id,x] of Object.entries(d.ps)){const p=P(id);if(!p)continue;const v=int0(x[k]);if(v>hi){hi=v;win=[p]}else if(v&&v===hi)win.push(p)}
-    if(!hi||!win.length)return '';
-    const who=win.slice(0,3).map(p=>`<a class="plink" href="#player-${esc(p.id)}">${esc(p.name||'Unnamed')}</a> <span class="tiny mute">(${T(p.teamId)?`<a class="ltm" href="#team-${esc(p.teamId)}">${esc(tname(p.teamId))}</a>`:esc(tname(p.teamId))})</span>`).join(' · ')+(win.length>3?` <span class="tiny mute">+${win.length-3}</span>`:'');
-    return `<div class="award ${tone}"><div class="aw-top"><span class="aw-k">${lbl}</span><span class="aw-ico">${ICO[ic]||''}</span></div><h3 class="aw-title">${title}</h3><div class="aw-who">${who}</div><div class="aw-stat">${hi} ${hi===1?sg:pl}</div></div>`;
-  };
-  // Team awards across all played matches in current view
-  const tm={};for(const t of S.data.teams.values())tm[t.id]={p:0,ta:0,cas:0,inj:0};
-  for(const m of G){
-    if(tm[m.home]){tm[m.home].p++;tm[m.home].ta+=int0(m.as);tm[m.home].cas+=int0(m.hcas)}
-    if(tm[m.away]){tm[m.away].p++;tm[m.away].ta+=int0(m.hs);tm[m.away].cas+=int0(m.acas)}
-    for(const j of (m.injuries||[])){const p=P(j.pid);if(p&&tm[p.teamId])tm[p.teamId].inj++}
-  }
-  const tBest=(scoreFn,cmp,fmtStat,lbl,title,ic,tone)=>{
-    let bestV=null,win=[];
-    for(const [id,x] of Object.entries(tm)){if(!x.p||!T(id))continue;const v=scoreFn(x);if(v==null)continue;
-      if(bestV==null||cmp(v,bestV)>0){bestV=v;win=[id]}else if(Math.abs(v-bestV)<1e-9)win.push(id)}
-    if(bestV==null||!win.length)return '';
-    const who=win.slice(0,2).map(id=>tl(id,22)).join(' · ')+(win.length>2?` <span class="tiny mute">+${win.length-2}</span>`:'');
-    return `<div class="award ${tone}"><div class="aw-top"><span class="aw-k">${lbl}</span><span class="aw-ico">${ICO[ic]||''}</span></div><h3 class="aw-title">${title}</h3><div class="aw-who">${who}</div><div class="aw-stat">${fmtStat(bestV)}</div></div>`;
-  };
-  const cards=[
-    pBest('td','Touchdowns','touchdown','touchdowns','Golden Boot','ball','gold'),
-    pBest('cas','Casualties','casualty','casualties','Butcher’s Cleaver','skull','blood'),
-    pBest('cp','Passes','pass','passes','Passing Ace','pass','pitch'),
-    pBest('mvp','MVPs','MVP','MVPs','Crowd Favourite','star','gold'),
-    tBest(x=>x.ta/x.p,(a,b)=>b-a,v=>`${v.toFixed(2)} TD conceded / game`,'Defence','Iron Wall','shield','pitch'),
-    tBest(x=>x.inj>0?x.inj:null,(a,b)=>a-b,v=>`${v} injur${v===1?'y':'ies'} suffered`,'Bad Luck','Nuffle’s Cursed','bandage','blood'),
-  ].filter(Boolean);
-  if(!cards.length)return '';
-  return `<section class="sec" style="margin-top:18px"><h3 style="margin-bottom:2px">${hico('trophy','Season awards &amp; titles')}</h3><div class="awardgrid">${cards.join('')}</div></section>`;
-}
 function vLeaders(){
-  return `<div class="row between"><h2>${hico('trophy','League leaders')}</h2><a class="btn sm" href="#records">League records →</a></div><p class="mute small">All played matches (league, playoffs and friendlies).</p><div class="grid g3 sec">${leaderList('spp','Star Player Points',10)}${leaderList('td','Touchdowns',10)}${leaderList('cas','Casualties',10)}</div>${seasonAwards()}<div class="grid g3 sec">${leaderList('cp','Completed passes',10)}${leaderList('int','Interceptions',10)}${leaderList('mvp','MVP awards',10)}${leaderList('gp','Games played',10)}</div>`;
+  return `<div class="row between"><h2>${hico('trophy','League leaders')}</h2><a class="btn sm" href="#records">League records →</a></div><p class="mute small">All played matches (league, playoffs and friendlies).</p><div class="grid g3 sec">${leaderList('spp','Star Player Points',10)}${leaderList('td','Touchdowns',10)}${leaderList('cas','Casualties',10)}</div><div class="grid g3 sec">${leaderList('cp','Completed passes',10)}${leaderList('int','Interceptions',10)}${leaderList('mvp','MVP awards',10)}${leaderList('gp','Games played',10)}</div>`;
 }
 function vLeague(){
   const c=cfg();
@@ -3823,10 +3777,13 @@ function checklistCard(t){
   const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),tr=teamMoney(t).treasury,iss=teamIssues(t);
   const posOk=!RT||(RT.p.every(q=>act.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||act.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
   const row=(ok,txt)=>`<li class="${ok?'ok':'no'}"><span aria-hidden="true">${ok?'✓':'!'}</span><span class="ct">${txt}</span></li>`;
-  return `<section class="card sec ckl"><div class="row between"><h3>${hico('check','Team building checklist')}</h3><span class="pill ${iss.length?'red':'grn'}">${iss.length?iss.length+' to fix':'Ready to play'}</span></div>
+  const ok=!iss.length,f=cklFold[t.id],open=f&&f.ok===ok?f.open:!ok;   // folded up once everything passes; the coach can open or close it, until it passes or fails anew
+  return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>${hico('check','Team building checklist')}</h3><span class="pill ${iss.length?'red':'grn'}">${iss.length?iss.length+' to fix':'Ready to play'}</span></summary>
   <ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
-  <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league, firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></section>`;
+  <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league, firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></details>`;
 }
+const cklFold={};   // team id → open/closed as the coach left it (this visit only)
+document.addEventListener('click',e=>{const d=e.target.closest?.('details[data-ckl]>summary')?.parentElement;if(d)cklFold[d.dataset.ckl]={open:!d.open,ok:d.dataset.ok==='1'}});   // a click, not 'toggle': drawing the page with open fires that too
 /* ---------- coach to-do on the home page ---------- */
 function nextAdvCost(p){const n=(p.adv||[]).length;return n<6?num((cfg().adv.rp||[])[Math.min(n,5)]):0}
 function todoCard(){
