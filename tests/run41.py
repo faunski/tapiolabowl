@@ -1,4 +1,4 @@
-# One-off team list page: Stat block and printable roster at the top right, compact staff and inducement cards (unavailable inducements folded away); the profile shows each team list once, not every variant; the Leaders page has just the top lists (season awards taken out).
+# One-off team list page: Stat block and printable roster at the top right, staff and inducement pick lists; the profile shows each team list once, not every variant; the Leaders page has just the top lists (season awards taken out).
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -53,22 +53,16 @@ with sync_playwright() as p:
     hb, ab = page.locator('#app .lhead h2').bounding_box(), top.bounding_box()
     if not (abs(hb['y'] - ab['y']) < 60 and ab['x'] + ab['width'] > 1150): errors.append(f'buttons not at the top right: {hb} {ab}')
     assert page.locator('#app .lhead .vpick select#l-variant').count() == 1   # the variant picker stays in the header too
-    # compact staff and inducements: one row each, small number boxes, totals in the headings
-    st = page.locator('#app .lcards .card').nth(0); ind = page.locator('#app .lcards .card').nth(1)
-    assert st.locator('.lrow').count() == 5 and st.locator('#l-rr').input_value() == '2' and st.locator('#l-apo').is_checked()
-    assert st.locator('h3').inner_text().endswith('180k'), st.locator('h3').inner_text()   # 2 Norse re-rolls (60k) + apothecary + 1 assistant
-    w = page.evaluate("document.querySelector('#l-rr').getBoundingClientRect().width")
-    if w > 70: errors.append(f'staff number box too wide: {w}')
-    h_st, h_ind = st.bounding_box()['height'], ind.bounding_box()['height']
-    if max(h_st, h_ind) > 330: errors.append(f'staff/inducement cards still tall: {h_st} {h_ind}')
+    # staff and inducements (Gemini's list builder): one pick row each, totals in pills next to the headings
+    st = page.locator('#app .lbuild .lbuild-col > section.card').first; ind = page.locator('#app .lbuild > section.card')
+    assert st.locator('.lpick').count() == 5 and st.locator('#l-rr').input_value() == '2' and st.locator('#l-apo').is_checked()
+    assert st.locator('.pill').inner_text() == '180k', st.locator('.pill').inner_text()   # 2 Norse re-rolls (60k) + apothecary + 1 assistant
     assert ind.locator('#l-ind-bribes').input_value() == '1'
     page.fill('#l-ac', '2'); page.locator('#l-ac').dispatch_event('change'); page.wait_for_timeout(1800)
     assert store(page, 'lists')['l1']['ac'] == 2
-    # Shambling Undead at EuroBowl: Wandering Apothecaries folded under "not available", still disabled
-    go(page, 'list-l2'); ind = page.locator('#app .lcards .card').nth(1)
-    assert ind.locator('details.lnone #l-ind-wapo').count() == 1 and page.is_disabled('#l-ind-wapo')
-    assert ind.locator('.lcomp').first.locator('#l-ind-mortuary').count() == 1
-    assert 'not available' in ind.locator('details.lnone summary').inner_text()
+    # Shambling Undead at EuroBowl: Wandering Apothecaries greyed out and disabled
+    go(page, 'list-l2'); ind = page.locator('#app .lbuild > section.card')
+    assert ind.locator('.lpick.off #l-ind-wapo').count() == 1 and page.is_disabled('#l-ind-wapo')
     for th in ['light', 'dark']:
         page.evaluate(f"document.documentElement.dataset.theme='{th}'"); go(page, 'list-l1')
         page.screenshot(path=f'{OUT}/r41_list_{th}.png', full_page=True)
@@ -83,7 +77,7 @@ with sync_playwright() as p:
     assert '3 variants' in page.inner_text('#app'), page.inner_text('#app')[:1500]
     page.screenshot(path=f'{OUT}/r41_profile.png', full_page=True)
 
-    # ---------- leaders: the seven top lists in order (season awards were taken out)
+    # ---------- leaders: the top lists in order (empty ones folded into 'No entries yet') (season awards were taken out)
     put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
     put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 1, 'rerollCost': 60, 'fans': 3, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
     for t, pre, pos in [('reds', 'r', 'Human Lineman'), ('blues', 'b', 'Orc Lineman')]:
@@ -92,7 +86,8 @@ with sync_playwright() as p:
         'stats': {'r0': {'td': 2, 'mvp': 1}, 'b0': {'td': 1, 'cp': 3}, 'r1': {'cas': 1}}, 'injuries': [{'pid': 'b0', 'kind': 'si'}]})
     go(page, 'leaders')
     order = page.eval_on_selector_all('#app .card h3', 'es=>es.map(e=>e.textContent.trim())')
-    assert order == ['Star Player Points', 'Touchdowns', 'Casualties', 'Completed passes', 'Interceptions', 'MVP awards', 'Games played'], order
+    assert order == ['Star Player Points', 'Touchdowns', 'Casualties', 'Completed passes', 'MVP awards', 'Games played'], order
+    assert 'Interceptions' in page.inner_text('#app .lead-empty')   # nobody has one yet: listed under 'No entries yet'
     assert page.locator('#app .award, #app .awardgrid').count() == 0
     page.screenshot(path=f'{OUT}/r41_leaders.png', full_page=True)
     page.set_viewport_size({'width': 390, 'height': 900}); go(page, 'leaders'); no_overflow(page)

@@ -42,7 +42,7 @@ with sync_playwright() as p:
 
     # ---------- menu: Rules and Training both there, in order, and still one row at 1280 px
     tabs = page.eval_on_selector_all('#tabs a', 'a=>a.map(x=>x.getAttribute("href"))')
-    assert tabs == ['#standings', '#fixtures', '#teams', '#playoffs', '#leaders', '#lists', '#rules', '#training', '#members', '#league'], tabs
+    assert tabs == ['#standings', '#fixtures', '#teams', '#playoffs', '#stats', '#lists', '#rules', '#training', '#members', '#league'], tabs
     assert 'mnav' not in (page.get_attribute('.top', 'class') or ''), 'menu folded at 1280 px'
     # ... and on one row (beside Home) at every common laptop and desktop width, signed in with the My teams button showing:
     # the header first drops the name by your initials, then the Admin badge and the "My teams" text, before it wraps

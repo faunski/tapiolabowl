@@ -101,7 +101,7 @@ with sync_playwright() as p:
     page.click('#app [data-act=lfxEv][data-k=cas][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
     doc = store(page, 'matches')[fid]; assert (doc['hs'], doc['as'], doc['hcas'], doc['acas']) == (2, 1, 2, 0) and len(doc['ev']) == 5, doc
     sc = page.eval_on_selector_all('#app .lfxhead .dsc', 'es=>es.map(e=>[e.innerText,getComputedStyle(e).backgroundColor])')
-    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(181, 140, 242)', sc   # purple score chips (dark mode, the default)
+    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(226, 179, 66)', sc   # yellow score chips (dark mode, the default)
     assert 'Touchdown · Euro Vikings · #4 P3' in txt('#app .feed')
     page.screenshot(path=OUT + '/lfx-live.png', full_page=True)
     page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
@@ -123,7 +123,7 @@ with sync_playwright() as p:
     r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'One-off' in r0 and 'Friendly' in r0, r0
     assert 'One-off friendlies' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox [data-act=lfxAdd]').count() == 0
     assert page.locator('#app .round:not(.lfxbox) .lfx').count() == 0 and page.locator('#app .round:not(.lfxbox) .fx').count() == 2
-    bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(107, 63, 168)', bg
+    bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(179, 134, 20)', bg
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
     page.locator('#app .lfxbox').first.screenshot(path=OUT + '/lfx-matches.png')
     page.select_option('#fxStatus', 'scheduled'); page.wait_for_timeout(200); assert page.locator('#app .lfxbox .fx').count() == 0
@@ -203,7 +203,7 @@ with sync_playwright() as p:
     # ---------- inducements as checked against the rulesets
     go(page, 'list-l3'); t = text(page)   # Shambling Undead, EuroBowl: Mortuary Assistant, but no Wandering Apothecaries
     assert page.is_disabled('#l-ind-wapo') and 'not for teams that can’t hire an Apothecary' in page.text_content('#app') and not page.is_disabled('#l-ind-mortuary'), t[-1500:]
-    for race, want in [('ogre', 'Riotous Rookies\n150k · up to 1'), ('halfling', 'Halfling Master Chef\n100k · up to 1'), ('gnome', 'Halfling Master Chef\n300k · up to 1'), ('snotling', 'Bribes\n50k · up to 6'), ('human', 'Dodgy League Rep\n120k · up to 1')]:
+    for race, want in [('ogre', 'Riotous Rookies (150k, 0-1)'), ('halfling', 'Halfling Master Chef (100k, 0-1)'), ('gnome', 'Halfling Master Chef (300k, 0-1)'), ('snotling', 'Bribes (50k, 0-6)'), ('human', 'Dodgy League Rep (120k, 0-1)')]:
         put(page, 'lists/x', {'name': race, 'race': race, 'rules': 'eb26', 'players': [], 'ownerId': 'own', 'createdAt': 9, 'updatedAt': 9})
         go(page, 'lists'); go(page, 'list-x'); assert want in text(page), (race, want)
         if race == 'human': assert not page.is_disabled('#l-ind-wapo')
