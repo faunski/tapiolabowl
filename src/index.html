@@ -970,8 +970,8 @@ body{background-image:none}
 .hprev{pointer-events:none}.hprev>*{margin:0!important}.hoff{display:grid;place-items:center;min-height:64px;border-radius:12px;background:color-mix(in srgb,var(--card) 55%,transparent);color:var(--mute);font-size:14px}
 .hsz{position:absolute;top:50%;width:12px;height:56px;margin-top:-28px;border-radius:999px;background:var(--acc);border:3px solid var(--card);box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:ew-resize;touch-action:none;opacity:0;transition:opacity .15s;z-index:2}.hsz.l{left:-14px}.hsz.r{right:-14px}.hblk.ed:hover>.hsz,.hblk.ed.sizing>.hsz{opacity:1}@media(hover:none){.hsz{opacity:.85}}.hblk.ed.dragging>.hsz{opacity:0}
 @media(max-width:860px){.hsz,.hseg{display:none}.htag{max-width:calc(100% - 100px)}}
-.harr>div:first-child{flex:1 1 320px;min-width:0}
-@media(max-width:600px){.harr{padding:8px 10px;flex-wrap:nowrap}.harr .small{display:none}.harr .row{flex:none;flex-wrap:nowrap}}
+.harr>div:first-child{flex:1 1 320px;min-width:0}.harr-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.harr{padding:8px 10px;flex-wrap:nowrap}.harr .small{display:none}.harr .row{flex:none;flex-wrap:nowrap}.harr.adm{flex-wrap:wrap;gap:8px}.harr.adm>div:first-child{flex:1 1 100%}.harr.adm .row{width:100%;flex-wrap:wrap;gap:6px}}
 .upm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;text-decoration:none;color:inherit;border-radius:8px;padding:4px 6px;margin:-4px -6px}.upm:hover,.upm:focus-visible{background:var(--soft)}.upm:hover b{text-decoration:underline}
 .kickbar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));border-radius:12px;padding:12px 16px}
 .kickbar .lt{flex:1}
@@ -2152,7 +2152,7 @@ function applyTheme(v){const r=document.documentElement;if(v==='light'||v==='dar
 function setTheme(v){const t=v==='light'||v==='dark'?v:'auto';try{if(t==='dark')localStorage.removeItem('tbb-theme');else localStorage.setItem('tbb-theme',t)}catch{}applyTheme(t);toast(t==='auto'?'Appearance: match device.':`Appearance: ${t} mode.`)}
 applyTheme(getTheme());
 const HB=Object.fromEntries(HOME_BLOCKS.map(([k,n,h])=>[k,{n,half:!!h}])),HDEF=HOME_BLOCKS.map(b=>b[0]);
-let homeEdit=false,homeLocal=null,homeDrag=null,homeSaveT=null;
+let homeEdit=false,homeLocal=null,homeDraft=null,homeDrag=null,homeSaveT=null;
 function homeOrderOf(saved){   // the saved order, with blocks added to the site later slotted in after their default neighbour
   const out=(Array.isArray(saved)?saved:[]).filter((k,i,a)=>typeof k==='string'&&HB[k]&&a.indexOf(k)===i);
   HDEF.forEach((k,i)=>{if(out.includes(k))return;const prev=HDEF.slice(0,i).reverse().find(x=>out.includes(x));out.splice(prev?out.indexOf(prev)+1:0,0,k)});
@@ -2160,35 +2160,64 @@ function homeOrderOf(saved){   // the saved order, with blocks added to the site
 }
 const homeSizeOf=x=>{const o={};(Array.isArray(x.homeHalf)?x.homeHalf:[]).forEach(k=>o[k]='half');(Array.isArray(x.homeFull)?x.homeFull:[]).forEach(k=>o[k]='full');return o};   // saved as two lists (made half width, made full width), which a save replaces whole
 const homeSizeSave=size=>({homeHalf:HDEF.filter(k=>size[k]==='half'),homeFull:HDEF.filter(k=>size[k]==='full')});
+const homeSizeClean=sz=>{const out={};if(sz&&typeof sz==='object')for(const k of HDEF)if(sz[k]==='half'||sz[k]==='full')out[k]=sz[k];return out};
+function homeBasePrefs(){
+  const b=S.data.league.get('main')?.homeBase;
+  if(b&&Array.isArray(b.homeOrder))return {order:homeOrderOf(b.homeOrder),hide:(Array.isArray(b.homeHide)?b.homeHide:[]).filter(k=>HB[k]),size:homeSizeClean(homeSizeOf(b)),hasBase:true};
+  return {order:HDEF.slice(),hide:[],size:{},hasBase:false};
+}
+function homePersonalRaw(){
+  const m=memberOf(S.me.id);
+  if(m&&live())return Array.isArray(m.homeOrder)?{order:m.homeOrder,hide:m.homeHide,size:homeSizeOf(m)}:null;
+  try{const x=JSON.parse(localStorage.getItem('tbb-home')||'null');
+    if(x&&Array.isArray(x.homeOrder)&&(!x.uid||x.uid===(S.me.id||'')))return {order:x.homeOrder,hide:x.homeHide,size:homeSizeOf(x)}}catch{}
+  return null;
+}
+const homeHasPersonal=()=>!!(homeLocal||homePersonalRaw());
+const homeSame=(a,b)=>a.order.join(',')===b.order.join(',')&&a.hide.slice().sort().join(',')===b.hide.slice().sort().join(',')&&JSON.stringify(homeSizeSave(a.size))===JSON.stringify(homeSizeSave(b.size));
 function homePrefs(){
-  let o=homeLocal;const m=memberOf(S.me.id);
-  if(!o&&m&&Array.isArray(m.homeOrder))o={order:m.homeOrder,hide:m.homeHide,size:homeSizeOf(m)};
-  if(!o)try{const x=JSON.parse(localStorage.getItem('tbb-home')||'null');if(x)o={order:x.homeOrder,hide:x.homeHide,size:homeSizeOf(x)}}catch{}
-  const sz=o?.size&&typeof o.size==='object'?o.size:{},size={};
-  for(const k of HDEF)if(sz[k]==='half'||sz[k]==='full')size[k]=sz[k];   // only the widths the coach changed; the rest follow the site's defaults
-  return {order:homeOrderOf(o?.order),hide:(Array.isArray(o?.hide)?o.hide:[]).filter(k=>HB[k]),size};
+  if(homeEdit&&adminUI()&&homeDraft)return homeDraft;
+  const o=homeLocal||homePersonalRaw();
+  if(o)return {order:homeOrderOf(o.order),hide:(Array.isArray(o.hide)?o.hide:[]).filter(k=>HB[k]),size:homeSizeClean(o.size)};
+  return homeBasePrefs();
 }
 const homeWide=(k,size)=>(size[k]||(HB[k].half?'half':'full'))==='full';
+async function homeClearPersonal(){
+  clearTimeout(homeSaveT);homeLocal=null;
+  try{localStorage.removeItem('tbb-home')}catch{}
+  const m=memberOf(S.me.id),had=m&&(Array.isArray(m.homeOrder)||(Array.isArray(m.homeHide)&&m.homeHide.length)||(Array.isArray(m.homeHalf)&&m.homeHalf.length)||(Array.isArray(m.homeFull)&&m.homeFull.length));
+  if(had&&live()){
+    const clr={homeOrder:null,homeHide:[],homeHalf:[],homeFull:[]};
+    S.data.members.set(S.me.id,{...m,...clr});ver++;schedule();
+    try{await patch('members',S.me.id,clr)}catch(e){console.warn('home layout not cleared on profile',e)}
+  }else schedule();
+}
 function homeSave(order,hide,size=homePrefs().size){
+  if(homeEdit&&adminUI()){homeDraft={order,hide,size};schedule();return}
   homeLocal={order,hide,size};
-  try{localStorage.setItem('tbb-home',JSON.stringify({homeOrder:order,homeHide:hide,...homeSizeSave(size)}))}catch{}
+  const data={homeOrder:order,homeHide:hide,...homeSizeSave(size)};
+  try{localStorage.setItem('tbb-home',JSON.stringify({uid:S.me.id||'',...data}))}catch{}
   schedule();
   clearTimeout(homeSaveT);
   homeSaveT=setTimeout(async()=>{const m=memberOf(S.me.id);if(!m||!live())return;   // signed-out visitors keep it in this browser only
-    try{await patch('members',S.me.id,{homeOrder:order,homeHide:hide,...homeSizeSave(size)})}catch(e){console.warn('home layout not saved to the profile',e)}},700);
+    S.data.members.set(S.me.id,{...m,...data});ver++;
+    try{await patch('members',S.me.id,data)}catch(e){console.warn('home layout not saved to the profile',e)}},700);
 }
 function homeShown(blk){const {order,hide,size}=homePrefs();return {order,hide,size,items:order.map(k=>[k,blk[k]?blk[k]():'']).filter(([,h])=>h)}}
 const GRIP='<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg>';
 function homeBlocks(blk){
   const {hide,size,items}=homeShown(blk);homeBlocks.last=items.map(x=>x[0]);
   if(homeEdit){
+    const adm=adminUI(),hasPers=homeHasPersonal(),hasBase=homeBasePrefs().hasBase;
     const one=([k,h])=>{const off=hide.includes(k),n=esc(HB[k].n),w=homeWide(k,size);
       return `<div class="hblk ed${w?' w2':''}${off?' off':''}" data-k="${k}">
         <div class="htag"><button type="button" class="hgrip" id="hg-${k}" data-hk="${k}" title="Drag to move" aria-label="Move ${n} (arrow keys move it earlier or later)">${GRIP}</button><b>${n}</b>${off?'<span class="pill">Hidden</span>':''}</div>
         <div class="htools"><span class="hseg" role="group" aria-label="Width of ${n}"><button type="button" class="btn sm" id="hw-${k}-1" data-act="homeWide" data-id="${k}" data-w="half" aria-pressed="${!w}" title="Half width: two fit side by side">Half</button><button type="button" class="btn sm" id="hw-${k}-2" data-act="homeWide" data-id="${k}" data-w="full" aria-pressed="${w}" title="Full width">Full</button></span><button type="button" class="btn sm" id="hh-${k}" data-act="homeHide" data-id="${k}">${off?'Show':'Hide'}</button></div>
         ${off?'<div class="hoff">Hidden from your home page</div>':`<div class="hprev" inert>${h}</div>`}
         <span class="hsz l" data-hk="${k}" title="Drag to make it wider or narrower" aria-hidden="true"></span><span class="hsz r" data-hk="${k}" title="Drag to make it wider or narrower" aria-hidden="true"></span></div>`};
-    return `<div class="harr"><div><b>Arrange your home page</b><div class="small mute">Drag a block to move it. Drag its side edge (or press Half / Full) to change its width: two half-width blocks sit side by side. Only you see this layout.</div></div><div class="row"><button type="button" class="btn sm" data-act="homeReset">Reset</button><button type="button" class="btn sm pri" data-act="homeDone">Done</button></div></div>
+    const bar=adm?`<div class="harr adm"><div><div class="harr-t"><b>Arrange home page</b><span class="pill${!hasPers&&hasBase?' grn':''}">${hasPers?'Personal layout':hasBase?'League baseline':'Default layout'}</span></div><div class="small mute">Drag blocks to move them, resize with Half / Full, or hide them. Save for everyone as the league baseline, or save for yourself only.</div></div><div class="row">${hasPers?`<button type="button" class="btn sm ghost" data-act="homeUseBase" title="Clear your personal layout and follow the league baseline">Use baseline</button>`:''}<button type="button" class="btn sm" data-act="homeReset" title="Reset this draft to the league baseline or site default">Reset</button><button type="button" class="btn sm ghost" data-act="homeDone">Cancel</button><button type="button" class="btn sm" data-act="homeSaveMe">Save for myself</button><button type="button" class="btn sm pri" data-act="homeSaveBase">Save for everyone</button></div></div>`
+      :`<div class="harr"><div><b>Arrange your home page</b><div class="small mute">Drag a block to move it. Drag its side edge (or press Half / Full) to change its width: two half-width blocks sit side by side. Only you see this layout.</div></div><div class="row"><button type="button" class="btn sm" data-act="homeReset">Reset</button><button type="button" class="btn sm pri" data-act="homeDone">Done</button></div></div>`;
+    return `${bar}
     <div class="hlist edit" id="hList">${items.map(one).join('')}</div>`;
   }
   const vis=items.filter(([k])=>!hide.includes(k)&&!(k==='cal'&&calWideMQ.matches));let col=0;   // wide screens: the calendar is at the right edge instead
@@ -2217,9 +2246,40 @@ const CAL_ACT={bkLater(){try{localStorage.setItem('tbb-backup-later',String(Date
   calAdd:id=>calAdd(id),calFile:id=>calFile(id),
   async calCopy(){const i=$('#calUrl');if(!i)return;try{await navigator.clipboard.writeText(i.value);toast('Address copied.')}catch{i.select();toast('Press Ctrl+C (or long-press) to copy.')}}};
 const HOME_ACT={
-  homeArrange(){homeEdit=true;schedule();afterRender(()=>{const l=$('#hList'),a=$('.harr'),h=$('header.top');if(!l)return;window.scrollTo({top:Math.max(0,window.scrollY+l.getBoundingClientRect().top-(h?.offsetHeight||60)-(a?.offsetHeight||0)-24),behavior:'smooth'})})},   // first block just under the menu and the arrange bar
-  homeDone(){homeEdit=false;schedule()},
-  homeReset(){homeSave(HDEF.slice(),[],{});toast('Home page back to the standard layout.')},
+  homeArrange(){homeEdit=true;if(adminUI()){const cur=homePrefs();homeDraft={order:cur.order.slice(),hide:cur.hide.slice(),size:{...cur.size}}}schedule();afterRender(()=>{const l=$('#hList'),a=$('.harr'),h=$('header.top');if(!l)return;window.scrollTo({top:Math.max(0,window.scrollY+l.getBoundingClientRect().top-(h?.offsetHeight||60)-(a?.offsetHeight||0)-24),behavior:'smooth'})})},   // first block just under the menu and the arrange bar
+  homeDone(){homeEdit=false;homeDraft=null;schedule()},
+  async homeReset(){
+    if(homeEdit&&adminUI()){
+      const base=homeBasePrefs(),cur=homeDraft||homePrefs();
+      if(base.hasBase&&!homeSame(cur,base)){homeDraft={order:base.order.slice(),hide:base.hide.slice(),size:{...base.size}};toast('Draft reset to the league baseline.')}
+      else{homeDraft={order:HDEF.slice(),hide:[],size:{}};toast('Draft reset to the site default.')}
+      schedule();return;
+    }
+    await homeClearPersonal();
+    toast(homeBasePrefs().hasBase?'Home page back to the league baseline.':'Home page back to the standard layout.');
+  },
+  async homeUseBase(){await homeClearPersonal();homeDraft=null;homeEdit=false;schedule();toast('Now following the league baseline layout.')},
+  async homeSaveMe(){
+    const d=homeDraft||homePrefs(),data={homeOrder:d.order.slice(),homeHide:d.hide.slice(),...homeSizeSave(d.size)};
+    clearTimeout(homeSaveT);homeLocal={order:data.homeOrder.slice(),hide:data.homeHide.slice(),size:{...d.size}};
+    try{localStorage.setItem('tbb-home',JSON.stringify({uid:S.me.id||'',...data}))}catch{}
+    const m=memberOf(S.me.id);
+    if(m&&live()){S.data.members.set(S.me.id,{...m,...data});ver++;try{await patch('members',S.me.id,data)}catch(e){console.warn('home layout not saved to the profile',e)}}
+    homeDraft=null;homeEdit=false;schedule();
+    toast('Personal home layout saved (only you see this).');
+  },
+  homeSaveBase(){
+    const d0=homeDraft||homePrefs(),d={order:d0.order.slice(),hide:d0.hide.slice(),size:{...d0.size}},hasPers=homeHasPersonal();
+    openDlg('Save baseline layout for everyone?',`<p class="small">Everyone who hasn’t arranged their own home page—including signed-out visitors—will see this layout as the default front page.</p>${hasPers?`<div style="margin-top:8px">${chk('Also switch my own home page to this baseline (clears my personal layout)','clearMe',true)}</div>`:''}`,{submit:'Save for everyone',handler:async(g,fd)=>{
+      const homeBase={homeOrder:d.order,homeHide:d.hide,...homeSizeSave(d.size),updatedAt:Date.now(),by:S.me.id||''};
+      const nextLg={...strip(lg()),homeBase,updatedAt:Date.now()};
+      await put('league','main',nextLg);S.data.league.set('main',{...nextLg,id:'main'});ver++;
+      if(!hasPers||fd.has('clearMe'))await homeClearPersonal();
+      homeDraft=null;homeEdit=false;schedule();
+      logEv('Updated the default home page layout','#home');
+      toast('Baseline home layout saved for everyone.');
+    }});
+  },
   homeWide(k,el){const w=el.dataset.w;homeSetWide(k,w==='full');afterRender(()=>$(`#hw-${k}-${w==='full'?2:1}`)?.focus({preventScroll:true}))},
   homeHide(k){const {order,hide}=homePrefs();homeSave(order,hide.includes(k)?hide.filter(x=>x!==k):[...hide,k]);afterRender(()=>$(`#hList [data-act=homeHide][data-id="${k}"]`)?.focus({preventScroll:true}))},
 };
@@ -3394,7 +3454,7 @@ function backBtn(href,label){   // back to the page you came from; href/label: w
 function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const rl=h.match(/^rule-([a-z0-9-]+)$/);if(rl)return rl[1]==='skills-traits'?{v:'skills'}:{v:'rule',id:rl[1]};/* the old skills chapter is now the glossary */const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag||homeDrag||rosterDrag||dragSettling||trDrag){schedule.later=true;return}
-  if(homeEdit&&route().v!=='home')homeEdit=false;
+  if(homeEdit&&route().v!=='home'){homeEdit=false;homeDraft=null}
   {const r0=route();if((r0.v==='list'||r0.v==='block')&&S.data.lists.has(r0.id))varRemember(S.data.lists.get(r0.id))}   // this team's variant to open next time
   const c=cfg();$('#lgSeason').textContent=derive().view||c.season||'';document.title=(c.name||'Blood Bowl League');
   renderWho();renderSide();syncEvSub();
@@ -6692,7 +6752,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
