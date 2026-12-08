@@ -93,6 +93,9 @@ with sync_playwright() as p:
     assert page.locator('#app .hstand .rk-m').count() == 3
     assert page.locator('#app .hstand .legend').count() == 1
     assert page.locator('#app .big.hres .sb-st.final').count() == 1
+    hk = page.eval_on_selector_all('#app .hlist > .hblk', 'es=>es.map(e=>e.dataset.k)')
+    assert 'latest' in hk and set(hk[:hk.index('latest')]) <= {'todo', 'mine'}, hk
+    assert all(hk.index('latest') < hk.index(k) for k in ('news', 'notice', 'fixtures') if k in hk), hk
     # lastM is m3; fixtures should show m1 and m2 under "Earlier results", NOT m3
     fx_hrefs = page.eval_on_selector_all('#app .hblk[data-k=fixtures] a.fxm', 'es=>es.map(e=>e.getAttribute("href"))')
     assert '#match-m3' not in fx_hrefs and '#match-m1' in fx_hrefs and '#match-m2' in fx_hrefs, fx_hrefs

@@ -1949,7 +1949,7 @@ function leaderList(key,title,n){
 
 /* ---------- home page layout: every coach can put the home blocks in their own order and hide the ones they don't want.
    Saved on their coach profile (members/<uid>.homeOrder / homeHide, so it follows them to other devices) and in this browser. ---------- */
-const HOME_BLOCKS=[['todo','Available actions & info',1],['mine','Your upcoming matches',1],['news','League news'],['notice','Notice board'],['latest','Latest result'],['round','Round summary'],['stats','League numbers'],['standings','Standings',1],['fixtures','Coming up & latest results',1],['cal','Match calendar',1],['leaders','Leaders'],['changes','Recent changes']];
+const HOME_BLOCKS=[['todo','Available actions & info',1],['mine','Your upcoming matches',1],['latest','Latest result'],['news','League news'],['notice','Notice board'],['round','Round summary'],['stats','League numbers'],['standings','Standings',1],['fixtures','Coming up & latest results',1],['cal','Match calendar',1],['leaders','Leaders'],['changes','Recent changes']];
 function getTheme(){try{const v=localStorage.getItem('tbb-theme')||'';return v==='light'||v==='auto'?v:'dark'}catch{return 'dark'}}   // dark unless this browser chose light or the device's setting
 function applyTheme(v){const r=document.documentElement;if(v==='light'||v==='dark')r.dataset.theme=v;else delete r.dataset.theme;
   const lt=v==='light'||(v==='auto'&&!matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('themeColor')?.setAttribute('content',lt?'#f4f6f2':'#0c1310')}
