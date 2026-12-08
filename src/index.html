@@ -385,12 +385,17 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 .crestimg{object-fit:contain;display:block}
 .card.danger{border-color:light-dark(#e7b4b4,#5a2a2c)}.card.danger h3{color:var(--red);margin-bottom:6px}
 .crestbtn{position:relative;border:0;background:none;padding:0;cursor:pointer;border-radius:12px;flex:none}.crestbtn span{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font:600 11px/1 Barlow,sans-serif;background:var(--ink);color:var(--card);border-radius:99px;padding:3px 8px;opacity:0;transition:opacity .15s}.crestbtn:hover span,.crestbtn:focus-visible span{opacity:1}.crestbtn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.logoed{display:grid;grid-template-columns:170px 1fr;gap:20px;align-items:start}.lprev{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:4px}#lgPrev{min-height:138px;display:grid;place-items:center}
-.logoed h4{margin:14px 0 6px;font-size:14px}.logoed h4:first-child{margin-top:0}
-.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}.lopt{position:relative}.lopt input{position:absolute;opacity:0;pointer-events:none}
-.lopt span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 5px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card);height:100%}.lopt span:hover{background:var(--soft)}
-.lopt i{font-style:normal;font-size:11px;color:var(--mute);text-align:center;line-height:1.15}.lopt input:checked+span{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}.lopt input:focus-visible+span{outline:2px solid var(--gold);outline-offset:1px}
-@media(max-width:640px){.logoed{grid-template-columns:1fr}.lprev{position:static}}
+.logoed{display:grid;grid-template-columns:204px 1fr;gap:20px;align-items:start}.lprev{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:4px}
+.lgstage{width:100%;padding:16px 12px 12px;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(226,179,66,.12),transparent 70%),linear-gradient(165deg,#1b2a21 0%,#101914 62%,#171310 100%);border:1px solid color-mix(in srgb,var(--brass) 45%,#2a352c);box-shadow:inset 0 1px 0 rgba(255,244,214,.10),0 8px 20px rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;gap:10px}
+#lgPrev{min-height:142px;display:grid;place-items:center;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.lgmini{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);color:#d7cfbc;font-size:12px}
+.logoed h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.logoed h4:first-child{margin-top:0}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}.lopt{position:relative}.lopt input{position:absolute;opacity:0;pointer-events:none}
+.lopt span{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 3px 6px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card);height:100%;transition:border-color .14s,background .14s,transform .12s}.lopt span:hover{background:var(--soft);border-color:color-mix(in srgb,var(--brass) 55%,var(--line));transform:translateY(-1px)}
+.lopt i{font-style:normal;font-size:11px;color:var(--mute);text-align:center;line-height:1.15}.lopt input:checked+span{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card));box-shadow:inset 0 0 0 1.5px var(--acc)}.lopt input:checked+span i{color:var(--ink);font-weight:600}.lopt input:focus-visible+span{outline:2px solid var(--gold);outline-offset:1px}
+.lopt .lic-tile{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(165deg,#1d2b22,#121a15);border:1px solid rgba(226,179,66,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.lpals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lpal{width:30px;height:30px;border-radius:8px;padding:0;border:1.5px solid var(--line);cursor:pointer;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;position:relative;transition:transform .12s,border-color .14s}.lpal:hover{transform:scale(1.1);border-color:var(--brass)}.lpal i{display:block;height:100%}.lpal b{position:absolute;width:11px;height:11px;border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);border:1.5px solid rgba(0,0,0,.45)}
+@media(max-width:680px){.logoed{grid-template-columns:1fr}.lprev{position:static}}
 .switch{position:relative;width:46px;height:26px;border-radius:99px;border:1px solid var(--line);background:var(--soft);cursor:pointer;padding:0;flex:none;transition:background .15s}
 .switch i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
 .switch[aria-checked=true]{background:var(--acc);border-color:var(--acc)}.switch[aria-checked=true] i{left:22px}
@@ -1165,66 +1170,76 @@ function crest(t,sz=40){
   const pat=['<path d="M24 0H48V55H24z" fill="C2"/>','<path d="M4 20 24 33 44 20v6L24 39 4 26z" fill="C2"/>','<path d="M4 9 44 9 44 17 4 17z" fill="C2"/>','<path d="M0 24h48v4H0zM22 0h4v55h-4z" fill="C2"/>'][h%4].replace(/C2/g,c2);
   const ink=lum(c1)>150?'#16201a':'#ffffff';
   const id='cl'+(h%100000);
-  return `<svg class="crest" width="${sz}" height="${Math.round(sz*1.15)}" viewBox="0 0 48 55" aria-hidden="true"><defs><clipPath id="${id}"><path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
-  <g clip-path="url(#${id})"><rect width="48" height="55" fill="${c1}"/>${pat}<rect width="48" height="55" fill="url(#${id}g)"/></g>
-  <path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z" fill="none" stroke="#0e1611" stroke-opacity=".55" stroke-width="2"/>
-  <text x="24" y="33" text-anchor="middle" font-family="Saira Condensed,Barlow,sans-serif" font-weight="800" font-size="${ini.length>1?15:18}" fill="${ink}" stroke="${ink==='#ffffff'?'#000':'#fff'}" stroke-opacity=".35" stroke-width=".6">${esc(ini)}</text></svg>`;
+  return `<svg class="crest" width="${sz}" height="${Math.round(sz*1.15)}" viewBox="0 0 48 55" aria-hidden="true"><defs><clipPath id="${id}"><path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient></defs>
+  <g clip-path="url(#${id})"><rect width="48" height="55" fill="${c1}"/>${pat}<rect x="24" y="0" width="24" height="55" fill="#000" fill-opacity=".06"/><rect width="48" height="55" fill="url(#${id}g)"/><path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.6"/></g>
+  <path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z" fill="none" stroke="#0d1310" stroke-opacity=".72" stroke-width="2" stroke-linejoin="round"/>
+  <text x="24" y="33" text-anchor="middle" font-family="Saira Condensed,Barlow,sans-serif" font-weight="800" font-size="${ini.length>1?15:18}" fill="${ink}" stroke="${ink==='#ffffff'?'#000':'#fff'}" stroke-opacity=".4" stroke-width="1" paint-order="stroke">${esc(ini)}</text></svg>`;
 }
-/* ---------- team logos: designer + uploads ---------- */
+/* ---------- team logos: reworked heraldry designer + uploads ---------- */
 const LOGO_SHAPES={
-  heater:{n:'Heater shield',d:'M8 14 50 6l42 8v34c0 31-19 52-42 60C27 104 8 83 8 50z'},
-  kite:{n:'Kite shield',d:'M50 4 92 20c0 42-16 70-42 92C24 90 8 62 8 20z'},
-  round:{n:'Round',d:'M50 10a47 47 0 1 1 0 94a47 47 0 1 1 0-94z'},
-  ward:{n:'Square',d:'M14 8h72a6 6 0 0 1 6 6v58c0 18-22 32-42 38C30 104 8 90 8 72V14a6 6 0 0 1 6-6z'},
-  banner:{n:'Banner',d:'M10 6h80v100l-40-18-40 18z'},
+  heater:{n:'Heater',cy:53,s:.62,d:'M10 13Q50 5 90 13V49C90 79 71 99 50 109C29 99 10 79 10 49Z'},
+  kite:{n:'Kite',cy:48,s:.57,d:'M12 18Q50 5 88 18C88 57 73 87 50 110C27 87 12 57 12 18Z'},
+  ward:{n:'Norman',cy:54,s:.61,d:'M11 10H89V63C89 85 70 101 50 109C30 101 11 85 11 63Z'},
+  ornate:{n:'Crest',cy:54,s:.58,d:'M14 15Q28 20 37 11L50 6L63 11Q72 20 86 15V50C86 78 70 97 50 109C30 97 14 78 14 50Z'},
+  round:{n:'Round',cy:57,s:.62,d:'M50 11A46 46 0 1 1 50 103A46 46 0 1 1 50 11Z'},
+  banner:{n:'Banner',cy:47,s:.57,d:'M12 8H88V106L50 86L12 106Z'},
+  hex:{n:'Hexagon',cy:57,s:.58,d:'M50 8L91 31V83L50 106L9 83V31Z'},
+  diamond:{n:'Diamond',cy:57,s:.50,d:'M50 6L94 57L50 108L6 57Z'},
 };
+const _checky=(()=>{let p='';for(let r=0;r<6;r++)for(let c=0;c<5;c++)if((r+c)%2)p+=`M${c*20} ${r*20}h20v20h-20z`;return p})();
+const _rays=(()=>{let p='';for(let i=0;i<8;i++){const a1=(i*45-11)*Math.PI/180,a2=(i*45+11)*Math.PI/180;p+=`M50 54L${(50+92*Math.cos(a1)).toFixed(1)} ${(54+92*Math.sin(a1)).toFixed(1)}L${(50+92*Math.cos(a2)).toFixed(1)} ${(54+92*Math.sin(a2)).toFixed(1)}Z`}return p})();
 const LOGO_FIELDS={
   plain:{n:'Plain',d:''},
   pale:{n:'Split',d:'M50 0h50v115H50z'},
-  fess:{n:'Halves',d:'M0 58h100v57H0z'},
-  bend:{n:'Diagonal',d:'M0 0h28l72 82v33H72L0 33z'},
-  quarterly:{n:'Quarters',d:'M50 0h50v58H50zM0 58h50v57H0z'},
-  chevron:{n:'Chevron',d:'M0 74 50 42l50 32v22L50 64 0 96z'},
-  chief:{n:'Top band',d:'M0 0h100v36H0z'},
+  fess:{n:'Halves',d:'M0 57h100v58H0z'},
+  quarterly:{n:'Quarters',d:'M50 0h50v57H50zM0 57h50v58H0z'},
+  bend:{n:'Sash',d:'M0 0h22l78 88v27H78L0 27z'},
+  chevron:{n:'Chevron',d:'M0 68L50 38l50 30v20L50 58 0 88z'},
+  chief:{n:'Top band',d:'M0 0h100v34H0z'},
   cross:{n:'Cross',d:'M0 44h100v18H0zM41 0h18v115H41z'},
-  saltire:{n:'Diagonal cross',d:'M-10 -10h26l94 108v27H84L-10 17zM84 -10h26v27L16 125H-10V98z'},
-  paly:{n:'Stripes',d:'M20 0h15v115H20zM50 0h15v115H50zM80 0h15v115H80z'},
+  saltire:{n:'Saltire',d:'M-6 0h15L106 108v12H91L-6 12zM91 0h15v12L9 120H-6v-12z'},
+  paly:{n:'Stripes',d:'M17 0h14v115H17zM43 0h14v115H43zM69 0h14v115H69z'},
+  hoops:{n:'Hoops',d:'M0 24h100v14H0zM0 52h100v14H0zM0 80h100v14H0z'},
+  pile:{n:'Wedge',d:'M14 0h72L50 108z'},
+  checky:{n:'Checkered',d:_checky},
+  rays:{n:'Sunburst',d:_rays},
   bordure:{n:'Border',d:'B'},
 };
 const _star=(cx,cy,R,r,n=5)=>{let p='';for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rr=i%2?r:R;p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return p+'z'};
-const _axe='<path d="M47 16h6v78h-6z"/><path d="M53 18c17 0 27 11 29 28-10-6-19-7-29-4zM47 18c-17 0-27 11-29 28 10-6 19-7 29-4z"/>';
-// Icons on a 100x100 grid: F = main colour, L = cut-out lines.
+const _axe='<path d="M46.5 10h7v78h-7z"/><path d="M43 84h14v7a3 3 0 0 1-3 3H46a3 3 0 0 1-3-3z"/><path d="M53.5 16C72 12 85 22 88 39c-11-5-22-4-34.5 2zM46.5 16C28 12 15 22 12 39c11-5 22-4 34.5 2z"/>';
+const _chaos=(()=>{let p='';for(let i=0;i<8;i++){const a=i*Math.PI/4,c=Math.cos(a),s=Math.sin(a),px=-s,py=c,L=i%2?42:47,W=i%2?2.8:3.4,H=i%2?11:13,HW=i%2?7.5:9;const x0=50+12*c,y0=50+12*s,xb=50+(L-H)*c,yb=50+(L-H)*s,xt=50+L*c,yt=50+L*s;p+=`M${(x0+W*px).toFixed(1)} ${(y0+W*py).toFixed(1)}L${(xb+W*px).toFixed(1)} ${(yb+W*py).toFixed(1)}L${(xb+HW*px).toFixed(1)} ${(yb+HW*py).toFixed(1)}L${xt.toFixed(1)} ${yt.toFixed(1)}L${(xb-HW*px).toFixed(1)} ${(yb-HW*py).toFixed(1)}L${(xb-W*px).toFixed(1)} ${(yb-W*py).toFixed(1)}L${(x0-W*px).toFixed(1)} ${(y0-W*py).toFixed(1)}Z`}return p})();
+// Icons on a 100x100 grid centered at (50,50): f = main silhouette, l = crisp cut-out details, f2 = secondary top highlights.
 const LOGO_ICONS={
   none:{n:'None'},
   initials:{n:'Initials'},
-  skull:{n:'Skull',f:'<path d="M50 9C28 9 13 24 13 44c0 12 6 21 15 26v11a5 5 0 0 0 5 5h34a5 5 0 0 0 5-5V70c9-5 15-14 15-26C87 24 72 9 50 9z"/>',l:'<path d="M24 45a10 9 0 1 0 20 0a10 9 0 1 0-20 0zM56 45a10 9 0 1 0 20 0a10 9 0 1 0-20 0zM50 56l-6 11h12zM39.5 76h3.5v10h-3.5zM48.3 76h3.5v10h-3.5zM57 76h3.5v10H57z"/>'},
-  ball:{n:'Spiked ball',f:'<path d="M14 86C10 52 36 14 86 14c4 34-22 72-72 72z"/><path d="M12 88l-6 6 2-10zM88 12l6-6-10 2zM22 30l-8-6 10 2zM70 78l8 6-10-2z"/>',l:'<g fill="none" stroke-width="4" stroke-linecap="round"><path d="M31 69 69 31"/><path d="M40 52l8 8M47 45l8 8M54 38l8 8M33 59l8 8"/></g>'},
-  axes:{n:'Crossed axes',f:`<g transform="rotate(38 50 55)">${_axe}</g><g transform="rotate(-38 50 55)">${_axe}</g>`},
-  hammer:{n:'War hammer',f:'<path d="M18 14h64v26H18z"/><path d="M45 40h10v52H45z"/><path d="M41 88h18v8H41z"/>',l:'<path d="M18 24h64v5H18z"/>'},
-  sword:{n:'Sword',f:'<path d="M46 4h8l4 64H42z"/><path d="M24 64h52v8H24z"/><path d="M45 72h10v16H45z"/><path d="M43 93a7 7 0 1 0 14 0a7 7 0 1 0-14 0z"/>',l:'<path d="M49 10h2v54h-2z"/>'},
-  crown:{n:'Crown',f:'<path d="M12 72 8 26l22 18 20-30 20 30 22-18-4 46z"/><path d="M12 76h76v14H12z"/>',l:'<path d="M27 83a4 4 0 1 0 8 0a4 4 0 1 0-8 0zM46 83a4 4 0 1 0 8 0a4 4 0 1 0-8 0zM65 83a4 4 0 1 0 8 0a4 4 0 1 0-8 0z"/>'},
-  helm:{n:'Horned helm',f:'<path d="M27 62c0-18 10-29 23-29s23 11 23 29v22H27z"/><path d="M28 58C13 56 4 41 7 20c6 15 15 22 26 23zM72 58c15-2 24-17 21-38-6 15-15 22-26 23z"/>',l:'<path d="M33 62h34v6H33zM47 68h6v16h-6z"/>'},
-  star:{n:'Star',f:`<path d="${_star(50,54,44,19)}"/>`},
-  bolt:{n:'Lightning',f:'<path d="M60 4 18 58h26l-10 40 48-58H56z"/>'},
-  flame:{n:'Flame',f:'<path d="M50 4c8 20 30 28 30 54 0 22-14 38-30 38S20 80 20 58c0-13 7-22 14-28 0 11 4 18 11 20-6-17 0-32 5-46z"/>',l:'<path d="M50 90c-8 0-14-7-14-16 0-9 6-13 9-19 2 7 6 9 10 9 0-6 2-11 5-15 4 6 6 13 6 23 0 10-7 18-16 18z"/>'},
-  tower:{n:'Tower',f:'<path d="M24 94V42h-6V14h12v9h9v-9h22v9h9v-9h12v28h-6v52z"/>',l:'<path d="M41 94V74a9 9 0 0 1 18 0v20zM45 46h10v14H45z"/>'},
-  moon:{n:'Moon',f:'<path d="M60 8A42 42 0 1 0 92 68A33 33 0 0 1 60 8z"/>'},
-  eye:{n:'Eye',f:'<path d="M4 50C19 27 34 18 50 18s31 9 46 32C81 73 66 82 50 82S19 73 4 50z"/>',l:'<path d="M32 50a18 18 0 1 0 36 0a18 18 0 1 0-36 0z"/>',f2:'<path d="M46 34h8v32h-8z"/>'},
-  anvil:{n:'Anvil',f:'<path d="M8 28h62c0 10 10 15 24 15v9c-15 0-22 4-26 11v7h10v12H24V70h10v-7C29 55 18 51 8 49z"/>'},
-  tree:{n:'Tree',f:'<path d="M50 4 18 48h14L14 72h28v22h16V72h28L68 48h14z"/>'},
-  mushroom:{n:'Mushroom',f:'<path d="M8 54C8 29 27 12 50 12s42 17 42 42z"/><path d="M38 54h24v32c0 6-6 10-12 10s-12-4-12-10z"/>',l:'<path d="M24 38a6 6 0 1 0 12 0a6 6 0 1 0-12 0zM46 25a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM62 40a7 7 0 1 0 14 0a7 7 0 1 0-14 0z"/>'},
-  fang:{n:'Claws',f:'<path d="M10 6c16 22 24 50 22 88-3-30-12-52-30-70 6-2 8-8 8-18zM38 2c16 24 22 54 18 94-3-32-12-56-28-76 6-2 10-8 10-18zM66 6c16 22 22 50 18 86-3-30-12-50-28-68 6-2 10-8 10-18z"/>'},
-  cross:{n:'Cross',f:'<path d="M40 6h20l-4 32 32-4v32l-32-4 4 32H40l4-32-32 4V34l32 4z"/>'},
-  wings:{n:'Wings',f:'<path d="M48 40C38 22 18 14 2 16c8 6 12 12 12 18-6-2-10-2-12 0 8 4 12 10 12 16-4-2-8-2-10 0 10 4 18 12 22 22 8 0 16-4 22-12zM52 40c10-18 30-26 46-24-8 6-12 12-12 18 6-2 10-2 12 0-8 4-12 10-12 16 4-2 8-2 10 0-10 4-18 12-22 22-8 0-16-4-22-12z"/><path d="M50 36a8 8 0 1 0 .01 0z"/>'},
-  rat:{n:'Rat',f:'<path d="M12 62c0-16 14-28 32-28 10 0 18 3 24 8l18-6-8 14c4 4 6 9 6 14 0 4-6 6-12 6H24c-8 0-12-3-12-8z"/><path d="M44 34c0-10 6-16 12-16 4 0 6 4 4 10z"/><path d="M14 66C4 72 2 84 10 92c4 4 12 4 16 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',l:'<path d="M70 50a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0z"/>'},
-  fist:{n:'Iron fist',f:'<path d="M22 44V26a6 6 0 0 1 12 0v14h2V20a6 6 0 0 1 12 0v20h2V22a6 6 0 0 1 12 0v18h2V28a6 6 0 0 1 12 0v32c0 16-10 26-26 26H42c-12 0-20-8-20-20V44z"/>',l:'<path d="M34 40v12M48 40v12M62 40v12M28 60h42v4H28z"/>'},
-  anchor:{n:'Anchor',f:'<path d="M46 24h8v56h-8zM32 34h36v8H32zM50 8a11 11 0 1 0 0 22a11 11 0 1 0 0-22zM14 60l10-6 2 10c4 10 13 16 24 16s20-6 24-16l2-10 10 6-4 18C76 89 64 94 50 94S24 89 18 78z"/>',l:'<path d="M50 14a5 5 0 1 0 0 10a5 5 0 1 0 0-10z"/>'},
-  paw:{n:'Beast paw',f:'<path d="M50 48c-16 0-26 11-26 24 0 9 7 15 16 15 5 0 8-2 10-2s5 2 10 2c9 0 16-6 16-15 0-13-10-24-26-24zM18 32a10 13 0 1 0 16 10a10 13 0 1 0-16-10zM38 14a10 14 0 1 0 18 6a10 14 0 1 0-18-6zM62 14a10 14 0 1 0 18 6a10 14 0 1 0-18-6zM82 32a10 13 0 1 0-16 10a10 13 0 1 0 16-10z"/>'},
-  trident:{n:'Trident',f:'<path d="M46 12l4-8 4 8v78h-8zM20 20l6-12 6 12v22c0 8 6 14 14 14h8c8 0 14-6 14-14V20l6-12 6 12v24c0 14-10 22-24 22H44C30 66 20 58 20 44z"/>'},
-  chaos:{n:'Chaos star',f:`<path d="${_star(50,50,46,16,8)}"/>`,l:'<circle cx="50" cy="50" r="10"/>'},
-  chalice:{n:'Chalice',f:'<path d="M20 12h60v14c0 18-12 31-26 34v18h16v10H30V78h16V60C32 57 20 44 20 26z"/>',l:'<path d="M28 20h44v4H28z"/>'},
-  boar:{n:'Boar',f:'<path d="M22 24l12 10h32l12-10 4 24c0 18-14 34-32 34S18 66 18 48zM16 58C8 54 6 44 10 34c2 9 7 14 14 16zM84 58c8-4 10-14 6-24-2 9-7 14-14 16z"/>',l:'<path d="M32 48a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM58 48a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM38 64h24v12a12 12 0 0 1-24 0z"/>'},
-  dragon:{n:'Dragon',f:'<path d="M18 76c4-22 14-36 30-42l-8-14 16 6 8-14 4 16c12 4 20 14 22 26l-16-4c2 10-4 20-14 26l10 12H36l8-10c-10 0-18 2-26-2z"/>',l:'<path d="M58 40a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0z"/>'},
+  skull:{n:'Skull',f:'<path d="M50 7C26 7 12 22 12 43c0 12 5 21 13 26l4 13a7 7 0 0 0 7 6h28a7 7 0 0 0 7-6l4-13c8-5 13-14 13-26C88 22 74 7 50 7z"/>',l:'<path d="M23 43c0-7 6-11 13-10l6 4c2 2 2 6 0 9-4 5-19 5-19-3zM77 43c0-7-6-11-13-10l-6 4c-2 2-2 6 0 9 4 5 19 5 19-3zM50 53l-6 13h4l2-4 2 4h4zM36 74h4v14h-4zM44.5 74h4v14h-4zM52.5 74h4v14h-4zM60 74h4v14h-4z"/>'},
+  ball:{n:'Spiked ball',f:'<path d="M16 84C11 49 36 12 84 16c4 35-21 72-68 68z"/><path d="M14 86L4 96l3-15zM86 14L96 4 81 7zM26 24L13 15l17 3zM74 76l13 9-17-3zM24 52L9 46l13-4zM76 48l15 6-13 4z"/>',l:'<g fill="none" stroke-width="4.2" stroke-linecap="round"><path d="M31 69 69 31"/><path d="M38 51l11 11M45 44l11 11M52 37l11 11M33 58l9 9"/><path d="M24 58c8 4 14 10 18 18M58 24c4 8 10 14 18 18" stroke-width="3.2"/></g>'},
+  axes:{n:'Crossed axes',f:`<g transform="rotate(40 50 52)">${_axe}</g><g transform="rotate(-40 50 52)">${_axe}</g>`},
+  hammer:{n:'War hammer',f:'<path d="M45 8l5-6 5 6v8h-10zM16 18l8-6h52l8 6v24l-8 6H24l-8-6zM44 48h12v36H44zM39 84h22v10H39z"/>',l:'<path d="M24 20v20h4V20zM72 20v20h4V20zM38 28h24v4H38zM44 58h12v3H44zM44 68h12v3H44z"/>'},
+  sword:{n:'Sword',f:'<path d="M50 4l9 14-2 48H43l-2-48zM20 62l8-3h44l8 3-4 9H24zM45 71h10v14H45zM50 83l9 7-9 7-9-7z"/>',l:'<path d="M48.5 14h3v48h-3z"/>'},
+  crown:{n:'Crown',f:'<path d="M12 72L6 24l20 19 11-27 13 24 13-24 11 27 20-19-6 48zM14 76h72v14H14z"/>',l:'<circle cx="28" cy="83" r="4"/><circle cx="50" cy="83" r="4.5"/><circle cx="72" cy="83" r="4"/><path d="M18 66h64v3H18z"/>'},
+  helm:{n:'Horned helm',f:'<path d="M24 56c0-20 11-31 26-31s26 11 26 31v26l-14 6H38l-14-6z"/><path d="M26 52C10 50 2 35 6 12c6 15 14 22 24 24zM74 52c16-2 24-17 20-40-6 15-14 22-24 24z"/>',l:'<path d="M30 53h40v8H54v22h-8V61H30zM48 25h4v22h-4z"/>'},
+  star:{n:'Star',f:`<path d="${_star(50,52,45,18,5)}"/>`},
+  bolt:{n:'Lightning',f:'<path d="M60 4L16 56h26L33 96l51-56H57z"/>'},
+  flame:{n:'Flame',f:'<path d="M50 4c9 20 32 30 32 54 0 22-14 38-32 38S18 80 18 58c0-13 6-24 15-31 0 11 4 18 11 21-6-18 0-32 6-44z"/>',l:'<path d="M50 88c-9 0-15-7-15-16 0-8 5-14 10-20 1 7 5 10 9 10 0-6 2-11 6-16 4 7 6 14 6 23 0 11-7 19-16 19z"/>'},
+  tower:{n:'Tower',f:'<path d="M22 94l4-52h-7V14h13v10h11V14h14v10h11V14h13v28h-7l4 52z"/>',l:'<path d="M40 94V72a10 10 0 0 1 20 0v22zM45 45h10v14H45zM26 36h48v3H26z"/>'},
+  moon:{n:'Moon',f:'<path d="M63 8A43 43 0 1 0 91 71A34 34 0 0 1 63 8z"/>'},
+  eye:{n:'Eye',f:'<path d="M4 50C19 25 35 16 50 16s31 9 46 34C81 75 65 84 50 84S19 75 4 50z"/>',l:'<circle cx="50" cy="50" r="20"/>',f2:'<path d="M50 32c5 6 5 30 0 36-5-6-5-30 0-36z"/>'},
+  anvil:{n:'Anvil',f:'<path d="M5 32h22v-6h48v10c10 0 18 3 21 8-8 6-15 8-22 10l-4 12 10 10v10H20V76l10-10-4-12C15 51 8 44 5 32z"/>',l:'<path d="M27 32h46v4H27z"/>'},
+  tree:{n:'Tree',f:'<path d="M50 5L22 38h13L15 62h15L12 80h31v15h14V80h31L70 62h15L65 38h13z"/>'},
+  mushroom:{n:'Mushroom',f:'<path d="M8 55C8 28 27 10 50 10s42 18 42 45zM37 55h26l4 27c1 7-6 12-17 12s-18-5-17-12z"/>',l:'<circle cx="29" cy="39" r="6.5"/><circle cx="51" cy="25" r="5.5"/><circle cx="71" cy="40" r="7"/><path d="M22 52h56v3H22z"/>'},
+  fang:{n:'Claws',f:'<path d="M12 10c18 22 26 50 20 84-4-28-14-50-30-66 6-4 10-10 10-18zM40 4c18 24 26 54 19 92-4-32-14-56-29-74 6-4 10-10 10-18zM68 10c18 22 25 48 18 82-4-28-13-48-28-64 6-4 10-10 10-18z"/>'},
+  cross:{n:'Iron cross',f:'<path d="M35 6h30l-7 36 36-7v30l-36-7 7 36H35l7-36-36 7V35l36 7z"/>'},
+  wings:{n:'Wings',f:'<path d="M46 52C37 32 21 19 2 17c7 8 15 12 24 14L4 34c8 6 16 9 26 10L9 50c9 5 17 7 25 7L18 65c11 5 21 5 28-1zM54 52c9-20 25-33 44-35-7 8-15 12-24 14l22 3c-8 6-16 9-26 10l21 6c-9 5-17 7-25 7l16 8c-11 5-21 5-28-1z"/><path d="M50 38l7 14-7 15-7-15z"/>'},
+  rat:{n:'Rat',f:'<path d="M16 74c2-18 11-31 24-37L34 14c10 1 18 7 22 16 8 0 15 3 21 9l17 8-22 14 10 7-19 3c-7 9-18 15-31 15l-16-4zM50 28c6-10 14-14 21-13-1 9-5 16-12 20z"/>',l:'<path d="M62 44l10 3-4 6-8-4zM71 58l4 8-7-4z"/>'},
+  fist:{n:'Iron fist',f:'<path d="M22 46V24a6 6 0 0 1 12 0v14h3V18a6 6 0 0 1 12 0v20h3V20a6 6 0 0 1 12 0v18h3V26a6 6 0 0 1 11 0v32c0 16-9 25-24 27v9H34v-9c-10-4-15-13-15-24V46z"/>',l:'<path d="M33 38v12h3V38zM48 38v12h3V38zM63 38v12h3V38zM24 53h38c5 0 8 4 8 8v3H42v-4H24zM34 80h32v4H34z"/>'},
+  anchor:{n:'Anchor',f:'<path d="M46 25h8v56h-8zM30 34h40v8H30zM50 6a12 12 0 1 0 0 24a12 12 0 1 0 0-24zM10 58l14-9 2 12c5 11 13 17 24 17s19-6 24-17l2-12 14 9-5 20C78 90 65 95 50 95S22 90 15 78z"/>',l:'<circle cx="50" cy="18" r="5.5"/>'},
+  paw:{n:'Beast paw',f:'<path d="M50 49c-17 0-27 11-27 25 0 10 7 16 17 16 5 0 8-2 10-2s5 2 10 2c10 0 17-6 17-16 0-14-10-25-27-25z"/><path d="M16 40c-5-8-2-18 4-23l2-7 5 6c6 4 9 13 6 21-3 7-12 9-17 3zM36 28c-4-9-1-19 5-23l4-4 4 6c6 5 8 14 4 21-4 7-13 8-17 0zM64 28c4-9 1-19-5-23l-4-4-4 6c-6 5-8 14-4 21 4 7 13 8 17 0zM84 40c5-8 2-18-4-23l-2-7-5 6c-6 4-9 13-6 21 3 7 12 9 17 3z"/>'},
+  trident:{n:'Trident',f:'<path d="M50 4l7 16-3 1v73h-8V21l-3-1zM16 18l9-12 6 16-4 2v16c0 9 7 15 16 15h14c9 0 16-6 16-15V24l-4-2 6-16 9 12-4 3v20c0 15-11 25-27 25H47c-16 0-27-10-27-25V21z"/>'},
+  chaos:{n:'Chaos star',f:`<path d="${_chaos}"/><circle cx="50" cy="50" r="14"/>`,l:'<circle cx="50" cy="50" r="7.5"/>'},
+  chalice:{n:'Chalice',f:'<path d="M18 10h64v16c0 19-12 31-26 35v10l6 5-6 4v6h18v8H26v-8h18v-6l-6-4 6-5V61C30 57 18 45 18 26z"/>',l:'<path d="M26 19h48v4H26z"/>'},
+  boar:{n:'War boar',f:'<path d="M22 20l14 9 14-11 14 11 14-9 5 26c0 19-14 36-33 38C31 82 17 65 17 46zM18 66C5 61 2 48 8 34c2 11 7 17 16 19zM82 66c13-5 16-18 10-32-2 11-7 17-16 19z"/>',l:'<path d="M30 43l12 5-3 6-10-4zM70 43l-12 5 3 6 10-4zM38 62c0-5 5-8 12-8s12 3 12 8v7c0 6-5 10-12 10s-12-4-12-10z"/>',f2:'<circle cx="45" cy="64" r="2.6"/><circle cx="55" cy="64" r="2.6"/>'},
+  dragon:{n:'Dragon',f:'<path d="M12 84c4-22 13-37 28-46l-10-14 18 5L54 8l10 14 18-8-10 18c10 4 19 12 24 22l-22-2 14 14-26-2c-7 9-16 16-28 20l10 10H22l6-10c-7 2-12 2-16 0z"/>',l:'<path d="M54 38l12 3-5 7-9-4zM68 54l16 3-14 5z"/>'},
 };
 const LOGO_DEF={shape:'heater',field:'pale',icon:'skull',text:''};
 const _lum=x=>{const n=parseInt(String(x).slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
@@ -1234,16 +1249,24 @@ function logoNorm(t,d){
   const ic=col(d.ic,'')||(_lum(c1)>150?'#16201a':'#ffffff');
   return {shape:LOGO_SHAPES[d.shape]?d.shape:LOGO_DEF.shape,field:LOGO_FIELDS[d.field]?d.field:LOGO_DEF.field,icon:LOGO_ICONS[d.icon]?d.icon:LOGO_DEF.icon,c1,c2,ic,text:String(d.text||'').slice(0,3).toUpperCase()};
 }
+function logoIconSVG(k,fg='#f4ecd8',sz=28){
+  const I=LOGO_ICONS[k];
+  if(k==='none')return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="32" fill="none" stroke="${fg}" stroke-opacity=".45" stroke-width="6" stroke-dasharray="10 8"/><path d="M28 72L72 28" stroke="${fg}" stroke-opacity=".6" stroke-width="6" stroke-linecap="round"/></svg>`;
+  if(k==='initials')return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="67" text-anchor="middle" font-family="Saira Condensed,Barlow,sans-serif" font-weight="800" font-size="48" fill="${fg}">AB</text></svg>`;
+  const ln=_lum(fg)>150?'#141916':'#f5f0e2';
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${fg}">${I.f||''}</g>${I.l?`<g fill="${ln}" stroke="${ln}">${I.l}</g>`:''}${I.f2?`<g fill="${fg}">${I.f2}</g>`:''}</svg>`;
+}
 function logoSVG(t,d,sz=40,opts={}){
   const D=logoNorm(t,d),id='lg'+(++_logoSeq),S=LOGO_SHAPES[D.shape],F=LOGO_FIELDS[D.field],I=LOGO_ICONS[D.icon];
-  const line=_lum(D.ic)>150?'#1b1b1b':'#f4f1e8';
+  const line=_lum(D.ic)>150?'#141916':'#f5f0e2';
   const ini=D.text||String(t?.name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
-  const field=F.d==='B'?`<path d="${S.d}" fill="none" stroke="${D.c2}" stroke-width="18"/>`:F.d?`<path d="${F.d}" fill="${D.c2}"/>`:'';
+  const field=F.d==='B'?`<path d="${S.d}" fill="none" stroke="${D.c2}" stroke-width="15"/>`:F.d?`<path d="${F.d}" fill="${D.c2}"/>`:'';
+  const sc=S.s||.60,tx=(50-50*sc).toFixed(1),ty=((S.cy||54)-50*sc).toFixed(1);
   const icon=D.icon==='none'?'':D.icon==='initials'
-    ?`<text x="50" y="${D.shape==='banner'?60:66}" text-anchor="middle" font-family="Saira Condensed,Barlow,sans-serif" font-weight="800" font-size="${ini.length>2?30:ini.length>1?38:46}" fill="${D.ic}" stroke="${line}" stroke-opacity=".35" stroke-width="1.2" paint-order="stroke">${esc(ini)}</text>`
-    :`<g transform="translate(18 ${D.shape==='banner'?17:D.shape==='round'?25:24}) scale(.64)" style="color:${D.ic}"><g fill="${D.ic}" stroke="${line}" stroke-opacity=".35" stroke-width="2.5" paint-order="stroke">${I.f||''}</g>${I.l?`<g fill="${line}" stroke="${line}">${I.l}</g>`:''}${I.f2?`<g fill="${D.ic}">${I.f2}</g>`:''}</g>`;
-  return `<svg class="crest${opts.cls?' '+opts.cls:''}" width="${sz}" height="${Math.round(sz*1.15)}" viewBox="0 0 100 115" aria-hidden="true"><defs><clipPath id="${id}"><path d="${S.d}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient></defs>
-  <g clip-path="url(#${id})"><rect width="100" height="115" fill="${D.c1}"/>${field}${icon}<rect width="100" height="115" fill="url(#${id}g)"/></g><path d="${S.d}" fill="none" stroke="#0e1611" stroke-opacity=".6" stroke-width="3.5"/></svg>`;
+    ?`<text x="50" y="${(S.cy||54)+13}" text-anchor="middle" font-family="Saira Condensed,Barlow,sans-serif" font-weight="800" font-size="${ini.length>2?30:ini.length>1?38:46}" fill="#000" fill-opacity=".28" transform="translate(0 2.5)">${esc(ini)}</text><text x="50" y="${(S.cy||54)+13}" text-anchor="middle" font-family="Saira Condensed,Barlow,sans-serif" font-weight="800" font-size="${ini.length>2?30:ini.length>1?38:46}" fill="${D.ic}" stroke="${line}" stroke-opacity=".42" stroke-width="2" paint-order="stroke">${esc(ini)}</text>`
+    :`<g transform="translate(${tx} ${(Number(ty)+2.4).toFixed(1)}) scale(${sc})" fill="#000" fill-opacity=".26" stroke="none">${I.f||''}</g><g transform="translate(${tx} ${ty}) scale(${sc})" style="color:${D.ic}"><g fill="${D.ic}" stroke="${line}" stroke-opacity=".42" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">${I.f||''}</g>${I.l?`<g fill="${line}" stroke="${line}">${I.l}</g>`:''}${I.f2?`<g fill="${D.ic}">${I.f2}</g>`:''}</g>`;
+  return `<svg class="crest${opts.cls?' '+opts.cls:''}" width="${sz}" height="${Math.round(sz*1.15)}" viewBox="0 0 100 115" aria-hidden="true"><defs><clipPath id="${id}"><path d="${S.d}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient></defs>
+  <g clip-path="url(#${id})"><rect width="100" height="115" fill="${D.c1}"/>${field}<rect x="50" y="0" width="50" height="115" fill="#000" fill-opacity=".06"/>${icon}<rect width="100" height="115" fill="url(#${id}g)"/><path d="${S.d}" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="5.5"/></g><path d="${S.d}" fill="none" stroke="#0d1310" stroke-opacity=".75" stroke-width="3.6" stroke-linejoin="round"/></svg>`;
 }
 try{window.BBLogo={svg:logoSVG,icons:LOGO_ICONS,fields:LOGO_FIELDS,shapes:LOGO_SHAPES}}catch{}
 const LOGO_RE=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
@@ -1269,28 +1292,33 @@ function logoForm(tid){
   const t=T(tid);if(!t)return;
   let D=logoNorm(t,t.crestDesign||{c1:t.c1,c2:t.c2}),up=t.logo&&LOGO_RE.test(t.logo)?t.logo:'',mode=up?'upload':'design';
   const opt=(name,key,label,inner)=>`<label class="lopt" title="${esc(label)}"><input type="radio" name="${name}" value="${key}"${D[name]===key?' checked':''}><span>${inner}<i>${esc(label)}</i></span></label>`;
-  const mini=over=>logoSVG(t,{...D,...over},34);
-  openDlg('Team logo',`<div class="logoed"><div class="lprev"><div id="lgPrev"></div><div class="seg" role="group" aria-label="Logo type"><button type="button" class="btn sm" data-lm="design" aria-pressed="${mode==='design'}">Design</button><button type="button" class="btn sm" data-lm="upload" aria-pressed="${mode==='upload'}">Upload</button></div><button type="button" class="btn sm" id="lgRand"${mode==='design'?'':' hidden'}>${ICO.spark}Randomize</button></div>
+  const mini=over=>logoSVG(t,{...D,...over},38);
+  openDlg('Team logo',`<div class="logoed"><div class="lprev"><div class="lgstage"><div id="lgPrev"></div><div class="lgmini"><span id="lgMini"></span><span>Scoreboard size</span></div></div><div class="seg" role="group" aria-label="Logo type"><button type="button" class="btn sm" data-lm="design" aria-pressed="${mode==='design'}">Design</button><button type="button" class="btn sm" data-lm="upload" aria-pressed="${mode==='upload'}">Upload</button></div><div class="row" style="gap:6px;justify-content:center" id="lgTools"${mode==='design'?'':' hidden'}><button type="button" class="btn sm" id="lgRand">${ICO.dice}Randomize</button><button type="button" class="btn sm" id="lgSwap" title="Swap main and second colours">⇄ Swap</button></div></div>
   <div class="lctl"><div id="lgDesign"${mode==='design'?'':' hidden'}>
-   <h4>Icon</h4><div class="lgrid" id="lgIcons">${Object.entries(LOGO_ICONS).map(([k,v])=>opt('icon',k,v.n,mini({icon:k}))).join('')}</div>
-   <h4>Pattern</h4><div class="lgrid">${Object.entries(LOGO_FIELDS).map(([k,v])=>opt('field',k,v.n,mini({field:k,icon:'none'}))).join('')}</div>
    <h4>Shape</h4><div class="lgrid">${Object.entries(LOGO_SHAPES).map(([k,v])=>opt('shape',k,v.n,mini({shape:k,icon:'none'}))).join('')}</div>
-   <div class="fields" style="margin-top:12px">${fld('Main colour','c1',D.c1,'type="color"')}${fld('Second colour','c2',D.c2,'type="color"')}${fld('Icon colour','ic',D.ic,'type="color"')}${fld('Letters (for “Initials”)','text',D.text,'maxlength="3" placeholder="Auto" autocapitalize="characters"')}</div>
+   <h4>Pattern</h4><div class="lgrid">${Object.entries(LOGO_FIELDS).map(([k,v])=>opt('field',k,v.n,mini({field:k,icon:'none'}))).join('')}</div>
+   <h4>Icon</h4><div class="lgrid" id="lgIcons">${Object.entries(LOGO_ICONS).map(([k,v])=>opt('icon',k,v.n,`<div class="lic-tile">${logoIconSVG(k,'#f4ecd8',28)}</div>`)).join('')}</div>
+   <h4>Colours &amp; palettes</h4>
+   <div class="fields">${fld('Main colour','c1',D.c1,'type="color"')}${fld('Second colour','c2',D.c2,'type="color"')}${fld('Icon colour','ic',D.ic,'type="color"')}${fld('Letters (for “Initials”)','text',D.text,'maxlength="3" placeholder="Auto" autocapitalize="characters"')}</div>
+   <div class="lpals" aria-label="Quick colour palettes">${LOGO_PALS.map(([a,b,c],i)=>`<button type="button" class="lpal" data-pal="${i}" title="Apply palette"><i style="background:${a}"></i><i style="background:${b}"></i><b style="background:${c}"></b></button>`).join('')}</div>
   </div>
   <div id="lgUpload"${mode==='upload'?'':' hidden'}><p class="small">Use your own picture. It's shrunk to a small square-ish image, so a simple logo on a plain or see-through background works best.</p>
    <div class="fields"><label class="f full">Picture<input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
    ${up?'<p class="tiny mute" id="lgHave">Your uploaded picture is in use. Switch to Design and save to go back to a designed logo.</p>':''}</div></div></div>`,{wide:true,submit:'Save logo',handler:async()=>{
     if(mode==='upload'&&!up)bad('Choose a picture first, or switch to Design.');
     await saveTeam(T(tid),mode==='upload'?{logo:up,crestDesign:D}:{logo:null,crestDesign:D});toast('Logo saved.')}});
-  const prev=()=>{$('#lgPrev').innerHTML=mode==='upload'&&up?logoImg({logo:up},120):logoSVG(t,D,120);
-    for(const el of dform.querySelectorAll('.lopt input'))el.nextElementSibling.firstElementChild.outerHTML=logoSVG(t,el.name==='icon'?{...D,icon:el.value}:{...D,[el.name]:el.value,icon:'none'},34)};
+  const prev=()=>{$('#lgPrev').innerHTML=mode==='upload'&&up?logoImg({logo:up},130):logoSVG(t,D,130);
+    $('#lgMini').innerHTML=mode==='upload'&&up?logoImg({logo:up},28):logoSVG(t,D,28);
+    for(const el of dform.querySelectorAll('.lopt input')){if(el.name==='icon')continue;el.nextElementSibling.firstElementChild.outerHTML=logoSVG(t,{...D,[el.name]:el.value,icon:'none'},38)}};
   const read=()=>{const g=n=>dform.querySelector(`[name="${n}"]:checked`)?.value;D=logoNorm(t,{shape:g('shape'),field:g('field'),icon:g('icon'),c1:dform.c1.value,c2:dform.c2.value,ic:dform.ic.value,text:dform.text.value.trim()});prev()};
   dform.querySelector('#lgDesign').addEventListener('input',read);dform.querySelector('#lgDesign').addEventListener('change',read);
   $('#lgRand')?.addEventListener('click',()=>{const pick=a=>a[Math.floor(Math.random()*a.length)];
     const sh=pick(Object.keys(LOGO_SHAPES)),fi=pick(Object.keys(LOGO_FIELDS)),ic=pick(Object.keys(LOGO_ICONS).filter(k=>k!=='none')),[c1,c2,icCol]=pick(LOGO_PALS);
     for(const [n,v] of [['shape',sh],['field',fi],['icon',ic]]){const r=dform.querySelector(`[name="${n}"][value="${v}"]`);if(r)r.checked=true}
     dform.c1.value=c1;dform.c2.value=c2;dform.ic.value=icCol;read()});
-  for(const b of dform.querySelectorAll('[data-lm]'))b.onclick=()=>{mode=b.dataset.lm;for(const x of dform.querySelectorAll('[data-lm]'))x.setAttribute('aria-pressed',x===b);$('#lgDesign').hidden=mode!=='design';$('#lgUpload').hidden=mode!=='upload';const rb=$('#lgRand');if(rb)rb.hidden=mode!=='design';dmsg('');prev()};
+  $('#lgSwap')?.addEventListener('click',()=>{const a=dform.c1.value;dform.c1.value=dform.c2.value;dform.c2.value=a;read()});
+  for(const b of dform.querySelectorAll('[data-pal]'))b.onclick=()=>{const [a,c2,icCol]=LOGO_PALS[int0(b.dataset.pal)];dform.c1.value=a;dform.c2.value=c2;dform.ic.value=icCol;read()};
+  for(const b of dform.querySelectorAll('[data-lm]'))b.onclick=()=>{mode=b.dataset.lm;for(const x of dform.querySelectorAll('[data-lm]'))x.setAttribute('aria-pressed',x===b);$('#lgDesign').hidden=mode!=='design';$('#lgUpload').hidden=mode!=='upload';const tl=$('#lgTools');if(tl)tl.hidden=mode!=='design';dmsg('');prev()};
   dform.file.addEventListener('change',async()=>{const f=dform.file.files[0];if(!f)return;dmsg('<p class="small">Preparing the picture…</p>');
     try{up=await shrinkImage(f);dmsg('');prev()}catch(e){dmsg(`<p class="err">${esc(e.message)}</p>`)}});
   prev();
