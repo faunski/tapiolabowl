@@ -248,7 +248,9 @@ table.sbt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--acc) 4%
 .btn.dng{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
 .btn.dng:hover{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card))}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px}
-.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn:focus-visible,a:focus-visible,input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input:not([type=checkbox]):not([type=radio]):is(:focus,:focus-visible),select:is(:focus,:focus-visible),textarea:is(:focus,:focus-visible){outline:none;border-color:color-mix(in srgb,var(--ink) 40%,var(--line))}
+input[readonly]:not([type=checkbox]):not([type=radio]):is(:focus,:focus-visible),textarea[readonly]:is(:focus,:focus-visible){outline:none;border-color:var(--line)}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 table{border-collapse:collapse;width:100%}
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -2805,11 +2807,11 @@ function vTeam(id,tab='team'){
   if(tab==='roster')return top+vRoster(id,act,gone);
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">${hico('swords','Matches')}</h2>${ms.length?`<div class="round"${roundMk(ms)}>${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
   <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports. Add purchases and other income with “Treasury entry”.</p></section></div>`;
-  return top+`<div class="hero sec">${tileHtml(fmtK($m.tv),'Team value','tag')}${tileHtml(fmtK($m.ctv),'Current team value','scales')}<div class="tile"><span class="tico" data-ico="coin">${COIN}</span><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','crowd')}</div>
+  return top+`<div class="hero sec">${tileHtml(fmtK($m.ctv),'Current team value','scales')}<div class="tile"><span class="tico" data-ico="coin">${COIN}</span><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','crowd')}</div>
   ${!started()&&(canTeam(id)||adminUI())?checklistCard(t):''}${resignCard(t)}
   <section class="sec card glass"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
-  <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to team value. Current team value leaves out players who miss the next game.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
+  <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to current team value; players missing the next game are left out.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
   ${t.notes?`<div class="sec card"><h3>${hico('scroll','Notes')}</h3><p class="pre">${esc(t.notes)}</p></div>`:''}`;
 }
 const paidFor=p=>p.paid!=null?num(p.paid):num(p.cost);
