@@ -42,6 +42,8 @@ with sync_playwright() as p:
     assert '0.106 0.322 0.659 rg /F3' in pdf_s and '(Guard) Tj' in pdf_s and '(Mighty Blow) Tj' in pdf_s
     assert '0.098 0.447 0.251 rg /F3' in pdf_s and '(Dodge) Tj' in pdf_s
     assert '(Block, Tackle, ) Tj' in pdf_s
+    assert '(SKILL GLOSSARY) Tj' in pdf_s and 'primary skill' not in pdf_s and '(HALF 1) Tj' not in pdf_s and 'Printed ' not in pdf_s
+    assert 'Bone Head' not in pdf_s   # only skills present on this team appear in the glossary
     # Also verify teamSheet() HTML helper keeps Position before Name, landscape @page, and primary/secondary skill classes
     sh = page.evaluate("teamSheet('reds')")
     assert '@page{size:A4 landscape' in sh and sh.index('>Position</th>') < sh.index('>Name</th>')
