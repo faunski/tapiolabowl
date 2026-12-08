@@ -58,8 +58,9 @@ const fail = (msg) => { console.error(msg); window.__fbResolve({}); };
   };
   const downloads = {
     save: async ({ filename, data, mimeType }) => {
-      const type = mimeType || (/\.json$/i.test(filename) ? 'application/json' : /\.html?$/i.test(filename) ? 'text/html' : 'text/plain');
-      const url = URL.createObjectURL(new Blob([data], { type: type + ';charset=utf-8' }));
+      const type = mimeType || (/\.pdf$/i.test(filename) ? 'application/pdf' : /\.json$/i.test(filename) ? 'application/json' : /\.html?$/i.test(filename) ? 'text/html' : 'text/plain');
+      const bin = data instanceof Uint8Array || data instanceof ArrayBuffer || data instanceof Blob;
+      const url = URL.createObjectURL(new Blob([data], { type: bin ? type : type + ';charset=utf-8' }));
       const a = document.createElement('a'); a.href = url; a.download = filename || 'download';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
       return { status: 'saved' };

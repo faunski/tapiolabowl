@@ -32,21 +32,28 @@ with sync_playwright() as p:
     put(page, 'players/b', {**base, 'num': 2, 'name': 'Bea', 'adv': [{'vt': 'pe', 'track': 'rp', 'skill': 'Mighty Blow', 'value': 30, 'spp': 3}]})
     put(page, 'players/c', {**base, 'num': 3, 'name': 'Cid', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'skills': '', 'pri': 'G', 'sec': 'ASD', 'cost': 50, 'adv': []})
     as_user(page, 'own', True, 'team-reds')
-    page.click('[data-act=teamPrint]'); page.wait_for_timeout(200)
-    sh = page.evaluate('window.__saved')[-1]['data']
-    open(OUT + '/teamsheet8.html', 'w').write(sh)
-    assert sh.index('>Position</th>') < sh.index('>Name</th>')
-    assert '<span class="sk-add sk-p">Guard</span>' in sh and '<span class="sk-add sk-s">Dodge</span>' in sh and '<span class="sk-add sk-p">Mighty Blow</span>' in sh, sh[sh.find('<tbody>'):][:1200]
-    assert 'Block, Tackle, <span' in sh and 'sk-add">' not in sh   # starting skills stay plain, nothing uncoloured here
+    page.click('[data-act=teamPrint]'); page.wait_for_timeout(350)
+    sv = page.evaluate('window.__saved')[-1]
+    assert sv['filename'] == 'Reds roster.pdf' and sv['mimeType'] == 'application/pdf', sv['filename']
+    pdf_s = sv['data']
+    assert pdf_s.startswith('%PDF-1.4') and '/MediaBox [0 0 841.89 595.28]' in pdf_s
+    open(OUT + '/teamsheet8.pdf', 'wb').write(pdf_s.encode('latin1'))
+    assert pdf_s.index('(POSITION) Tj') < pdf_s.index('(NAME) Tj')
+    assert '0.106 0.322 0.659 rg /F3' in pdf_s and '(Guard) Tj' in pdf_s and '(Mighty Blow) Tj' in pdf_s
+    assert '0.098 0.447 0.251 rg /F3' in pdf_s and '(Dodge) Tj' in pdf_s
+    assert '(Block, Tackle, ) Tj' in pdf_s
+    # Also verify teamSheet() HTML helper keeps Position before Name, landscape @page, and primary/secondary skill classes
+    sh = page.evaluate("teamSheet('reds')")
+    assert '@page{size:A4 landscape' in sh and sh.index('>Position</th>') < sh.index('>Name</th>')
+    assert '<span class="sk-add sk-p">Guard</span>' in sh and '<span class="sk-add sk-s">Dodge</span>' in sh and '<span class="sk-add sk-p">Mighty Blow</span>' in sh
+    assert 'Block, Tackle, <span' in sh and 'sk-add">' not in sh
     sp = ctx.new_page(); sp.set_content(sh.replace('window.print()', '0')); sp.wait_for_timeout(100)
     cells = sp.eval_on_selector_all('tbody tr', 'rs=>rs.map(r=>[...r.cells].slice(0,3).map(c=>c.innerText.trim()))')
     assert cells[0] == ['1', 'Human Blitzer', 'Anna'] and cells[2] == ['3', 'Human Lineman', 'Cid'], cells
     sty = sp.eval_on_selector('.sk-p', 'e=>[getComputedStyle(e).fontStyle,getComputedStyle(e).color]')
-    assert sty == ['italic', 'rgb(31, 95, 191)'], sty
+    assert sty == ['italic', 'rgb(27, 82, 168)'], sty
     sp.screenshot(path=OUT + '/print-team.png', full_page=True)
     sp.set_viewport_size({'width': 390, 'height': 800}); sp.screenshot(path=OUT + '/print-team-390.png', full_page=True)
-    sp2 = ctx.new_page(); sp2.set_content(open(OUT + '/sheet.html').read().replace('window.print()', '0')) if _os.path.exists(OUT + '/sheet.html') else None
-    if _os.path.exists(OUT + '/sheet.html'): sp2.wait_for_timeout(100); sp2.screenshot(path=OUT + '/print-list.png', full_page=True)
 
     # ---------- "My team" sidebar
     page.bring_to_front()

@@ -43,6 +43,6 @@
   const db = { doc, collection };
   const user = { async can() { return window.__viewonly ? false : (window.__canWrite ?? true); }, async canEdit() { return true; }, async isOwner() { return OWNER; }, async id() { return UID; } };
   window.__saved = [];
-  const downloads = { async save({ filename, data }) { if (window.__declineDl) throw { code: 'declined' }; window.__saved.push({ filename, data: String(data) }); return { status: 'saved' }; } };
+  const downloads = { async save({ filename, data, mimeType }) { if (window.__declineDl) throw { code: 'declined' }; const str = data instanceof Uint8Array ? Array.from(data, b => String.fromCharCode(b)).join('') : String(data); window.__saved.push({ filename, mimeType: mimeType || '', data: str }); return { status: 'saved' }; } };
   window.claude = { use: async name => (init(), 0) || (name === 'db' ? db : name === 'user' ? user : name === 'downloads' ? (window.__noDl ? null : downloads) : null) };
 })();

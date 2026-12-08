@@ -28,6 +28,8 @@ parts = [
 ]
 if os.path.exists(P('src', 'rules.js')):
     parts.append(read('src', 'rules.js'))
+if os.path.exists(P('src', 'roster-pdf.js')):
+    parts.append(read('src', 'roster-pdf.js'))
 data = '\n'.join(parts).replace('</script', '<\\/script')
 assert '/*@DATA@*/' in page, 'src/index.html lost its /*@DATA@*/ marker'
 assert '/*@TRAINING@*/' in page, 'src/index.html lost its /*@TRAINING@*/ marker'

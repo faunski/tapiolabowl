@@ -229,15 +229,18 @@ with sync_playwright() as p:
     page.click('[data-act=lRenum]'); page.wait_for_timeout(1400)
     assert [x['num'] for x in store(page, 'lists')[lid]['players']] == list(range(1, 12))
     page.screenshot(path=OUT + '/list-drag.png', full_page=True)
-    # print
-    page.click('[data-act=lPrint]'); page.wait_for_timeout(200)
+    # print (A4 landscape PDF)
+    page.click('[data-act=lPrint]'); page.wait_for_timeout(350)
     sv = page.evaluate('window.__saved')
-    assert sv and sv[-1]['filename'] == 'Euro Humans roster.html' and 'Euro Humans' in sv[-1]['data'] and 'Human Lineman' in sv[-1]['data'] and 'EuroBowl 2026' in sv[-1]['data'], sv[-1]['filename']
-    open(OUT + '/sheet.html', 'w').write(sv[-1]['data'])
+    assert sv and sv[-1]['filename'] == 'Euro Humans roster.pdf' and sv[-1]['mimeType'] == 'application/pdf', sv[-1]['filename']
     sh = sv[-1]['data']
-    assert sh.index('>Position</th>') < sh.index('>Name</th>'), 'position column should come first'
-    assert '<span class="sk-add sk-p">Block</span>' in sh and '<span class="sk-add sk-s">Dodge</span>' in sh and '<span class="sk-add sk-p">Wrestle</span>' in sh, sh[sh.find('<tbody>'):][:900]
-    assert 'class="legend"' in sh and 'class="new"' not in sh
+    assert sh.startswith('%PDF-1.4') and '/MediaBox [0 0 841.89 595.28]' in sh, sh[:400]
+    assert 'Euro Humans' in sh and 'Human Lineman' in sh and 'EuroBowl 2026' in sh
+    open(OUT + '/sheet.pdf', 'wb').write(sh.encode('latin1'))
+    assert sh.index('(POSITION) Tj') < sh.index('(NAME) Tj'), 'position column should come first'
+    assert '0.106 0.322 0.659 rg /F3' in sh and '(Block) Tj' in sh and '(Wrestle) Tj' in sh
+    assert '0.098 0.447 0.251 rg /F3' in sh and '(Dodge) Tj' in sh
+    assert '(Skills in ) Tj' in sh and '( = primary skill, ) Tj' in sh
     # switch ruleset to World Cup -> Human 1100 / 52 SPP, 1 stack
     page.select_option('#l-rules', 'wc27'); page.wait_for_timeout(120)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
@@ -297,9 +300,10 @@ with sync_playwright() as p:
 
     for h in ['home', 'standings', 'fixtures', 'teams', 'playoffs', 'leaders', 'lists', 'league', 'list-' + lid, 'list-' + lid2, 'team-' + tid['Alpha']]:
         go(page, h); assert 'Something went wrong' not in text(page), h
-    go(page, 'team-' + tid['Alpha']); page.click('[data-act=teamPrint]'); page.wait_for_timeout(150)
-    assert page.evaluate('window.__saved')[-1]['filename'] == 'Alpha roster.html'
-    open(OUT + '/teamsheet.html', 'w').write(page.evaluate('window.__saved')[-1]['data'])
+    go(page, 'team-' + tid['Alpha']); page.click('[data-act=teamPrint]'); page.wait_for_timeout(350)
+    svt = page.evaluate('window.__saved')[-1]
+    assert svt['filename'] == 'Alpha roster.pdf' and svt['mimeType'] == 'application/pdf' and svt['data'].startswith('%PDF-1.4') and '/MediaBox [0 0 841.89 595.28]' in svt['data'], svt['filename']
+    open(OUT + '/teamsheet.pdf', 'wb').write(svt['data'].encode('latin1'))
     for theme in ['light', 'dark']:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"')
         go(page, 'list-' + lid); page.screenshot(path=OUT + f'/b-{theme}.png', full_page=True)
@@ -308,7 +312,7 @@ with sync_playwright() as p:
     page.evaluate('window.__denyWrites=true'); go(page, 'list-' + lid)
     page.fill('#l-name', 'Changed'); page.wait_for_timeout(1500)
     assert page.locator('#l-name').is_disabled() and page.locator('[data-act=lPrint]').count() == 1 and page.locator('[data-act=lAdd]').first.is_disabled()
-    n0 = len(page.evaluate('window.__saved')); page.click('[data-act=lPrint]'); page.wait_for_timeout(150)
+    n0 = len(page.evaluate('window.__saved')); page.click('[data-act=lPrint]'); page.wait_for_timeout(350)
     assert len(page.evaluate('window.__saved')) == n0 + 1
     page.set_viewport_size({'width': 380, 'height': 800})
     for h in ['list-' + lid, 'lists', 'standings']:
