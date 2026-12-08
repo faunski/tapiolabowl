@@ -41,6 +41,10 @@ with sync_playwright() as p:
     put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
     put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 1, 'rerollCost': 60, 'fans': 3, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
     put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'date': '2026-12-01', 'home': 'reds', 'away': 'blues', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 1, 'acas': 0, 'createdAt': 1})
+    for t, pre, pos in [('reds', 'r', 'Human Lineman'), ('blues', 'b', 'Orc Lineman')]:
+        for i in range(2): put(page, f'players/{pre}{i}', {'teamId': t, 'num': i + 1, 'name': f'{t[:-1].title()}{i+1}', 'pos': pos, 'posKey': pos, 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'status': 'active', 'adv': []})
+    put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff', 'motto': 'Blood for the Blood Bowl!'})
+    put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'date': '2026-12-01', 'home': 'reds', 'away': 'blues', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 1, 'acas': 0, 'createdAt': 1, 'stats': {'r0': {'td': 2, 'mvp': 1}, 'b0': {'td': 1}}})
     put(page, 'matches/m1', {'kind': 'friendly', 'date': '2026-12-05', 'home': 'blues', 'away': 'reds', 'status': 'played', 'hs': 0, 'as': 0, 'hcas': 0, 'acas': 0, 'createdAt': 2})
     put(page, 'matches/m2', {'kind': 'league', 'round': 2, 'date': '2026-12-20', 'home': 'blues', 'away': 'reds', 'status': 'scheduled', 'createdAt': 3})
     tag = lambda sel='#app .big.mhead': page.locator(sel + ' .mktag').first.inner_text()
@@ -61,6 +65,15 @@ with sync_playwright() as p:
     rows = page.locator('#app .fx'); tags = [rows.nth(i).locator('.mktag').inner_text().lower() for i in range(rows.count())]
     assert 'league – round 2' in tags and 'league – round 1' in tags and len(tags) == rows.count(), tags
     page.screenshot(path=f'{OUT}/r44_home_dark.png', full_page=True)
+    # Gemini's match details (scorers, MVPs, team value, mottos) sit above the bottom line; the type tag stays below them
+    go(page, 'fixtures')
+    for i in range(page.locator('#app .fx').count()):
+        fx = page.locator('#app .fx').nth(i)
+        if fx.locator('.fx-sub').count():
+            sb, tb = fx.locator('.fx-sub').bounding_box(), fx.locator('.mktag').bounding_box()
+            assert tb['y'] >= sb['y'] + sb['height'] - 1, (i, sb, tb)
+    assert 'Red1 ×2' in page.inner_text('#app') and page.locator('#app .fx .mktag').count() == 3
+    page.screenshot(path=f'{OUT}/r44_fixtures_dark.png', full_page=True)
     page.evaluate("document.documentElement.dataset.theme='light'"); go(page, 'home'); page.screenshot(path=f'{OUT}/r44_home_light.png', full_page=True)
     go(page, 'fixtures'); assert page.locator('#app .fx .mktag').count() == page.locator('#app .fx').count() == 3
     page.screenshot(path=f'{OUT}/r44_fixtures_light.png', full_page=True)
@@ -69,5 +82,6 @@ with sync_playwright() as p:
         go(page, h); no_overflow(page)
     go(page, 'match-m0'); page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_league_390.png')
     go(page, 'home'); page.screenshot(path=f'{OUT}/r44_home_390.png', full_page=True)
+    go(page, 'fixtures'); page.screenshot(path=f'{OUT}/r44_fixtures_390.png', full_page=True)
     b.close()
 print('ERRORS', errors)

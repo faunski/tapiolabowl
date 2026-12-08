@@ -54,6 +54,7 @@ def own_line(page, sel):   # every "(Race)" in sel sits on a line of its own, un
       const align=getComputedStyle(n).textAlign,lined=align==='center'?Math.abs((nl+nr)/2-(tr.left+tr.width/2))<2:align==='right'||align==='end'?Math.abs(nr-tr.right)<2:Math.abs(nl-tr.left)<2;
       return name.length&&tr.top>=nb-1&&lined?'':n.textContent+' '+align+' '+JSON.stringify([nb,tr.top,nl,nr,tr.left,tr.right])}).filter(Boolean)""")
 def click_at(page, loc, fx, fy):
+    loc.scroll_into_view_if_needed()
     b = loc.bounding_box(); page.mouse.click(b['x'] + b['width'] * fx, b['y'] + b['height'] * fy); page.wait_for_timeout(300)
 
 with sync_playwright() as p:

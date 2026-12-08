@@ -139,9 +139,9 @@ with sync_playwright() as p:
     as_user(page, 'own', True, 'team-t4'); put(page, 'league/main', {**store(page, 'league')['main'], 'started': True}); page.wait_for_timeout(200)
     as_user(page, 'c1', False, 'team-t4'); page.wait_for_timeout(300)
     page.click('[data-act=editTeam]'); page.wait_for_timeout(250)
-    assert page.locator('#teamLocked').is_visible() and 'only the notes' in page.inner_text('#teamLocked')
+    assert page.locator('#teamLocked').is_visible() and 'only the motto and notes' in page.inner_text('#teamLocked')
     dis = page.eval_on_selector_all('#dlgForm input, #dlgForm select, #dlgForm textarea', 'es=>es.filter(e=>!e.disabled).map(e=>e.name)')
-    assert dis == ['notes'], dis
+    assert dis == ['motto', 'notes'], dis   # only the motto and notes stay editable
     page.screenshot(path=OUT + '/team-edit-locked.png')
     page.fill('#dlgForm [name=notes]', 'Bring snacks'); submit(page); page.wait_for_timeout(400)
     st = store(page, 'teams')['t4']; assert st['notes'] == 'Bring snacks' and st['name'] == 'Red Dwarfs' and st['raceKey'] == 'dwarf', st

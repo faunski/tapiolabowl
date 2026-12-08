@@ -283,7 +283,8 @@ const EB={id:'eb26',name:'EuroBowl 2026',short:'EuroBowl 2026',
  ind:['dodgy','kegs','bribes','chef','mortuary','plague','rookies','mascot','wapo','weather']};
 /* NAF World Cup 2027 Rules Pack v3.0 (draft, 28 Oct 2026), per-team values from bbtc.pl "World Cup 2027 v3.0". [gold k, SPP] */
 const WC={id:'wc27',name:'World Cup 2027 (Rules Pack v3.0)',short:'World Cup 2027',
- teams:{'amazon':[1100,44],'black-orc':[1180,72],'bretonnian':[1160,66],'chaos-chosen':[1140,66],'chaos-dwarf':[1200,66],'chaos-renegade':[1160,72],'dark-elf':[1100,44],'dwarf':[1200,72],'elven-union':[1140,52],'gnome':[1180,60],'goblin':[1180,72],'halfling':[1180,72],'high-elf':[1100,44],'human':[1100,52],'imperial-nobility':[1140,66],'khorne':[1200,66],'lizardmen':[1140,44],'necromantic-horror':[1160,52],'norse':[1200,60],'nurgle':[1100,60],'ogre':[1200,72],'old-world-alliance':[1100,44],'orc':[1100,52],'shambling-undead':[1100,52],'skaven':[1100,52],'slann':[1160,52],'snotling':[1100,66],'tomb-kings':[1140,60],'underworld-denizens':[1100,52],'vampire':[1200,52],'wood-elf':[1100,44]},
+ teams:{'amazon':[1100,44],'black-orc':[1180,72],'bretonnian':[1160,66],'chaos-chosen':[1140,66],'chaos-dwarf':[1200,66],'chaos-renegade':[1160,72],'dark-elf':[1100,44],'dwarf':[1200,72],'elven-union':[1140,52],'gnome':[1180,60],'goblin':[1180,72],'halfling':[1180,72],'high-elf':[1100,44],'human':[1100,52],'imperial-nobility':[1140,66],'khorne':[1200,66],'lizardmen':[1100,44],'necromantic-horror':[1160,52],'norse':[1200,60],'nurgle':[1100,60],'ogre':[1200,72],'old-world-alliance':[1100,44],'orc':[1100,52],'shambling-undead':[1100,52],'skaven':[1100,52],'slann':[1160,52],'snotling':[1100,66],'tomb-kings':[1140,60],'underworld-denizens':[1100,52],'vampire':[1100,52],'wood-elf':[1100,44]},
+ banned:['Anqi Panqi',"Boa Kon'ssstriktr",'Dribl & Drull','Deeproot Strongbranch','Estelle La Veneaux','Glotl Stop','Grak & Crumbleberry','Griff Oberwald','Hakflem Skuttlespike',"H'thark the Unstoppable",'Ivar Eriksson','Jordell Freshbreeze','Maple Highgrove',"Morg 'n' Thorg",'Ripper Bolgrot','Skitter Stab-Stab','Skrorg Snowpelt'],
  ind:['mascot','kegs','bribes','rookies','chef']};
 const BRIBERY=t=>hasRule(t,'Bribery and Corruption');
 /* Prices and limits checked against bbtc.pl (EuroBowl 2026 and World Cup 2027 v3.0 rulesets, December 2026).
@@ -303,3 +304,130 @@ const indMax=(d,t)=>d.mx&&t?d.mx(t):d.max;
 /* Custom budget: no tournament pack; the coach sets the treasury (e.g. 1600k) and extra skills are paid from it at the league's advancement values. */
 const CUSTOM={id:'custom',name:'Custom budget (set your own treasury)',short:'Custom budget',ind:Object.keys(IND),dflt:1000};
 const RULESETS={eb26:EB,wc27:WC,custom:CUSTOM};
+
+/* ---------- Blood Bowl Third Season (BB2025) Star Players ---------- */
+/* Checked against dadidimerda.it (bb25) and bloodbowlbase.ru (bb2025). */
+const SP_=(n,c,ma,st,ag,pa,av,sk,sr,f)=>({n,c,ma,st,ag,pa,av,sk,sr,f});
+const SPP_=(n,c,p1,p2,sr,f)=>({n,c,sr,f,pair:[{n:p1[0],ma:p1[1],st:p1[2],ag:p1[3],pa:p1[4],av:p1[5],sk:p1[6]},{n:p2[0],ma:p2[1],st:p2[2],ag:p2[3],pa:p2[4],av:p2[5],sk:p2[6]}]});
+const STARS=[
+ SP_('Akhorne the Squirrel',80,7,1,2,null,6,'Claws, Dauntless, Dodge, Frenzy, Jump Up, Loner (4+), No Ball, Sidestep, Stunty, Titchy','Blind Rage',['Any']),
+ SP_('Anqi Panqi',190,7,4,5,6,10,'Block, Grab, Loner (4+), Stand Firm, Unsteady','Savage Blow',['Lustrian Superleague']),
+ SP_('Barik Farblast',80,6,3,4,3,9,'Cannoneer, Hail Mary Pass, Loner (4+), Pass, Secret Weapon, Sure Hands, Thick Skull','Blast It!',['Old World Classic','Worlds Edge Superleague']),
+ SP_('Bilerot Vomitflesh',180,4,5,4,6,10,'Dirty Player, Disturbing Presence, Foul Appearance, Lone Fouler, Loner (4+), Regeneration, Unsteady','Putrid Regurgitation',['Favoured of Nurgle']),
+ SP_("Boa Kon'ssstriktr",180,6,3,3,4,9,'Dodge, Fend, Hypnotic Gaze, Loner (4+), Prehensile Tail, Safe Pair of Hands, Sidestep','Look Into My Eyes',['Lustrian Superleague']),
+ SP_('Bomber Dribblesnot',80,6,2,3,3,8,'Accurate, Bombardier, Dodge, Loner (4+), Right Stuff, Secret Weapon, Stunty','Kaboom!',['Badlands Brawl','Underworld Challenge']),
+ SP_('Captain Karina von Riesz',230,7,4,2,3,9,'Bloodlust (2+), Dodge, Hypnotic Gaze, Jump Up, Loner (4+), Regeneration','Tasty Morsel',['Sylvanian Spotlight']),
+ SP_('Cindy Piewhistle',100,5,2,3,3,7,'Accurate, Bombardier, Dodge, Loner (4+), Secret Weapon, Stunty','All You Can Eat',['Halfling Thimble Cup','Old World Classic']),
+ SP_('Count Luthor von Drakenborg',300,6,5,2,3,10,'Block, Hypnotic Gaze, Loner (4+), Regeneration, Sidestep','Star of the Show',['Sylvanian Spotlight']),
+ SP_('Deeproot Strongbranch',280,2,7,5,4,11,'Block, Bullseye, Loner (4+), Mighty Blow, Stand Firm, Strong Arm, Thick Skull, Throw Team-mate, Timmm-ber!','Reliable',['Woodland League']),
+ SPP_('Dribl & Drull',230,['Dribl',8,2,3,4,8,'Dirty Player, Dodge, Loner (4+), Quick Foul, Sidestep, Sneaky Git, Stunty'],['Drull',8,2,3,4,8,'Dodge, Loner (4+), Sidestep, Stab, Stunty'],'A Sneaky Pair',['Lustrian Superleague']),
+ SP_('Eldril Sidewinder',220,8,3,2,3,8,'Catch, Dodge, Hypnotic Gaze, Loner (4+), Nerves of Steel, On the Ball','Mesmerising Dance',['Elven Kingdom League']),
+ SP_('Estelle La Veneaux',190,6,3,3,4,8,'Disturbing Presence, Dodge, Guard, Loner (4+), Sidestep','Baleful Hex',['Lustrian Superleague']),
+ SP_('Fungus the Loon',80,4,7,3,null,8,'Ball & Chain, Loner (4+), Mighty Blow, No Ball, Secret Weapon, Stunty','Whirling Dervish',['Badlands Brawl','Underworld Challenge']),
+ SP_('Glart Smashrip',175,5,4,4,6,9,'Block, Claws, Grab, Juggernaut, Loner (4+), Stand Firm','Frenzied Rush',['Underworld Challenge']),
+ SP_('Gloriel Summerbloom',150,7,2,2,2,8,'Accurate, Dodge, Loner (3+), Pass, Sidestep, Sure Hands','Shot to Nothing',['Elven Kingdom League']),
+ SP_('Glotl Stop',260,6,6,5,6,10,'Animal Savagery, Frenzy, Loner (4+), Mighty Blow, Prehensile Tail, Stand Firm, Thick Skull','Primal Savagery',['Lustrian Superleague']),
+ SPP_('Grak & Crumbleberry',250,['Grak',5,5,4,4,10,'Bone Head, Kick Team-mate, Loner (4+), Mighty Blow, Thick Skull'],['Crumbleberry',5,2,3,5,7,'Dodge, Lethal Flight, Loner (4+), Right Stuff, Stunty, Sure Hands'],"I'll Carry You",['Any']),
+ SP_('Grashnak Blackhoof',240,6,6,4,6,9,'Frenzy, Horns, Loner (4+), Mighty Blow, Thick Skull, Unchannelled Fury','Gored by the Bull',['Chaos Clash']),
+ SP_('Gretchen Wächter',180,7,3,2,null,9,'Disturbing Presence, Dodge, Foul Appearance, Jump Up, Loner (4+), No Ball, Regeneration, Shadowing, Sidestep','Incorporeal',['Sylvanian Spotlight']),
+ SP_('Griff Oberwald',300,7,4,2,3,9,'Block, Dodge, Fend, Loner (3+), Sprint, Sure Feet','Consummate Professional',['Old World Classic']),
+ SP_('Grim Ironjaw',190,5,4,3,6,9,'Block, Dauntless, Frenzy, Hatred (Big Guy), Loner (4+), Multiple Block, Thick Skull','Slayer',['Worlds Edge Superleague']),
+ SP_('Grombrindal',170,5,3,3,4,10,'Block, Break Tackle, Dauntless, Loner (4+), Mighty Blow, Stand Firm, Sure Feet, Thick Skull','Wisdom of the White Dwarf',['Halfling Thimble Cup','Old World Classic','Worlds Edge Superleague']),
+ SP_('Guffle Pusmaw',150,5,4,4,6,10,'Foul Appearance, Loner (4+), Monstrous Mouth, Nerves of Steel, On the Ball, Plague Ridden','Quick Bite',['Favoured of Nurgle']),
+ SP_("H'thark the Unstoppable",300,6,6,4,6,10,'Block, Break Tackle, Defensive, Juggernaut, Loner (4+), Sprint, Sure Feet, Thick Skull, Unsteady','Unstoppable Momentum',['Badlands Brawl','Favoured of Hashut']),
+ SP_('Hakflem Skuttlespike',200,8,3,2,3,8,'Dodge, Extra Arms, Loner (4+), Prehensile Tail, Two Heads','Treacherous',['Underworld Challenge']),
+ SP_('Helmut Wulf',140,6,3,3,null,9,'Chainsaw, Loner (4+), No Ball, Pro, Secret Weapon, Stand Firm','Old Pro',['Old World Classic']),
+ SP_("Ivan 'The Animal' Deathshroud",210,6,4,4,5,9,'Block, Disturbing Presence, Hatred (Dwarf), Juggernaut, Loner (4+), Regeneration, Strip Ball, Tackle','Dwarven Scourge',['Sylvanian Spotlight']),
+ SP_('Ivar Eriksson',215,6,4,3,4,9,'Block, Guard, Loner (4+), Tackle','Raiding Party',['Old World Classic']),
+ SP_('Jeremiah Kool',300,8,3,1,2,9,'Block, Dodge, Diving Catch, Dump-off, Loner (4+), Nerves of Steel, On the Ball, Pass, Sidestep','The Flashing Blade',['Elven Kingdom League']),
+ SP_('Jordell Freshbreeze',280,8,3,1,3,8,'Block, Diving Catch, Dodge, Leap, Loner (4+), Sidestep, Steady Footing','Swift as the Breeze',['Elven Kingdom League','Woodland League']),
+ SP_('Josef Bugman',180,5,3,3,4,9,'Block, Drunkard, Fend, Loner (3+), Tackle, Taunt, Thick Skull','Dwarfen Grit',['Old World Classic','Worlds Edge Superleague']),
+ SP_('Karla von Kill',210,6,4,3,3,9,'Block, Dauntless, Dodge, Jump Up, Loner (4+)','Indomitable',['Lustrian Superleague','Old World Classic']),
+ SP_('Kiroth Krakeneye',160,7,3,2,3,8,'Disturbing Presence, Foul Appearance, Loner (4+), On the Ball, Tackle, Tentacles','Black Ink',['Elven Kingdom League']),
+ SP_('Kreek Rustgouger',180,4,7,4,null,10,'Ball & Chain, Loner (4+), Mighty Blow, No Ball, Prehensile Tail, Secret Weapon',"I'll Be Back!",['Underworld Challenge']),
+ SP_('Lord Borak the Despoiler',270,5,5,3,5,10,'Block, Dirty Player, Leader, Loner (3+), Mighty Blow, Put the Boot In, Sneaky Git','Lord of Chaos',['Chaos Clash']),
+ SPP_('Lucien & Valen Swift',300,['Lucien Swift',7,3,2,3,9,'Block, Loner (4+), Mighty Blow, Tackle'],['Valen Swift',7,3,2,2,9,'Accurate, Loner (4+), Nerves of Steel, Pass, Safe Pass, Sure Hands'],'Working in Tandem',['Elven Kingdom League']),
+ SP_('Maple Highgrove',210,3,5,5,5,11,'Brawler, Grab, Loner (4+), Mighty Blow, Stand Firm, Tentacles, Thick Skull','Vicious Vines',['Woodland League']),
+ SP_('Max Spleenripper',130,5,4,4,null,9,'Chainsaw, Loner (4+), No Ball, Secret Weapon','Maximum Carnage',['Favoured of Khorne']),
+ SP_("Morg 'n' Thorg",340,6,6,3,4,11,'Block, Bullseye, Hatred (Undead), Loner (4+), Mighty Blow, Thick Skull, Throw Team-mate','The Ballista',['AnyExcept:Sylvanian Spotlight']),
+ SP_('Nobbla Blackwart',120,6,2,3,null,8,'Block, Chainsaw, Dodge, Loner (4+), No Ball, Saboteur, Secret Weapon, Stunty',"Kick 'em While They're Down!",['Badlands Brawl','Underworld Challenge']),
+ SP_('Puggy Baconbreath',130,5,3,3,3,8,'Block, Dodge, Loner (3+), Nerves of Steel, Right Stuff, Stunty','Halfling Luck',['Halfling Thimble Cup','Old World Classic']),
+ SP_('Rashnak Backstabber',130,7,3,3,5,8,'Loner (4+), Shadowing, Sidestep, Sneaky Git, Stab','Toxin Connoisseur',['Badlands Brawl']),
+ SP_('Ripper Bolgrot',250,5,6,5,4,10,'Bullseye, Grab, Loner (4+), Mighty Blow, Regeneration, Throw Team-mate',"Thinking Man's Troll",['Badlands Brawl','Underworld Challenge']),
+ SP_('Rodney Roachbait',70,6,2,3,4,7,'Catch, Diving Catch, Jump Up, Loner (4+), On the Ball, Sidestep, Stunty, Wrestle','Catch of the Day',['Woodland League']),
+ SP_('Rowana Forestfoot',160,6,3,3,4,8,'Dodge, Dump-off, Guard, Horns, Jump Up, Leap, Loner (4+)','Bounding Leap',['Woodland League']),
+ SP_('Roxanna Darknail',270,8,3,1,3,8,'Dodge, Frenzy, Jump Up, Juggernaut, Leap, Loner (4+)','Slashing Nails',['Elven Kingdom League']),
+ SP_('Rumbelow Sheepskin',170,6,3,3,5,8,'Block, Horns, Juggernaut, Loner (4+), Tackle, Thick Skull','Ram',['Halfling Thimble Cup']),
+ SP_('Scrappa Sorehead',120,7,2,3,4,8,'Dirty Player, Dodge, Loner (4+), Pogo, Right Stuff, Sprint, Stunty, Sure Feet','Yoink!',['Badlands Brawl','Underworld Challenge']),
+ SP_('Scyla Anfingrimm',200,5,5,4,6,10,'Claws, Frenzy, Loner (4+), Mighty Blow, Prehensile Tail, Thick Skull, Unchannelled Fury','Fury of the Blood God',['Favoured of Khorne']),
+ SP_('Skitter Stab-Stab',170,9,2,2,4,8,'Dodge, Loner (4+), Prehensile Tail, Shadowing, Stab','Master Assassin',['Underworld Challenge']),
+ SP_('Skrorg Snowpelt',240,5,5,4,6,9,'Block, Claws, Disturbing Presence, Juggernaut, Loner (4+), Mighty Blow','Pump Up the Crowd',['Old World Classic','Worlds Edge Superleague']),
+ SP_('Skrull Halfheight',150,6,3,4,3,9,'Accurate, Loner (4+), Nerves of Steel, Pass, Regeneration, Sure Hands, Thick Skull','Strong Passing Game',['Sylvanian Spotlight','Worlds Edge Superleague']),
+ SP_('Swiftvine Glimmershard',110,7,2,3,5,7,'Disturbing Presence, Fend, Loner (4+), Sidestep, Stab, Stunty','Furious Outburst',['Woodland League']),
+ SP_('The Black Gobbo',210,6,2,3,3,8,'Bombardier, Disturbing Presence, Dodge, Loner (3+), Sidestep, Sneaky Git, Stab, Stunty','Sneakiest of the Lot',['Badlands Brawl','Underworld Challenge']),
+ SP_('The Mighty Zug',220,5,5,4,6,10,'Block, Loner (4+), Mighty Blow, Unsteady','Crushing Blow',['Old World Classic','Worlds Edge Superleague']),
+ SP_('Thorsson Stoutmead',170,6,3,4,3,8,'Block, Drunkard, Loner (4+), Thick Skull','Beer Barrel Bash',['Old World Classic','Worlds Edge Superleague']),
+ SP_('Varag Ghoul-Chewer',260,6,5,3,5,10,'Block, Hatred (Undead), Jump Up, Loner (4+), Mighty Blow, Thick Skull, Unsteady','Krump and Smash',['Badlands Brawl']),
+ SP_('Wilhelm Chaney',220,8,4,3,4,9,'Catch, Claws, Frenzy, Loner (4+), Regeneration, Wrestle','Savage Mauling',['Sylvanian Spotlight']),
+ SP_('Willow Rosebark',160,6,4,3,5,9,'Dauntless, Loner (4+), Sidestep, Thick Skull','Woodland Fury',['Woodland League']),
+ SP_('Withergrasp Doubledrool',170,6,3,3,4,9,'Foul Appearance, Loner (4+), Prehensile Tail, Tackle, Tentacles, Two Heads, Wrestle','Watch Out!',['Favoured of Nurgle']),
+ SP_('Zolcath the Zoat',220,5,5,4,5,10,'Disturbing Presence, Juggernaut, Loner (4+), Mighty Blow, Prehensile Tail, Regeneration, Sure Feet','"Excuse me, are you a Zoat?"',['Elven Kingdom League','Lustrian Superleague']),
+ SP_('Zzharg Madeye',130,4,4,4,3,10,'Cannoneer, Hail Mary Pass, Loner (4+), Nerves of Steel, Secret Weapon, Thick Skull','"Blastin\' Solves Everything"',['Favoured of Hashut'])
+];
+const STAR_BY_K={};for(const sp of STARS)STAR_BY_K[normSk(sp.n)]=sp;
+for(const [al,cn] of [["H'thark","H'thark the Unstoppable"],['Ivan Deathshroud',"Ivan 'The Animal' Deathshroud"],['Lord Borak','Lord Borak the Despoiler'],['Grombrindal, the White Dwarf','Grombrindal'],['Grak and Crumbleberry','Grak & Crumbleberry'],['Morg N Thorg',"Morg 'n' Thorg"]]){const sp=STAR_BY_K[normSk(cn)];if(sp)STAR_BY_K[normSk(al)]=sp}
+const starInfo=name=>STAR_BY_K[normSk(name)]||null;
+const starSlots=s=>starInfo(typeof s==='string'?s:s&&s.name)?.pair?2:1;
+const starHasSW=sp=>!!sp&&(sp.pair?sp.pair.some(x=>/Secret Weapon/i.test(x.sk||'')):/Secret Weapon/i.test(sp.sk||''));
+const EB_VETS_K=new Set(EB.vets.map(n=>normSk(starInfo(n)?.n||n)));
+const EB_LEGS_K=new Set(EB.legs.map(n=>normSk(starInfo(n)?.n||n)));
+const EB_BAN_K=new Set(EB.banned.map(n=>normSk(starInfo(n)?.n||n)));
+const WC_BAN_K=new Set(WC.banned.map(n=>normSk(starInfo(n)?.n||n)));
+const starKey=n=>normSk(starInfo(n)?.n||n);
+const starEbKind=n=>{const k=starKey(n);if(EB_BAN_K.has(k))return 'banned';if(EB_LEGS_K.has(k))return 'leg';if(EB_VETS_K.has(k))return 'vet';return ''};
+const starWcBanned=n=>WC_BAN_K.has(starKey(n));
+function starPlaysFor(sp,team){
+  if(!sp||!team)return {ok:false,needFav:''};
+  const lg=(team.leagues||'').split(', ').filter(Boolean),rl=(team.rules||'').split(', ').filter(Boolean);
+  const favAny=rl.includes('Favoured of (choose)');
+  let favNeed='';
+  for(const tag of sp.f||[]){
+    if(tag==='Any')return {ok:true,needFav:''};
+    if(tag==='AnyExcept:Sylvanian Spotlight'){if(!lg.includes('Sylvanian Spotlight'))return {ok:true,needFav:''};continue}
+    if(lg.includes(tag)||rl.includes(tag))return {ok:true,needFav:''};
+    if(favAny&&tag.startsWith('Favoured of '))favNeed=tag;
+  }
+  return favNeed?{ok:true,needFav:favNeed}:{ok:false,needFav:''};
+}
+function legalStars(raceKey,rulesId){
+  const t=TEAMS[raceKey];
+  if(!t)return {allowed:false,reason:'Unknown team.',legal:[],banned:[]};
+  const isEB=rulesId==='eb26',isCU=rulesId==='custom';
+  if(isEB){
+    const tn=EB.tierOf[raceKey];
+    if(!tn)return {allowed:false,reason:`${t.n} teams aren't in the EuroBowl 2026 tier list.`,legal:[],banned:[]};
+    if(tn<5)return {allowed:false,reason:'Tiers 1–4 can’t take Star Players.',legal:[],banned:[]};
+  } else if(!isCU){
+    const w=WC.teams[raceKey];
+    if(!w||w[1]<60)return {allowed:false,reason:'This team can’t take Star Players at the World Cup.',legal:[],banned:[]};
+  }
+  const legal=[],banned=[];
+  for(const sp of STARS){
+    const pf=starPlaysFor(sp,t);
+    if(!pf.ok)continue;
+    if(isEB){
+      const kd=starEbKind(sp.n);
+      if(kd==='banned')banned.push({...sp,needFav:pf.needFav,kind:'banned'});
+      else legal.push({...sp,needFav:pf.needFav,kind:kd==='leg'?'leg':'vet'});
+    } else if(!isCU){
+      if(starWcBanned(sp.n))banned.push({...sp,needFav:pf.needFav,kind:'banned'});
+      else legal.push({...sp,needFav:pf.needFav,kind:''});
+    } else {
+      legal.push({...sp,needFav:pf.needFav,kind:''});
+    }
+  }
+  legal.sort((a,b)=>(a.kind==='leg'?1:0)-(b.kind==='leg'?1:0)||a.c-b.c||a.n.localeCompare(b.n));
+  banned.sort((a,b)=>a.c-b.c||a.n.localeCompare(b.n));
+  return {allowed:true,reason:'',legal,banned};
+}
+
