@@ -46,12 +46,12 @@ with sync_playwright() as p:
     put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
     put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1'})
     as_user(page, 'own', True, 'home'); page.wait_for_timeout(300)
-    srcs = open(REPO + '/src/index.html').read(); data = open(REPO + '/src/data.js').read()
+    srcs = open(REPO + '/build/claude/index.html').read(); data = open(REPO + '/src/data.js').read()
     keys = re.findall(r"'([a-z-]+)'", re.search(r"const RACE_ART=new Set\(\[(.*?)\]\)", srcs).group(1))
     races = dict(re.findall(r"^'([a-z-]+)':R_\('([^']+)'", data, re.M))
-    for k in keys: assert f'[data-art={k}]{{--art:url(art-{k}.jpg)' in srcs, k   # a CSS rule for each
+    for k in keys: assert f'[data-art={k}]{{--art:url(art-{k}.webp)' in srcs, k   # a CSS rule for each
     assert len(keys) == 22 and all(k in races for k in keys), keys   # every key is a real race
-    for k in keys: assert _os.path.exists(f'{REPO}/assets/art-{k}.jpg') and _os.path.exists(f'{REPO}/site/art-{k}.jpg'), k
+    for k in keys: assert _os.path.exists(f'{REPO}/assets/art-{k}.webp') and _os.path.exists(f'{REPO}/site/art-{k}.webp'), k
     for i, k in enumerate(keys): put(page, f'teams/t{i}', {'name': races[k] + ' XI', 'raceKey': k, 'race': races[k], 'rerolls': 0, 'rerollCost': 50, 'fans': 1, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
     for i in range(0, len(keys) - 1, 2): put(page, f'matches/m{i}', {'kind': 'league', 'round': 1, 'date': '2026-12-20', 'home': f't{i}', 'away': f't{i+1}', 'status': 'scheduled', 'createdAt': i})
     as_user(page, 'own', True, 'home'); page.wait_for_timeout(300)
@@ -59,16 +59,16 @@ with sync_playwright() as p:
         go(page, f'team-t{i}'); page.wait_for_function("([k])=>document.documentElement.dataset.art===k", arg=[k], timeout=5000); x = bg(page)
         assert x['root'] == k, (k, x)
         img = page.evaluate("getComputedStyle(document.querySelector('.bgart')).backgroundImage")
-        ok = page.evaluate("([k])=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src='art-'+k+'.jpg'})", [k])
+        ok = page.evaluate("([k])=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src='art-'+k+'.webp'})", [k])
         assert ok == 1500, (k, ok)   # the picture loads, at the size the CSS expects
-        assert f'art-{k}.jpg' in page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--art')"), k
+        assert f'art-{k}.webp' in page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--art')"), k
         page.screenshot(path=OUT + f'/art-{k}-light.png')
         page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(100)
         page.screenshot(path=OUT + f'/art-{k}-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
     # match pages: both sides show their race
     for i in range(0, len(keys) - 1, 2):
         go(page, f'match-m{i}'); page.wait_for_function("([k])=>document.querySelector('.bgart .bgs').dataset.art===k", arg=[keys[i]], timeout=5000); x = bg(page)
-        assert x['both'] and x['l'] == keys[i] and x['r'] == keys[i + 1] and f'art-{keys[i]}.jpg' in x['limg'] and f'art-{keys[i+1]}.jpg' in x['rimg'], x
+        assert x['both'] and x['l'] == keys[i] and x['r'] == keys[i + 1] and f'art-{keys[i]}.webp' in x['limg'] and f'art-{keys[i+1]}.webp' in x['rimg'], x
     page.screenshot(path=OUT + '/art-duel-last.png')
     page.set_viewport_size({'width': 390, 'height': 844})
     for i, k in enumerate(keys):

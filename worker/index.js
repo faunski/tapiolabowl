@@ -7,7 +7,7 @@ import { icsCalendar } from '../src/ics.js';
 
 const PROJECT = 'tapiola-blood-bowl';   // the Firebase project, as in firebase/fb-config.js
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/`;
-const MATCH_FIELDS = ['home', 'away', 'date', 'status', 'hs', 'as', 'round', 'kind', 'roundLabel', 'archived'];
+const MATCH_FIELDS = ['home', 'away', 'date', 'time', 'venue', 'status', 'hs', 'as', 'round', 'kind', 'roundLabel', 'archived'];
 
 function val(v) {   // a Firestore REST value as plain JavaScript
   if (!v) return null;

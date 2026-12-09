@@ -1,0 +1,404 @@
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const int0=v=>Math.max(0,Math.trunc(num(v)));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+/* "30.12." / "12/30": the date without the year, for tight spots on phones */
+const fmtDay=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'numeric'})};
+/* team names in the hero "Next:" pill: when the line is too tight, the longer name gives up the space first, and a short name (12 letters or less) is never cut; two long names both give a little; a long name keeps at least about 4 letters */
+const pillNames=(a,b)=>{const L=[a,b].map(n=>String(n).length),long=L[0]>=L[1]?0:1,both=L[0]>12&&L[1]>12;return [a,b].map((n,i)=>`<b style="flex-shrink:${both?1:i===long?1000:0}${L[i]>8?';min-width:4em':''}">${esc(n)}</b>`)};
+const fmtDate=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const fmtK=k=>Math.round(num(k)).toLocaleString('en-US')+'k';
+const sign=n=>n>0?'+'+n:String(n);
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const col=(c,f)=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c:f;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LAZY_MODS=/*@LAZY@*/{};
+const _modP={};
+function loadMod(k){
+  if(k==='rules'&&typeof BBRules!=='undefined')return Promise.resolve();
+  if(k==='pdf'&&typeof BBRosterPDF!=='undefined')return Promise.resolve();
+  if(k==='training'&&window.__TR)return Promise.resolve();
+  const url=LAZY_MODS[k];if(!url)return Promise.resolve();
+  return _modP[k]||(_modP[k]=new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src=url;
+    sc.onload=()=>res();sc.onerror=()=>{delete _modP[k];rej(new Error('Could not load '+k))};
+    document.head.appendChild(sc);
+  }));
+}
+
+const DEF={name:'Blood Bowl League',season:'Season 1',ptsW:3,ptsD:1,ptsL:0,ptsConc:0,bTd:0,bTdN:3,bCas:0,bCasN:3,bClose:0,tb:['tdd','casd','tdf','none'],rosterMax:16,startTr:1000,
+  spp:{td:3,cas:2,cp:1,int:2,ttm:1,land:1,mvp:4,bruteTd:2,bruteCas:3},
+  adv:{rp:[3,4,6,8,10,15],cp:[6,8,12,16,20,30],cs:[10,12,16,20,24,34],rc:[14,16,20,24,28,38]},
+  val:{p:20,pe:30,s:40,se:50,ma:20,st:80,ag:40,pa:20,av:10},
+  staff:{apo:50,asst:10,cheer:10},notice:'',rules:''};
+const TBK={tdd:{n:'Touchdown difference',f:x=>x.tf-x.ta},casd:{n:'Casualty difference',f:x=>x.cf-x.ca},tdf:{n:'Touchdowns scored',f:x=>x.tf},casf:{n:'Casualties caused',f:x=>x.cf},tda:{n:'Fewest touchdowns conceded',f:x=>-x.ta},wins:{n:'Most wins',f:x=>x.w},h2h:{n:'Head-to-head points',f:x=>x.h2h}};
+const PRESETS={bb25:{n:'Third Season league: win 3, draw 1, loss 0',ptsW:3,ptsD:1,ptsL:0,ptsConc:0},t520:{n:'Tournament: win 5, draw 2, loss 0',ptsW:5,ptsD:2,ptsL:0,ptsConc:0},t210:{n:'Classic: win 2, draw 1, loss 0',ptsW:2,ptsD:1,ptsL:0,ptsConc:0}};
+const TRACKS={rp:'Random primary skill',cp:'Chosen primary skill',cs:'Chosen secondary skill',rc:'Random characteristic (or skill chosen instead)'};
+const VTYPES={p:'Primary skill',pe:'Primary skill (elite)',s:'Secondary skill',se:'Secondary skill (elite)',ma:'+1 MA',st:'+1 ST',ag:'+1 AG',pa:'+1 PA',av:'+1 AV'};
+const STAT_VT=new Set(['ma','st','ag','pa','av']);
+/* Characteristic limits (Blood Bowl Second/Third Season): best MA 9, ST 8, AG 1+, PA 1+, AV 11+; worst MA 1, ST 1, AG 6+, PA 6+, AV 3+.
+   A characteristic can be improved at most twice. */
+const LIM={ma:[1,9],st:[1,8],ag:[1,6],pa:[1,6],av:[3,11]};
+/* Random characteristic table (Blood Bowl 3): roll a D16; on any result a secondary skill can be taken instead. */
+const RC_ROLL=r=>r>=16?['ma','st','ag','pa','av']:r===15?['st','ag']:r===14?['ag','pa']:r>=8?['ma','pa','av']:r>=1?['ma','av']:[];
+const RC_TXT=r=>{const a=RC_ROLL(r).map(k=>k.toUpperCase());return r>=16?'improve any characteristic':`improve ${a.slice(0,-1).join(', ')}${a.length>1?' or ':''}${a[a.length-1]}`};
+const clampStat=(k,v)=>Math.min(LIM[k][1],Math.max(LIM[k][0],int0(v)||LIM[k][0]));
+const INJ={bh:'Badly Hurt',sh:'Seriously Hurt (MNG)',si:'Serious Injury (NI + MNG)','li-av':'Lasting Injury: −1 AV','li-ma':'Lasting Injury: −1 MA','li-pa':'Lasting Injury: −1 PA','li-ag':'Lasting Injury: −1 AG','li-st':'Lasting Injury: −1 ST',dead:'Dead'};
+/* Casualty table (D16): Third Season: 1-8 Badly Hurt, 9-10 Seriously Hurt, 11-12 Serious Injury, 13-14 Lasting Injury (D6), 15-16 Dead.
+   Lasting Injury (D6): 1-2 Head Injury −1 AV, 3 Smashed Knee −1 MA, 4 Broken Arm −1 PA, 5 Neck Injury −1 AG, 6 Dislocated Shoulder −1 ST. */
+const CAS_ROLL=r=>r<=8?'bh':r<=10?'sh':r<=12?'si':r<=14?'li':'dead';
+const LI_ROLL=r=>r<=2?['li-av','Head Injury']:r===3?['li-ma','Smashed Knee']:r===4?['li-pa','Broken Arm']:r===5?['li-ag','Neck Injury']:['li-st','Dislocated Shoulder'];
+const MNG_KINDS=new Set(['sh','si','li-av','li-ma','li-pa','li-ag','li-st']);
+const STATKEYS=['td','cas','cp','int','ttm','land','mvp'];
+const STATLBL={td:'TD',cas:'CAS',cp:'CP',int:'INT',ttm:'TTM',land:'Landed',mvp:'MVP'};
+const RACES=['Amazon','Black Orc','Bretonnian','Chaos Chosen','Chaos Dwarf','Chaos Renegade','Dark Elf','Dwarf','Elven Union','Gnome','Goblin','Halfling','High Elf','Human','Imperial Nobility','Khorne','Lizardmen','Necromantic Horror','Norse','Nurgle','Ogre','Old World Alliance','Orc','Shambling Undead','Skaven','Snotling','Tomb Kings','Underworld Denizens','Vampire','Wood Elf'];
+const KINDS={league:'League',playoff:'Playoff',friendly:'Friendly'};
+
+/* ---------- state ---------- */
+const COLS=['league','teams','players','matches','ledger','brackets','lists','members','roles'];
+const S={lfx:new Map(),me:{id:null,owner:false},dl:null,db:null,user:null,canWrite:null,admin:null,ro:false,ready:new Set(),failed:false,slow:false,data:{}};
+for(const c of COLS)S.data[c]=new Map();
+S.log=new Map();S.news=new Map();
+let ver=0,D=null,dVer=-1;
+/* roles: the page owner is always an admin; everyone else signs up and is approved (coach) or promoted (admin) */
+const SA=!!(window.__auth&&window.__auth.standalone);
+const live=()=>!S.ro&&!!S.db&&S.canWrite!==false;
+const memberOf=id=>id?S.data.members.get(id):null;
+const roleOf=id=>{if(!id)return 'none';if(id===S.me.id&&S.me.owner)return 'admin';const m=memberOf(id);if(m&&m.owner)return 'admin';const r=S.data.roles.get(id)?.role;return r==='admin'||r==='coach'||r==='removed'?r:(m?'pending':'none')};
+const myRole=()=>S.me.owner?'admin':roleOf(S.me.id);
+const isAdm=()=>live()&&myRole()==='admin';
+const isCoach=()=>live()&&(myRole()==='admin'||myRole()==='coach');
+const canTeam=id=>isAdm()||(isCoach()&&!!T(id)&&T(id).ownerId===S.me.id);
+const canMatch=m=>!!m&&(isAdm()||(isCoach()&&(canTeam(m.home)||canTeam(m.away))));
+const canList=L=>!!L&&(isAdm()||(isCoach()&&L.ownerId===S.me.id));
+const myTeams=()=>[...S.data.teams.values()].filter(t=>S.me.id&&t.ownerId===S.me.id);
+const writer=isCoach,adminUI=isAdm;
+const ROLEN={admin:'Admin',coach:'Coach',pending:'Waiting for approval',removed:'Not approved',none:'Not signed up'};
+const mName=id=>memberOf(id)?.name||'Unknown coach';
+const lg=()=>S.data.league.get('main')||{};
+const started=()=>lg().started===true;   // league officially started: teams locked in
+const sppOf=(c,k,brute)=>k==='td'?(brute?c.spp.bruteTd:c.spp.td):k==='cas'?(brute?c.spp.bruteCas:c.spp.cas):num(c.spp[k]);
+const EVN={td:'Touchdown',cas:'Casualty caused',cp:'Completed pass',int:'Interception',ttm:'Team-mate throw',land:'Safe landing',mvp:'MVP award'};
+function cfg(){const l=lg(),o={...DEF,...l};for(const k of ['spp','adv','val','staff'])o[k]={...DEF[k],...(l[k]||{})};
+  if(num(o.val.st)===60&&num(o.val.ag)===30){o.val={...o.val,st:80,ag:40}}   // the site's old defaults; Blood Bowl 3 values ST +80k, AG +40k
+  return o}
+const T=id=>S.data.teams.get(id);
+const P=id=>S.data.players.get(id);
+const tname=id=>T(id)?.name||'Deleted team';
+const raceOf=id=>{const t=T(id);return t?String(t.race||TEAMS[t.raceKey]?.n||''):''};
+const raceTag=id=>{const r=raceOf(id);return r?`<span class="trace">(${esc(r)})</span>`:''};   // "(Norse)" with a team name where nothing else shows the race; on its own line under the name in match rows and scoreboards
+const kindOf=m=>m.kind||'league';
+
+const preTimers={},preFlushing={};let preResetting=false;
+function toast(msg,o={}){const t=$('#toast');t.textContent=msg;toast.undo=o.undo||null;toast.undoTid=o.undo?(o.tid||null):null;
+  if(o.undo){const b=document.createElement('button');b.type='button';b.id='undoBtn';b.textContent='Undo';t.append(' ',b)}
+  t.classList.toggle('u',!!o.undo);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>{t.classList.remove('on','u');toast.undo=null;toast.undoTid=null},o.undo?8000:3800)}
+document.addEventListener('click',e=>{if(e.target.id!=='undoBtn'||!toast.undo)return;const f=toast.undo,ut=toast.undoTid;toast.undo=null;toast.undoTid=null;$('#toast').classList.remove('on','u');if(ut&&preFlushing[ut])return;Promise.resolve(f()).catch(fail)});
+/* Undo: put documents back as they were. list = [[collection, id, previous document or null to delete]] */
+const snap=o=>o?JSON.parse(JSON.stringify(o)):null;
+async function restoreDocs(list){for(const [c,id,prev] of list){
+  // only admins can delete treasury entries, so for everyone else an undo adds an entry that cancels it out
+  if(c==='ledger'&&!isAdm()){if(prev)continue;const e=S.data.ledger.get(id);if(e&&num(e.amount))await put('ledger',uid(),{teamId:e.teamId,amount:-num(e.amount),note:'Undone: '+(e.note||'entry'),date:today(),at:Date.now()});continue}
+  if(prev){const o=strip(prev);await put(c,id,o);if(S.data[c]){S.data[c].set(id,{...o,id});ver++}}
+  else{await del(c,id);if(S.data[c]){S.data[c].delete(id);ver++}}
+  if(c==='teams'){clearTimeout(preTimers[id]);delete preTimers[id];if(prev?.preBuf)armPreFlush(id)}
+}schedule()}
+function undoToast(msg,list,what,tid){toast(msg,{tid,undo:async()=>{await restoreDocs(list);toast('Undone.');logEv('Undid: '+(what||msg))}})}
+
+/* ---------- writes ---------- */
+async function withRetry(fn){
+  for(let i=0;;i++){
+    try{return await fn()}catch(e){
+      const c=e&&e.code;
+      if((c==='resource_exhausted'||c==='unavailable')&&i<3){await sleep(1200*(i+1)+Math.random()*400);continue}
+      throw e}
+  }
+}
+function fail(e){
+  const c=e&&e.code;
+  if(c==='invalid_argument'){S.ro=true;toast(SA?"This change wasn't saved: your account isn't allowed to change it.":"This change wasn't saved: your access to this page doesn't allow editing league data.");schedule()}
+  else if(c==='quota_exceeded')toast('Storage is full, so this wasn\'t saved: '+(e.message||''));
+  else toast('Couldn\'t save just now. Please try again.');
+}
+async function put(colName,id,obj){if(!S.db)throw {code:'unavailable'};await withRetry(()=>S.db.doc(colName+'/'+id).set(obj))}
+async function del(colName,id){if(!S.db)throw {code:'unavailable'};await withRetry(()=>S.db.doc(colName+'/'+id).delete())}
+const strip=o=>{const c={...o};delete c.id;return c};
+
+/* ---------- derived data ---------- */
+const cmpM=(a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||num(a.round)-num(b.round)||num(a.createdAt)-num(b.createdAt)||String(a.id).localeCompare(String(b.id));
+function mRes(m){if(m.conc==='home')return ['L','W'];if(m.conc==='away')return ['W','L'];const h=int0(m.hs),a=int0(m.as);return h>a?['W','L']:h<a?['L','W']:['D','D']}
+function mWinner(m){if(m.conc==='home')return m.away;if(m.conc==='away')return m.home;const h=num(m.hs),a=num(m.as);if(h>a)return m.home;if(a>h)return m.away;return (m.winner===m.home||m.winner===m.away)?m.winner:null}
+function buildStandings(c,playedSeason,winMatches){
+  const ts={},tS=id=>ts[id]||(ts[id]={id,p:0,w:0,d:0,l:0,tf:0,ta:0,cf:0,ca:0,pts:0,base:0,bonus:0,conc:0,h2h:0,form:[],all:{w:0,d:0,l:0},win:0});
+  const ptsFor=(r,cc)=>cc?c.ptsConc:r==='W'?c.ptsW:r==='D'?c.ptsD:c.ptsL;
+  for(const t of S.data.teams.values())tS(t.id);
+  for(const m of winMatches||[]){tS(m.home).win+=num(m.winH);tS(m.away).win+=num(m.winA)}
+  for(const m of playedSeason){
+    const h=tS(m.home),a=tS(m.away),hs=int0(m.hs),as=int0(m.as),[rh,ra]=mRes(m);
+    h.all[rh.toLowerCase()]++;a.all[ra.toLowerCase()]++;
+    if(kindOf(m)==='league'){
+      for(const [x,r,f,ag,cf,ca,cc] of [[h,rh,hs,as,int0(m.hcas),int0(m.acas),m.conc==='home'],[a,ra,as,hs,int0(m.acas),int0(m.hcas),m.conc==='away']]){
+        x.p++;x[r.toLowerCase()]++;x.tf+=f;x.ta+=ag;x.cf+=cf;x.ca+=ca;x.form.push(r);x.base+=ptsFor(r,cc);if(cc)x.conc++;
+        if(c.bTd&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
+    }
+  }
+  for(const x of Object.values(ts))x.pts=x.base+x.bonus;
+  const lms=playedSeason.filter(m=>kindOf(m)==='league');
+  const h2hPts=ids=>{const st=new Set(ids),o={};for(const id of ids)o[id]=0;for(const m of lms)if(st.has(m.home)&&st.has(m.away)&&m.home!==m.away){const [rh,ra]=mRes(m);o[m.home]+=ptsFor(rh,m.conc==='home');o[m.away]+=ptsFor(ra,m.conc==='away')}return o};
+  const tbs=(Array.isArray(c.tb)?c.tb:DEF.tb).filter(k=>TBK[k]);
+  const sortRows=rows=>{const g={};for(const r of rows)(g[r.pts]=g[r.pts]||[]).push(r);
+    for(const grp of Object.values(g)){if(grp.length>1){const o=h2hPts(grp.map(r=>r.id));for(const r of grp)r.h2h=o[r.id]}else grp[0].h2h=0}
+    return rows.sort((a,b)=>b.pts-a.pts||tbs.reduce((v,k)=>v||TBK[k].f(b)-TBK[k].f(a),0)||tname(a.id).localeCompare(tname(b.id)))};
+  const eligible=Object.values(ts).filter(x=>T(x.id)&&(!T(x.id).retired||x.p>0)).map(x=>({...x}));
+  const table=sortRows(eligible.map(x=>({...x})));
+  return {ts,table,eligible,sortRows};
+}
+function derive(){
+  if(dVer===ver)return D;
+  const c=cfg();
+  const view=S.view&&[...S.data.matches.values()].some(m=>m.archived===S.view)||S.view&&seasonNames().includes(S.view)?S.view:'';
+  const allMs=[...S.data.matches.values()].sort(cmpM),ms=allMs.filter(m=>view?m.archived===view:!m.archived);   // archived = from an earlier season; view = the season being looked at
+  const allPlayed=allMs.filter(m=>m.status==='played'),played=ms.filter(m=>m.status==='played');
+  const ps={},last={};
+  const pS=id=>ps[id]||(ps[id]={gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false});
+  for(const m of allPlayed){
+    last[m.home]=m;last[m.away]=m;
+    for(const [pid,s] of Object.entries(m.stats||{})){
+      const p=P(pid);const brute=!!(p&&T(p.teamId)?.brutes);const x=pS(pid);x.gp++;
+      for(const k of STATKEYS)x[k]+=int0(s[k]);
+      x.spp+=int0(s.td)*(brute?c.spp.bruteTd:c.spp.td)+int0(s.cas)*(brute?c.spp.bruteCas:c.spp.cas)+int0(s.cp)*c.spp.cp+int0(s.int)*c.spp.int+int0(s.ttm)*c.spp.ttm+int0(s.land)*c.spp.land+int0(s.mvp)*c.spp.mvp;
+    }
+    for(const j of m.injuries||[]){
+      if(!INJ[j.kind])continue;const x=pS(j.pid);x.inj.push({kind:j.kind,mid:m.id,date:m.date});
+      if(j.kind==='si')x.ni++;if(j.kind==='dead')x.dead=true;
+      if(j.kind.startsWith('li-')){const st=j.kind.slice(3);x.mod[st]+=(st==='ag'||st==='pa')?1:-1}
+    }
+  }
+  const gpT={};for(const m of allPlayed){gpT[m.home]=(gpT[m.home]||0)+1;gpT[m.away]=(gpT[m.away]||0)+1}
+  for(const p of S.data.players.values()){   // events and injuries added by hand on the player page
+    const brute=!!T(p.teamId)?.brutes;
+    for(const e of Array.isArray(p.ev)?p.ev:[]){if(!STATKEYS.includes(e.k))continue;const n=Math.max(1,int0(e.n)),x=pS(p.id);x[e.k]+=n;x.spp+=n*sppOf(c,e.k,brute)}
+    for(const j of Array.isArray(p.inj)?p.inj:[]){if(!INJ[j.kind])continue;const x=pS(p.id);x.inj.push({kind:j.kind,date:j.date||'',note:j.note||'',manual:true});
+      if(j.kind==='si')x.ni++;if(j.kind==='dead')x.dead=true;
+      if(j.kind.startsWith('li-')){const st=j.kind.slice(3);x.mod[st]+=(st==='ag'||st==='pa')?1:-1}
+      if(MNG_KINDS.has(j.kind)&&j.mng!==false&&int0(j.gp)===(gpT[p.teamId]||0))x.mng=true}
+  }
+  for(const [pid,x] of Object.entries(ps)){const p=P(pid);if(!p)continue;const lm=last[p.teamId];if(lm&&(lm.injuries||[]).some(j=>j.pid===pid&&MNG_KINDS.has(j.kind)))x.mng=true}
+  const {ts,table,eligible,sortRows}=buildStandings(c,played,allPlayed);
+  const divs=[...new Set(eligible.map(x=>(T(x.id).division||'').trim()))];
+  const groups=divs.length>1||(divs.length===1&&divs[0])?divs.sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b)).map(n=>({name:n||'No division',rows:sortRows(eligible.filter(x=>(T(x.id).division||'').trim()===n).map(x=>({...x})))})):[{name:'',rows:table}];
+  const ledgerSum={};for(const e of S.data.ledger.values())ledgerSum[e.teamId]=(ledgerSum[e.teamId]||0)+num(e.amount);
+  D={c,view,ms,played,allMs,allPlayed,ps,ts,table,groups,ledgerSum,last,gpT};dVer=ver;return D;
+}
+function standingsAt(m){
+  const arch=m.archived||'',ms=[...S.data.matches.values()].filter(x=>x.status==='played'&&(arch?x.archived===arch:!x.archived)&&(x.id===m.id||cmpM(x,m)<=0)).sort(cmpM);
+  return buildStandings(cfg(),ms);
+}
+const pst=id=>derive().ps[id]||{gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false};
+function pDead(p){return pst(p.id).dead||p.status==='dead'}
+function pActive(p){return !pDead(p)&&(p.status||'active')==='active'}
+function pValue(p){return num(p.cost)+(p.adv||[]).reduce((s,a)=>s+num(a.value),0)}
+function pSppFree(p){return pst(p.id).spp+num(p.sppAdj)-(p.adv||[]).reduce((s,a)=>s+num(a.spp),0)}
+function pStats(p){
+  const m=pst(p.id).mod,ad={ma:0,st:0,ag:0,pa:0,av:0};
+  for(const a of p.adv||[])if(STAT_VT.has(a.vt))ad[a.vt]+=(a.vt==='ag'||a.vt==='pa')?-1:1;
+  const hasPa=p.pa!==null&&p.pa!==''&&p.pa!==undefined&&num(p.pa)>0;
+  return {ma:num(p.ma)+ad.ma+m.ma,st:num(p.st)+ad.st+m.st,ag:num(p.ag)+ad.ag+m.ag,pa:hasPa?num(p.pa)+ad.pa+m.pa:(ad.pa<0?7+ad.pa+m.pa:null),av:num(p.av)+ad.av+m.av,
+    base:{ma:num(p.ma),st:num(p.st),ag:num(p.ag),pa:hasPa?num(p.pa):null,av:num(p.av)}};
+}
+function pSkills(p){const s=(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean);for(const a of p.adv||[])if(!STAT_VT.has(a.vt)&&a.skill)s.push(a.skill.trim());return s}
+const pOrd=p=>p.ord!=null&&isFinite(p.ord)?num(p.ord):1e6+num(p.num);   // the order the coach dragged the players into; players added later go to the end, by number
+const byRosterOrder=(a,b)=>pOrd(a)-pOrd(b)||num(a.num)-num(b.num)||String(a.name||'').localeCompare(String(b.name||''));
+const roster=tid=>[...S.data.players.values()].filter(p=>p.teamId===tid).sort(byRosterOrder);
+function activePreBuf(t){
+  const b=t?.preBuf;
+  if(!b||typeof b!=='object')return null;
+  if(b.bid&&S.data.ledger.has(b.bid))return null;
+  const pl=b.pl&&typeof b.pl==='object'?b.pl:{},st=b.st&&typeof b.st==='object'?b.st:{};
+  if(!Object.keys(pl).length&&!Object.keys(st).length)return null;
+  return {bid:String(b.bid||''),amt:num(b.amt),at:num(b.at),by:String(b.by||''),pl,st};
+}
+const preBufAmt=t=>activePreBuf(t)?.amt||0;
+function teamWin(t,d){
+  const skip=Array.isArray(t?.ledgerSince?.mids)&&t.ledgerSince.mids.length?new Set(t.ledgerSince.mids):null;
+  if(!skip)return d.ts[t.id]?.win||0;
+  let w=0;for(const m of d.allPlayed){if(skip.has(m.id))continue;if(m.home===t.id)w+=num(m.winH);if(m.away===t.id)w+=num(m.winA)}
+  return w;
+}
+const preFlushMs=()=>Math.max(50,num(window.__preFlushMs)||60000);
+const waitPreFlush=tid=>preFlushing[tid]||Promise.resolve();
+const teamPageOf=r=>!r?null:['team','roster','games','teamblock'].includes(r.v)?(r.id||null):r.v==='player'?(P(r.id)?.teamId||null):null;
+const STAFF_PLURAL={rerolls:'team re-rolls',assistants:'assistant coaches',cheerleaders:'cheerleaders',apothecary:'apothecary',fans:'dedicated fans'};
+const staffPlural=k=>STAFF_PLURAL[k]||staffNoun(k);
+function nextPreBuf(t,op){
+  const prev=activePreBuf(t);
+  const pl=prev?JSON.parse(JSON.stringify(prev.pl)):{},st=prev?JSON.parse(JSON.stringify(prev.st)):{};
+  const bid=(prev&&prev.bid&&!S.data.ledger.has(prev.bid))?prev.bid:('pb_'+uid());
+  if(op.kind==='pl'){
+    if(!op.pid)return prev;
+    const cur=pl[op.pid],amt=num(cur?.amt)+num(op.amt);
+    if(amt===0)delete pl[op.pid];
+    else pl[op.pid]={amt,name:String(op.name||cur?.name||'player'),pos:String(op.pos||cur?.pos||''),...(op.resign||cur?.resign?{resign:true}:{})};
+  }else if(op.kind==='st'){
+    if(!op.k)return prev;
+    const cur=st[op.k],n=Math.trunc(num(cur?.n))+Math.trunc(num(op.d)),amt=num(cur?.amt)+num(op.amt);
+    if(n===0&&amt===0)delete st[op.k];
+    else st[op.k]={n,amt};
+  }
+  if(!Object.keys(pl).length&&!Object.keys(st).length)return null;
+  let tot=0;for(const v of Object.values(pl))tot+=num(v.amt);for(const v of Object.values(st))tot+=num(v.amt);
+  return {bid,amt:tot,at:Date.now(),by:S.me.id||'',pl,st};
+}
+function preBufParts(buf){
+  const pl=Object.entries(buf.pl||{}).filter(([,v])=>v&&num(v.amt)!==0);
+  const st=Object.entries(buf.st||{}).filter(([,v])=>v&&(Math.trunc(num(v.n))!==0||num(v.amt)!==0));
+  const bought=[],refunded=[];
+  const addPl=(list,entries)=>{
+    const counts=new Map();
+    for(const [pid,v] of entries){const p=P(pid),lbl=String(p?.pos||v.pos||p?.name||v.name||'player');counts.set(lbl,(counts.get(lbl)||0)+1)}
+    for(const [lbl,n] of counts)list.push(n>1?`${n} × ${lbl}`:lbl);
+  };
+  addPl(bought,pl.filter(([,v])=>num(v.amt)<0));
+  addPl(refunded,pl.filter(([,v])=>num(v.amt)>0));
+  for(const [k,v] of st){
+    const n=Math.trunc(num(v.n)),amt=num(v.amt);
+    if(n>0)bought.push(k==='apothecary'?'Apothecary':n===1?staffNoun(k):`${n} ${staffPlural(k)}`);
+    else if(n<0){const m=-n;refunded.push(k==='apothecary'?'Apothecary':m===1?staffNoun(k):`${m} ${staffPlural(k)}`)}
+    else if(amt<0)bought.push(staffNoun(k)+' adjustment');
+    else if(amt>0)refunded.push(staffNoun(k)+' adjustment');
+  }
+  return {pl,st,bought,refunded};
+}
+function preBufDesc(buf){
+  const {bought,refunded}=preBufParts(buf);
+  if(bought.length&&refunded.length)return `${bought.join(', ')}; refunded ${refunded.join(', ')}`;
+  if(bought.length)return bought.join(', ');
+  if(refunded.length)return 'refunded '+refunded.join(', ');
+  return '';
+}
+function preBufSummary(buf){
+  const {pl,st,bought,refunded}=preBufParts(buf);
+  if(pl.length+st.length===1){
+    if(pl.length===1){
+      const [pid,v]=pl[0],p=P(pid),nm=String(p?.name||v.name||'player'),pos=String(p?.pos||v.pos||''),amt=num(v.amt);
+      if(amt<0)return v.resign?'Re-signed '+nm:'Hired '+nm+(pos?` (${pos})`:'');
+      return 'Refund: '+nm+(pos?` (${pos})`:'');
+    }
+    const [k,v]=st[0],n=Math.trunc(num(v.n));
+    if(n>0)return k==='apothecary'?'Hired an apothecary':n===1?'Bought '+aN(k):`Bought ${n} ${staffPlural(k)}`;
+    if(n<0){const m=-n;return k==='apothecary'?'Apothecary left (refund)':m===1?`Removed ${aN(k)} (refund)`:`Removed ${m} ${staffPlural(k)} (refund)`}
+    return staffNoun(k)+' adjustment';
+  }
+  if(bought.length&&refunded.length)return `Team building: ${bought.join(', ')}; refunded ${refunded.join(', ')}`;
+  if(bought.length)return 'Team building: '+bought.join(', ');
+  if(refunded.length)return 'Team building refund: '+refunded.join(', ');
+  return 'Team building';
+}
+function armPreFlush(tid,ms){
+  clearTimeout(preTimers[tid]);
+  preTimers[tid]=setTimeout(()=>{
+    delete preTimers[tid];
+    if(!T(tid)?.preBuf||!canTeam(tid))return;
+    if(!started()&&(dlg?.open||staffBusy.has(tid))){armPreFlush(tid,Math.min(15000,preFlushMs()));return}
+    flushPreBuf(tid).catch(e=>{if(e?.code==='invalid_argument')fail(e)});
+  },Math.max(0,ms==null?preFlushMs():ms));
+}
+function shouldFlushPreBuf(t,curTid,leaving){
+  if(preResetting||!t||!t.preBuf||!canTeam(t.id)||preFlushing[t.id])return false;
+  const buf=activePreBuf(t);
+  if(!buf||started())return true;
+  const mine=!buf.by||buf.by===(S.me.id||''),age=Date.now()-num(buf.at);
+  if(age>=preFlushMs())return true;
+  if(mine&&(leaving||t.id!==curTid))return true;
+  return false;
+}
+async function flushPreBuf(tid){
+  if(preFlushing[tid])return preFlushing[tid];
+  const p=(async()=>{
+    clearTimeout(preTimers[tid]);delete preTimers[tid];
+    const t=T(tid);if(!t||!t.preBuf||!canTeam(tid))return;
+    const raw=t.preBuf,buf=activePreBuf(t);
+    if(buf){
+      const lid=buf.bid||('pb_'+uid());
+      if(!S.data.ledger.has(lid)){
+        const e={teamId:tid,amount:buf.amt,note:preBufSummary(buf),date:today(),at:Date.now()};
+        try{await put('ledger',lid,e);S.data.ledger.set(lid,{...e,id:lid});ver++}
+        catch(err){
+          const ex=!S.data.ledger.has(lid)&&S.db?await S.db.doc('ledger/'+lid).get().catch(()=>null):null;
+          if(ex?.exists){S.data.ledger.set(lid,{...ex.data(),id:lid});ver++}
+          else if(!S.data.ledger.has(lid))throw err;
+        }
+      }
+    }
+    const cur=T(tid);
+    if(cur&&cur.preBuf&&(!raw.bid||cur.preBuf.bid===raw.bid)&&num(cur.preBuf.at)===num(raw.at)){
+      const o=strip(cur);delete o.preBuf;o.updatedAt=Date.now();
+      await put('teams',tid,o);S.data.teams.set(tid,{...o,id:tid});ver++;
+      if(toast.undo&&toast.undoTid===tid){toast.undo=null;toast.undoTid=null;$('#toast')?.classList.remove('u');$('#undoBtn')?.remove()}
+    }
+    schedule();
+  })();
+  preFlushing[tid]=p;
+  try{return await p}finally{if(preFlushing[tid]===p)delete preFlushing[tid]}
+}
+function flushPreBufs(curTid,leaving){
+  for(const t of S.data.teams.values())if(shouldFlushPreBuf(t,curTid,leaving))flushPreBuf(t.id).catch(e=>{if(!leaving&&e?.code==='invalid_argument')fail(e)});
+}
+function syncPreBufTimers(){
+  if(preResetting||S.ready.size<COLS.length||!live())return;
+  const curTid=teamPageOf(route()),now=Date.now(),ms=preFlushMs();
+  for(const t of S.data.teams.values()){
+    if(!t.preBuf||!canTeam(t.id)||preFlushing[t.id])continue;
+    if(shouldFlushPreBuf(t,curTid,false)){flushPreBuf(t.id).catch(e=>{if(e?.code==='invalid_argument')fail(e)});continue}
+    const buf=activePreBuf(t);if(!buf)continue;
+    const mine=!buf.by||buf.by===(S.me.id||''),rem=Math.max(0,ms-(now-num(buf.at)))+(mine?0:5000);
+    if(!preTimers[t.id])armPreFlush(t.id,rem);
+  }
+}
+async function recordPreBuf(tid,op){
+  const t=T(tid);if(!t)return null;
+  const buf=nextPreBuf(t,op),o=strip(t);
+  if(buf)o.preBuf=buf;else delete o.preBuf;
+  o.updatedAt=Date.now();
+  await put('teams',tid,o);S.data.teams.set(tid,{...o,id:tid});ver++;
+  clearTimeout(preTimers[tid]);delete preTimers[tid];
+  if(buf)armPreFlush(tid);
+  schedule();return buf;
+}
+function teamMoney(t){
+  const d=derive(),c=d.c,act=roster(t.id).filter(pActive);
+  const staff=int0(t.rerolls)*num(t.rerollCost)+int0(t.assistants)*c.staff.asst+int0(t.cheerleaders)*c.staff.cheer+(t.apothecary?c.staff.apo:0);
+  const pv=act.reduce((s,p)=>s+pValue(p),0),mngV=act.filter(p=>pst(p.id).mng).reduce((s,p)=>s+pValue(p),0);
+  return {tv:pv+staff,ctv:pv-mngV+staff,treasury:(d.ledgerSum[t.id]||0)+teamWin(t,d)+preBufAmt(t),count:act.length,staff};
+}
+function captureMatchSnap(mObj){
+  const ht=T(mObj.home),at=T(mObj.away);if(!ht||!at)return null;
+  const prev=S.data.matches.get(mObj.id);
+  S.data.matches.set(mObj.id,mObj);ver++;
+  try{
+    const d=derive(),c=d.c,st=standingsAt(mObj);
+    const sppFor=(tid,t)=>Object.entries(mObj.stats||{}).filter(([pid])=>P(pid)?.teamId===tid).reduce((a,[,st_])=>a+STATKEYS.reduce((s,k)=>s+int0(st_[k])*sppOf(c,k,!!t.brutes),0),0);
+    const side=(tid,t)=>{const mm=teamMoney(t),x=st.ts[tid]||{p:0,w:0,d:0,l:0,pts:0,form:[]};const rk=x.p>0?st.table.findIndex(r=>r.id===tid)+1:0;
+      return {tv:mm.tv,ctv:mm.ctv,treasury:mm.treasury,fans:int0(t.fans)||1,spp:sppFor(tid,t),p:int0(x.p),w:int0(x.w),d:int0(x.d),l:int0(x.l),pts:int0(x.pts),rank:int0(rk),form:x.form.slice(-3)}};
+    return {at:Date.now(),h:side(mObj.home,ht),a:side(mObj.away,at)};
+  }finally{if(prev)S.data.matches.set(mObj.id,prev);else S.data.matches.delete(mObj.id);ver++}
+}
+function updateMatchSnap(cur,nextM){
+  const sn=cur?.snap;if(!sn||!sn.h||!sn.a)return null;
+  const ht=T(nextM.home),at=T(nextM.away);if(!ht||!at)return null;
+  const prev=S.data.matches.get(nextM.id);
+  S.data.matches.set(nextM.id,nextM);ver++;
+  try{
+    const c=cfg(),st=standingsAt(nextM);
+    const sppFor=(tid,t)=>Object.entries(nextM.stats||{}).filter(([pid])=>P(pid)?.teamId===tid).reduce((a,[,st_])=>a+STATKEYS.reduce((s,k)=>s+int0(st_[k])*sppOf(c,k,!!t.brutes),0),0);
+    const side=(s,tid,t)=>{const S_=s.toUpperCase(),old=sn[s]||{},x=st.ts[tid]||{p:0,w:0,d:0,l:0,pts:0,form:[]},rk=x.p>0?st.table.findIndex(r=>r.id===tid)+1:0;
+      return {tv:num(old.tv),ctv:num(old.ctv),treasury:num(old.treasury)+(num(nextM['win'+S_])-num(cur['win'+S_])),fans:int0(old.fans)||int0(t.fans)||1,spp:sppFor(tid,t),p:int0(x.p),w:int0(x.w),d:int0(x.d),l:int0(x.l),pts:int0(x.pts),rank:int0(rk),form:x.form.slice(-3)}};
+    return {at:sn.at||Date.now(),h:side('h',nextM.home,ht),a:side('a',nextM.away,at)};
+  }finally{if(prev)S.data.matches.set(nextM.id,prev);else S.data.matches.delete(nextM.id);ver++}
+}
+

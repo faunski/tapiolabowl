@@ -55,7 +55,7 @@ with sync_playwright() as p:
     # both teams have art: Norse left, Goblin right, crossfading (only the right side fades)
     go(page, 'match-m1'); page.wait_for_timeout(250); x = bg(page)
     assert x['duel'] and x['both'] and x['l'] == 'norse' and x['r'] == 'goblin' and x['root'] == '', x
-    assert 'art-norse.jpg' in x['limg'] and 'art-goblin.jpg' in x['rimg'] and x['lshow'] and x['rshow'], x
+    assert 'art-norse.webp' in x['limg'] and 'art-goblin.webp' in x['rimg'] and x['lshow'] and x['rshow'], x
     assert x['lmask'] in ('none', '') and 'gradient' in x['rmask'], x
     for theme in ['light', 'dark']:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(150)

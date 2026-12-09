@@ -1,0 +1,642 @@
+/* ---------- dialogs ---------- */
+const dlg=$('#dlg'),dform=$('#dlgForm');
+let onSubmit=null,dlgDownBack=false;
+function openDlg(title,body,{submit='Save',wide=false,med=false,danger=false,top=false,handler}={}){
+  dform.innerHTML=`<div class="dh"><h3>${esc(title)}</h3><button type="button" class="btn sm" data-close aria-label="Close">✕</button></div><div class="db">${body}<div class="msgs" id="dmsg"></div></div><div class="df"><button type="button" class="btn" data-close>${submit?'Cancel':'Close'}</button>${submit?`<button type="submit" class="btn ${danger?'dng':'pri'}" id="dsub">${esc(submit)}</button>`:''}</div>`;
+  dlg.style.transform='';dlg.classList.remove('dragging-sheet');
+  dlg.classList.toggle('wide',wide);dlg.classList.toggle('med',med);dlg.classList.toggle('top',top);onSubmit=handler;
+  if(!dlg.open)dlg.showModal();
+  const f=dform.querySelector('input:not([type=checkbox]),select,textarea');if(f&&!wide&&!med)f.focus();abbrPass(dform);skillPass(dform);
+}
+function closeDlg(){dlg.style.transform='';dlg.classList.remove('dragging-sheet');if(dlg.open)dlg.close();onSubmit=null}
+function dmsg(html){const e=$('#dmsg');if(e)e.innerHTML=html;e?.scrollIntoView({block:'nearest'})}
+dlg.addEventListener('pointerdown',e=>{if(e.target!==dlg){dlgDownBack=false;return}const r=dlg.getBoundingClientRect();dlgDownBack=e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom});
+dlg.addEventListener('click',e=>{if(!dlgDownBack||e.target!==dlg||(e.clientX===0&&e.clientY===0))return;dlgDownBack=false;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDlg()});
+dform.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeDlg()});
+dform.addEventListener('submit',async e=>{
+  e.preventDefault();if(!onSubmit)return;
+  const b=$('#dsub');if(b?.disabled)return;
+  const fd=new FormData(dform),get=k=>(fd.get(k)??'').toString().trim();
+  if(b)b.disabled=true;
+  try{const r=await onSubmit(get,fd);if(r!==false)closeDlg()}
+  catch(err){if(err&&err.user)dmsg(`<p class="err">${esc(err.user)}</p>`);else{console.error(err);fail(err);dmsg('<p class="err">Not saved.</p>')}}
+  finally{if(b&&dlg.open)b.disabled=false}
+});
+const bad=msg=>{throw {user:msg}};
+async function wipeMember(uid,self){
+  // order matters for the security rules: things that need coach rights go first
+  if(self)for(const L of [...S.data.lists.values()].filter(L=>L.ownerId===uid)){clearTimeout(saveTimers[L.id]);dirty[L.id]=false;delete drafts[L.id];await del('lists',L.id)}
+  for(const t of [...S.data.teams.values()].filter(t=>t.ownerId===uid))await saveTeam(t,{ownerId:''});
+  if(S.data.roles.has(uid))await del('roles',uid);
+  await del('members',uid);
+}
+function typeToConfirm(title,body,label,go){
+  openDlg(title,`${body}<div class="fields" style="margin-top:12px">${fld('Type DELETE to confirm','confirm','','autocomplete="off" autocapitalize="characters" spellcheck="false" required','full')}</div>`,{submit:label,danger:true,handler:async g=>{
+    if(g('confirm').trim().toUpperCase()!=='DELETE')bad('Type DELETE (in capitals) to confirm.');await go()}});
+}
+async function delAccountFlow(){
+  const uid=S.me.id,m=memberOf(uid);if(!uid)return;
+  if(!m){   // signed in but never set up as a coach: only the sign-in account exists
+    if(!SA)return toast("There's nothing to delete: you haven't joined the league as a coach.");
+    if(!await confirmDlg('Delete your account?',"This deletes your sign-in account for this site. You haven't set up a coach profile, so nothing in the league changes. This can't be undone.",'Delete account'))return;
+    await new Promise(r=>setTimeout(r,40));
+    if(!(await window.__auth.call('recent').catch(()=>false))){openDlg('Sign in again first',`<p>For safety, deleting an account needs a fresh sign-in. Sign out, sign back in, and choose “Delete my account” again within a few minutes.</p>`,{submit:'Sign out now',handler:async()=>{await window.__auth.call('out')}});return}
+    try{if(roleOf(uid)&&roleOf(uid)!=='none')await del('roles',uid).catch(()=>{});await window.__auth.call('deleteMe');toast('Your account has been deleted.');location.hash='#home'}catch(e){fail(e)}
+    return}
+  const lists=[...S.data.lists.values()].filter(L=>L.ownerId===uid).length,teams=myTeams().length;
+  const ok=await confirmDlg('Delete your account?',`This removes your profile “${m.name||'Unnamed'}”${SA?' and your sign-in account':''}.${teams?` Your ${teams} team${teams===1?'':'s'} stay${teams===1?'s':''} in the league without a coach.`:''}${lists?` Your ${lists} team list${lists===1?'':'s'} will be deleted.`:''} This can't be undone.`,'Continue');
+  if(!ok)return;
+  await new Promise(r=>setTimeout(r,40)); // let the first dialog finish closing
+  if(SA&&!(await window.__auth.call('recent').catch(()=>false))){
+    openDlg('Sign in again first',`<p>For safety, deleting an account needs a fresh sign-in. Sign out, sign back in, and choose “Delete my account” again within a few minutes.</p>`,{submit:'Sign out now',handler:async()=>{await window.__auth.call('out')}});return}
+  typeToConfirm('Last check',`<p class="small">You're about to permanently delete <b>${esc(m.name||'your account')}</b>.</p>`,'Delete my account',async()=>{
+    await wipeMember(uid,true);
+    if(SA){try{await window.__auth.call('deleteMe')}catch(e){toast("Your profile was deleted, but the sign-in account couldn't be removed. Sign out, sign in again and contact the commissioner.");return}}
+    toast('Your account has been deleted.');location.hash='#home';
+  });
+}
+async function delMemberFlow(uid){
+  const m=memberOf(uid);if(!m||!S.me.owner||m.owner||uid===S.me.id)return;
+  const teams=[...S.data.teams.values()].filter(t=>t.ownerId===uid).length;
+  const ok=await confirmDlg('Delete this coach?',`This removes ${m.name||'this coach'}'s profile and their access to edit anything.${teams?` Their ${teams} team${teams===1?'':'s'} stay${teams===1?'s':''} in the league without a coach.`:''} They can still view the league, and they could sign up again, which you'd have to approve.`,'Continue');
+  if(!ok)return;
+  await new Promise(r=>setTimeout(r,40)); // let the first dialog finish closing
+  typeToConfirm('Last check',`<p class="small">You're about to delete <b>${esc(m.name||'this coach')}</b>.</p>`,'Delete coach',async()=>{await wipeMember(uid,false);toast('Coach deleted.')});
+}
+function confirmDlg(title,text,label,extra=''){return new Promise(res=>{let done=false;openDlg(title,`<p>${esc(text)}</p>${extra}`,{submit:label,danger:true,handler:async()=>{done=true;res(true)}});dlg.addEventListener('close',()=>{if(!done)res(false)},{once:true})})}
+const DIE=`<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="6.6" cy="6.6" r="1.4" fill="currentColor"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/><circle cx="13.4" cy="13.4" r="1.4" fill="currentColor"/></svg>`;
+const fld=(label,name,val,attrs='',cls='')=>`<label class="f ${cls}">${label}<input name="${name}" value="${esc(val??'')}" ${attrs}></label>`;
+const sel=(label,name,opts,val,cls='')=>`<label class="f ${cls}">${label}<select name="${name}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val??'')?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
+const chk=(label,name,on)=>`<label class="c"><input type="checkbox" name="${name}"${on?' checked':''}> ${label}</label>`;
+const teamOpts=(blank)=>[...(blank?[['',blank]]:[]),...[...S.data.teams.values()].filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(t=>[t.id,t.name])];
+
+/* ---------- actions ---------- */
+const DF_COST=10;
+const STARTED_RULES=['Firing a player or removing staff gives no money back.','Re-rolls cost double to buy (team value still counts them at the normal price).','Dedicated fans only change in the post-game.','Coaches can only change their team’s notes; the commissioner can still edit everything.','Only admins can add new teams.','Each team starts with a fresh treasury log at its current balance, and every change is logged straight away.'];   // what changes once the league has started
+const startTr=()=>Math.max(0,Math.min(5000,Math.round(num(cfg().startTr??1000)/5)*5));   // a new team's treasury (k), set in League settings; also what a team gets back after changing race
+function teamForm(t){
+  const n=!t;t=t||{fans:1,rerollCost:50,c1:'#1b5a35',c2:'#f2f6f0'};
+  const locked=!n&&started()&&!isAdm();   // once the league has started a coach can only change the notes; admins can change everything
+  openDlg(n?'Add team':'Edit team & staff',`${locked?'<p class="note small" id="teamLocked">The league has started, so only the motto and notes can be changed here. Ask the commissioner if anything else needs changing.</p>':''}<div class="fields${locked?' flock':''}">
+  ${fld('Team name','name',t.name,'required maxlength="80"','full')}
+  ${sel('Team roster','raceKey',[...TEAM_KEYS.map(k=>[k,TEAMS[k].n]),['','Other / custom']],t.raceKey!==undefined?t.raceKey:(n?'human':''))}
+  <label class="f" id="raceOther">Race name<input name="race" value="${esc(t.raceKey&&TEAMS[t.raceKey]?'':(t.race||''))}" maxlength="60"></label>
+  ${n?'':`<div class="full note warn small" id="raceWarn" hidden><b>Changing the race starts this team again.</b> <span id="raceWhat"></span><div style="margin-top:6px">${chk('Yes, start the team again as this race','raceOk',false)}</div></div>`}
+  ${fld('Coach','coach',t.coach??(n?(memberOf(S.me.id)?.name||''):''),'maxlength="60"')}${isAdm()?fld('Division / group (optional)','division',t.division,'maxlength="40" placeholder="e.g. North"'):''}
+  ${isAdm()?sel('Coach account (can edit this team)','ownerId',[['','Nobody (admins only)'],...[...S.data.members.entries()].filter(([id])=>roleOf(id)==='coach'||roleOf(id)==='admin').map(([id,m])=>[id,m.name||'Unnamed'])],t.ownerId??(n?S.me.id||'':''),'full'):''}
+  ${fld('Primary colour','c1',col(t.c1,'#1b5a35'),'type="color"')}${fld('Secondary colour','c2',col(t.c2,'#f2f6f0'),'type="color"')}
+  <label class="f" id="rrBox">Re-roll cost (k)<input name="rerollCost" type="number" min="10" max="150" step="10" inputmode="numeric" value="${esc(num(t.rerollCost)||50)}"></label><p class="tiny mute full" id="rrNote" style="margin:-6px 0 0"></p>
+  ${n?fld('Starting treasury (k)','start',startTr(),'type="number" readonly tabindex="-1"'):''}${n?`<p class="tiny mute" id="startNote" style="margin:-6px 0 0;align-self:center">Every new team starts with ${fmtK(startTr())}. ${isAdm()?'Change it in League settings.':'Set by the commissioner in League settings.'}</p>`:''}
+  ${n?'':isAdm()?fld('Dedicated fans (commissioner correction)','fans',int0(t.fans)||1,'type="number" min="1" max="7" inputmode="numeric"'):''}
+  <p class="tiny mute full" style="margin:0">Re-rolls, assistant coaches, cheerleaders, the apothecary and extra dedicated fans are bought on the team page${n?' once the team exists':''}; the treasury is updated automatically.</p>
+  <div class="full">${chk('Brawlin’ Brutes team (uses the Brutes touchdown and casualty SPP from the league settings)','brutes',t.brutes)}${!n?chk('Retired from the league','retired',t.retired):''}</div>
+  ${fld('Team motto (optional)','motto',t.motto||'','maxlength="120" placeholder="e.g. Smash first, score later"','w2')}
+  ${sel('Motto font','mottoFont',MOTTO_FONT_KEYS.map(fk=>[fk,MOTTO_FONTS[fk].n]),mottoFontKey(t.mottoFont))}
+  <label class="f full">Notes<textarea name="notes" maxlength="4000">${esc(t.notes||'')}</textarea></label></div>`,{handler:async(g,fd)=>{
+    const mf=mottoFontKey(g('mottoFont'));
+    if(locked){const cur=T(t.id);if(!cur)bad('This team no longer exists.');const u={...strip(cur),motto:g('motto'),notes:g('notes'),updatedAt:Date.now()};if(mf!=='script')u.mottoFont=mf;else delete u.mottoFont;await put('teams',t.id,u);logEv(`Edited the notes of ${cur.name}`,'#team-'+t.id);toast('Saved.');return}
+    const name=g('name');if(!name)bad('Give the team a name.');
+    const rkv=dform.raceKey.disabled?(t.raceKey||''):g('raceKey'),rk=TEAMS[rkv]?rkv:'';if(!rk&&!g('race'))bad('Choose a roster or type the race name.');
+    const reset=!n&&rk!==(t.raceKey||'');
+    if(reset&&!fd.has('raceOk'))bad('Changing the race starts the team again. Tick the box under the roster to confirm, or put the race back.');
+    const RT=TEAMS[rk],rrc=RT?RT.rr:Math.min(150,Math.max(10,Math.round(num(g('rerollCost'))/10)*10||50)),start=n?startTr():0,fans=n?1:isAdm()?Math.min(7,Math.max(1,int0(g('fans'))||1)):(int0(t.fans)||1);
+    const id=n?uid():t.id;
+    if(reset){clearTimeout(preTimers[id]);delete preTimers[id];await waitPreFlush(id)}
+    const curT=n?null:(T(id)||t);
+    const o={...(n?{}:strip(curT)),name,raceKey:rk,race:rk?TEAMS[rk].n:g('race'),coach:g('coach'),c1:col(g('c1'),'#1b5a35'),c2:col(g('c2'),'#f2f6f0'),rerollCost:rrc,...(n?{rerolls:0,assistants:0,cheerleaders:0,apothecary:false}:{}),fans,brutes:RT?hasRule(RT,"Brawlin' Brutes"):fd.has('brutes'),motto:g('motto'),notes:g('notes'),updatedAt:Date.now()};
+    if(mf!=='script')o.mottoFont=mf;else delete o.mottoFont;
+    if(!n)o.retired=fd.has('retired');
+    if(isAdm()){o.division=g('division');o.ownerId=g('ownerId')}else if(n)o.ownerId=S.me.id;
+    if(n){o.createdAt=Date.now();o.retired=false;o.staffPaid={}}
+    if(reset){Object.assign(o,{rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,staffPaid:{},inducements:[]});delete o.preBuf}   // a new race: no staff, re-rolls, extra fans or inducements
+    const tr0=reset?teamMoney(curT).treasury-preBufAmt(curT):0;
+    await put('teams',id,o);S.data.teams.set(id,{...o,id});ver++;
+    if(reset){   // players go (those with match history stay on record as released), and the treasury goes back to 1000k
+      for(const p of roster(id)){if(pUsed(p.id))await put('players',p.id,{...strip(P(p.id)),status:'released',updatedAt:Date.now()});else await del('players',p.id)}
+      if(startTr()-tr0)await put('ledger',uid(),{teamId:id,amount:startTr()-tr0,note:`Race changed to ${o.race||'a custom race'}: treasury back to ${fmtK(startTr())}`,date:today(),at:Date.now()});
+      logEv(`${name} changed race to ${o.race||'a custom race'} and started again`,'#team-'+id);toast(`${name} is now ${o.race||'a custom race'}: players and staff cleared, treasury ${fmtK(startTr())}.`);return}
+    if(n&&start){const lid=uid(),le={teamId:id,amount:start,note:'Starting treasury',date:today(),at:Date.now()+0};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
+    logEv(n?`Added the team ${name}`:`Edited the team ${name}`,'#team-'+id);if(n)location.hash='#team-'+id;toast(n?'Team added.':'Team saved.');
+  }});
+  // known rosters fix the re-roll price and the Brawlin' Brutes rule; only custom teams type them in
+  const syncRace=()=>{const k=dform.raceKey.value,r=TEAMS[k];$('#raceOther').style.display=r?'none':'';
+    dform.rerollCost.readOnly=!!r;dform.brutes.disabled=!!r;if(r){dform.rerollCost.value=r.rr;dform.brutes.checked=hasRule(r,"Brawlin' Brutes")}
+    $('#rrNote').textContent=r?`Set by the ${r.n} roster.`:'10k to 150k.'};
+  const warnRace=()=>{if(n)return;const ch=TEAMS[dform.raceKey.value]?dform.raceKey.value:'',on=ch!==(t.raceKey||'');$('#raceWarn').hidden=!on;if(!on){dform.raceOk.checked=false;return}
+    const ps=roster(t.id),kept=ps.filter(p=>pUsed(p.id)).length,tr=teamMoney(T(t.id)||t).treasury;
+    $('#raceWhat').textContent=`${ps.length?`All ${ps.length} player${ps.length===1?' is':'s are'} removed${kept?` (${kept} with match history ${kept===1?'stays':'stay'} on record as released)`:''}; `:''}re-rolls, sideline staff, extra dedicated fans and inducements are cleared; and the treasury goes back to ${fmtK(startTr())} (it's ${fmtK(tr)} now).`};
+  dform.raceKey.addEventListener('change',()=>{syncRace();warnRace()});syncRace();warnRace();
+  if(locked)for(const el of dform.elements)if(el.name!=='notes'&&el.name!=='motto'&&el.name!=='mottoFont'&&el.id!=='dsub'&&el.type!=='submit'&&el.type!=='button')el.disabled=true;
+}
+function playerForm(tid,p,initPos){
+  const n=!p,c=cfg();p=p||{ma:6,st:3,ag:3,pa:4,av:9,cost:50,num:(Math.max(0,...roster(tid).map(x=>int0(x.num)))+1)};
+  const count=roster(tid).filter(pActive).length,tm=T(tid),RT=TEAMS[tm?.raceKey];
+  const others=roster(tid).filter(x=>pActive(x)&&(n||x.id!==p.id));
+  const posCount=nm=>others.filter(x=>x.posKey===nm).length;
+  const bgOn=others.filter(x=>RT&&RT.p.find(q=>q.n===x.posKey)?.bg),full=x=>posCount(x.n)>=x.max&&(n||p.posKey!==x.n),bgFull=x=>x.bg&&RT.bg&&bgOn.length>=RT.bg&&(n||!RT.p.find(q=>q.n===p.posKey)?.bg);
+  const why=x=>full(x)?`full: ${posCount(x.n)}/${x.max}`:bgFull(x)?`Big Guy limit reached (${bgOn.length}/${RT.bg})`:'';
+  if(n&&count>=c.rosterMax)return toast(`The roster is full: ${count} of ${c.rosterMax} players. Fire someone first to hire a new player.`);
+  if(n&&RT){const f=(initPos&&RT.p.find(x=>x.n===initPos&&!why(x)))||RT.p.find(x=>!why(x));if(!f)return toast('Every position on this roster is full.');Object.assign(p,{posKey:f.n,pos:f.n,ma:f.ma,st:f.st,ag:f.ag,pa:f.pa,av:f.av,cost:f.cost,skills:f.sk,pri:f.pri,sec:f.sec})}
+  openDlg(n?'Hire player':'Edit player',`${n&&count>=c.rosterMax?`<p class="note warn small">This roster already has ${count} players (limit ${c.rosterMax}).</p>`:''}<div class="fields">
+  ${RT?`<label class="f full">${esc(RT.n)} position<select name="posKey">${RT.p.map(x=>`<option value="${esc(x.n)}"${x.n===p.posKey?' selected':''}${why(x)?' disabled':''}>${esc(x.n)} — ${x.cost}k (${why(x)||`${posCount(x.n)}/${x.max} on roster`})${x.bg?' · Big Guy':''}</option>`).join('')}${!n&&(isAdm()||!p.posKey)?`<option value=""${!p.posKey?' selected':''}>Custom player (not on the roster list)</option>`:''}</select></label>
+  <div class="full profline" id="profLine"></div>`:''}
+  ${fld('Number','num',p.num,'type="number" min="1" max="99" inputmode="numeric"')}<label class="f w2">Name<span class="inrow"><input name="name" value="${esc(p.name??'')}" required maxlength="60"><button type="button" class="btn ico" id="nameGen" title="Random name for this race and position" aria-label="Random name">${DIE}</button></span></label>${fld('Position','pos',p.pos,'maxlength="60" placeholder="e.g. Blitzer"')}
+  ${fld('MA — Movement Allowance','ma',p.ma,'type="number" min="1" max="9" inputmode="numeric"')}${fld('ST — Strength','st',p.st,'type="number" min="1" max="8" inputmode="numeric"')}${fld('AG — Agility (target, e.g. 3 for 3+)','ag',p.ag,'type="number" min="1" max="6" inputmode="numeric"')}${fld('PA — Passing Ability (target; blank for –)','pa',p.pa??'','type="number" min="1" max="6" inputmode="numeric"')}${fld('AV — Armour Value (target, e.g. 9 for 9+)','av',p.av,'type="number" min="3" max="11" inputmode="numeric"')}
+  ${fld('Hire cost (k)','cost',p.cost,'type="number" min="0" max="300" step="5" inputmode="numeric"')}
+  ${fld('Starting skills &amp; traits (comma separated)','skills',p.skills,'maxlength="500"','full')}
+  ${fld('Primary skill access (letters)','pri',p.pri||'','maxlength="6" placeholder="e.g. GA" autocapitalize="characters"')}${fld('Secondary skill access','sec',p.sec||'','maxlength="6" placeholder="e.g. PS" autocapitalize="characters"')}
+  ${!n?sel('Status','status',[['active','On the roster'],['retired','Retired'],['released','Released / fired'],['dead','Dead']],p.status||'active'):''}
+  ${!n&&isAdm()?fld('SPP adjustment (commissioner)','sppAdj',num(p.sppAdj),'type="number" min="-200" max="200" step="1" inputmode="numeric" title="Add or remove SPP by hand, e.g. SPP from before this site"'):''}
+  ${!n&&RT&&isAdm()?`<div class="full ovr">${chk('Edit stats by hand (admins only)','ovr',!!p.statOverride)}<p class="tiny mute" style="margin:2px 0 0 30px">For corrections the rules don't cover. The player keeps their position; the stats you set stay until an admin unticks this.</p></div>`:''}
+  ${n?`<div class="full">${chk('Pay the hire cost from the treasury','pay',true)}</div>`:''}
+  <label class="f full">Notes<textarea name="notes" maxlength="2000">${esc(p.notes||'')}</textarea></label></div>
+  <p class="tiny mute">${RT?'Picking a position fills in its Third Season stats, skills, cost and skill access. ':''}Skill access letters: G General, A Agility, S Strength, P Passing, M Mutation, D Devious. Advancements and lasting injuries are applied on top automatically.${!n&&isAdm()?' Use the SPP adjustment for SPP earned before this site, or other corrections.':''} Roster positions use their Third Season profile, which can't be edited; stats stay within the rules (MA 1–9, ST 1–8, AG/PA 1+ to 6+, AV 3+ to 11+).</p>`,{handler:async(g,fd)=>{
+    const name=g('name');if(!name)bad('Give the player a name.');
+    const cur=n?null:(P(p.id)||p);
+    const pkIn=dform.posKey&&dform.posKey.disabled?(cur?.posKey||''):g('posKey');
+    const pk=RT&&RT.p.find(x=>x.n===pkIn)?pkIn:'';
+    if(RT&&!pk&&!isAdm()&&(n||cur.posKey))bad('Pick a position from the roster.');
+    const st=g('status')||'active',onRoster=n||st==='active';
+    const number=Math.min(99,Math.max(1,int0(g('num'))||1));
+    if(onRoster&&others.some(x=>int0(x.num)===number))bad(`Number ${number} is already taken on this team.`);
+    // hard limits for coaches; the commissioner can go past them by pressing Save twice
+    const w=[];
+    const who=L=>L.map(x=>`${x.name||'Unnamed'} (${x.pos||x.posKey}${x.num!=null?', #'+x.num:''})`).join(', ');
+    if(pk&&onRoster){const def=RT.p.find(x=>x.n===pk);
+      if((n||cur.posKey!==pk||(cur.status||'active')!=='active')&&posCount(pk)>=def.max)w.push(`${RT.n} teams may have at most ${def.max} ${pk}${def.max===1?'':'s'}, and the roster already has ${posCount(pk)}: ${who(others.filter(x=>x.posKey===pk))}.`);
+      if(def.bg&&RT.bg&&(n||!RT.p.find(q=>q.n===p.posKey)?.bg)&&bgOn.length>=RT.bg)w.push(`${pk} is a Big Guy, and ${RT.n} teams may have ${RT.bg} Big Guy${RT.bg===1?'':'s'} in total. Already on the roster: ${who(bgOn)}.`)}
+    if(n&&count>=c.rosterMax)w.push(`The roster is full: ${count} of ${c.rosterMax} players.`);
+    const def=pk?RT.p.find(x=>x.n===pk):null,ovr=!n&&!!def&&(isAdm()?fd.has('ovr'):!!cur.statOverride),cost=def&&!ovr?def.cost:Math.min(300,Math.round(num(g('cost'))/5)*5);
+    if(n&&fd.has('pay')&&cost>teamMoney(tm).treasury)w.push(`Hiring costs ${fmtK(cost)} and the treasury has ${fmtK(teamMoney(tm).treasury)}.`);
+    if(w.length)bad(w.join(' '));
+    playerForm.ok=false;
+    const lett=v=>[...new Set(String(v||'').toUpperCase().replace(/[^GASPMD]/g,''))].join('');
+    const pa=g('pa');
+    const prof=ovr&&!isAdm()?{pos:cur.pos,ma:cur.ma,st:cur.st,ag:cur.ag,pa:cur.pa??null,av:cur.av,cost:cur.cost,skills:cur.skills||'',pri:cur.pri||'',sec:cur.sec||''}   // a coach can't undo an admin's hand-set stats
+      :def&&!ovr?{pos:def.n,ma:def.ma,st:def.st,ag:def.ag,pa:def.pa??null,av:def.av,cost:def.cost,skills:def.sk,pri:def.pri,sec:def.sec}
+      :{pos:g('pos')||def?.n||'',ma:clampStat('ma',g('ma')),st:clampStat('st',g('st')),ag:clampStat('ag',g('ag')),pa:pa===''?null:clampStat('pa',pa),av:clampStat('av',g('av')),cost,skills:g('skills'),pri:lett(g('pri')),sec:lett(g('sec'))};
+    const o={...(n?{}:strip(cur)),teamId:tid,num:number,name,posKey:pk,...prof,notes:g('notes'),adv:n?[]:(cur.adv||[]),updatedAt:Date.now()};
+    if(def){if(ovr)o.statOverride=true;else delete o.statOverride}else delete o.statOverride;
+    if(!n){o.status=st;if(isAdm())o.sppAdj=Math.max(-200,Math.min(200,Math.trunc(num(g('sppAdj')))))}else{o.status='active';o.sppAdj=0;o.createdAt=Date.now();o.paid=fd.has('pay')?o.cost:0}
+    const id=n?uid():p.id;
+    // before the league starts, letting a player go gives the hire price back (and taking them back charges it again)
+    let money=null;
+    if(!n&&!started()){const was=(cur.status||'active')==='active',now=o.status==='active';
+      if(was&&(o.status==='released'||o.status==='retired')){const back=paidFor(cur);if(back){o.refunded=back;money={amount:back,note:`Refund: ${name} left the team`}}}
+      else if(!was&&now&&num(cur.refunded)){money={amount:-num(cur.refunded),note:`${name} back on the roster`};delete o.refunded}}
+    await put('players',id,o);S.data.players.set(id,{...o,id});ver++;
+    if(money){await waitPreFlush(tid);await recordPreBuf(tid,{kind:'pl',pid:id,amt:money.amount,name,pos:o.pos||''})}
+    if(n&&fd.has('pay')&&o.cost){
+      if(!started()){await waitPreFlush(tid);await recordPreBuf(tid,{kind:'pl',pid:id,amt:-o.cost,name,pos:o.pos||''})}
+      else{const lid=uid(),le={teamId:tid,amount:-o.cost,note:'Hired '+name+(o.pos?' ('+o.pos+')':''),date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
+    }
+    logEv(n?`${tname(tid)}: hired ${name}${o.pos?' ('+o.pos+')':''}${o.paid?' for '+fmtK(o.paid):''}`:`${tname(tid)}: edited ${name}${!n&&(cur.status||'active')!==o.status?' (now '+o.status+')':''}`,'#player-'+id);
+    toast(n?'Player hired.':money?`Player saved. ${money.amount>0?fmtK(money.amount)+' back in the treasury.':fmtK(-money.amount)+' paid from the treasury.'}`:'Player saved.');
+  }});
+  playerForm.ok=false;
+  let lastGen='';
+  const taken=roster(tid).filter(x=>n||x.id!==p.id).map(x=>x.name);
+  const gen=()=>{lastGen=NG(tm?.raceKey||tm?.race||'',dform.pos.value||dform.posKey?.value||'',taken);dform.name.value=lastGen};
+  $('#nameGen').addEventListener('click',e=>{e.preventDefault();gen();dform.name.focus()});
+  if(RT)dform.posKey.addEventListener('change',()=>{playerForm.ok=false;dmsg('');const f=RT.p.find(x=>x.n===dform.posKey.value);if(!f)return;
+    for(const [k,v] of [['pos',f.n],['ma',f.ma],['st',f.st],['ag',f.ag],['pa',f.pa??''],['av',f.av],['cost',f.cost],['skills',f.sk],['pri',f.pri],['sec',f.sec]])dform[k].value=v;
+    if(lastGen&&dform.name.value===lastGen)gen()});
+  // roster positions use their fixed profile; a hired player's position can only be changed by the commissioner
+  const PROF=['pos','ma','st','ag','pa','av','cost','skills','pri','sec'];
+  const lock=()=>{const f0=RT&&RT.p.find(x=>x.n===dform.posKey.value),hand=!dform.ovr&&p.statOverride&&f0&&f0.n===p.posKey,f=dform.ovr?.checked?null:hand?{...f0,ma:p.ma,st:p.st,ag:p.ag,pa:p.pa,av:p.av,cost:p.cost,sk:p.skills||'',pri:p.pri||'',sec:p.sec||''}:f0;for(const k of PROF){dform[k].readOnly=!!f;dform[k].closest('label').hidden=!!f}
+    const pl=$('#profLine');if(!pl)return;pl.hidden=!f;if(!f)return;
+    const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${v}</b></span>`;
+    pl.innerHTML=`<div class="pstats">${st('MA','Movement Allowance',f.ma)}${st('ST','Strength',f.st)}${st('AG','Agility',f.ag+'+')}${st('PA','Passing Ability',f.pa?f.pa+'+':'–')}${st('AV','Armour Value',f.av+'+')}<span class="pst"><i>Cost</i><b>${f.cost}k</b></span></div>
+      <p class="small skills" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. ${hand?'Set by an admin.':`Set by the ${esc(RT.n)} roster.`}</p>`;
+    skillPass(pl)};
+  if(RT){dform.posKey.addEventListener('change',lock);dform.ovr?.addEventListener('change',lock);lock();if(!n&&!isAdm()&&p.posKey)dform.posKey.disabled=true}
+}
+function advForm(p){
+  if((p.adv||[]).length>=6)return toast(`${p.name} already has 6 advancements, the most a player can have.`);
+  if(p.pendingRoll&&p.pendingRoll.skills)return rpChoose(p.id);   // a random skill was already rolled: choose from that pair, no re-rolling
+  const c=cfg(),k=Math.min((p.adv||[]).length,5),free=pSppFree(p),adm=isAdm();
+  const own=new Set(pSkills(p).map(normSk)),known=!!(p.pri||p.sec);
+  const cats=kind=>[...(known?(kind==='P'?p.pri||'':p.sec||''):'GASPMD')].filter(x=>SKILLS[x]);
+  const left=x=>SKILLS[x].filter(sk=>!own.has(normSk(sk)));
+  openDlg('Add advancement',`<p class="small">${esc(p.name)} has <b>${free}</b> unspent SPP and ${(p.adv||[]).length} advancement${(p.adv||[]).length===1?'':'s'}.${known?` Skill access: primary ${esc(p.pri||'–')}, secondary ${esc(p.sec||'–')}.`:''}</p><div class="fields">
+  ${sel('What kind of advancement','track',Object.entries(TRACKS),'rp','full')}
+  <div class="full" id="rpBox"><label class="f">Skill category to roll on<select name="cat">${cats('P').map(x=>`<option value="${x}"${left(x).length?'':' disabled'}>${CATN[x]} (${left(x).length} skill${left(x).length===1?'':'s'} left)</option>`).join('')}</select></label>
+    <p class="small" style="margin:6px 0 0">When you press <b>Add advancement</b>, two skills are rolled on this table (a skill ${esc(p.name)} already has is re-rolled) and you choose one of them.</p></div>
+  <div class="full" id="rcBox"><div class="row" style="gap:10px;align-items:flex-end"><button type="button" class="btn sm pri" id="rcRollBtn">Roll D16 here</button><span class="small mute" style="padding-bottom:10px">or</span><label class="f" style="width:auto">Rolled with real dice? Enter it<select name="rcRoll" style="width:auto"><option value="">D16…</option>${Array.from({length:16},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label></div>
+    <p class="small" id="rcWhat" style="margin:6px 0 0"></p></div>
+  <label class="f full" id="vtBox">Result<select name="vt">${Object.entries(VTYPES).map(([v,l])=>`<option value="${v}">${v==='s'?'Secondary skill instead':esc(l)}</option>`).join('')}</select></label>
+  <div class="full" id="skBox"><label class="f">Skill<input name="skill" maxlength="60" autocomplete="off" placeholder="Type to search, or pick below" role="combobox" aria-controls="skOpts" aria-expanded="true"></label><div class="skopts" id="skOpts" role="listbox"></div></div>
+  ${fld('SPP spent','spp',c.adv.rp[k],`type="number" min="0" max="60" inputmode="numeric"${adm?'':' readonly'}`)}${fld('Value increase (k)','value',c.val.p,`type="number" min="0" max="100" step="5" inputmode="numeric"${adm?'':' readonly'}`)}</div>
+  <p class="tiny mute">SPP and value come from the league settings${adm?' (as commissioner you can change them)':''}. Characteristic results update the stat line automatically. A characteristic can be improved at most twice, up to MA 9, ST 8, AG 1+, PA 1+ and AV 11+.</p>`,{submit:'Add advancement',handler:async g=>{
+    let vt=g('vt');const track=g('track'),skill=String(g('skill')||'').trim();if(!TRACKS[track])bad('Pick the kind of advancement.');
+    const spp=adm?Math.min(60,int0(g('spp'))):num((c.adv[track]||[])[k]);
+    const sppOk=()=>{if(spp>free){if(!adm)bad(`That costs ${spp} SPP but ${p.name} only has ${free}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(p.name)} only has ${free}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}return true};
+    if(track==='rp'){   // random primary skill: roll two on the chosen table, then the coach picks one
+      const cat=g('cat');if(!cats('P').includes(cat))bad('Choose a primary skill category.');const pool=left(cat);if(!pool.length)bad(`${p.name} already has every ${CATN[cat]} skill.`);
+      if(!sppOk())return false;advForm.ok=false;
+      const one=()=>{for(let i=0;i<200;i++){const d1=roll(6),d2=roll(6),sk=SKILLS[cat][(d1<=3?0:6)+d2-1];if(!own.has(normSk(sk)))return [sk,`${d1}, ${d2}`]}return [pool[0],'']};
+      const [a,b]=[one(),one()],cur=P(p.id)||p,dv=c.val.p;
+      await put('players',p.id,{...strip(cur),pendingRoll:{cat,skills:[a[0],b[0]],dice:[a[1],b[1]],spp,mid:advMid(cur),...(adm&&num(g('value'))!==dv?{value:Math.min(100,Math.max(0,num(g('value'))))}:{}),at:Date.now()},updatedAt:Date.now()});
+      setTimeout(()=>rpChoose(p.id),80);return}
+    if(!VTYPES[vt])bad('Pick the result.');
+    if(!STAT_VT.has(vt)&&skill)vt=vt[0]+([...ELITE].some(x=>normSk(x)===normSk(skill))?'e':'');   // elite skills are worth more
+    const isSk=!STAT_VT.has(vt);if(isSk&&!skill)bad('Pick the skill gained.');
+    if(track==='cp'&&!['p','pe'].includes(vt))bad(`${TRACKS[track]} gives a primary skill.`);
+    if(track==='cs'&&!['s','se'].includes(vt))bad('A chosen secondary skill gives a secondary skill.');
+    if(STAT_VT.has(vt)&&track!=='rc')bad('Characteristic improvements come from the random characteristic roll.');
+    const rcRoll=int0(g('rcRoll'));
+    if(track==='rc'&&STAT_VT.has(vt)){if(!rcRoll)bad('Roll the D16 first, or enter the number you rolled with real dice.');if(!RC_ROLL(rcRoll).includes(vt))bad(`A roll of ${rcRoll} lets ${p.name} ${RC_TXT(rcRoll)}, not ${vt.toUpperCase()}. A secondary skill can be taken instead.`)}
+    if(track==='rc'&&(vt==='p'||vt==='pe'))bad('Instead of the characteristic, a secondary skill can be taken.');
+    if(isSk){const cat=Object.keys(SKILLS).find(x=>SKILLS[x].some(sk=>normSk(sk)===normSk(skill)));
+      if(own.has(normSk(skill)))bad(`${p.name} already has ${skill}.`);
+      if(!cat&&!adm)bad(`“${skill}” isn't a skill on the Third Season skill list. Pick one from the list.`);
+      if(cat&&known){const pri=(p.pri||'').includes(cat),sec=(p.sec||'').includes(cat);
+        if((vt==='p'||vt==='pe')&&!pri)bad(`${skill} is a ${CATN[cat]} skill, which isn't primary for this player (primary: ${p.pri||'–'}).`);
+        if((vt==='s'||vt==='se')&&!sec&&!pri)bad(`${skill} is a ${CATN[cat]} skill, which this player can't take (primary ${p.pri||'–'}, secondary ${p.sec||'–'}).`);
+        if((vt==='s'||vt==='se')&&pri)bad(`${skill} is a primary skill for this player; record it as a primary skill.`)}}
+    if(STAT_VT.has(vt)){const times=(p.adv||[]).filter(a=>a.vt===vt).length,cur=pStats(p),nm=vt.toUpperCase();
+      if(times>=2)bad(`${nm} has already been improved twice, the most allowed.`);
+      if(vt==='ma'&&cur.ma>=9||vt==='st'&&cur.st>=8||vt==='av'&&cur.av>=11||vt==='ag'&&cur.ag<=1||vt==='pa'&&cur.pa!=null&&cur.pa!==''&&num(cur.pa)>0&&num(cur.pa)<=1)bad(`${nm} is already at its best (${{ma:'9',st:'8',ag:'1+',pa:'1+',av:'11+'}[vt]}).`)}
+    const value=adm?Math.min(100,Math.max(0,num(g('value')))):num(c.val[vt]);
+    if(!sppOk())return false;
+    advForm.ok=false;
+    const cur=P(p.id)||p;
+    await put('players',p.id,{...strip(cur),adv:[...(cur.adv||[]),{track,vt,skill:STAT_VT.has(vt)?'':skill,spp,value,...(track==='rc'&&rcRoll?{roll:rcRoll}:{}),mid:advMid(cur),at:Date.now()}],updatedAt:Date.now()});
+    logEv(`${p.name}: advancement ${STAT_VT.has(vt)?VTYPES[vt]:skill} (${spp} SPP)`,'#player-'+p.id);toast('Advancement added.');
+  }});
+  advForm.ok=false;
+  // what each kind of advancement allows; characteristics also need the D16 roll and must not be maxed out
+  const cur0=pStats(p),maxed=k=>(p.adv||[]).filter(a=>a.vt===k).length>=2||(k==='ma'&&cur0.ma>=9)||(k==='st'&&cur0.st>=8)||(k==='av'&&cur0.av>=11)||(k==='ag'&&cur0.ag<=1)||(k==='pa'&&cur0.pa!=null&&num(cur0.pa)>0&&num(cur0.pa)<=1);
+  const mode=()=>{const tr=dform.track.value;return tr==='cp'?'P':tr==='cs'?'S':tr==='rc'&&!STAT_VT.has(dform.vt.value)?'S':''};
+  const isElite=()=>[...ELITE].some(x=>normSk(x)===normSk(dform.skill.value));
+  const drawOpts=()=>{const md=mode(),box=$('#skOpts');if(!md){box.innerHTML='';return}
+    const q=normSk(dform.skill.value),cur=q&&Object.values(SKILLS).flat().find(sk=>normSk(sk)===q);
+    const groups=cats(md).map(x=>{const L=left(x).filter(sk=>!q||cur||normSk(sk).includes(q));return L.length?`<div class="skg">${skIcon(x)}${known?(md==='P'?'Primary':'Secondary'):'Any'}: ${CATN[x]}</div>${L.map(sk=>`<button type="button" class="sko${cur&&normSk(sk)===q?' on':''}" role="option" data-sk="${esc(sk)}" title="${esc(skPlain(sk))}">${esc(sk)}${ELITE.has(sk)?' <span class="tiny mute">elite</span>':''}</button>`).join('')}`:''}).join('');
+    box.innerHTML=(cur&&skInfo(cur)?`<p class="skdesc small">${skIcon(SKCAT[normSk(cur)]||'T')} <b>${esc(cur)}:</b> ${esc(skPlain(cur))}</p>`:'')+(groups||`<p class="small mute" style="margin:6px 4px">${q?'No skill matches that.':'No skills left to choose here.'}</p>`)};
+  const upd=()=>{const tr=dform.track.value,r=int0(dform.rcRoll.value);
+    $('#rpBox').hidden=tr!=='rp';$('#rcBox').hidden=tr!=='rc';$('#vtBox').hidden=tr!=='rc';
+    if(tr==='rc'){const okSet=new Set([...RC_ROLL(r).filter(k=>!maxed(k)),'s']);
+      for(const o of dform.vt.options){o.disabled=!okSet.has(o.value);o.hidden=!STAT_VT.has(o.value)&&o.value!=='s'}
+      if(dform.vt.selectedOptions[0]?.disabled||dform.vt.selectedOptions[0]?.hidden)dform.vt.value=[...dform.vt.options].find(o=>!o.disabled&&!o.hidden&&STAT_VT.has(o.value))?.value||'s'}   // first allowed characteristic, else a skill
+    else dform.vt.value=tr==='cs'?'s':'p';
+    const md=mode();$('#skBox').hidden=!md;
+    $('#rcWhat').innerHTML=tr!=='rc'?'':r?`Rolled <b>${r}</b>: ${RC_TXT(r)}, or take a secondary skill instead.${RC_ROLL(r).some(maxed)?` <span class="mute">(${RC_ROLL(r).filter(maxed).map(k=>k.toUpperCase()).join(', ')} can't go any higher.)</span>`:''}`:'Roll the D16 here, or roll it at the table and enter the number. 1–7 MA or AV · 8–13 MA, PA or AV · 14 AG or PA · 15 ST or AG · 16 any.';
+    const vt=dform.vt.value,vte=STAT_VT.has(vt)?vt:vt[0]+(isElite()?'e':'');dform.spp.value=(c.adv[tr]||[])[k]??0;dform.value.value=c.val[tr==='rp'?'p':vte]??0;
+    drawOpts()};
+  const newRoll=()=>{dform.vt.value='s';upd();const f=[...dform.vt.options].find(o=>!o.disabled&&!o.hidden&&STAT_VT.has(o.value));if(f){dform.vt.value=f.value;upd()}};   // a new roll suggests the first characteristic it allows
+  $('#rcRollBtn').addEventListener('click',()=>{dform.rcRoll.value=String(roll(16));newRoll()});
+  dform.track.addEventListener('change',()=>{dform.skill.value='';upd()});dform.vt.addEventListener('change',upd);dform.rcRoll.addEventListener('change',newRoll);
+  dform.skill.addEventListener('input',upd);
+  dform.skill.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const first=$('#skOpts .sko');const q=normSk(dform.skill.value);if(first&&!Object.values(SKILLS).flat().some(sk=>normSk(sk)===q)){e.preventDefault();dform.skill.value=first.dataset.sk;upd()}});
+  $('#skOpts').addEventListener('click',e=>{const b=e.target.closest('.sko');if(!b)return;dform.skill.value=b.dataset.sk;upd()});
+  upd();
+}
+/* Random primary skill, step 2: the two rolled skills are kept on the player, so closing this can't give a new roll. */
+function rpChoose(pid){
+  const p=P(pid),pr=p&&p.pendingRoll;if(!pr||!Array.isArray(pr.skills))return;
+  const c=cfg(),k=Math.min((p.adv||[]).length,5),uniq=[...new Set(pr.skills)];
+  const skLink=sk=>{const v=skInfo(sk);return v?`<a class="skl" href="#skill-${v.k}">${esc(sk)}</a>`:esc(sk)};
+  openDlg('Random primary skill',`<p>${esc(p.name)} rolled twice on the <b>${esc(CATN[pr.cat]||'')}</b> skill table. Choose one:</p>
+  <div class="forfopts">${uniq.map((sk,i)=>{const d=skPlain(sk);return `<label class="c" style="align-items:flex-start;flex-wrap:wrap"><input type="radio" name="sk" value="${esc(sk)}"${i===0?' checked':''} style="margin-top:4px"> <span class="skc">${skIcon(SKCAT[normSk(sk)]||'T')}${skLink(sk)}</span>${ELITE.has(sk)?' <span class="tiny mute">elite</span>':''}<span class="tiny mute" style="margin-left:auto">${pr.skills.map((s2,j)=>s2===sk&&pr.dice?.[j]?'D6s '+esc(pr.dice[j]):'').filter(Boolean).join(' · ')}</span>${d?`<span class="tiny mute" style="flex-basis:100%;padding-left:28px;line-height:1.4;margin-top:2px">${esc(d.length>150?d.slice(0,147).replace(/\s+\S*$/,'')+'…':d)}</span>`:''}</label>`}).join('')}</div>
+  ${uniq.length===1?'<p class="small mute">Both rolls gave the same skill.</p>':''}
+  <p class="tiny mute">Costs ${num(pr.spp)} SPP. The roll is saved, so closing this window keeps the same two skills for later.</p>`,{submit:'Take this skill',handler:async g=>{
+    const sk=g('sk');if(!pr.skills.includes(sk))bad('Choose one of the two skills.');
+    const cur=P(pid);if(!cur?.pendingRoll)bad('This roll has already been used.');
+    const vt=ELITE.has(sk)?'pe':'p',value=pr.value!=null?num(pr.value):num(c.val[vt]),o={...strip(cur)};delete o.pendingRoll;
+    await put('players',pid,{...o,adv:[...(cur.adv||[]),{track:'rp',vt,skill:sk,spp:num(pr.spp),value,rolls:pr.skills.join(' / '),mid:pr.mid||advMid(cur),at:Date.now()}],updatedAt:Date.now()});
+    logEv(`${p.name}: advancement ${sk} (random, ${num(pr.spp)} SPP)`,'#player-'+pid);
+    setTimeout(()=>openDlg('New skill!',`<div class="gained">${skIcon(SKCAT[normSk(sk)]||'T')}<div><b>${skLink(sk)}</b><span>${esc(p.name)} gained a new ${esc(CATN[SKCAT[normSk(sk)]]||'')} skill${ELITE.has(sk)?' (elite)':''}.</span></div></div>`,{submit:''}),80)}});
+}
+function matchForm(m,day){   // day: a new match's date (from the calendar)
+  const n=!m,defRound=(Math.max(0,...[...S.data.matches.values()].filter(x=>kindOf(x)==='league'&&!x.archived).map(x=>int0(x.round)))||1);
+  m=m||{kind:isAdm()?'league':'friendly',round:isAdm()?defRound:0,date:isDate(day)?day:''};
+  const opts=teamOpts('Choose a team');
+  if(!n){for(const id of [m.home,m.away])if(T(id)&&!opts.some(o=>o[0]===id))opts.push([id,T(id).name])}
+  const kinds=[...(isAdm()?[['league','League']]:[]),['friendly','Friendly'],...(n?[['lists','Team-list friendly']]:[])];
+  const lopts=lfxListOpts();
+  openDlg(n?'Add match':'Edit fixture',`<div class="fields">
+  ${m.bracket?`<p class="full small mute">Playoff match from a bracket: teams are set by the bracket.</p>`:sel('Type','kind',kinds,isAdm()?kindOf(m):'friendly','full')}
+  ${!isAdm()?'<p class="full tiny mute lgonly">Coaches can add friendlies for their own teams. League fixtures are set by the commissioner or an admin.</p>':''}
+  <p class="full tiny mute lfxonly">A game between two team lists. It's kept apart from the league: no standings, SPP, injuries or treasury.</p>
+  ${m.bracket?'':fld('Round','round',kindOf(m)==='friendly'?'':(m.round??''),'type="number" min="0" inputmode="numeric"','lgonly')}
+  ${fld('Date','date',m.date||'','type="date"')}
+  ${m.bracket?'':sel('Home team','home',opts,m.home||'','full lgonly')+sel('Away team','away',opts,m.away||'','full lgonly')}
+  ${n?sel('Home team list','lhome',lopts,'','full lfxonly')+sel('Away team list','laway',lopts,'','full lfxonly'):''}</div>`,{handler:async g=>{
+    const date=g('date');if(date&&!isDate(date))bad('Use a valid date.');
+    if(n&&g('kind')==='lists')return lfxCreate(g('lhome'),g('laway'),date);
+    const o={...(n?{}:strip(m)),date,updatedAt:Date.now()};
+    if(!m.bracket){const h=g('home'),a=g('away');if(!h||!a)bad('Pick both teams.');if(h===a)bad('A team can\'t play itself.');
+      if(!n&&m.status==='played'&&(h!==m.home||a!==m.away)&&Object.keys(m.stats||{}).length)bad('This result has player stats. Clear the result before changing teams.');
+      if(!isAdm()&&!canTeam(h)&&!canTeam(a))bad('One of the teams must be yours.');
+      const kd=isAdm()?(g('kind')||'league'):'friendly';
+      Object.assign(o,{kind:kd,round:kd==='friendly'?0:int0(g('round')),home:h,away:a})}
+    if(n)Object.assign(o,{status:'scheduled',createdAt:Date.now()});
+    const id=n?uid():m.id;await put('matches',id,o);logEv(`${n?'Scheduled':'Edited'} ${tname(o.home)} v ${tname(o.away)}`,'#match-'+id);if(n)location.hash='#match-'+id;toast('Match saved.');
+  }});
+  let savedRound=int0(m.round)||defRound;
+  const k=dform.kind;if(k){const show=()=>{const L=k.value==='lists',F=k.value==='friendly';
+    for(const e of dform.querySelectorAll('.lgonly'))e.style.display=L?'none':'';
+    for(const e of dform.querySelectorAll('.lfxonly'))e.style.display=L?'':'none';
+    if(dform.round){if(!F&&dform.round.value)savedRound=int0(dform.round.value)||savedRound;
+      dform.round.disabled=F;dform.round.placeholder=F?'Not used':'';dform.round.value=F?'':(dform.round.value||String(savedRound));
+      const rl=dform.round.closest('label');if(rl)rl.style.opacity=F?'.5':''}};
+    k.addEventListener('change',show);show()}
+  else for(const e of dform.querySelectorAll('.lfxonly'))e.style.display='none';
+}
+function reportForm(m){
+  const played=m.status==='played',d=derive(),fr=kindOf(m)==='friendly',skCols=fr?STATKEYS.filter(k=>k!=='mvp'):STATKEYS;
+  const side=(tid,pre)=>{
+    const list=roster(tid).filter(p=>pActive(p)||(m.stats||{})[p.id]||(m.injuries||[]).some(j=>j.pid===p.id));
+    if(!list.length)return '<p class="mute small">No players on this roster. Team totals can still be recorded.</p>';
+    return `<div class="scroll"><table class="ptab"><thead><tr><th>Played</th><th>Player</th>${skCols.map(k=>`<th class="n" title="${k==='ttm'?'Successful throw team-mate (thrower)':k==='land'?'Thrown player landed safely':''}">${STATLBL[k]}</th>`).join('')}<th>Injury</th></tr></thead><tbody>${list.map(p=>{
+      const s=(m.stats||{})[p.id],inj=(m.injuries||[]).find(j=>j.pid===p.id)?.kind||'',mng=!played&&pst(p.id).mng;
+      const on=played?!!s:!mng;
+      return `<tr><td><input type="checkbox" name="pl_${esc(p.id)}"${on?' checked':''} aria-label="${esc(p.name)} played"></td><td style="white-space:nowrap">#${esc(p.num??'')} ${esc(p.name)}${mng?' <span class="pill red">MNG</span>':''}</td>${skCols.map(k=>k==='mvp'?`<td><input type="checkbox" name="${k}_${esc(p.id)}"${int0(s?.mvp)?' checked':''} aria-label="MVP"></td>`:`<td><input type="number" min="0" max="20" inputmode="numeric" name="${k}_${esc(p.id)}" value="${int0(s?.[k])||''}" aria-label="${STATLBL[k]}"></td>`).join('')}<td><select name="inj_${esc(p.id)}" aria-label="Injury"><option value="">—</option>${Object.entries(INJ).map(([v,l])=>`<option value="${v}"${inj===v?' selected':''}>${l}</option>`).join('')}</select></td></tr>`}).join('')}</tbody></table></div>`;
+    void pre;
+  };
+  const po=kindOf(m)==='playoff';
+  openDlg((played?'Edit result: ':'Enter result: ')+tname(m.home)+' v '+tname(m.away),`<div class="fields">
+  <div class="full tgrid" style="--cols:3;margin-top:0"><span></span><span class="tgh">Score</span><span class="tgh">Casualties caused</span><span class="tgh">Winnings (k)</span>
+  ${[['h',m.home],['a',m.away]].map(([x,tid])=>`<span class="tgn">${crest(T(tid),26)}${esc(tname(tid))}</span><input name="${x}s" value="${played?int0(m[x+'s']):''}" type="number" min="0" max="30" required inputmode="numeric" aria-label="${esc(tname(tid))} score"><input name="${x}cas" value="${played?int0(m[x+'cas']):0}" type="number" min="0" max="30" inputmode="numeric" aria-label="${esc(tname(tid))} casualties caused"><input name="win${x.toUpperCase()}" value="${played?num(m['win'+x.toUpperCase()]):''}" type="number" min="0" step="5" inputmode="numeric" aria-label="${esc(tname(tid))} winnings (k)">`).join('')}</div>
+  ${fr?'<p class="full tiny mute" style="margin:0">Friendly game house rule: winnings are one shared D3 × 10k + 10k for both teams (+10k for the winner, not tied to fan factor), and there is no MVP.</p>':''}
+  ${fld('Date played','date',m.date||today(),'type="date"')}
+  ${sel('Did a team concede?','conc',[['','No'],['home',tname(m.home)+' conceded'],['away',tname(m.away)+' conceded']],m.conc||'','full')}
+  ${po?sel('If drawn, who advances?','winner',[['','Choose the tie-break winner'],[m.home,tname(m.home)],[m.away,tname(m.away)]],m.winner||'','full'):''}</div>
+  <h3 class="crh" style="margin:18px 0 6px">${crest(T(m.home),26)}${esc(tname(m.home))}</h3>${side(m.home,'h')}
+  <h3 class="crh" style="margin:18px 0 6px">${crest(T(m.away),26)}${esc(tname(m.away))}</h3>${side(m.away,'a')}
+  <p class="tiny mute">Untick “Played” for players who didn't take part (players marked MNG are unticked for you). CAS here means casualties that earn SPP; the team “casualties caused” total above is what counts in the standings. TTM = successful throw team-mate (thrower), Landed = thrown player landed safely. Winnings go straight into each team's treasury.</p>
+  <label class="f" style="margin-top:12px">Match notes<textarea name="notes" maxlength="4000">${esc(m.notes||'')}</textarea></label>`,{wide:true,submit:'Save result',handler:async(g,fd)=>{
+    const date=g('date');if(!isDate(date))bad('Enter the date the match was played.');
+    if(g('hs')===''||g('as')==='')bad('Enter both scores.');
+    const hs=int0(g('hs')),as=int0(g('as'));
+    const conc=g('conc')==='home'||g('conc')==='away'?g('conc'):null;
+    let winner=null;if(po&&hs===as&&!conc){winner=g('winner');if(!winner)bad('A drawn playoff game needs a tie-break winner.')}
+    const stats={},injuries=[],warn=[];
+    for(const [tid,score,cas] of [[m.home,hs,int0(g('hcas'))],[m.away,as,int0(g('acas'))]]){
+      let tds=0,cs=0,mvp=0;
+      for(const p of roster(tid)){
+        const k=p.id;if(!fd.has('pl_'+k)&&!fd.has('inj_'+k))continue;
+        const inj=g('inj_'+k);if(inj&&INJ[inj])injuries.push({pid:k,kind:inj});
+        if(fd.has('pl_'+k)){const s={};for(const sk of STATKEYS)s[sk]=sk==='mvp'?(fr?0:(fd.has('mvp_'+k)?1:0)):int0(g(sk+'_'+k));stats[k]=s;tds+=s.td;cs+=s.cas;mvp+=s.mvp}
+        else if(skCols.some(sk=>sk==='mvp'?fd.has('mvp_'+k):int0(g(sk+'_'+k))))warn.push(`${p.name} has stats but isn't ticked as played, so the stats won't be saved.`);
+      }
+      const tn=tname(tid);
+      if(Object.keys(stats).some(id=>P(id)?.teamId===tid)&&tds!==score)warn.push(`${tn}: player touchdowns add up to ${tds}, but the score is ${score}.`);
+      if(cs>cas)warn.push(`${tn}: players are credited with ${cs} casualties, more than the team total of ${cas}.`);
+      if(mvp>1)warn.push(`${tn}: ${mvp} MVPs ticked.`);
+    }
+    if(warn.length&&!reportForm.ok){reportForm.ok=true;dmsg(`<div class="note warn small"><b>Please check:</b><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>Press “Save result” again to save anyway.</div>`);return false}
+    reportForm.ok=false;
+    const cur=S.data.matches.get(m.id)||m;
+    const nextM={...strip(cur),...(cur.live?{live:{...cur.live,on:false,endedAt:Date.now()}}:{}),phase:'done',status:'played',date,hs,as,hcas:int0(g('hcas')),acas:int0(g('acas')),winH:Math.max(0,num(g('winH'))),winA:Math.max(0,num(g('winA'))),winner,conc,stats,injuries,notes:g('notes'),updatedAt:Date.now()};
+    if(cur.status!=='played'){const ms=captureMatchSnap({...nextM,id:m.id});if(ms)nextM.snap=ms}
+    else if(cur.snap&&cur.snap.h&&cur.snap.a){const ms=updateMatchSnap(cur,{...nextM,id:m.id});if(ms)nextM.snap=ms}
+    await put('matches',m.id,nextM);S.data.matches.set(m.id,{...nextM,id:m.id});ver++;
+    if(cur.status==='played'){
+      for(const [tid,wk,opp] of [[m.home,'winH',m.away],[m.away,'winA',m.home]]){
+        const tm0=T(tid),dw=num(nextM[wk])-num(cur[wk]);
+        if(tm0&&dw&&Array.isArray(tm0.ledgerSince?.mids)&&tm0.ledgerSince.mids.includes(m.id)){
+          const lid=uid(),le={teamId:tid,amount:dw,note:'Adjusted winnings vs '+tname(opp),date,at:Date.now()};
+          await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++;
+        }
+      }
+    }
+    logEv(`Result: ${tname(m.home)} ${hs} – ${as} ${tname(m.away)}`,'#match-'+m.id);toast('Result saved.');
+  }});
+  reportForm.ok=false;
+  void d;
+}
+function ledgerForm(tid){
+  if(!isAdm())return;
+  const adm=isAdm();openDlg('Treasury entry: '+tname(tid),`${adm?'':'<p class="small">Coaches can record money spent. Only the commissioner can add money to a treasury.</p>'}<div class="fields">${fld(adm?'Amount (k) — negative for spending':'Amount spent (k)','amount','',`type="number" step="5" ${adm?'min="-2000"':'min="5"'} max="2000" required inputmode="numeric" placeholder="${adm?'-50':'50'}"`)}${fld('Date','date',today(),'type="date"')}${fld('What for','note','','maxlength="120" placeholder="e.g. Bought a team re-roll" required','full')}</div>`,{handler:async g=>{
+    if(g('amount')===''||!num(g('amount')))bad('Enter an amount other than zero.');if(!g('note'))bad('Say what the entry is for.');
+    let amt=Math.round(num(g('amount'))/5)*5;if(Math.abs(amt)>2000)bad('Entries are limited to 2,000k either way.');if(!adm)amt=-Math.abs(amt);
+    if(!adm&&-amt>teamMoney(T(tid)).treasury)bad(`Only ${fmtK(teamMoney(T(tid)).treasury)} in the treasury.`);
+    await put('ledger',uid(),{teamId:tid,amount:amt,note:g('note'),date:isDate(g('date'))?g('date'):today(),at:Date.now()});logEv(`${tname(tid)}: treasury ${amt>0?'+':''}${fmtK(amt)}${g('note')?' ('+g('note')+')':''}`,'#games-'+tid);toast('Treasury updated.');
+  }});
+}
+function roundRobin(ids,double){
+  const a0=[...ids];if(a0.length%2)a0.push(null);
+  const n=a0.length,rounds=[],hc={};let a=a0;
+  for(let r=0;r<n-1;r++){
+    const pairs=[];
+    for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x==null||y==null)continue;
+      const hx=hc[x]||0,hy=hc[y]||0,swap=hx!==hy?hx>hy:(r+i)%2===1,pr=swap?[y,x]:[x,y];hc[pr[0]]=(hc[pr[0]]||0)+1;pairs.push(pr)}
+    rounds.push(pairs);a=[a[0],a[n-1],...a.slice(1,n-1)];
+  }
+  if(double)rounds.push(...rounds.map(p=>p.map(([h,w])=>[w,h])));
+  return rounds;
+}
+async function putRounds(rr,start,d0,gap){
+  const total=rr.reduce((s,r)=>s+r.length,0);let done=0;const sub=$('#dsub'),t0=Date.now();
+  for(let r=0;r<rr.length;r++)for(const [h,a] of rr[r]){
+    await put('matches',uid(),{kind:'league',round:start+r,date:isDate(d0)?addDays(d0,r*gap):'',home:h,away:a,status:'scheduled',createdAt:t0+done});
+    done++;if(sub)sub.textContent=`Creating ${done}/${total}…`;
+  }
+  return total;
+}
+/* ---------- starting the league: random seeds, teams locked in ---------- */
+function startForm(){
+  const teams=[...S.data.teams.values()].filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  if(teams.length<2){toast('Add at least two teams first.');return}
+  const hasLeague=[...S.data.matches.values()].some(m=>kindOf(m)==='league'&&!m.archived);
+  const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&!m.archived).map(m=>int0(m.round)))+1;
+  const cnt=id=>roster(id).filter(pActive).length;
+  openDlg('Start the league',`<p class="small">This draws the seeds at random and locks the teams in. From then on:</p><ul class="small">${STARTED_RULES.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small">You can reopen team building later if needed.</p>
+  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px"><legend class="small">Teams taking part</legend>${teams.map(t=>{const iss=teamIssues(t);return chk(`${esc(t.name)} <span class="tiny ${iss.length?'err':'mute'}">${iss.length?'Not ready: '+iss.map(esc).join(' '):cnt(t.id)+' players, ready'}</span>`,'t_'+t.id,true)}).join('')}</fieldset>
+  <div class="full">${chk('Also create the league schedule from the seeds (round-robin)','sched',!hasLeague)}${hasLeague?'<p class="tiny mute" style="margin:2px 0 8px">There are league fixtures already; leave this off unless you want more.</p>':''}</div>
+  <div class="fields" id="stSched">${sel('Format','fmt',[['1','Single round-robin'],['2','Double (home and away)']],'1')}${fld('First round number','start',nextR,'type="number" min="1" inputmode="numeric"')}${fld('First round date (optional)','date','','type="date"')}${fld('Days between rounds','gap',7,'type="number" min="0" inputmode="numeric"')}</div>`,{submit:'Start the league',handler:async(g,fd)=>{
+    const ids=teams.filter(t=>fd.has('t_'+t.id)).map(t=>t.id);if(ids.length<2)bad('Choose at least two teams.');
+    const rnd=new Uint32Array(ids.length);crypto.getRandomValues(rnd);
+    for(let i=ids.length-1;i>0;i--){const j=rnd[i]%(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}
+    for(const tid of Object.keys(preTimers)){clearTimeout(preTimers[tid]);delete preTimers[tid]}
+    await Promise.all(Object.values(preFlushing).filter(Boolean));
+    preResetting=true;
+    try{
+      const d=derive(),now=Date.now(),d0=today();
+      for(const t0 of teams){
+        const curT=T(t0.id);if(!curT)continue;
+        const curTr=teamMoney(curT).treasury;
+        const winMids=d.allPlayed.filter(m=>(m.home===curT.id&&num(m.winH))||(m.away===curT.id&&num(m.winA))).map(m=>m.id);
+        const oldLed=[...S.data.ledger.values()].filter(e=>e.teamId===curT.id).map(e=>e.id);
+        const lid=uid(),le={teamId:curT.id,amount:curTr,note:'Starting treasury',date:d0,at:now};
+        await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});
+        const o=strip(curT);delete o.preBuf;delete o.ledgerCut;
+        if(winMids.length)o.ledgerSince={at:now,mids:winMids};else delete o.ledgerSince;
+        o.updatedAt=now;
+        await put('teams',curT.id,o);S.data.teams.set(curT.id,{...o,id:curT.id});
+        for(const oldId of oldLed){await del('ledger',oldId);S.data.ledger.delete(oldId)}
+        ledgerOpen.delete(curT.id);ver++;
+      }
+      for(const rt of [...S.data.teams.values()].filter(x=>x.retired&&x.preBuf))await flushPreBuf(rt.id);
+      const lObj={...strip(lg()),started:true,startedOn:d0,startedAt:now,seeds:ids,updatedAt:now};
+      await put('league','main',lObj);S.data.league.set('main',{...lObj,id:'main'});ver++;
+    }finally{preResetting=false}
+    let msg='The league has started. Seeds drawn and treasury logs reset.';
+    if(fd.has('sched')){const rr=roundRobin(ids,g('fmt')==='2');const n=await putRounds(rr,Math.max(1,int0(g('start'))),g('date'),int0(g('gap')));msg+=` ${n} fixtures created.`}
+    logEv('Started the league (seeds drawn, fresh treasury logs)','#league');toast(msg);location.hash='#league';
+  }});
+  const tog=()=>{$('#stSched').hidden=!dform.sched.checked};dform.sched.addEventListener('change',tog);tog();
+}
+function leagueStatusCard(){
+  const c=cfg(),seeds=(Array.isArray(c.seeds)?c.seeds:[]).filter(id=>T(id)),nPlayed=derive().played.length;
+  if(!started())return `<div class="card sec"><div class="row between"><h3>Team building${c.season?' · '+esc(c.season):''}</h3>${adminUI()?'<button class="btn pri" data-act="startLeague">Start the league…</button>':''}</div>
+    <p class="small" style="margin:8px 0 0">The league hasn't officially started. Until it does, firing a player or removing staff gives back what was paid, re-rolls cost their normal price, and extra dedicated fans can be bought (${fmtK(DF_COST)} each, up to 6). Starting the league draws the seeds at random and locks the teams in.${nPlayed?` <b>${nPlayed} game${nPlayed===1?' has':'s have'} already been played</b>, so the commissioner will probably want to start the league now.`:''}</p></div>`;
+  return `<div class="card sec"><div class="row between"><h3>League started${c.startedOn?' '+esc(fmtDate(c.startedOn)):''}</h3>${adminUI()?'<span class="row"><button class="btn sm" data-act="unstartLeague">Reopen team building</button><button class="btn sm" data-act="newSeason">End season…</button></span>':''}</div>
+    <p class="small" style="margin:8px 0 4px">Teams are locked in:</p><ul class="small" style="margin:0">${STARTED_RULES.map(x=>`<li>${x}</li>`).join('')}</ul>
+    ${seeds.length?`<h4 style="margin:12px 0 6px">Seeds (drawn at random)</h4><ol class="seeds">${seeds.map(id=>`<li>${tl(id)}</li>`).join('')}</ol>`:''}</div>`;
+}
+/* ---------- new season: keep the final table, put last season's games away, optional redraft ---------- */
+function nextSeasonName(n){const m=String(n||'').match(/^(.*?)(\d+)(\D*)$/);return m?m[1]+(int0(m[2])+1)+m[3]:(n?n+' (next)':'Season 2')}
+function seasonForm(){
+  const c=cfg(),d=derive(),old=c.season||'Season 1',teams=[...S.data.teams.values()].filter(t=>!t.retired);
+  const unplayed=d.ms.filter(m=>m.status!=='played').length,top=d.table[0];
+  openDlg('End the season and start a new one',`<p class="small">The final table of <b>${esc(old)}</b> is saved on the League tab${top&&d.ts[top.id]?.p?` (top of the table: <b>${esc(tname(top.id))}</b>)`:''}. This season's games and playoff brackets move to “earlier seasons”: standings and fixtures start empty, while players keep their SPP, injuries and career stats. The league goes back to team building.</p>
+  ${unplayed?`<p class="note warn small">${unplayed} game${unplayed===1?' is':'s are'} still unplayed. They'll be put away with this season.</p>`:''}
+  <div class="fields">${fld('Name of the new season','season',nextSeasonName(old),'maxlength="60" required','full')}
+  <div class="full">${chk('Redraft every team (rebuild from a new budget)','redraft',true)}</div></div>
+  <div id="rdBox"><p class="tiny mute" style="margin:4px 0 8px">Each team's treasury is set to its redraft budget. Re-rolls, sideline staff and inducements are cleared and bought again. Every player waits on the team page to be re-signed for their current value plus a fee, or let go. <b>These numbers are the Second Season redraft rules as an example; check them against your Third Season rulebook.</b></p>
+  <div class="fields">${fld('Base budget (k)','rdBase',startTr(),'type="number" min="0" step="5" inputmode="numeric"')}${fld('Re-sign fee per player (k)','rdFee',20,'type="number" min="0" step="5" inputmode="numeric"')}
+  ${fld('Per league win (k)','rdW',40,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per draw (k)','rdD',30,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per loss (k)','rdL',20,'type="number" min="0" step="5" inputmode="numeric"')}
+  <div class="full">${chk("Add the team's treasury to its budget",'rdTr',true)}</div></div><p class="small" id="rdPrev" style="margin:8px 0 0"></p></div>`,{submit:'Start the new season',danger:true,wide:true,handler:async(g,fd)=>{
+    const name=g('season');if(!name)bad('Name the new season.');if(name===old)bad('Give the new season a different name.');
+    for(const tid of Object.keys(preTimers)){clearTimeout(preTimers[tid]);delete preTimers[tid]}
+    for(const t0 of S.data.teams.values())if(t0.preBuf)await flushPreBuf(t0.id);
+    const rd=fd.has('redraft'),o={base:num(g('rdBase')),fee:Math.max(0,num(g('rdFee'))),w:num(g('rdW')),d:num(g('rdD')),l:num(g('rdL')),tr:fd.has('rdTr')};
+    const sub=$('#dsub'),step=t=>{if(sub)sub.textContent=t};
+    const table=d.table.filter(r=>T(r.id)).map((r,i)=>({pos:i+1,id:r.id,name:tname(r.id),p:r.p,w:r.w,d:r.d,l:r.l,tf:r.tf,ta:r.ta,cf:r.cf,ca:r.ca,pts:r.pts}));
+    const budgets=rd?Object.fromEntries(teams.map(t=>{const x=d.ts[t.id]||{w:0,d:0,l:0},tr=teamMoney(T(t.id)||t).treasury;return [t.id,{tr,b:Math.max(0,o.base+(o.tr?Math.max(0,tr):0)+x.w*o.w+x.d*o.d+x.l*o.l)}]})):{};
+    let i=0;const cur=[...S.data.matches.values()].filter(m=>!m.archived),brs=[...S.data.brackets.values()].filter(b=>!b.archived);
+    for(const m of cur){await put('matches',m.id,{...strip(m),archived:old});step(`Putting games away ${++i}/${cur.length}…`)}
+    for(const b of brs)await put('brackets',b.id,{...strip(b),archived:old});
+    if(rd){i=0;for(const t of teams){
+      const bud=budgets[t.id];
+      await put('teams',t.id,{...strip(T(t.id)),rerolls:0,assistants:0,cheerleaders:0,apothecary:false,staffPaid:{},inducements:[],updatedAt:Date.now()});
+      if(bud.b-bud.tr)await put('ledger',uid(),{teamId:t.id,amount:bud.b-bud.tr,note:`Redraft budget for ${name}`,date:today(),at:Date.now()});
+      for(const p of roster(t.id).filter(pActive))await put('players',p.id,{...strip(P(p.id)),status:'unsigned',resign:pValue(p)+o.fee,updatedAt:Date.now()});
+      step(`Redrafting ${++i}/${teams.length}…`)}}
+    const l=lg();await put('league','main',{...strip(l),season:name,started:false,seeds:[],byes:{},seasons:[...(Array.isArray(l.seasons)?l.seasons:[]),{name:old,ended:today(),table,redraft:rd}],updatedAt:Date.now()});
+    logEv(`Ended ${old} and started ${name}${rd?' with a redraft':''}`,'#league');toast(`${name} has begun.${rd?' Coaches can now re-sign their players on their team pages.':''}`);location.hash='#league';
+  }});
+  const upd=()=>{$('#rdBox').hidden=!dform.redraft.checked;const o={base:num(dform.rdBase.value),w:num(dform.rdW.value),d:num(dform.rdD.value),l:num(dform.rdL.value),tr:dform.rdTr.checked};
+    $('#rdPrev').innerHTML='Budgets: '+teams.map(t=>{const x=d.ts[t.id]||{w:0,d:0,l:0},tr=teamMoney(t).treasury;return `${esc(t.name)} <b>${fmtK(Math.max(0,o.base+(o.tr?Math.max(0,tr):0)+x.w*o.w+x.d*o.d+x.l*o.l))}</b>`}).join(' · ')};
+  const db=dform.querySelector('.db');db.addEventListener('input',upd);db.addEventListener('change',upd);upd();   // .db is replaced with the next dialog, so these listeners go with it
+}
+function resignCard(t){
+  const L=roster(t.id).filter(p=>p.status==='unsigned');if(!L.length)return '';const ed=canTeam(t.id),tr=teamMoney(t).treasury;
+  return `<section class="card sec"><div class="row between"><h3>Re-sign players for ${esc(cfg().season||'the new season')}</h3><span class="small">${COIN}Treasury <b>${fmtK(tr)}</b></span></div>
+  <p class="small mute" style="margin:6px 0 10px">Each player from last season can be re-signed for their current value plus the re-sign fee, or let go. Anyone not re-signed doesn't play.</p>
+  <div class="scroll"><table><tbody>${L.map(p=>`<tr><td><a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a><div class="tiny mute">${esc(p.pos||'')} · value ${fmtK(pValue(p))}</div></td><td class="n">${fmtK(num(p.resign))}</td><td style="white-space:nowrap;text-align:right">${ed?`<button class="btn sm pri" data-act="resign" data-id="${esc(p.id)}"${num(p.resign)>tr?' disabled title="Not enough in the treasury"':''}>Re-sign</button> <button class="btn sm" data-act="letGo" data-id="${esc(p.id)}">Let go</button>`:''}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+async function resignPlayer(id){
+  const p=P(id);if(!p||p.status!=='unsigned')return;const cost=num(p.resign),tr=teamMoney(T(p.teamId)).treasury;
+  if(cost>tr)return toast(`Not enough in the treasury: re-signing ${p.name} costs ${fmtK(cost)} and there's ${fmtK(tr)}.`);
+  const pre=!started()&&cost>0;
+  if(pre)await waitPreFlush(p.teamId);
+  const prev=snap(p),prevT=pre?snap(T(p.teamId)):null,lid=!pre&&cost?uid():null,o={...strip(p),status:'active',paid:cost,updatedAt:Date.now()};delete o.resign;delete o.refunded;
+  await put('players',id,o);S.data.players.set(id,{...o,id});ver++;
+  if(pre)await recordPreBuf(p.teamId,{kind:'pl',pid:id,amt:-cost,name:p.name||'player',pos:p.pos||'',resign:true});
+  else if(lid){const le={teamId:p.teamId,amount:-cost,note:'Re-signed '+(p.name||'player'),date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
+  const what=`${tname(p.teamId)}: re-signed ${p.name} (${fmtK(cost)})`;logEv(what,'#player-'+id);undoToast(`${p.name} re-signed for ${fmtK(cost)}.`,[['players',id,prev],...(pre&&prevT?[['teams',p.teamId,prevT]]:lid?[['ledger',lid,null]]:[])],what,pre?p.teamId:null);
+}
+async function letGo(id){
+  const p=P(id);if(!p)return;const prev=snap(p),o={...strip(p),status:'released',updatedAt:Date.now()};delete o.resign;
+  await put('players',id,o);const what=`${tname(p.teamId)}: let ${p.name} go`;logEv(what,'#player-'+id);undoToast(`${p.name} let go.`,[['players',id,prev]],what);
+}
+function pastSeasons(){
+  const L=(Array.isArray(cfg().seasons)?cfg().seasons:[]).slice().reverse();if(!L.length)return '';
+  return `<div class="card sec"><h3>Earlier seasons</h3>${L.map(x=>`<details style="margin-top:8px"><summary><b>${esc(x.name)}</b>${x.table?.[0]?` · top of the table: ${esc(x.table[0].name)}`:''}${x.ended?` <span class="tiny mute">ended ${esc(fmtDate(x.ended))}</span>`:''}</summary>
+    <div class="scroll"><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">TD±</th><th class="n">CAS±</th><th class="n">Pts</th></tr></thead><tbody>${(x.table||[]).map(r=>`<tr><td class="n">${int0(r.pos)}</td><td>${T(r.id)?tl(r.id):esc(r.name)}</td><td class="n">${int0(r.p)}</td><td class="n">${int0(r.w)}</td><td class="n">${int0(r.d)}</td><td class="n">${int0(r.l)}</td><td class="n">${sign(int0(r.tf)-int0(r.ta))}</td><td class="n">${sign(int0(r.cf)-int0(r.ca))}</td><td class="n"><b>${num(r.pts)}</b></td></tr>`).join('')}</tbody></table></div></details>`).join('')}</div>`;
+}
+const seedOf=id=>{const L=Array.isArray(cfg().seeds)?cfg().seeds:[];const i=L.indexOf(id);return i<0?0:i+1};
+function genForm(){
+  const teams=[...S.data.teams.values()].filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&!m.archived).map(m=>int0(m.round)))+1;
+  if(teams.length<2){toast('Add at least two teams first.');return}
+  const hasDiv=teams.some(t=>(t.division||'').trim());
+  openDlg('Generate league schedule',`<p class="small">Creates a round-robin where every chosen team plays every other team. With an odd number of teams, one team sits out each round.</p>
+  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px"><legend class="small">Teams</legend>${teams.map(t=>chk(esc(t.name),'t_'+t.id,true)).join('')}</fieldset>
+  <div class="fields">${sel('Format','fmt',[['1','Single round-robin'],['2','Double (home and away)']],'1')}${fld('First round number','start',nextR,'type="number" min="1" inputmode="numeric"')}${fld('First round date (optional)','date','','type="date"')}${fld('Days between rounds','gap',7,'type="number" min="0" inputmode="numeric"')}<div class="full">${chk('Shuffle the order of opponents','shuf',true)}${hasDiv?chk('Only play teams in the same division','div',true):''}</div></div>`,{submit:'Create fixtures',handler:async(g,fd)=>{
+    let ids=teams.filter(t=>fd.has('t_'+t.id)).map(t=>t.id);if(ids.length<2)bad('Choose at least two teams.');
+    if(fd.has('shuf'))for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+    let rr;
+    if(hasDiv&&fd.has('div')){
+      const by={};for(const id of ids)(by[(T(id).division||'').trim()]=by[(T(id).division||'').trim()]||[]).push(id);
+      const parts=Object.values(by).filter(l=>l.length>1).map(l=>roundRobin(l,g('fmt')==='2'));if(!parts.length)bad('Each division needs at least two chosen teams.');
+      rr=[];const R=Math.max(...parts.map(p=>p.length));for(let r=0;r<R;r++)rr.push(parts.flatMap(p=>p[r]||[]));
+    } else rr=roundRobin(ids,g('fmt')==='2');
+    const total=await putRounds(rr,Math.max(1,int0(g('start'))),g('date'),int0(g('gap')));
+    toast(`${total} fixtures created over ${rr.length} rounds.`);location.hash='#fixtures';
+  }});
+}
+function swissPairs(ids,met){
+  let steps=0;
+  const go=list=>{if(!list.length)return [];if(++steps>20000)return null;const a=list[0];
+    for(let j=1;j<list.length;j++){const b=list[j];if(met.has(a+'|'+b))continue;const rest=go(list.filter((_,k)=>k!==0&&k!==j));if(rest)return [[a,b],...rest]}
+    return null};
+  return go(ids);
+}
+function swissForm(){
+  const d=derive(),order=d.table.map(x=>x.id).filter(id=>T(id)&&!T(id).retired);
+  if(order.length<2){toast('Add at least two teams first.');return}
+  const met=new Set();for(const m of S.data.matches.values())if(kindOf(m)==='league'&&!m.archived){met.add(m.home+'|'+m.away);met.add(m.away+'|'+m.home)}
+  const ids=[...order];let bye=null;
+  if(ids.length%2){const byes=new Set(Object.values(lg().byes||{}).flat());let k=ids.length-1;while(k>0&&byes.has(ids[k]))k--;bye=ids.splice(k,1)[0]}
+  let pairs=swissPairs(ids,met),rematch=false;
+  if(!pairs){pairs=[];for(let i=0;i<ids.length;i+=2)pairs.push([ids[i],ids[i+1]]);rematch=true}
+  const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&!m.archived).map(m=>int0(m.round)))+1;
+  openDlg('Swiss pairing: round '+nextR,`<p class="small">Teams are paired by their current standings, top against next-best, avoiding rematches where possible.</p>
+  ${rematch?'<p class="note warn small">Every possible pairing includes a rematch, so teams are paired straight down the table.</p>':''}
+  <ol class="small">${pairs.map(([a,b])=>`<li><span class="tl2" style="display:inline-flex">${crest(T(a),18)}${esc(tname(a))} v ${crest(T(b),18)}${esc(tname(b))}</span>${met.has(a+'|'+b)?' <span class="pill red">Rematch</span>':''}</li>`).join('')}</ol>
+  ${bye?`<p class="small">Bye this round: ${crest(T(bye),18)} <b>${esc(tname(bye))}</b> (no match is created; award points by hand if your league gives them).</p>`:''}
+  <div class="fields">${fld('Round number','round',nextR,'type="number" min="1" inputmode="numeric"')}${fld('Date (optional)','date','','type="date"')}</div>`,{submit:'Create these fixtures',handler:async g=>{
+    const round=Math.max(1,int0(g('round'))),date=isDate(g('date'))?g('date'):'',t0=Date.now();let i=0;
+    for(const [a,b] of pairs){await put('matches',uid(),{kind:'league',round,date,home:a,away:b,status:'scheduled',createdAt:t0+i});i++}
+    if(bye&&S.data.league.get('main')&&adminUI()){const l=lg();await put('league','main',{...strip(l),byes:{...(l.byes||{}),['r'+round]:[bye]}})}
+    toast(pairs.length+' fixtures created for round '+round+'.');
+  }});
+}
+function bracketForm(){
+  const d=derive(),order=d.table.map(x=>x.id).filter(id=>T(id)&&!T(id).retired);
+  if(order.length<2){toast('You need at least two teams for a bracket.');return}
+  const max=Math.min(32,order.length);
+  const sizes=[];for(let i=2;i<=max;i++)sizes.push([i,i+' teams']);
+  const opts=teamOpts();
+  const seedsHtml=k=>Array.from({length:k},(_,i)=>sel('Seed '+(i+1),'s'+i,opts,order[i]||'')).join('');
+  openDlg('New playoff bracket',`<div class="fields">${fld('Name','name',(cfg().season||'')+' Playoffs','maxlength="80" required','full')}${sel('Number of teams','n',sizes,Math.min(4,max),'full')}</div><p class="small mute" style="margin:12px 0 6px">Seeds start from the current standings. Change any of them.</p><div class="fields" id="seedBox">${seedsHtml(Math.min(4,max))}</div>`,{submit:'Create bracket',handler:async g=>{
+    const k=int0(g('n')),seeds=[];for(let i=0;i<k;i++){const v=g('s'+i);if(!v)bad('Fill every seed.');if(seeds.includes(v))bad(tname(v)+' is seeded twice.');seeds.push(v)}
+    if(!g('name'))bad('Name the bracket.');
+    await put('brackets',uid(),{name:g('name'),seeds,createdAt:Date.now()});toast('Bracket created.');
+  }});
+  dform.n.addEventListener('change',()=>{$('#seedBox').innerHTML=seedsHtml(int0(dform.n.value))});
+}
+function leagueForm(){
+  const c=cfg();
+  const nf=(l,nm,v,step='1')=>fld(l,nm,v,`type="number" step="${step}" inputmode="numeric"`);
+  openDlg('League settings',`<div class="fields">${fld('League name','name',c.name,'maxlength="80" required','full')}${fld('Season','season',c.season,'maxlength="60"','full')}
+  ${nf('Roster limit','rosterMax',c.rosterMax)}${fld('Starting treasury for new teams (k)','startTr',startTr(),'type="number" min="0" max="5000" step="5" inputmode="numeric"')}<p class="tiny mute full" style="margin:-6px 0 0">Every team created from now on gets this much. Teams that already exist keep their treasury. A team that changes race also goes back to this amount.</p></div>
+  <h4 style="margin:16px 0 8px">Format &amp; scoring</h4>
+  <div class="fields">${sel('Scoring preset','preset',[['','Choose a preset to fill the points…'],...Object.entries(PRESETS).map(([k,v])=>[k,v.n])],'','full')}
+  ${nf('Points for a win','ptsW',c.ptsW)}${nf('Points for a draw','ptsD',c.ptsD)}${nf('Points for a loss','ptsL',c.ptsL)}${nf('Points for conceding','ptsConc',c.ptsConc)}
+  ${nf('Bonus for scoring N+ TDs (0 = off)','bTd',c.bTd)}${nf('N touchdowns','bTdN',c.bTdN)}${nf('Bonus for causing N+ CAS (0 = off)','bCas',c.bCas)}${nf('N casualties','bCasN',c.bCasN)}${nf('Bonus for losing by 1 TD (0 = off)','bClose',c.bClose)}</div>
+  <div class="fields" style="margin-top:12px">${[0,1,2,3].map(i=>sel(`Tie-breaker ${i+1}`,'tb'+i,[['none','—'],...Object.entries(TBK).map(([k,v])=>[k,v.n])],(Array.isArray(c.tb)?c.tb:DEF.tb)[i]||'none')).join('')}</div>
+  <p class="tiny mute">Divisions: give teams a division on their Edit team page and the standings split into one table per division. Swiss pairing and round-robins are on the Matches &amp; Results tab.</p>
+  <h4 style="margin:16px 0 8px">Star Player Points</h4><div class="fields">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['int','Interception'],['ttm','Throw team-mate'],['land','Safe landing'],['mvp','MVP'],['bruteTd','Brutes touchdown'],['bruteCas','Brutes casualty']].map(([k,l])=>nf(l,'spp.'+k,c.spp[k])).join('')}</div>
+  <h4 style="margin:16px 0 8px">Advancement SPP costs (1st to 6th, comma separated)</h4><div class="fields">${Object.keys(TRACKS).map(k=>fld(esc(TRACKS[k]),'adv.'+k,(c.adv[k]||[]).join(', '),'','full')).join('')}</div>
+  <h4 style="margin:16px 0 8px">Value increases and staff (k)</h4><div class="fields">${Object.keys(VTYPES).map(k=>nf(VTYPES[k],'val.'+k,c.val[k],'5')).join('')}${nf('Apothecary','staff.apo',c.staff.apo,'5')}${nf('Assistant coach','staff.asst',c.staff.asst,'5')}${nf('Cheerleader','staff.cheer',c.staff.cheer,'5')}</div>
+  <label class="f" style="margin-top:16px">Notice board (shown on Home)<textarea name="notice" maxlength="3000">${esc(c.notice)}</textarea></label>
+  <label class="f" style="margin-top:12px">League rules &amp; house rules<textarea name="rules" maxlength="20000" style="min-height:180px">${esc(c.rules)}</textarea></label>`,{wide:true,handler:async g=>{
+    if(!g('name'))bad('Name the league.');
+    const tb=[0,1,2,3].map(i=>g('tb'+i)).filter(k=>TBK[k]);if(new Set(tb).size!==tb.length)bad('Each tie-breaker can only be used once.');
+    const o={name:g('name'),short:String(cfg().short||''),season:g('season'),ptsW:Math.trunc(num(g('ptsW'))),ptsD:Math.trunc(num(g('ptsD'))),ptsL:Math.trunc(num(g('ptsL'))),ptsConc:Math.trunc(num(g('ptsConc'))),bTd:Math.trunc(num(g('bTd'))),bTdN:Math.max(1,int0(g('bTdN'))),bCas:Math.trunc(num(g('bCas'))),bCasN:Math.max(1,int0(g('bCasN'))),bClose:Math.trunc(num(g('bClose'))),tb,rosterMax:Math.max(1,int0(g('rosterMax'))),startTr:Math.max(0,Math.min(5000,Math.round(num(g('startTr'))/5)*5)),notice:g('notice'),rules:g('rules'),spp:{},adv:{},val:{},staff:{},updatedAt:Date.now()};
+    for(const k of Object.keys(DEF.spp))o.spp[k]=int0(g('spp.'+k));
+    for(const k of Object.keys(DEF.val))o.val[k]=Math.max(0,num(g('val.'+k)));
+    for(const k of Object.keys(DEF.staff))o.staff[k]=Math.max(0,num(g('staff.'+k)));
+    for(const k of Object.keys(TRACKS)){const v=g('adv.'+k).split(/[,\s]+/).filter(Boolean).map(Number);if(v.length!==6||v.some(x=>!Number.isFinite(x)||x<0))bad(`${TRACKS[k]}: enter six numbers.`);o.adv[k]=v.map(Math.trunc)}
+    await put('league','main',{...strip(lg()),...o});logEv('Changed the league settings','#league');toast('League settings saved.');
+  }});
+  dform.preset.addEventListener('change',()=>{const p=PRESETS[dform.preset.value];if(!p)return;for(const k of ['ptsW','ptsD','ptsL','ptsConc'])dform[k].value=p[k]});
+}
+async function deleteMany(col,ids,label){
+  let i=0;for(const id of ids){await del(col,id);i++;const b=$('#dsub');if(b)b.textContent=`${label} ${i}/${ids.length}…`}
+}

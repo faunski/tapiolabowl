@@ -12,12 +12,12 @@ from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
 errors = []
 
-# ---------- 1. Static verification against src/index.html ----------
-with open(_os.path.join(REPO, 'src', 'index.html'), encoding='utf-8') as f:
-    SRC = f.read()
+# ---------- 1. Static verification against modular src/js/*.js ----------
+_js_dir = _os.path.join(REPO, 'src', 'js')
+SRC = '\n'.join(open(_os.path.join(_js_dir, fn), encoding='utf-8').read() for fn in sorted(_os.listdir(_js_dir)) if fn.endswith('.js'))
 
 m_ico = re.search(r'const ICO=\{(.*?)\n\};', SRC, re.S)
-assert m_ico, 'Could not find const ICO in src/index.html'
+assert m_ico, 'Could not find const ICO in src/js/'
 ico_block = m_ico.group(1)
 ico_keys = set(re.findall(r'^\s*([a-zA-Z0-9_]+)\s*:', ico_block, re.M))
 

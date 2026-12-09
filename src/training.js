@@ -9,6 +9,8 @@
    - Fouling (Offensive/Defensive assists, Put the Boot In, Dirty Player, Sneaky Git, Lone Fouler)
    - Ball Pick-Up & Third Season Secure the Ball (2-square enemy exclusion zone, Sure Hands, Big Hand, Pouring Rain)
    State is kept only on this device (localStorage 'tbb-training'), never in the league database. ---------- */
+(function(B){
+const {$,esc,int0,skInfo,passBand,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM}=B;
 const TR_W=15,TR_H=11,TR_C=40;   // board squares (wide x tall) and SVG square size
 const TR_RULES={
   intercept:-3,   // Third Season: -3 to interceptor's AG test against an accurate pass
@@ -845,3 +847,7 @@ a.skl.trski{flex:none;display:inline-grid;place-items:center;width:20px;height:2
 a.skl.trski:hover,a.skl.trski:focus-visible{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);text-decoration:none}
 `;
 document.head.insertAdjacentHTML('beforeend',`<style>${TR_CSS}</style>`);
+Object.assign(ACT,TR_ACT);
+Object.assign(PERM,TR_PERM);
+window.__TR={vTraining,trSet,isDrag:()=>!!trDrag};
+})(window.__BB);
