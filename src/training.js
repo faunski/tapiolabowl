@@ -185,8 +185,8 @@ function trPush(att,tgt){
   const standFirm=trHas(tgt,'Stand Firm')&&!jugg;
   const grab=!trS.blitz&&trHas(att,'Grab');
   const grabBlocked=trS.blitz&&trHas(att,'Grab');
-  const sidestep=trHas(tgt,'Sidestep')&&!grab;
-  const sidestepCancelled=trHas(tgt,'Sidestep')&&grab;
+  const sidestepCancelled=trHas(tgt,'Sidestep')&&trHas(att,'Grab');
+  const sidestep=trHas(tgt,'Sidestep')&&!trHas(att,'Grab');
   const fend=trHas(tgt,'Fend')&&!jugg;
   const frenzy=trHas(att,'Frenzy');
 
@@ -610,7 +610,7 @@ function trExplain(){
     if(R.standFirm)notes.push(`<b>${trSkLink('Stand Firm')}:</b> ${esc(trName(tgt))} may choose <b>not to be pushed back at all</b> (prevents Crowd Surfs and Chain Pushes).`);
     else if(trHas(tgt,'Stand Firm')&&R.jugg)notes.push(`<b>${trSkLink('Juggernaut')} (Blitz):</b> cancels ${esc(trName(tgt))}'s ${trSkLink('Stand Firm')}!`);
     if(R.grab)notes.push(`<b>${trSkLink('Grab')} (Block):</b> ${esc(trName(sel))}'s coach chooses <b>any empty adjacent square</b> around ${esc(trName(tgt))}${R.sidestepCancelled?` and cancels ${trSkLink('Sidestep')}`:''}.`);
-    else if(R.grabBlocked)notes.push(`<b>${trSkLink('Grab')} inactive on Blitz:</b> Grab only works on a Block Action — not a Blitz!${R.sidestep?` ${esc(trName(tgt))} can still use ${trSkLink('Sidestep')}.`:''}`);
+    else if(R.grabBlocked)notes.push(`<b>${trSkLink('Grab')} on a Blitz:</b> Can't choose any pushback square during a Blitz (only on a declared Block Action),${R.sidestepCancelled?` but still cancels ${esc(trName(tgt))}'s ${trSkLink('Sidestep')}!`:` though it still cancels ${trSkLink('Sidestep')} on the target.`}`);
     if(R.sidestep)notes.push(`<b>${trSkLink('Sidestep')}:</b> ${esc(trName(tgt))}'s coach chooses <b>any empty adjacent square</b> instead of the blocker.`);
     if(R.fend)notes.push(`<b>${trSkLink('Fend')}:</b> ${esc(trName(sel))} cannot follow up into the vacated square.`);
     else if(trHas(tgt,'Fend')&&R.jugg)notes.push(`<b>${trSkLink('Juggernaut')} (Blitz):</b> cancels ${trSkLink('Fend')} so ${esc(trName(sel))} may follow up.`);
@@ -633,7 +633,7 @@ function trExplain(){
     return `<div class="trres"><p class="trbig"><b>${esc(R.band[1])}</b> (${trDist(R.d)})</p>${sel.pa?`<p>To throw it accurately ${esc(trName(sel))} needs ${trRoll(R.t,R.rr)} (PA ${sel.pa}+).</p>${li(R.mods)}`:`<p>${esc(trName(sel))} has no Passing Ability (PA –): they can't pass.</p>`}</div>
     ${c?(c.down?`<p>${esc(trName(c.p))} is lying down and can't catch.</p>`:`<p>${esc(trName(c.p))} ${c.p.team===sel.team?'':'(an opponent!) '}catches an accurate pass on ${trRoll(c.t,c.rr)} (AG ${c.p.ag}+).</p>${li(c.mods)}`):'<p class="small">Nobody is in the target square: the ball would land there and bounce.</p>'}
     ${R.ints.length?`<p><b>Could intercept</b> (standing opponents whose square touches the translucent 1-square-wide Range Ruler):</p><ul class="trmods">${R.ints.map(i=>`<li>${esc(trName(i.p))}: ${i.blocked?`not allowed: ${trSkLink('Cloud Burster')}`:`${trRoll(i.t,false)} (AG ${i.p.ag}+${i.mods.map(m=>`, ${trMod(m[0])} ${m[1]}`).join('')})`}</li>`).join('')}</ul>`:'<p class="small">No standing opponent is under the translucent Range Ruler, so nobody can intercept.</p>'}
-    <p class="small mute">Missing the roll makes the pass inaccurate (scatters 3× D8); natural 1 or modified ≤1 is a fumble. With ${trSkLink('Pass')} the thrower may re-roll a failed pass.</p>`;
+    <p class="small mute">Missing the roll makes the pass inaccurate (scatters 3× D8); natural 1 or modified less than 1 (0 or less) is a fumble. With ${trSkLink('Pass')} the thrower may re-roll a failed pass.</p>`;
   }
 
   if(m==='foul'){
