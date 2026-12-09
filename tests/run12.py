@@ -108,7 +108,7 @@ with sync_playwright() as p:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"')
         page.set_viewport_size({'width': 390, 'height': 800}); go(page, 'standings')
         assert page.evaluate('document.documentElement.scrollWidth') <= 391
-        page.click('#seasBtn'); page.wait_for_timeout(150); page.screenshot(path=OUT + f'/seasmenu-390-{theme}.png'); page.keyboard.press('Escape')
+        page.click('#bnMore'); page.wait_for_timeout(250); page.click('#moreSeasBtn'); page.wait_for_timeout(150); page.screenshot(path=OUT + f'/seasmenu-390-{theme}.png'); page.keyboard.press('Escape'); page.wait_for_timeout(100); page.keyboard.press('Escape'); page.wait_for_timeout(150)
         page.keyboard.press('/'); page.wait_for_timeout(150); page.fill('#srchQ', 're'); page.wait_for_timeout(100); page.screenshot(path=OUT + f'/search-390-{theme}.png'); page.keyboard.press('Escape'); page.wait_for_timeout(100)
         page.set_viewport_size({'width': 1280, 'height': 900})
     b.close()

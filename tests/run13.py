@@ -188,9 +188,8 @@ with sync_playwright() as p:
                 page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(60)
                 page.screenshot(path=OUT + f'/topbar-{w}-{theme}.png', clip={'x': 0, 'y': 0, 'width': w, 'height': 120})
     page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'home'); page.wait_for_timeout(150)
-    # phones: single-row top bar + thumb-friendly bottom tab bar (#bnav) with More sheet showing all remaining sections
-    assert page.is_visible('#bnav') and not page.is_visible('#navToggle') and not page.is_visible('#tabs')
-    assert page.evaluate("document.querySelector('.top').offsetHeight") <= 64
+    # phones: top header bar is hidden completely; thumb-friendly bottom tab bar (#bnav) + More sheet replace it
+    assert page.is_visible('#bnav') and not page.is_visible('header.top') and not page.is_visible('#navToggle') and not page.is_visible('#tabs')
     page.screenshot(path=OUT + '/topbar-390.png')
     page.click('#bnMore'); page.wait_for_timeout(300)
     vis = page.evaluate("[...document.querySelectorAll('#moreSheet a')].map(a=>{const r=a.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})")

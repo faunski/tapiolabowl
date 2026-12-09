@@ -46,11 +46,11 @@ with sync_playwright() as p:
         'players': [{'num': 1, 'name': 'Blitzer 1', 'pos': 'Human Blitzer', 'skills': []}, {'num': 2, 'name': 'Lineman 1', 'pos': 'Human Lineman', 'skills': []}], 'stars': [], 'createdAt': 30, 'updatedAt': 30})
     page.wait_for_timeout(300)
 
-    # 1. Mobile Home: single-row top bar + #bnav with My team (since owner has 1 team) + live dot on Matches
+    # 1. Mobile Home: top header completely hidden + #bnav with My team (since owner has 1 team) + live dot on Matches
     go(page, 'home')
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
-    assert page.evaluate("document.querySelector('.top').offsetHeight") <= 64
-    assert page.is_visible('#bnav') and not page.is_visible('#navToggle')
+    assert not page.is_visible('header.top') and not page.is_visible('#navToggle')
+    assert page.is_visible('#bnav')
     assert page.inner_text('#bnTeamLbl').strip() == 'My team'
     assert page.get_attribute('#bnTeam', 'href') == '#team-t1'
     assert page.is_visible('#bnav .bnlive')
@@ -60,13 +60,35 @@ with sync_playwright() as p:
     page.screenshot(path=OUT + '/r58-home-390-light.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(80)
 
-    # 2. More sheet opens smoothly, displays all remaining sections cleanly, closes on backdrop click
+    # 2. More sheet opens smoothly, displays Profile card, Tools (Quick reference, Odds calculator, Search, Season), and Sections
     page.click('#bnMore'); page.wait_for_timeout(300)
     assert 'open' in (page.get_attribute('#moreSheet', 'class') or '')
+    assert page.locator('#moreSheet a.more-prof[href="#profile"]').count() == 1 and 'Mikko' in page.inner_text('#moreSheet .more-prof')
+    assert page.locator('#moreSheet [data-act="passChart"]').count() == 1
+    assert page.locator('#moreSheet [data-act="oddsCalc"]').count() == 1
+    assert page.locator('#moreSheet [data-act="search"]').count() == 1
+    assert page.locator('#moreSheet #moreSeasBtn').count() == 1
     assert page.locator('#moreSheet a[href="#teams"]').count() == 1   # Teams included since 4th tab is My team
     assert page.locator('#moreSheet a[href="#lists"]').count() == 1
     page.screenshot(path=OUT + '/r58-more-390-dark.png')
-    page.click('#moreBack', position={'x': 195, 'y': 60}); page.wait_for_timeout(300)
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(100)
+    page.screenshot(path=OUT + '/r58-more-390-light.png')
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(80)
+    # Tapping Profile opens #profile and closes More sheet
+    page.click('#moreSheet a.more-prof'); page.wait_for_timeout(300)
+    assert page.url.endswith('#profile') and 'open' not in (page.get_attribute('#moreSheet', 'class') or '')
+    # Tapping Quick reference and Odds calculator from More sheet opens their bottom-sheet dialogs cleanly
+    page.click('#bnMore'); page.wait_for_timeout(250)
+    page.click('#moreSheet [data-act="passChart"]'); page.wait_for_timeout(300)
+    assert dlg(page) and 'open' not in (page.get_attribute('#moreSheet', 'class') or '')
+    page.click('#dlg [data-close]'); page.wait_for_timeout(220); assert not dlg(page)
+    page.click('#bnMore'); page.wait_for_timeout(250)
+    page.click('#moreSheet [data-act="oddsCalc"]'); page.wait_for_timeout(300)
+    assert dlg(page) and 'open' not in (page.get_attribute('#moreSheet', 'class') or '')
+    page.click('#dlg [data-close]'); page.wait_for_timeout(220); assert not dlg(page)
+    # Reopen More sheet and verify backdrop dismiss
+    page.click('#bnMore'); page.wait_for_timeout(250)
+    page.click('#moreBack', position={'x': 195, 'y': 40}); page.wait_for_timeout(300)
     assert 'open' not in (page.get_attribute('#moreSheet', 'class') or '')
 
     # 3. Mobile Standings: Pts fits inside 390px without horizontal scroll; All columns toggle works
@@ -90,8 +112,9 @@ with sync_playwright() as p:
     page.click('.stand-tog'); page.wait_for_timeout(200)
     assert 'stand-full' not in (page.get_attribute('.stand-tbl', 'class') or '')
 
-    # 4. Mobile Bottom-Sheet Dialog (Search / Quick Ref) + backdrop click dismiss
-    page.click('[data-act="search"]'); page.wait_for_timeout(300)
+    # 4. Mobile Bottom-Sheet Dialog (Search opened via More sheet) + backdrop click dismiss
+    page.click('#bnMore'); page.wait_for_timeout(250)
+    page.click('#moreSheet [data-act="search"]'); page.wait_for_timeout(300)
     assert dlg(page)
     dbb = page.locator('#dlg').bounding_box()
     assert dbb and dbb['width'] >= 388 and abs((dbb['y'] + dbb['height']) - 844) <= 2, dbb
@@ -140,15 +163,15 @@ with sync_playwright() as p:
     assert page.evaluate("document.querySelector('.big.live').classList.contains('to-flash')")
     page.screenshot(path=OUT + '/r58-live-390-dark.png')
 
-    # 8. Desktop sanity (1280x900): #bnav hidden, Standings shows all columns, dialog centered
+    # 8. Desktop sanity (1280x900): header.top visible, #bnav hidden, Standings shows all columns, dialog centered
     page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'standings'); page.wait_for_timeout(250)
-    assert not page.is_visible('#bnav') and not page.is_visible('.stand-tog')
+    assert page.is_visible('header.top') and not page.is_visible('#bnav') and not page.is_visible('.stand-tog')
     assert page.evaluate("getComputedStyle(document.querySelector('.stand-tbl th.st-ex')).display !== 'none'")
     page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(100)
     page.screenshot(path=OUT + '/r58-desktop-standings-light.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); go(page, 'team-t1'); page.wait_for_timeout(250)
     page.screenshot(path=OUT + '/r58-desktop-team-dark.png')
-    page.click('[data-act="search"]'); page.wait_for_timeout(250)
+    page.click('header.top [data-act="search"]'); page.wait_for_timeout(250)
     dbb_d = page.locator('#dlg').bounding_box()
     assert dbb_d and dbb_d['width'] < 700 and dbb_d['x'] > 100, dbb_d
 

@@ -95,7 +95,7 @@ with sync_playwright() as p:
         page.set_viewport_size({'width': 390, 'height': 800}); page.goto(PAGE + '#home'); page.wait_for_timeout(400)
         assert page.evaluate('document.documentElement.scrollWidth') <= 391
         page.screenshot(path=OUT + f'/side-390-{theme}-closed.png')
-        page.click('#myBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-390-{theme}.png')
+        page.click('#bnMore'); page.wait_for_timeout(250); page.click('#moreSideBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-390-{theme}.png')
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
     # team overview shows the roster table, with gained skills coloured
     for theme in ['light', 'dark']:
