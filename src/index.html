@@ -142,6 +142,14 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .smatch .vs{font-weight:600;display:flex;align-items:center;gap:6px}.smatch .meta{font-size:13px;color:var(--mute)}
 @media(min-width:1760px){.side .slinks{gap:4px}.side .slinks a{padding:5px 8px;font-size:13.5px}.side{top:calc(var(--toph,60px) + 16px);bottom:auto;max-height:calc(100vh - var(--toph,60px) - 32px);left:max(16px,calc((100vw - 1240px) / 2 - 262px));width:250px;transform:none;visibility:visible;box-shadow:none;border:0;padding:0;background:none;z-index:5;scrollbar-width:thin}
   .side .sbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.side .sbox+.sbox{margin-top:12px}.side .sx,.mybtn,.sideback{display:none!important}}
+.btn.xs{min-height:28px;padding:0 9px;font-size:12.5px;border-radius:7px;flex:none}
+.stodo ul,.smine ul{list-style:none;margin:0;padding:0}
+.stodo li{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.35}
+.stodo li:first-child{padding-top:2px}.stodo li:last-child{border-bottom:0;padding-bottom:0}.stodo li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.smine li{display:flex;flex-direction:column;gap:6px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 50%,var(--card))}.smine li+li{margin-top:7px}
+.smine .smtop{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:inherit}.smine .smtop:hover .smvs b{text-decoration:underline}
+.smine .smvs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13.5px;line-height:1.25}.smine .smvs .crest{flex:none}
+.smine .smfoot{display:flex;align-items:center;justify-content:space-between;gap:6px}.smine .smmeta{font-size:12px;color:var(--mute);min-width:0;overflow-wrap:anywhere}
 /* race emblems (emblems.js) and the team-list header with its variant menu */
 .remb{flex:none;display:inline-block;vertical-align:middle}.rlab{display:inline-flex;align-items:center;gap:5px}
 html[data-blk] header.top,html[data-blk] #side,html[data-blk] #sideBack,html[data-blk] #calSide{display:none!important}   /* stat block (team lists & league teams): the whole screen for the roster */
@@ -334,8 +342,10 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .rsres a:hover .rsn{text-decoration:underline}.rsn{font-weight:600;overflow-wrap:break-word}.rsn.r{text-align:right}.rss{font:800 20px/1 "Saira Condensed",sans-serif;white-space:nowrap;padding:0 4px}
 .rsh{margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}.rsh>div{background:var(--soft);border-radius:8px;padding:8px 10px}.rsh dt{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700}.rsh dd{margin:2px 0 0;font-weight:600}.rsh a{text-decoration:none}.rsh a:hover{text-decoration:underline}
 .calside{display:none}
-@media(min-width:1760px){.calside:not([hidden]){display:block;position:fixed;z-index:5;top:calc(var(--toph,60px) + 16px);right:max(16px,calc((100vw - 1240px) / 2 - 262px));width:250px;max-height:calc(100vh - var(--toph,60px) - 32px);overflow-y:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}}
-.calside h3{font-size:17px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:10px}
+@media(min-width:1760px){.calside:not([hidden]){display:block;position:fixed;z-index:5;top:calc(var(--toph,60px) + 16px);right:max(16px,calc((100vw - 1240px) / 2 - 262px));width:250px;max-height:calc(100vh - var(--toph,60px) - 32px);overflow-y:auto;scrollbar-width:thin;padding:0;border:0;background:none}
+  .calside .sbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px)}.calside .sbox+.sbox{margin-top:12px}}
+.calside .sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.calside .sh a{white-space:nowrap;flex:none}
+.calside h3{font-size:17px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0}.calside .sbox>h3{margin-bottom:10px}
 .cal.blk{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px 22px;align-items:start}@container (max-width:560px){.cal.blk{grid-template-columns:minmax(0,1fr)}}.calcard{container-type:inline-size}
 .calhd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}.calhd b{font:700 18px/1.1 "Saira Condensed",sans-serif;text-transform:capitalize;text-align:center}.cnav{min-width:36px;justify-content:center;font-size:18px;padding:0 8px}
 .cdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.cw{text-align:center;font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;padding:2px 0}
@@ -2206,7 +2216,7 @@ function homeBlocks(blk){
     return `<div class="harr"><div><b>Arrange your home page</b><div class="small mute">Drag a block to move it. Drag its side edge (or press Half / Full) to change its width: two half-width blocks sit side by side. Only you see this layout.</div></div><div class="row"><button type="button" class="btn sm" data-act="homeReset">Reset</button><button type="button" class="btn sm pri" data-act="homeDone">Done</button></div></div>
     <div class="hlist edit" id="hList">${items.map(one).join('')}</div>`;
   }
-  const vis=items.filter(([k])=>!hide.includes(k)&&!(k==='cal'&&calWideMQ.matches));let col=0;   // wide screens: the calendar is at the right edge instead
+  const vis=items.filter(([k])=>!hide.includes(k)&&!(calWideMQ.matches&&(k==='cal'||k==='todo'||k==='mine')));let col=0;   // wide screens: todo sits left below My team, calendar & upcoming matches sit right
   const out=vis.map(([k,h],i)=>{let w=homeWide(k,size);
     if(!w&&col===0&&!(vis[i+1]&&!homeWide(vis[i+1][0],size)))w=true;   // a half-width block with nothing beside it fills its row
     col=w?0:1-col;return `<div class="hblk${w?' w2':''}" data-k="${k}">${h}</div>`}).join('');
@@ -2325,10 +2335,14 @@ function calWidget(where){   // where: 'edge' (the right edge) or 'blk' (a home 
     ${jumpDates.length?`<div class="cal-up"><div class="cal-up-h">${otherDates.length?'Other upcoming match days':'Other match days'}</div><div class="cal-up-list">${jumpDates.map(ds=>{const n=(by.get(ds)||[]).length;return `<button type="button" class="cal-up-btn" data-act="calJump" data-id="${ds}">${esc(fmtDay(ds))}<span class="tiny mute">${n}</span></button>`}).join('')}</div></div>`:''}</div></div>`;
 }
 const calBlock=()=>`<section class="card calcard"><h3 style="margin-bottom:8px">Match calendar</h3>${calWidget('blk')}</section>`;
-function renderCalSide(r){   // the calendar at the right edge of wide screens, on the home page only
+function renderCalSide(r){   // right edge on wide screens (home page only): Match calendar, and below it Your upcoming matches
   const el=$('#calSide');if(!el)return;
-  const on=r.v==='home'&&calWideMQ.matches&&!homeEdit&&S.ready.size>=COLS.length&&!S.failed&&!homePrefs().hide.includes('cal');
-  el.hidden=!on;el.innerHTML=on?`<h3>Match calendar</h3>${calWidget('edge')}`:'';
+  const ok=r.v==='home'&&calWideMQ.matches&&!homeEdit&&S.ready.size>=COLS.length&&!S.failed;
+  const hide=ok?homePrefs().hide:[];
+  const calHtml=ok&&!hide.includes('cal')?`<section class="sbox" aria-label="Match calendar"><h3>Match calendar</h3>${calWidget('edge')}</section>`:'';
+  const upHtml=ok&&!hide.includes('mine')?upcomingSideCard():'';
+  const html=calHtml+upHtml;
+  el.hidden=!html;el.innerHTML=html;
 }
 /* ---------- "put it on your home screen": the site installs as an app (manifest.webmanifest) ---------- */
 let installEv=null;
@@ -5332,8 +5346,7 @@ const cklFold={};   // team id → open/closed as the coach left it (this visit 
 document.addEventListener('click',e=>{const d=e.target.closest?.('details[data-ckl]>summary')?.parentElement;if(d)cklFold[d.dataset.ckl]={open:!d.open,ok:d.dataset.ok==='1'}});   // a click, not 'toggle': drawing the page with open fires that too
 /* ---------- coach to-do on the home page ---------- */
 function nextAdvCost(p){const n=(p.adv||[]).length;return n<6?num((cfg().adv.rp||[])[Math.min(n,5)]):0}
-function todoCard(){
-  const mine=sideTeams();if(!mine.length)return '';
+function todoItems(mine){
   const d=derive(),items=[];
   for(const t of mine){
     const pre=mine.length>1?`<b>${esc(t.name)}</b>: `:'';
@@ -5349,17 +5362,39 @@ function todoCard(){
     if((t.inducements||[]).length)items.push([`${pre}Inducements are still listed: clear them after the game they were bought for`,'#team-'+t.id,'Open']);
     if(teamMoney(t).treasury<0&&started())items.push([`${pre}The treasury is ${fmtK(teamMoney(t).treasury)}`,'#games-'+t.id,'Check']);
   }
+  return items;
+}
+function todoCard(){
+  const mine=sideTeams();if(!mine.length)return '';
+  const items=todoItems(mine);
   return `<section class="card todo"><div class="row between"><h3>Available actions &amp; info</h3>${mine.length===1?`<a class="small" href="#team-${esc(mine[0].id)}">${esc(mine[0].name)} →</a>`:''}</div>
   ${items.length?`<ul>${items.slice(0,12).map(([h,href,b])=>`<li><span>${h}</span><a class="btn sm" href="${esc(href)}">${esc(b)}</a></li>`).join('')}</ul>${items.length>12?`<p class="tiny mute">…and ${items.length-12} more.</p>`:''}`:'<p class="small mute" style="margin:6px 0 0">All done. Nothing needs your attention right now.</p>'}</section>`;
 }
+function todoSideCard(){
+  const mine=sideTeams();if(!mine.length)return '';
+  const items=todoItems(mine);
+  return `<section class="sbox stodo" aria-label="Available actions &amp; info"><div class="sh"><h3>Available actions &amp; info</h3></div>
+  ${items.length?`<ul>${items.slice(0,10).map(([h,href,b])=>`<li><span>${h}</span><a class="btn xs" href="${esc(href)}">${esc(b)}</a></li>`).join('')}</ul>${items.length>10?`<p class="tiny mute" style="margin:6px 0 0">…and ${items.length-10} more.</p>`:''}`:'<p class="small mute" style="margin:0">All done. Nothing needs your attention right now.</p>'}</section>`;
+}
+function myUpcomingList(mine){
+  const ids=new Set(mine.map(t=>t.id)),d=derive();
+  return d.allMs.filter(m=>!m.archived&&m.status!=='played'&&(ids.has(m.home)||ids.has(m.away))).sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)).slice(0,5);
+}
 function myUpcomingCard(){   // the signed-in coach's next games, next to the to-do list
   const mine=sideTeams();if(!mine.length)return '';
-  const ids=new Set(mine.map(t=>t.id)),d=derive();
-  const up=d.allMs.filter(m=>!m.archived&&m.status!=='played'&&(ids.has(m.home)||ids.has(m.away))).sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)).slice(0,5);
+  const up=myUpcomingList(mine);
   const row=m=>{const live=m.live&&m.live.on,ph=mPhase(m),href=live?'#live-'+m.id:ph==='post'?'#post-'+m.id:canMatch(m)?'#pre-'+m.id:'#match-'+m.id,b=live?'Watch':ph==='post'?'Post-game':canMatch(m)?'Pre-game':'Open';
     return `<li><a class="upm" href="#match-${esc(m.id)}" title="Open the match page">${live?'<span class="livepill sm">Live</span> ':''}${crest(T(m.home),22)}<b>${esc(tname(m.home))}</b> v ${crest(T(m.away),22)}<b>${esc(tname(m.away))}</b><span class="small mute"> · ${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a><a class="btn sm" href="${esc(href)}">${b}</a></li>`};
   return `<section class="card todo"><div class="row between"><h3>Your upcoming matches</h3><a class="small" href="#fixtures">All matches →</a></div>
   ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:6px 0 0">No matches scheduled for your team yet.</p>'}</section>`;
+}
+function upcomingSideCard(){
+  const mine=sideTeams();if(!mine.length)return '';
+  const up=myUpcomingList(mine);
+  const row=m=>{const live=m.live&&m.live.on,ph=mPhase(m),href=live?'#live-'+m.id:ph==='post'?'#post-'+m.id:canMatch(m)?'#pre-'+m.id:'#match-'+m.id,b=live?'Watch':ph==='post'?'Post-game':canMatch(m)?'Pre-game':'Open';
+    return `<li><a class="smtop" href="#match-${esc(m.id)}" title="Open the match page"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${esc(tname(m.home))}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${esc(tname(m.away))}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
+  return `<section class="sbox smine" aria-label="Your upcoming matches"><div class="sh"><h3>Your upcoming matches</h3><a class="tiny" href="#fixtures">All →</a></div>
+  ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:0">No matches scheduled for your team yet.</p>'}</section>`;
 }
 /* ---------- "My team" sidebar: own teams' roster and upcoming games ---------- */
 const SHIELD='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 2 3.5 4.2v5.3c0 4 2.8 6.9 6.5 8.5 3.7-1.6 6.5-4.5 6.5-8.5V4.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
@@ -5371,6 +5406,9 @@ function renderSide(){
   const ok=S.db&&S.ready.size>=COLS.length,mine=ok?sideTeams():[],lists=ok?listGroups(sideLists()):[];
   if(!mine.length&&!lists.length){el.hidden=true;el.innerHTML='';sideOpen(false);return}
   el.hidden=false;
+  const r=route(),wideHome=r.v==='home'&&calWideMQ.matches&&!homeEdit,hide=wideHome?homePrefs().hide:[];
+  const showMineRight=wideHome&&mine.length&&!hide.includes('mine');
+  const showTodoLeft=wideHome&&mine.length&&!hide.includes('todo');
   const ids=new Set(mine.map(t=>t.id)),h=location.hash||'#home',cur=x=>h===x?' aria-current="page"':'';
   const up=derive().allMs.filter(m=>!m.archived&&m.status!=='played'&&(ids.has(m.home)||ids.has(m.away))).sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)).slice(0,6);
   const team=t=>`<div class="sec" style="margin-top:12px"><a class="steam" href="#team-${esc(t.id)}">${crest(t,36)}<div><b>${esc(t.name)}</b><span>${esc(t.race||'')}</span></div></a>
@@ -5382,9 +5420,10 @@ function renderSide(){
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
     return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)}><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${esc(tname(opp))}</span></span><span class="meta">${mine.length>1?esc(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
   el.innerHTML=(mine.length?`<section class="sbox" aria-label="My team${mine.length>1?'s':''}"><div class="sh"><h3>My team${mine.length>1?'s':''}</h3>${X}</div>${mine.map(team).join('')}
-  <h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}</section>`:'')
+  ${showMineRight?'':`<h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`}</section>`:'')
   +(lists.length?`<section class="sbox" aria-label="My team lists"><div class="sh"><h3>My team lists</h3>${mine.length?'':X}</div>${lists.slice(0,6).map(list).join('')}
-  <a class="smore" href="#lists">${lists.length>6?`All ${lists.length} team lists`:'All team lists'} →</a></section>`:'');
+  <a class="smore" href="#lists">${lists.length>6?`All ${lists.length} team lists`:'All team lists'} →</a></section>`:'')
+  +(showTodoLeft?todoSideCard():'');
 }
 function sideOpen(on){
   const el=$('#side'),bk=$('#sideBack');if(!el)return;
