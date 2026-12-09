@@ -886,7 +886,7 @@ function vTeam(id,tab='team'){
   const bpic=t.bannerPic&&(!pics.length||pics.includes(t.bannerPic))?t.bannerPic:'';
   const top=`${backBtn('#teams','Teams')}
   <div class="teamhead th${bpic?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${bpic?`<div class="thbg" aria-hidden="true" style="--bpos:${esc(t.bannerPos||'center')}">${picImg(bpic,'thbg-img')}</div>`:''}${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${mottoBox('team',t,canTeam(id))}${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
-  <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button>${adminUI()?`<button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button>`:''}</div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Logo</button><button class="btn sm" data-act="teamPhotos" data-id="${esc(id)}">${ICO.camera}Photos${pics.length?` (${pics.length})`:''}</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}" title="Download printable roster PDF">${ICO.printer}Roster PDF</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}" title="Copy roster as plain text">${ICO.copy}Copy text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete</button>`:''}</div></div>
+  <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button>${adminUI()?`<button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button>`:''}</div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Logo</button><button class="btn sm" data-act="teamPhotos" data-id="${esc(id)}">${ICO.camera}Photos${pics.length?` (${pics.length})`:''}</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}" title="Download printable roster PDF">${ICO.printer}Roster PDF</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}" title="Copy roster as plain text">${ICO.copy}Copy text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="resetTeam" data-id="${esc(id)}" title="Reset team to a fresh starting roster (keeps name, logo, motto &amp; notes; purges players, matches &amp; treasury)">${ICO.reroll}Reset</button><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete</button>`:''}</div></div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">Matches</h2>${ms.length?`<div class="round"${roundMk(ms)}>${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
@@ -1034,7 +1034,7 @@ function vRecords(){   // all-time bests: every season and every kind of game
   const game=m=>`<a href="#match-${esc(m.id)}">${esc(tname(m.home))} ${int0(m.hs)}–${int0(m.as)} ${esc(tname(m.away))}</a> <span class="tiny mute">${when(m)}</span>`;
   const who=pid=>{const tid=P(pid)?.teamId;return `${plink(pid)} <span class="small mute">(${T(tid)?`<a class="ltm" href="#team-${esc(tid)}">${esc(tname(tid))}</a>`:esc(tname(tid))})</span>`};
   const n=(w,ws)=>v=>v===1?w:ws;
-  const card=(title,r,unit,cls='',ic='')=>`<div class="card glass rec${cls?' '+cls:''}"><h4>${ic?hico(ic,esc(title),cls==='blood'?'blood-i':cls==='pitch-top'?'pitch-i':''):esc(title)}</h4>${r?`<div class="recv"><b>${r.v}</b><span>${unit(r.v)}</span></div><ul>${r.L.map(x=>`<li>${x.h}</li>`).join('')}</ul>${r.more>0?`<p class="tiny mute" style="margin:4px 0 0">…and ${r.more} more on ${r.v}.</p>`:''}`:'<p class="small mute" style="margin:6px 0 0">Not set yet.</p>'}</div>`;
+  const card=(title,r,unit,cls='')=>`<div class="card lcol rec${cls?' '+cls:''}"><h4>${esc(title)}</h4>${r?`<div class="recv"><b>${r.v}</b><span>${unit(r.v)}</span></div><ul>${r.L.map(x=>`<li>${x.h}</li>`).join('')}</ul>${r.more>0?`<p class="tiny mute" style="margin:4px 0 0">…and ${r.more} more on ${r.v}.</p>`:''}`:'<p class="small mute" style="margin:6px 0 0">Not set yet.</p>'}</div>`;
   // one player, one game
   const pg={td:[],cas:[],spp:[],cp:[]};
   for(const m of G)for(const [pid,st] of Object.entries(m.stats||{})){if(!P(pid))continue;const brute=!!T(P(pid).teamId)?.brutes,h=`${who(pid)}<div>${game(m)}</div>`;
@@ -1059,12 +1059,12 @@ function vRecords(){   // all-time bests: every season and every kind of game
   const team=k=>Object.entries(tm).filter(([id])=>T(id)).map(([id,x])=>({v:x[k],h:tl(id,18)}));
   const champs=(Array.isArray(c.seasons)?c.seasons:[]).filter(x=>x&&x.table&&x.table[0]).slice().reverse();
   const sec=(t,cards)=>`<h3 class="rech">${t}</h3><div class="grid g3">${cards.join('')}</div>`;
-  return `<div class="row between"><h2>${hico('trophy','League records')}</h2>${statsSubNav('records')}</div><p class="mute small">All-time bests from every season and every kind of game (league, playoffs and friendlies).</p>
-  ${champs.length?`<h3 class="rech">Champions</h3><div class="card glass gold-top"><ul class="champs">${champs.map(x=>`<li>${trophySvg(TROPHY[0],22)}<b>${esc(x.name)}</b><span>${T(x.table[0].id)?tl(x.table[0].id,18):esc(x.table[0].name)}</span><span class="tiny mute">top of the final table, ${int0(x.table[0].pts)} points</span></li>`).join('')}</ul></div>`:''}
-  ${sec('In one game: players',[card('Most touchdowns',best(pg.td),n('touchdown','touchdowns'),'pitch-top','ball'),card('Most casualties caused',best(pg.cas),n('casualty','casualties'),'blood','skull'),card('Most SPP earned',best(pg.spp),()=>'SPP','gold-top','star'),card('Most completed passes',best(pg.cp),n('pass','passes'),'','pass')])}
-  ${sec('In one game: teams',[card('Biggest win',best(tg.win),n('touchdown margin','touchdown margin'),'gold-top','trophy'),card('Most touchdowns scored',best(tg.td),n('touchdown','touchdowns'),'pitch-top','ball'),card('Most casualties caused',best(tg.cas),n('casualty','casualties'),'blood','skull'),card('Highest-scoring game',best(tg.tot),n('touchdown in all','touchdowns in all'),'pitch-top','ball')])}
-  ${sec('Careers',[card('Most Star Player Points',best(car('spp')),()=>'SPP','gold-top','star'),card('Most touchdowns',best(car('td')),n('touchdown','touchdowns'),'pitch-top','ball'),card('Deadliest player',best(car('cas')),n('casualty caused','casualties caused'),'blood','skull'),card('Most MVP awards',best(car('mvp')),n('MVP','MVPs'),'gold-top','trophy'),card('Most games played',best(car('gp')),n('game','games'),'','whistle')])}
-  ${sec('Teams, all time',[card('Longest winning run',best(runs('bw')),n('win in a row','wins in a row'),'gold-top','trophy'),card('Longest unbeaten run',best(runs('bu')),n('game without a defeat','games without a defeat'),'','shield'),card('Most wins',best(team('w')),n('win','wins'),'gold-top','trophy'),card('Most casualties caused',best(team('cas')),n('casualty','casualties'),'blood','skull'),card('Most players lost',best(team('dead')),n('player killed','players killed'),'blood','skull')])}`;
+  return `<div class="row between"><h2>League records</h2>${statsSubNav('records')}</div><p class="mute small">All-time bests from every season and every kind of game (league, playoffs and friendlies).</p>
+  ${champs.length?`<h3 class="rech">Champions</h3><div class="card pnote honour"><ul class="champs">${champs.map(x=>`<li>${trophySvg(TROPHY[0],22)}<b>${esc(x.name)}</b><span>${T(x.table[0].id)?tl(x.table[0].id,18):esc(x.table[0].name)}</span><span class="tiny mute">top of the final table, ${int0(x.table[0].pts)} points</span></li>`).join('')}</ul></div>`:''}
+  ${sec('In one game: players',[card('Most touchdowns',best(pg.td),n('touchdown','touchdowns'),'pitch-top'),card('Most casualties caused',best(pg.cas),n('casualty','casualties'),'blood'),card('Most SPP earned',best(pg.spp),()=>'SPP','gold-top'),card('Most completed passes',best(pg.cp),n('pass','passes'))])}
+  ${sec('In one game: teams',[card('Biggest win',best(tg.win),n('touchdown margin','touchdown margin'),'gold-top'),card('Most touchdowns scored',best(tg.td),n('touchdown','touchdowns'),'pitch-top'),card('Most casualties caused',best(tg.cas),n('casualty','casualties'),'blood'),card('Highest-scoring game',best(tg.tot),n('touchdown in all','touchdowns in all'),'pitch-top')])}
+  ${sec('Careers',[card('Most Star Player Points',best(car('spp')),()=>'SPP','gold-top'),card('Most touchdowns',best(car('td')),n('touchdown','touchdowns'),'pitch-top'),card('Deadliest player',best(car('cas')),n('casualty caused','casualties caused'),'blood'),card('Most MVP awards',best(car('mvp')),n('MVP','MVPs'),'gold-top'),card('Most games played',best(car('gp')),n('game','games'))])}
+  ${sec('Teams, all time',[card('Longest winning run',best(runs('bw')),n('win in a row','wins in a row'),'gold-top'),card('Longest unbeaten run',best(runs('bu')),n('game without a defeat','games without a defeat')),card('Most wins',best(team('w')),n('win','wins'),'gold-top'),card('Most casualties caused',best(team('cas')),n('casualty','casualties'),'blood'),card('Most players lost',best(team('dead')),n('player killed','players killed'),'blood')])}`;
 }
 function statsSubNav(active){
   const tabs=[['stats','Overview'],['stats-skills','Skills<span class="wide"> &amp; Players</span>'],['stats-teams','Teams<span class="wide"> &amp; Meta</span>'],['leaders','Leaders'],['records','Records']];
@@ -1210,7 +1210,7 @@ function statsData(){
 }
 function vStats(sub='overview'){
   const X=statsData(),activeTab=sub==='skills'?'stats-skills':sub==='teams'?'stats-teams':'stats';
-  const hdr=(title,desc)=>`<div class="row between"><h2>${hico('trophy',title)}</h2>${statsSubNav(activeTab)}</div>
+  const hdr=(title,desc)=>`<div class="row between"><h2>${title}</h2>${statsSubNav(activeTab)}</div>
   <p class="mute small">${desc}${X.d.view?` Viewing ${esc(X.d.view)}.`:''}</p>`;
   const skBar=(s,max,extra)=>{const info=skInfo(s.n),cat=info?SKCAT[info.k]:'T',pct=Math.max(4,Math.round(s.tot/(max||1)*100));
     return `<div class="sbar-row"><span class="sbar-lbl">${skIcon(cat)}${info?`<a href="#skill-${info.k}">${esc(s.n)}</a>`:esc(s.n)}${ELITE.has(s.n)?'<span class="pill gold" style="padding:1px 5px;font-size:10px" title="Elite skill">E</span>':''}</span><span class="sbar-trk"><i style="width:${pct}%"></i></span><span class="sbar-val">${extra}</span></div>`};
@@ -1223,25 +1223,25 @@ function vStats(sub='overview'){
     const catTot=Object.values(X.advCats).reduce((a,b)=>a+b,0);
     const cMax=X.topChosen[0]?.tot||1,rMax=X.topRand[0]?.tot||1,allMax=X.topRosterSk[0]?.tot||1;
     return `${hdr('Skills &amp; players','Skill meta across advancements and active rosters, characteristic changes, and player experience.')}
-    <div class="hero sec">${tileHtml(X.nP,`Active players${X.deadPs.length?` · ${X.deadPs.length} dead`:''}`,'helmet')}${tileHtml(X.totAdvSk,`Skills gained (${X.totChosen} chosen · ${X.totRand} random)`,'spark','pitch')}${tileHtml(`+${X.totStatUp} / −${X.totStatDn}`,'Stat upgrades vs lasting drops','star','blood')}${tileHtml(X.nP?fmtK(X.avgPVal):'—',`Avg player value · ${X.avgPSpp} avg SPP`,'tag')}</div>
+    <div class="hero ticker sec">${tileHtml(X.nP,`Active players${X.deadPs.length?` · ${X.deadPs.length} dead`:''}`,'helmet')}${tileHtml(X.totAdvSk,`Skills gained (${X.totChosen} chosen · ${X.totRand} random)`,'spark','pitch')}${tileHtml(`+${X.totStatUp} / −${X.totStatDn}`,'Stat upgrades vs lasting drops','star','blood')}${tileHtml(X.nP?fmtK(X.avgPVal):'—',`Avg player value · ${X.avgPSpp} avg SPP`,'tag')}</div>
     <div class="grid g2 sec">
-      <section class="card glass"><h3>Chosen skills (advancements)</h3>
+      <section class="card sheet"><h3>Chosen skills (advancements)</h3>
         <p class="tiny mute" style="margin:2px 0 0">Skills selected on level-up across all teams (Primary / Secondary).</p>
         ${X.topChosen.length?`<div class="sbars">${X.topChosen.slice(0,12).map(s=>skBar(s,cMax,`${s.tot}${s.sec?` <span class="tiny mute">(${s.sec}S)</span>`:''}`)).join('')}</div>`:'<p class="mute small" style="margin:10px 0 0">No chosen skill advancements recorded yet.</p>'}
       </section>
-      <section class="card glass"><h3>Most common skills in the league</h3>
+      <section class="card sheet"><h3>Most common skills in the league</h3>
         <p class="tiny mute" style="margin:2px 0 0">Gained skills (chosen + random) currently on active rosters, excluding innate starting skills.</p>
         ${X.topRosterSk.length?`<div class="sbars">${X.topRosterSk.slice(0,12).map(s=>skBar(s,allMax,`${s.tot} <span class="tiny mute">(${Math.round(s.tot/(X.nP||1)*100)}%)</span>`)).join('')}</div>`:'<p class="mute small" style="margin:10px 0 0">No gained skills on active rosters yet.</p>'}
       </section>
     </div>
     <div class="grid g2 sec">
-      <section class="card glass"><h3>Random skills rolled</h3>
+      <section class="card sheet"><h3>Random skills rolled</h3>
         ${X.topRand.length?`<div class="sbars">${X.topRand.slice(0,10).map(s=>skBar(s,rMax,s.tot)).join('')}</div>`:'<p class="mute small" style="margin:8px 0 0">No random skills rolled yet.</p>'}
         ${catTot?`<h4 style="margin:16px 0 4px">Advancements by category</h4>
         <div class="stkbar">${catDefs.filter(([k])=>X.advCats[k]>0).map(([k,nm,c])=>`<i style="width:${(X.advCats[k]/catTot*100).toFixed(1)}%;background:${c}" title="${nm}: ${X.advCats[k]}"></i>`).join('')}</div>
         <div class="stkleg">${catDefs.filter(([k])=>X.advCats[k]>0).map(([k,nm,c])=>`<span><em style="background:${c}"></em>${nm} ${X.advCats[k]}</span>`).join('')}</div>`:''}
       </section>
-      <section class="card glass"><h3>Characteristics: upgrades vs injuries</h3>
+      <section class="card pnote"><h3>Characteristics: upgrades vs injuries</h3>
         <p class="tiny mute" style="margin:2px 0 0">Permanent stat increments from advancements vs permanent stat drops from lasting injuries.</p>
         <div class="statgrid">${[['ma','MA'],['st','ST'],['ag','AG'],['pa','PA'],['av','AV']].map(([k,lbl])=>`<div class="statcol"><span class="sk-k">${lbl}</span><span class="sk-up" title="+1 ${lbl} advancements">+${X.statInc[k]||0}</span><span class="sk-dn" title="−1 ${lbl} lasting injuries">−${X.statDec[k]||0}</span></div>`).join('')}</div>
         <h3 style="margin-top:18px">Player experience tiers</h3>
@@ -1249,9 +1249,9 @@ function vStats(sub='overview'){
           return `<div class="sbar-row"><span class="sbar-lbl"><span>${esc(lbl)}</span></span><span class="sbar-trk gold"><i style="width:${pct}%"></i></span><span class="sbar-val">${n} <span class="tiny mute">(${Math.round(n/X.nP*100)}%)</span></span></div>`}).join('')}</div>`:'<p class="mute small" style="margin:8px 0 0">No active players yet.</p>'}
       </section>
     </div>
-    ${X.topValPs.length?`<section class="card glass sec"><h3>Most valuable active players</h3>
+    ${X.topValPs.length?`<section class="card sheet sec"><h3>Most valuable active players</h3>
       <div class="mvplist">${X.topValPs.map((p,i)=>{const t=T(p.teamId),x=pst(p.id),spp=x.spp+num(p.sppAdj),nAdv=(p.adv||[]).length;
-        return `<a class="mvprow" href="#player-${esc(p.id)}"><span class="mvp-l"><span class="pill" style="min-width:26px;justify-content:center">${i+1}</span>${crest(t,24)}<span class="mvp-n"><b>${esc(p.name||'Unnamed')}</b> <span class="tiny mute">${esc(p.pos||'')} · ${esc(tname(p.teamId))}${nAdv?` · ${nAdv} adv`:''}</span></span>${pTierBadge(spp,true)}</span><span class="mvp-v">${fmtK(pValue(p))}</span></a>`}).join('')}</div>
+        return `<a class="mvprow" href="#player-${esc(p.id)}"><span class="mvp-l"><span class="mvp-rk">${i+1}</span>${crest(t,24)}<span class="mvp-n"><b>${esc(p.name||'Unnamed')}</b> <span class="tiny mute">${esc(p.pos||'')} · ${esc(tname(p.teamId))}${nAdv?` · ${nAdv} adv`:''}</span></span>${pTierBadge(spp,true)}</span><span class="mvp-v">${fmtK(pValue(p))}</span></a>`}).join('')}</div>
     </section>`:''}`;
   }
 
@@ -1267,16 +1267,16 @@ function vStats(sub='overview'){
     const armoured=withStat.slice().sort((a,b)=>b.avgStat.av-a.avgStat.av)[0];
     const tableRows=X.teamRows.slice().sort((a,b)=>b.x.p-a.x.p||b.m.tv-a.m.tv||String(a.t.name).localeCompare(String(b.t.name)));
     return `${hdr('Teams &amp; meta','Team values, roster economics, average statlines, sideline staff, and the season morgue.')}
-    <div class="hero sec">${tileHtml(X.nT?fmtK(X.avgTV):'—',`Average team value${X.nT?` (${fmtK(X.minTV)}–${fmtK(X.maxTV)})`:''}`,'scales','pitch')}${tileHtml(X.nT?fmtK(X.avgCTV):'—','Average current TV (next game)','shield')}${tileHtml(X.nT?fmtK(X.avgTr):'—',`${COIN}Avg treasury · ${fmtK(X.trSum)} total`,'tag')}${tileHtml(X.avgRos,`Avg roster size · ${X.avgRR} RR · ${X.avgFans} fans`,'helmet')}</div>
+    <div class="hero ticker sec">${tileHtml(X.nT?fmtK(X.avgTV):'—',`Average team value${X.nT?` (${fmtK(X.minTV)}–${fmtK(X.maxTV)})`:''}`,'scales','pitch')}${tileHtml(X.nT?fmtK(X.avgCTV):'—','Average current TV (next game)','shield')}${tileHtml(X.nT?fmtK(X.avgTr):'—',`${COIN}Avg treasury · ${fmtK(X.trSum)} total`,'tag')}${tileHtml(X.avgRos,`Avg roster size · ${X.avgRR} RR · ${X.avgFans} fans`,'helmet')}</div>
     <div class="grid g2 sec">
-      <section class="card glass"><h3>Team value ladder</h3>
+      <section class="card sheet"><h3>Team value ladder</h3>
         <p class="tiny mute" style="margin:2px 0 0">Full bar = TV, solid fill = Current TV (excl. MNG). Gold line = league average (${fmtK(X.avgTV)}).</p>
         ${tvSort.length?`<div class="tvlad">${tvSort.map(r=>{const tvP=Math.round(r.m.tv/topTV*100),ctvP=Math.round(r.m.ctv/topTV*100);
           return `<div class="tvrow"><span class="sbar-lbl">${crest(r.t,18)}<a href="#team-${esc(r.t.id)}">${esc(r.t.name)}</a></span><span class="tvtrk" title="${esc(r.t.name)}: TV ${fmtK(r.m.tv)}, CTV ${fmtK(r.m.ctv)}"><i class="tvbar" style="width:${tvP}%"></i><i class="tvctv" style="width:${ctvP}%"></i>${X.nT>1?`<span class="tvavg-mk" style="left:${avgPct}%" title="League avg TV: ${fmtK(X.avgTV)}"></span>`:''}</span><span class="sbar-val">${fmtK(r.m.tv)}${r.m.ctv!==r.m.tv?` <span class="tiny mute">(${fmtK(r.m.ctv)})</span>`:''}</span></div>`}).join('')}</div>`:'<p class="mute small" style="margin:10px 0 0">No active teams yet.</p>'}
       </section>
-      <section class="card glass"><h3>League average player profile</h3>
+      <section class="card pnote almanac"><h3>League average player profile</h3>
         ${X.lgAvgStat?`<div class="avgline">${[['MA',X.lgAvgStat.ma],['ST',X.lgAvgStat.st],['AG',X.lgAvgStat.ag],['PA',X.lgAvgStat.pa],['AV',X.lgAvgStat.av]].map(([k,v])=>`<div class="avgbox"><i>${k}</i><b>${v}</b></div>`).join('')}</div>
-        <div class="supgrid" style="margin-top:12px">
+        <div class="supgrid" style="margin-top:14px">
           ${fastest?`<div class="supcard"><span class="sup-k">Fastest team<span>Avg MA</span></span><span class="sup-v">${fastest.avgStat.ma.toFixed(1)} MA</span><span class="sup-w">${tl(fastest.t.id,18)}</span></div>`:''}
           ${strongest?`<div class="supcard"><span class="sup-k">Strongest team<span>Avg ST</span></span><span class="sup-v">${strongest.avgStat.st.toFixed(2)} ST</span><span class="sup-w">${tl(strongest.t.id,18)}</span></div>`:''}
           ${agile?`<div class="supcard"><span class="sup-k">Most agile<span>Avg AG</span></span><span class="sup-v">${agile.avgStat.ag.toFixed(2)}+ AG</span><span class="sup-w">${tl(agile.t.id,18)}</span></div>`:''}
@@ -1291,9 +1291,9 @@ function vStats(sub='overview'){
         </div>
       </section>
     </div>
-    ${tableRows.length?`<section class="card glass sec"><h3 style="margin-bottom:8px">Team breakdown</h3><div class="scroll"><table><thead><tr><th>Team</th><th class="n">P</th><th class="n">W-D-L</th><th class="n">Win%</th><th class="n">TD/g</th><th class="n">CAS/g</th><th class="n">Net CAS</th><th class="n">Inj</th><th class="n">Ros</th><th class="n">RR</th><th class="n">Treasury</th><th class="n">CTV</th><th class="n">TV</th></tr></thead><tbody>${tableRows.map(r=>{const wp=r.x.p?Math.round((r.x.w+r.x.d*0.5)/r.x.p*100)+'%':'–',nc=r.x.cf-r.x.ca;
+    ${tableRows.length?`<section class="card sheet sec"><h3 style="margin-bottom:8px">Team breakdown</h3><div class="scroll"><table><thead><tr><th>Team</th><th class="n">P</th><th class="n">W-D-L</th><th class="n">Win%</th><th class="n">TD/g</th><th class="n">CAS/g</th><th class="n">Net CAS</th><th class="n">Inj</th><th class="n">Ros</th><th class="n">RR</th><th class="n">Treasury</th><th class="n">CTV</th><th class="n">TV</th></tr></thead><tbody>${tableRows.map(r=>{const wp=r.x.p?Math.round((r.x.w+r.x.d*0.5)/r.x.p*100)+'%':'–',nc=r.x.cf-r.x.ca;
       return `<tr><td>${tl(r.t.id)}<div class="tiny mute">${esc(r.t.race||'')}${r.t.coach?' · '+esc(r.t.coach):''}</div></td><td class="n">${r.x.p}</td><td class="n" style="white-space:nowrap">${r.x.w}-${r.x.d}-${r.x.l}</td><td class="n">${wp}</td><td class="n">${r.x.p?(r.x.tf/r.x.p).toFixed(2):'–'}</td><td class="n">${r.x.p?(r.x.cf/r.x.p).toFixed(2):'–'}</td><td class="n" style="color:${nc>0?'var(--win)':nc<0?'var(--red)':'var(--mute)'}">${r.x.p?(nc>0?'+':'')+nc:'–'}</td><td class="n">${r.x.inj}</td><td class="n">${r.m.count}</td><td class="n">${r.rr}</td><td class="n">${fmtK(r.m.treasury)}</td><td class="n">${fmtK(r.m.ctv)}</td><td class="n"><b>${fmtK(r.m.tv)}</b></td></tr>`}).join('')}</tbody></table></div></section>`:''}
-    <section class="card glass sec blood"><h3>${hico('skull','The morgue — fallen players')}</h3>
+    <section class="card sheet blood sec"><h3>The morgue</h3>
       ${X.deadPs.length?`<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Player</th><th>Team</th><th>Position</th><th class="n">Career SPP</th><th class="n">Value lost</th></tr></thead><tbody>${X.deadPs.map(p=>`<tr><td>${plink(p.id)}</td><td>${tl(p.teamId,18)}</td><td class="small mute">${esc(p.pos||'')}</td><td class="n">${pst(p.id).spp+num(p.sppAdj)}</td><td class="n"><b>${fmtK(pValue(p))}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="mute small" style="margin:6px 0 0">No players have met Nuffle in the morgue yet this season.</p>'}
     </section>`;
   }
@@ -1311,13 +1311,13 @@ function vStats(sub='overview'){
   const outTot=X.homeWins+X.awayWins+X.draws+X.forf;
   const wxMax=X.weathers[0]?.[1]||1;
   return `${hdr('League statistics','Season overview across all played matches, faction meta, team values, weather, and league highlights.')}
-  <div class="hero sec">${tileHtml(`${X.gp}<span class="mute" style="font-size:.55em">${X.pend?' / '+(X.gp+X.pend):''}</span>`,`Matches played${X.gp?` · ${X.gp-X.draws-X.forf}W ${X.draws}D${X.forf?` · ${X.forf} conc.`:''}`:''}`,'whistle')}${tileHtml(X.nT?fmtK(X.avgTV):'—',`Avg team value${X.nT?` · CTV ${fmtK(X.avgCTV)}`:''}`,'scales','pitch')}${tileHtml(X.tds,`Touchdowns (${tdAvg}/game)`,'ball','pitch')}${tileHtml(X.cas,`Casualties (${casAvg}/game)`,'skull','blood')}${tileHtml(X.deaths,`Deaths · ${X.injs} lasting/MNG`,'bandage','blood')}${tileHtml(X.fouls+X.surfs+X.sents,`Fouls (${X.fouls}) · Surfs (${X.surfs}) · Sent off (${X.sents})`,'swords')}</div>
+  <div class="hero ticker st-k6 sec">${tileHtml(`${X.gp}<span class="mute" style="font-size:.55em">${X.pend?' / '+(X.gp+X.pend):''}</span>`,`Matches played${X.gp?` · ${X.gp-X.draws-X.forf}W ${X.draws}D${X.forf?` · ${X.forf} conc.`:''}`:''}`,'whistle')}${tileHtml(X.nT?fmtK(X.avgTV):'—',`Avg team value${X.nT?` · CTV ${fmtK(X.avgCTV)}`:''}`,'scales','pitch')}${tileHtml(X.tds,`Touchdowns (${tdAvg}/game)`,'ball','pitch')}${tileHtml(X.cas,`Casualties (${casAvg}/game)`,'skull','blood')}${tileHtml(X.deaths,`Deaths · ${X.injs} lasting/MNG`,'bandage','blood')}${tileHtml(X.fouls+X.surfs+X.sents,`Fouls (${X.fouls}) · Surfs (${X.surfs}) · Sent off (${X.sents})`,'swords')}</div>
   <div class="grid g2 sec">
-    <section class="card glass"><div class="row between"><h3>Team distribution</h3><a class="tiny" href="#stats-teams">Teams &amp; meta →</a></div>
+    <section class="card sheet"><div class="row between"><h3>Team distribution</h3><a class="tiny" href="#stats-teams">Teams &amp; meta →</a></div>
       ${X.races.length?`<div class="donut-wrap">${statsDonut(X.races,String(X.nT),X.races.length===1?'1 faction':X.races.length+' factions')}<div class="donut-leg">${X.races.map((r,i)=>`<div class="donut-item"><span class="donut-dot" style="background:${ST_PAL[i%ST_PAL.length]}"></span><span class="donut-nm">${TEAMS[r.rk]?`<a href="#race-${esc(r.rk)}">${esc(r.n)}</a>`:esc(r.n)}</span><span class="tiny mute">${r.p?`${r.w}-${r.d}-${r.l}`:''}</span><span class="sbar-val">${r.v} <span class="tiny mute">(${Math.round(r.v/X.nT*100)}%)</span></span></div>`).join('')}</div></div>
       ${X.affs.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)"><span class="tiny mute" style="font-weight:600">Leagues:</span>${X.affs.map(([nm,c])=>`<span class="pill">${esc(nm)} <b>${c}</b></span>`).join('')}</div>`:''}`:'<p class="mute small" style="margin:8px 0 0">No active teams registered yet.</p>'}
     </section>
-    <section class="card glass"><div class="row between"><h3>Match outcomes &amp; events</h3><a class="tiny" href="#leaders">Leaders →</a></div>
+    <section class="card sheet"><div class="row between"><h3>Match outcomes &amp; events</h3><a class="tiny" href="#leaders">Leaders →</a></div>
       ${outTot?`<div class="stkbar">${[[X.homeWins,'Home wins','#2c7a4b'],[X.awayWins,'Away wins','#5a4fa8'],[X.draws,'Draws','#c8962e'],[X.forf,'Conceded','#b8322c']].filter(([v])=>v>0).map(([v,l,c])=>`<i style="width:${(v/outTot*100).toFixed(1)}%;background:${c}" title="${l}: ${v}"></i>`).join('')}</div>
       <div class="stkleg" style="margin-bottom:10px">${[[X.homeWins,'Home wins','#2c7a4b'],[X.awayWins,'Away wins','#5a4fa8'],[X.draws,'Draws','#c8962e'],[X.forf,'Conceded','#b8322c']].filter(([v])=>v>0).map(([v,l,c])=>`<span><em style="background:${c}"></em>${l} ${v}</span>`).join('')}</div>`:''}
       <div class="scroll"><table><tbody>
@@ -1332,16 +1332,16 @@ function vStats(sub='overview'){
     </section>
   </div>
   <div class="grid g2 sec">
-    <section class="card glass"><div class="row between"><h3>Top skills snapshot</h3><a class="tiny" href="#stats-skills">Full skill meta →</a></div>
+    <section class="card sheet"><div class="row between"><h3>Top skills snapshot</h3><a class="tiny" href="#stats-skills">Full skill meta →</a></div>
       ${X.topChosen.length?`<p class="tiny mute" style="margin:2px 0 0">Most-picked advancements (chosen):</p><div class="sbars">${X.topChosen.slice(0,6).map(s=>skBar(s,X.topChosen[0].tot,s.tot)).join('')}</div>`:''}
       ${X.topRosterSk.length?`<p class="tiny mute" style="margin:${X.topChosen.length?'12px':'2px'} 0 0">Most common gained skills on active rosters:</p><div class="sbars">${X.topRosterSk.slice(0,X.topChosen.length?5:8).map(s=>skBar(s,X.topRosterSk[0].tot,`${s.tot} <span class="tiny mute">(${Math.round(s.tot/(X.nP||1)*100)}%)</span>`)).join('')}</div>`:(!X.topChosen.length?'<p class="mute small" style="margin:8px 0 0">No gained skills recorded yet.</p>':'')}
     </section>
-    <section class="card glass"><h3>${hico('flag','Weather &amp; stadiums played')}</h3>
+    <section class="card pnote"><h3>Weather &amp; stadiums</h3>
       ${X.weathers.length?`<div class="sbars">${X.weathers.map(([w,cnt])=>`<div class="sbar-row"><span class="sbar-lbl wx-row">${wxIcon(w,18)}<span>${esc(w)}</span></span><span class="sbar-trk gold"><i style="width:${Math.max(6,Math.round(cnt/wxMax*100))}%"></i></span><span class="sbar-val">${cnt}</span></div>`).join('')}</div>`:'<p class="mute small" style="margin:8px 0 0">Weather is recorded automatically when matches use the pre-game sequence.</p>'}
       ${X.stadiums.length?`<h4 style="margin:14px 0 6px">Unusual playing surfaces</h4><div class="row" style="gap:6px;flex-wrap:wrap">${X.stadiums.map(([st,cnt])=>`${stBadge(st)}${cnt>1?`<span class="tiny mute">×${cnt}</span>`:''}`).join('')}</div>`:''}
     </section>
   </div>
-  ${(bloodiest||clinical||richest||mvpVal)?`<section class="card glass sec"><h3>${hico('star',"Nuffle's almanac — league superlatives")}</h3>
+  ${(bloodiest||clinical||richest||mvpVal)?`<section class="card pnote almanac sec"><h3>Nuffle's almanac</h3>
     <div class="supgrid">
       ${bloodiest&&bloodiest.x.cf>0?`<div class="supcard"><span class="sup-k">Bloodiest team<span>CAS/g</span></span><span class="sup-v">${(bloodiest.x.cf/bloodiest.x.p).toFixed(2)} CAS/g</span><span class="sup-w">${tl(bloodiest.t.id,18)}</span></div>`:''}
       ${clinical&&clinical.x.tf>0?`<div class="supcard"><span class="sup-k">Most clinical attack<span>TD/g</span></span><span class="sup-v">${(clinical.x.tf/clinical.x.p).toFixed(2)} TD/g</span><span class="sup-w">${tl(clinical.t.id,18)}</span></div>`:''}
@@ -1358,7 +1358,7 @@ function vLeaders(){
   const cats=[['spp','Star Player Points'],['td','Touchdowns'],['cas','Casualties'],['cp','Completed passes'],['int','Interceptions'],['mvp','MVP awards'],['gp','Games played']];
   const full=cats.filter(([k])=>leaders(k,1).length),empty=cats.filter(([k])=>!leaders(k,1).length);
   const body=full.length?`<div class="leadgrid sec">${full.map(([k,t])=>leaderList(k,t,10)).join('')}</div>${empty.length?`<div class="lead-empty sec"><span>No entries yet:</span>${empty.map(([,t])=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}`:`<div class="empty sec">No player stats recorded yet.</div>`;
-  return `<div class="row between"><h2>${hico('trophy','League leaders')}</h2>${statsSubNav('leaders')}</div><p class="mute small">All played matches (league, playoffs and friendlies).</p>${body}`;
+  return `<div class="row between"><h2>League leaders</h2>${statsSubNav('leaders')}</div><p class="mute small">All played matches (league, playoffs and friendlies).</p>${body}`;
 }
 function vLeague(){
   const c=cfg();

@@ -1251,10 +1251,55 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
   startLeague:()=>{setView('');startForm()},newSeason:()=>{seasMenu(false);setView('');seasonForm()},resign:id=>resignPlayer(id),letGo:id=>letGo(id),
   async unstartLeague(){if(!await confirmDlg('Reopen team building','Go back to team building? Firing players will refund their hire price again and re-rolls go back to their normal price. Fixtures and seeds are kept.','Reopen'))return;
     try{await put('league','main',{...strip(lg()),started:false,updatedAt:Date.now()});closeDlg();logEv('Reopened team building','#league');toast('Team building reopened.')}catch(e){closeDlg();fail(e)}},
-  async delTeam(id){const t=T(id);const used=[...S.data.matches.values()].some(m=>m.home===id||m.away===id)||[...S.data.brackets.values()].some(b=>(b.seeds||[]).includes(id));
-    if(used){openDlg('Can\'t delete this team',`<p>${esc(t.name)} has matches or a playoff seeding. Mark the team as retired instead (Edit team &amp; staff), or delete those matches first.</p>`,{submit:''});return}
-    if(!await confirmDlg('Delete team','Delete '+t.name+', its roster and its treasury entries? This can\'t be undone.','Delete team'))return;
-    try{clearTimeout(preTimers[id]);delete preTimers[id];await deleteMany('players',roster(id).map(p=>p.id),'Deleting players');await deleteMany('ledger',[...S.data.ledger.values()].filter(e=>e.teamId===id).map(e=>e.id),'Deleting entries');await del('teams',id);closeDlg();location.hash='#teams';toast('Team deleted.')}catch(e){closeDlg();fail(e)}},
+  async delTeam(id){const t=T(id);if(!t)return;
+    const myMs=[...S.data.matches.values()].filter(m=>m.home===id||m.away===id);
+    const playedMs=myMs.filter(m=>m.status==='played'),upMs=myMs.filter(m=>m.status!=='played');
+    const brs=[...S.data.brackets.values()].filter(b=>(b.seeds||[]).includes(id));
+    if(playedMs.length||brs.length){
+      const why=[playedMs.length?`${playedMs.length} played match${playedMs.length===1?'':'es'}`:'',brs.length?'a playoff seeding':''].filter(Boolean).join(' and ');
+      openDlg('Can\'t delete this team',`<p>${esc(t.name)} has ${why}. ${t.retired?'Use Reset to purge its match results and playoff seeding first, then delete the team.':'Mark the team as retired (Edit team), or use Reset to purge its match results first.'}</p>`,{submit:''});return}
+    const extra=upMs.length?`, and its ${upMs.length} upcoming match${upMs.length===1?'':'es'}`:'';
+    if(!await confirmDlg('Delete team',`Delete ${t.name}, its roster, its treasury entries${extra}? This can't be undone.`,'Delete team'))return;
+    try{
+      clearTimeout(preTimers[id]);delete preTimers[id];
+      if(upMs.length)await deleteMany('matches',upMs.map(m=>m.id),'Deleting matches');
+      await deleteMany('players',roster(id).map(p=>p.id),'Deleting players');
+      await deleteMany('ledger',[...S.data.ledger.values()].filter(e=>e.teamId===id).map(e=>e.id),'Deleting entries');
+      await del('teams',id);
+      logEv(`Deleted team ${t.name}`,'#teams');
+      closeDlg();location.hash='#teams';toast('Team deleted.');
+    }catch(e){closeDlg();fail(e)}},
+  async resetTeam(id){const t=T(id);if(!t)return;
+    const ps=roster(id),ms=[...S.data.matches.values()].filter(m=>m.home===id||m.away===id);
+    const playedN=ms.filter(m=>m.status==='played').length,upN=ms.length-playedN;
+    const led=[...S.data.ledger.values()].filter(e=>e.teamId===id);
+    const brs=[...S.data.brackets.values()].filter(b=>(b.seeds||[]).includes(id));
+    const start=startTr();
+    const parts=[ps.length?`${ps.length} player${ps.length===1?'':'s'}`:'',playedN?`${playedN} match result${playedN===1?'':'s'}`:'',upN?`${upN} upcoming match${upN===1?'':'es'}`:'',brs.length?'playoff seeding':'','sideline staff, inducements, and treasury history'].filter(Boolean);
+    if(!await confirmDlg('Reset team',`Reset ${t.name} to a fresh team? This permanently removes ${parts.join(', ')}. Name, race, logo, colours, coach, motto, and notes are kept, and the treasury resets to ${fmtK(start)}. This can't be undone.`,'Reset team'))return;
+    try{
+      clearTimeout(preTimers[id]);delete preTimers[id];await waitPreFlush(id);
+      // Clean up opponent post-start winnings references before deleting played matches
+      for(const m of ms){
+        if(m.status!=='played')continue;
+        const oppId=m.home===id?m.away:m.home,wk=m.home===id?'winA':'winH',opp=T(oppId);
+        if(opp&&Array.isArray(opp.ledgerSince?.mids)&&opp.ledgerSince.mids.includes(m.id)){
+          const mids=opp.ledgerSince.mids.filter(x=>x!==m.id);
+          await saveTeam(opp,{ledgerSince:mids.length?{...opp.ledgerSince,mids}:null});
+          if(num(m[wk]))await put('ledger',uid(),{teamId:opp.id,amount:-num(m[wk]),note:`Match winnings removed (${t.name} reset)`,date:today(),at:Date.now()});
+        }
+      }
+      if(ms.length)await deleteMany('matches',ms.map(m=>m.id),'Removing matches');
+      for(const b of brs)await put('brackets',b.id,{...strip(b),seeds:(b.seeds||[]).filter(x=>x!==id),updatedAt:Date.now()});
+      if(ps.length)await deleteMany('players',ps.map(p=>p.id),'Removing players');
+      if(led.length)await deleteMany('ledger',led.map(e=>e.id),'Clearing treasury');
+      const curT=T(id)||t,o={...strip(curT),rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,inducements:[],staffPaid:{},retired:false,updatedAt:Date.now()};
+      delete o.preBuf;delete o.ledgerCut;delete o.ledgerSince;
+      await put('teams',id,o);S.data.teams.set(id,{...o,id});ver++;
+      if(start){const lid=uid(),le={teamId:id,amount:start,note:'Starting treasury (team reset)',date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
+      logEv(`Reset team ${o.name}`,'#team-'+id);
+      closeDlg();schedule();toast(`${o.name} reset: players, matches and treasury cleared.`);
+    }catch(e){closeDlg();fail(e)}},
   async clearSched(){const ids=[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&m.status!=='played'&&!m.archived).map(m=>m.id);
     if(!await confirmDlg('Delete unplayed fixtures',`Delete all ${ids.length} league fixtures that haven't been played? Results already entered are kept.`,'Delete fixtures'))return;
     try{await deleteMany('matches',ids,'Deleting');closeDlg();toast(ids.length+' fixtures deleted.')}catch(e){closeDlg();fail(e)}},

@@ -1,6 +1,6 @@
 /* ---------- Skill & trait glossary (Blood Bowl Third Season / BB2025) ----------
    Short summaries written for this site, in our own words; they are not the rulebook text.
-   Checked against the full BB2025 skill texts on bbtc.pl (resources/bb2025/skills), December 2026.
+   Checked against the full BB2025 skill texts on bbtc.pl (resources/bb2025/skills) and the GW May & Nov/Dec 2026 Errata & Designer's Commentary.
    [Name] in a summary becomes a link to that skill. a: 'A' active, 'P' passive (as the rulebook marks them).
    Category comes from SKILLS in data.js; anything not there is a trait. Keys are normSk() of the name,
    so "Loner (4+)", "Hatred (Troll)" and "Animosity (all)" all find their entry. */
@@ -12,7 +12,7 @@ fend:{n:'Fend',a:'A',d:'When this player is pushed back by a block, the blocker 
 frenzy:{n:'Frenzy',a:'A',d:'This player must follow up whenever their block pushes the target back, and if the target is still standing they must throw a second block at them. On a Blitz the second block costs a square of movement (Rush if needed; no Rush, no second block). Can\'t be combined with [Grab], [Hit and Run] or [Multiple Block].'},
 kick:{n:'Kick',a:'A',d:'When this player kicks off and the kick deviates, the coach can make it deviate D3 squares instead of D6.'},
 pro:{n:'Pro',a:'A',d:'Once during their activation, this player can try to re-roll one die (alone, or one die of a multi-dice roll or pool): roll a D6, and on 3+ the die is re-rolled. Not for armour, injury or casualty rolls, or rolls made outside their activation. No other re-roll can be used on that die afterwards.'},
-steadyfooting:{n:'Steady Footing',a:'A',d:'Whenever this player would be Knocked Down or Fall Over, roll a D6: on a 6 they stay on their feet. If it happens during their own activation they can carry on, and there is no turnover.'},
+steadyfooting:{n:'Steady Footing',a:'A',d:'Whenever this player would be Knocked Down or Fall Over during their own activation, roll a D6: on a 6 they stay on their feet, carry on as normal, and there is no turnover.'},
 stripball:{n:'Strip Ball',a:'A',d:'When this player blocks the ball carrier and pushes them back, the carrier drops the ball in the square they are pushed into, where it bounces, even if they stay standing.'},
 surehands:{n:'Sure Hands',a:'A',d:'This player may re-roll a failed attempt to pick up the ball (not when securing the ball). [Strip Ball] can\'t be used against them.'},
 tackle:{n:'Tackle',a:'A',d:'Opposing players dodging out of this player\'s tackle zone can\'t use [Dodge]. When this player blocks, a Stumble result also ignores the target\'s [Dodge].'},
@@ -33,16 +33,16 @@ sprint:{n:'Sprint',a:'A',d:'This player may Rush one more time than normal durin
 surefeet:{n:'Sure Feet',a:'A',d:'Once per turn, this player may re-roll a failed Rush.'},
 // Strength
 armbar:{n:'Arm Bar',a:'A',d:'When an opponent falls over while dodging, leaping or jumping out of this player\'s tackle zone, add +1 to the armour or injury roll (decided after rolling). A casualty caused this way earns this player the Star Player Points. Only one player can use this against each move.'},
-brawler:{n:'Brawler',a:'A',d:'When this player blocks, they may re-roll one Both Down result.'},
+brawler:{n:'Brawler',a:'A',d:'Once per activation when declaring a Block Action (not a Blitz), this player may re-roll one Both Down result.'},
 breaktackle:{n:'Break Tackle',a:'A',d:'Once per turn, add to a dodge: +1 with Strength 3 or less, +2 with Strength 4, +3 with Strength 5 or more.'},
-bullseye:{n:'Bullseye',a:'A',d:'When this player throws a team-mate and the throw is Superb, the thrown player lands right on the target square without scattering. Only for players with [Throw Team-mate].'},
-grab:{n:'Grab',a:'A',d:'When this player\'s block pushes the target back, their coach chooses any empty square next to the target to push them into. Opponents can\'t use [Sidestep] against this player\'s blocks. Can\'t be combined with [Frenzy].'},
+bullseye:{n:'Bullseye',a:'A',d:'When this player throws a team-mate, they may re-roll up to one Scatter; on a Superb Throw the thrown player Scatters (2) instead of (3). Only for players with [Throw Team-mate] or [Kick Team-mate].'},
+grab:{n:'Grab',a:'A',d:'When declaring a Block Action (not a Blitz), this player\'s coach chooses any empty square next to the target to push them into. Opponents can\'t use [Sidestep] against this player\'s blocks (including on a Blitz). Can\'t be combined with [Frenzy].'},
 guard:{n:'Guard',a:'A',d:'This player can give assists to blocks (attacking or defending) even while opponents are marking them.'},
 juggernaut:{n:'Juggernaut',a:'A',d:'On a Blitz, this player can treat Both Down as Pushed Back, and the target can\'t use [Fend], [Stand Firm] or [Wrestle].'},
 mightyblow:{n:'Mighty Blow',a:'A',d:'When this player knocks an opponent down with a block (even if they go down too), add +1 to the armour or injury roll, decided after rolling.'},
 multipleblock:{n:'Multiple Block',a:'A',d:'This player can block two different opponents they are marking at the same time, at −2 Strength for both blocks. Both are fully resolved even if one causes a turnover, and there is no follow-up. Can\'t be combined with [Frenzy].'},
 standfirm:{n:'Stand Firm',a:'A',d:'This player can choose not to be pushed back (chain pushes included). A [Frenzy] player can still block them again while they are standing.'},
-strongarm:{n:'Strong Arm',a:'A',d:'+1 to the passing test when this player throws a team-mate. Only for players with [Throw Team-mate].'},
+strongarm:{n:'Strong Arm',a:'A',d:'+1 to the passing test when this player throws a team-mate. Only for players with [Throw Team-mate] or [Kick Team-mate].'},
 thickskull:{n:'Thick Skull',a:'P',d:'On an injury roll this player is only Knocked Out on a 9; an 8 counts as Stunned. With [Stunty]: Knocked Out only on an 8, and a 7 counts as Stunned.'},
 // Passing
 accurate:{n:'Accurate',a:'A',d:'+1 to the passing test for Quick and Short passes.'},
@@ -87,7 +87,7 @@ violentinnovator:{n:'Violent Innovator',a:'A',d:'Casualties this player causes w
 alwayshungry:{n:'Always Hungry',a:'A',d:'Before throwing a team-mate, roll a D6. On a 1 they try to eat them: roll again, and on 2+ the team-mate squirms free (the throw counts as fumbled); on a 1 the team-mate is eaten and gone for good, with no apothecary or [Regeneration]. A dropped ball bounces, and it is a turnover.'},
 animalsavagery:{n:'Animal Savagery',a:'P',d:'After declaring an action, roll a D6 (+2 for a block or Blitz). On 4+ act normally. On 1–3 this player knocks down a standing team-mate next to them (using [Claws] and [Mighty Blow] if they have them; no turnover unless that player had the ball); with no team-mate next to them they become Distracted instead.'},
 animosity:{n:'Animosity',a:'A',d:'When passing or handing off to a team-mate with the keyword in brackets, roll a D6: on a 1 this player refuses and their activation ends. Animosity (all) applies to every team-mate.'},
-ballchain:{n:'Ball & Chain',a:'A',d:'This player can only take the Ball & Chain special action: they move up to their MA in random directions (throw-in template), automatically blocking anyone standing in their way and pushing over anyone lying down. Any time they go down, make an injury roll with Stunned counting as Knocked Out. Can\'t take Diving Tackle, Eye Gouge, Frenzy, Grab, Hit and Run, Leap, Multiple Block, On the Ball, Shadowing or Steady Footing.'},
+ballchain:{n:'Ball & Chain',a:'A',d:'This player can only take the Ball & Chain special action: they move up to their MA in random directions (throw-in template), automatically blocking anyone standing in their way and pushing over anyone lying down. Can\'t be stopped from moving by Chomped. Any time they go down, make an injury roll with Stunned counting as Knocked Out. Can\'t take Diving Tackle, Eye Gouge, Frenzy, Grab, Hit and Run, Leap, Multiple Block, On the Ball, Shadowing or Steady Footing.'},
 bloodlust:{n:'Bloodlust',a:'P',d:'After declaring an action, roll a D6 (+1 for a block or Blitz). Below the number in brackets, or a natural 1: the player may switch to a move, and must end their activation biting an adjacent Thrall (injury roll, a casualty counts as Badly Hurt). No bite means a turnover, and they drop the ball and become Distracted. They must bite before passing, handing off or scoring.'},
 bombardier:{n:'Bombardier',a:'A',d:'Throw Bomb special action, one per team turn, without moving first: the bomb is thrown like a pass and explodes where it lands. Anyone in that square is hit, players next to it on a 4+; standing players hit are Knocked Down, and those already down get an armour roll. A caught or intercepted bomb must be thrown on at once.'},
 bonehead:{n:'Bone Head',a:'P',d:'After declaring an action, roll a D6: on a 1 this player becomes Distracted.'},

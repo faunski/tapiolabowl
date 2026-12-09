@@ -1,5 +1,5 @@
 /* ---------- Blood Bowl Third Season (BB2025) data ---------- */
-/* Rosters: bbtc.pl roster explorer, cross-checked against bloodbowlbase.ru, bbtactics.com and dadidimerda.it (Dec 2026, incl. May 2026 errata). */
+/* Rosters: bbtc.pl roster explorer, cross-checked against bloodbowlbase.ru, bbtactics.com and dadidimerda.it (Dec 2026, incl. May & Nov/Dec 2026 errata). */
 /* row: [name, max, MA, ST, AG, PA (null = -), AV, cost k, starting skills, primary, secondary, big guy] */
 const R_=(n,rr,apo,rules,leagues,rows,bg)=>({n,rr,apo,rules,leagues,bg:bg||0,p:rows.map(a=>({n:a[0],max:a[1],ma:a[2],st:a[3],ag:a[4],pa:a[5],av:a[6],cost:a[7],sk:a[8],pri:a[9],sec:a[10],bg:!!a[11]}))});
 const TROLL_S='Always Hungry, Mighty Blow, Projectile Vomit, Really Stupid, Regeneration, Throw Team-mate';
@@ -21,9 +21,9 @@ const TEAMS={
  ['Trained Troll',1,4,5,5,5,10,115,TROLL_S,'S','GAP',1]]),
 'bretonnian':R_('Bretonnian',60,1,'','Old World Classic',[
  ['Bretonnian Squire',16,6,3,3,4,8,50,'Wrestle','G','AS'],
- ['Knight Catcher',2,7,3,3,4,9,85,'Catch, Dauntless, Nerves of Steel','GA','S'],
+ ['Knight Catcher',2,7,3,3,4,9,90,'Catch, Dauntless, Hit and Run, Nerves of Steel','GA','S'],
  ['Knight Thrower',2,6,3,3,3,9,80,'Dauntless, Nerves of Steel, Pass','GP','AS'],
- ['Grail Knight',2,7,3,3,4,10,95,'Block, Dauntless, Steady Footing','GS','A']]),
+ ['Grail Knight',2,7,4,3,4,10,100,'Block, Dauntless, Steady Footing','GS','A']]),
 'chaos-chosen':R_('Chaos Chosen',50,1,'Favoured of (choose)','Chaos Clash',[
  ['Beastman Lineman',16,6,3,3,3,9,55,'Horns, Thick Skull','GM','APSD'],
  ['Chaos Chosen',4,5,4,3,5,10,100,'Arm Bar','GSM','AD'],
@@ -59,7 +59,7 @@ const TEAMS={
  ['Dwarf Runner',2,6,3,3,4,9,80,'Sprint, Sure Hands, Thick Skull','GP','AS'],
  ['Dwarf Blitzer',2,5,3,4,4,10,100,'Block, Diving Tackle, Tackle, Thick Skull','GS','P'],
  ['Troll Slayer',2,5,3,4,5,9,95,'Block, Dauntless, Frenzy, Hatred (Troll), Thick Skull','GS','D'],
- ['Deathroller',1,5,7,5,null,11,170,'Break Tackle, Dirty Player, Juggernaut, Loner (4+), Mighty Blow, No Ball, Secret Weapon, Stand Firm','SD','G',1]]),
+ ['Deathroller',1,5,7,5,null,11,120,'Break Tackle, Dirty Player, Juggernaut, Loner (4+), Mighty Blow, No Ball, Secret Weapon, Stand Firm','SD','G',1]]),
 'elven-union':R_('Elven Union',50,1,'','Elven Kingdom League',[
  ['Elf Lineman',16,6,3,2,3,8,65,'Fumblerooski','GA','S'],
  ['Elf Thrower',2,6,3,2,2,8,75,'Hail Mary Pass, Pass','GAP','S'],
@@ -159,7 +159,7 @@ const TEAMS={
  ['Goblin Lineman',4,6,2,3,4,8,40,'Dodge, Right Stuff, Stunty','AD','GPS'],
  ['Orc Thrower',2,6,3,3,3,9,75,'Pass, Sure Hands','GP','ASD'],
  ['Orc Blitzer',2,6,3,3,4,10,85,'Block, Break Tackle','GS','AD'],
- ['Big Un Blocker',2,5,4,4,6,10,95,'Mighty Blow, Taunt, Thick Skull, Unsteady','GS','AD'],
+ ['Big Un Blocker',2,5,4,4,6,10,95,'Mighty Blow, Taunt, Thick Skull, Unsteady','S','GAD'],
  ['Troll',1,4,5,5,5,10,115,TROLL_L,'S','GAP',1]]),
 'shambling-undead':R_('Shambling Undead',70,0,'Masters of Undeath','Sylvanian Spotlight',[
  ['Skeleton Lineman',16,5,3,4,6,8,40,'Regeneration, Thick Skull','G','ASD'],

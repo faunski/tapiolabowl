@@ -56,7 +56,7 @@ const LI_ROLL=r=>r<=2?['li-av','Head Injury']:r===3?['li-ma','Smashed Knee']:r==
 const MNG_KINDS=new Set(['sh','si','li-av','li-ma','li-pa','li-ag','li-st']);
 const STATKEYS=['td','cas','cp','int','ttm','land','mvp'];
 const STATLBL={td:'TD',cas:'CAS',cp:'CP',int:'INT',ttm:'TTM',land:'Landed',mvp:'MVP'};
-const RACES=['Amazon','Black Orc','Bretonnian','Chaos Chosen','Chaos Dwarf','Chaos Renegade','Dark Elf','Dwarf','Elven Union','Gnome','Goblin','Halfling','High Elf','Human','Imperial Nobility','Khorne','Lizardmen','Necromantic Horror','Norse','Nurgle','Ogre','Old World Alliance','Orc','Shambling Undead','Skaven','Snotling','Tomb Kings','Underworld Denizens','Vampire','Wood Elf'];
+const RACES=['Amazon','Black Orc','Bretonnian','Chaos Chosen','Chaos Dwarf','Chaos Renegade','Dark Elf','Dwarf','Elven Union','Gnome','Goblin','Halfling','High Elf','Human','Imperial Nobility','Khorne','Lizardmen','Necromantic Horror','Night Goblins','Norse','Nurgle','Ogre','Old World Alliance','Orc','Shambling Undead','Skaven','Snotling','Tomb Kings','Underworld Denizens','Vampire','Wood Elf'];
 const KINDS={league:'League',playoff:'Playoff',friendly:'Friendly'};
 
 /* ---------- state ---------- */
