@@ -91,7 +91,7 @@ with sync_playwright() as p:
                 lab:getComputedStyle(tr.querySelector('.b-st'),'::before').content}}''')
             assert r['row'] and r['below'] and r['inside'] and r['n'] in (6, 7) and r['lab'] == '"MA"', (h, r)
             page.screenshot(path=OUT + f'/{h}-390-{theme}.png', full_page=True)
-        go(page, 'home'); page.click('#myBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-lists-390-{theme}.png')
+        go(page, 'home'); page.click('#bnMore'); page.wait_for_timeout(250); page.click('#moreSideBtn'); page.wait_for_timeout(350); page.screenshot(path=OUT + f'/side-lists-390-{theme}.png')
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
         # wide screens: two boxes, one under the other, docked left of the page; stat blocks hide the menu and panels
         page.set_viewport_size({'width': 1900, 'height': 1000}); go(page, 'teamblock-t1'); page.wait_for_timeout(200)

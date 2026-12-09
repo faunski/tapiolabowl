@@ -136,6 +136,8 @@ try:
         # live match (Blues have no players: fine)
         go(page, 'match-' + mid); page.click(f'a[href="#pre-{mid}"]'); page.wait_for_timeout(300)
         page.select_option('#pre-wxsel', 'Perfect Conditions'); page.wait_for_timeout(100)
+        page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(120)
+        page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(120)
         page.click('[data-act=startLive]'); page.wait_for_timeout(500)
         assert '#live-' in page.url, page.url
         page.click('.kickbar [data-act=kickoff]'); page.wait_for_timeout(150); fill(page, {'kt': 'a', 'kr': '7'}); submit(page)

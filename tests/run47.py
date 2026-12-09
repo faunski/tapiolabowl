@@ -166,7 +166,12 @@ with sync_playwright() as p:
         turn_bb = hud.locator('.lv-turn').bounding_box()
         rr_bb = hud.locator('.rrbox').bounding_box()
         assert same_row(turn_bb, rr_bb), (idx, turn_bb, rr_bb)
+    apo_bb = page.locator('#app .lv').nth(0).locator('.lv-head [data-act=apoTog]').bounding_box()
+    h3_bb = page.locator('#app .lv').nth(0).locator('.lv-head h3').bounding_box()
+    assert apo_bb and same_row(apo_bb, h3_bb), (apo_bb, h3_bb)
     assert page.locator('#app .lv').nth(0).locator('.lv-res-ex').count() == 1
+    assert page.locator('#app .lv').nth(0).locator('.lv-res-ex [data-act=apoTog]').count() == 0
+    assert page.locator('#app .lv').nth(1).locator('[data-act=apoTog]').count() == 0
     assert page.locator('#app .lv').nth(1).locator('.lv-res-ex').count() == 0
     page.locator('#app .lv').nth(0).locator('[data-act=rrUse]').click(); page.wait_for_timeout(200)
     assert M1(page)['live']['rrH'] == 2

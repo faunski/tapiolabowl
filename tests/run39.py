@@ -65,7 +65,8 @@ with sync_playwright() as p:
     assert page.locator('[data-prepl]').count() == 0 and page.locator('#pre-stadium').count() == 0 and page.locator('.pre-obj').count() == 0
     page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(300)
     pre = M1(page)['pre']; assert 1 <= pre['d3A'] <= 3 and pre['d3ALock']['how'] == 'rolled' and pre['d3ALock']['name'] == 'Two', pre
-    assert page.locator('[data-act=preRoll][data-k=d3A]').count() == 0 and page.is_disabled('#pre-d3a') and 'rolled by Two' in text(page)
+    assert page.locator('[data-act=preRoll][data-k=d3A]').count() == 0 and page.is_disabled('#pre-d3a') and 'rolled by Two' not in text(page)
+    assert page.is_disabled('[data-act=startLive]') and 'Roll before kick-off' in text(page)
     page.click('[data-act=preWx]'); page.wait_for_timeout(300)
     pre = M1(page)['pre']; assert pre['weather'] and pre['wxLock']['how'] == 'rolled' and pre['wxRoll'], pre
     assert page.locator('[data-act=preWx]').count() == 0 and page.is_disabled('#pre-wxsel')
@@ -89,10 +90,33 @@ with sync_playwright() as p:
     away_box = page.locator('#app .obj-side').nth(1).inner_text()
     assert away_obj_name not in away_box and 'hidden until revealed' in away_box and page.locator('#pre-obja').count() == 0, away_box
     assert page.locator('[data-act=preObjRoll][data-k=h]').count() == 1
-    # ---------- the commissioner sees both secret objectives and who rolled, and can reset any roll made by mistake
+    # ---------- the commissioner sees both secret objectives, cannot re-roll a locked fan factor directly, and can reset any roll made by mistake
     as_user(page, 'own', True, 'pre-m1'); page.wait_for_timeout(200)
     assert away_obj_name in text(page) and page.locator('[data-act=preReset]').count() == 4
+    assert page.is_disabled('#pre-d3a') and page.locator('[data-act=preRoll][data-k=d3A]').count() == 0
+    assert page.locator('[data-act=preReset][data-k=d3A]').count() == 1 and page.is_disabled('[data-act=startLive]')
+    # rolling Reds fan factor locks it even for admin, hides roller name, and unlocks Kick off
+    page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(250)
+    assert page.is_disabled('#pre-d3h') and page.locator('[data-act=preRoll][data-k=d3H]').count() == 0 and 'rolled by Boss' not in text(page)
+    assert not page.is_disabled('[data-act=startLive]')
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150)
+    page.screenshot(path=OUT + '/r39_pre_fans_dark.png', full_page=True)
+    # Compact Inducements modal (med 660px) dark/light/390px
+    page.click('[data-act=preInd][data-k=h]'); page.wait_for_timeout(200)
+    dlg_bb = page.locator('#dlg').bounding_box()
+    assert dlg_bb and dlg_bb['width'] <= 670, dlg_bb
+    page.locator('#dlg').screenshot(path=OUT + '/r39_inducements_dark.png')
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(150)
+    page.locator('#dlg').screenshot(path=OUT + '/r39_inducements_light.png')
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.locator('#dlg').screenshot(path=OUT + '/r39_inducements_390.png')
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.click('#dlgForm [data-close]'); page.wait_for_timeout(150)
+
     page.click('[data-act=preReset][data-k=d3A]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    assert page.is_disabled('[data-act=startLive]')
+    page.evaluate("const b=document.querySelector('[data-act=startLive]');b.disabled=false;b.click()"); page.wait_for_timeout(200)
+    assert page.url.endswith('#pre-m1') and 'Blues' in page.inner_text('#toast'), page.inner_text('#toast')
     page.click('[data-act=preReset][data-k=st]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
     page.click('[data-act=preReset][data-k=objA]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
     pre = M1(page)['pre']

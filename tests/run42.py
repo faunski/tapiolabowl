@@ -26,7 +26,10 @@ def as_user(page, uid, owner, h='home'):
     page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
     page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
 def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
-def treasury(page, tid): return sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid)
+def treasury(page, tid):
+    led = store(page, 'ledger'); t = store(page, 'teams').get(tid) or {}; pb = t.get('preBuf') or {}
+    pb_amt = 0 if (pb.get('bid') and pb.get('bid') in led) else int(pb.get('amt') or 0)
+    return sum(e['amount'] for e in led.values() if e['teamId'] == tid) + pb_amt
 def tiles(page): return page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
 
 
@@ -82,6 +85,8 @@ with sync_playwright() as p:
         assert x in d, (x, d)
     fill(page, {'sched': False})
     submit(page); page.wait_for_timeout(400); assert store(page, 'league')['main'].get('started') is True, page.inner_text('#dlgForm')[-600:]
+    reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == tid]
+    assert len(reds_led) == 1 and reds_led[0]['note'] == 'Starting treasury' and reds_led[0]['amount'] == 1090 and 'preBuf' not in store(page, 'teams')[tid], reds_led
     assert 'Re-rolls cost double' in text(page)
 
     # ---------- after the start: re-rolls cost double, team value counts the normal price; nothing back

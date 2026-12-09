@@ -26,7 +26,10 @@ def as_user(page, uid, owner, h='home'):
     page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
     page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
 def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
-def treasury(page, tid): return sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid)
+def treasury(page, tid):
+    led = store(page, 'ledger'); t = store(page, 'teams').get(tid) or {}; pb = t.get('preBuf') or {}
+    pb_amt = 0 if (pb.get('bid') and pb.get('bid') in led) else int(pb.get('amt') or 0)
+    return sum(e['amount'] for e in led.values() if e['teamId'] == tid) + pb_amt
 def tiles(page): return page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
 
 with sync_playwright() as p:
@@ -103,6 +106,8 @@ with sync_playwright() as p:
     fill(page, {'t_golds': False, 'date': '2027-01-10', 'gap': 7}); submit(page); page.wait_for_timeout(400)
     lg = store(page, 'league')['main']
     assert lg['started'] is True and sorted(lg['seeds']) == ['blues', 'greens', 'reds'] and lg['name'] == 'Tapiola' and lg['byes'] == {'r1': ['x']}, lg
+    reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
+    assert len(reds_led) == 1 and reds_led[0]['note'] == 'Starting treasury' and reds_led[0]['amount'] == 1000 - 85 - 50 and 'preBuf' not in store(page, 'teams')['reds'], reds_led
     lm = [m for m in store(page, 'matches').values() if m.get('kind') == 'league']
     assert len(lm) == 3 and {m['date'] for m in lm} == {'2027-01-10', '2027-01-17', '2027-01-24'}, lm
     t = text(page); assert 'League started' in t and 'Seeds (drawn at random)' in t

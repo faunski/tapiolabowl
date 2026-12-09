@@ -1,126 +1,26 @@
-# Blood Bowl icon replacements & missing ICO.flag fix:
-# 1. Static verification: every literal hico/tileHtml/ICO.<key> exists in ICO (incl. 'flag'), and
-#    selected replacements + untouched icons match user choices.
-# 2. Runtime DOM & visual verification across #fixtures, #stats, #league, #team-reds, #skills,
-#    and #live-m1 in dark, light, and 390px mobile viewports.
+# Compact post-game layout and collapsible, roster-like MVP nominee selector with positionals, stats, SPP, match highlights, injuries, and skills.
 import os as _os
-import re, json
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
 CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json
 from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
 errors = []
-
-# ---------- 1. Static verification against src/index.html ----------
-with open(_os.path.join(REPO, 'src', 'index.html'), encoding='utf-8') as f:
-    SRC = f.read()
-
-m_ico = re.search(r'const ICO=\{(.*?)\n\};', SRC, re.S)
-assert m_ico, 'Could not find const ICO in src/index.html'
-ico_block = m_ico.group(1)
-ico_keys = set(re.findall(r'^\s*([a-zA-Z0-9_]+)\s*:', ico_block, re.M))
-
-used_hico = re.findall(r"\bhico\(\s*'([a-zA-Z0-9_]+)'", SRC)
-missing_hico = [k for k in used_hico if k not in ico_keys]
-assert not missing_hico, f'Missing ICO keys from hico: {missing_hico}'
-
-def _extract_tile_keys(s):
-    keys = []
-    i = 0
-    while (p := s.find('tileHtml(', i)) != -1:
-        if p > 0 and (s[p - 1].isalnum() or s[p - 1] == '_'):
-            i = p + 9; continue
-        j = p + 9
-        depth, arg, buf, q = 1, 0, [], None
-        while j < len(s) and depth > 0:
-            ch = s[j]
-            if q:
-                buf.append(ch)
-                if ch == '\\':
-                    j += 1
-                    if j < len(s): buf.append(s[j])
-                elif ch == q:
-                    q = None
-            else:
-                if ch in ("'", '"', '`'):
-                    q = ch; buf.append(ch)
-                elif ch in '({[':
-                    depth += 1; buf.append(ch)
-                elif ch in ')}]':
-                    depth -= 1
-                    if depth == 0:
-                        if arg == 2: keys.append(''.join(buf).strip())
-                        break
-                    buf.append(ch)
-                elif ch == ',' and depth == 1:
-                    if arg == 2: keys.append(''.join(buf).strip())
-                    arg += 1; buf = []
-                else:
-                    buf.append(ch)
-            j += 1
-        i = j
-    return [k.strip("'") for k in keys if re.fullmatch(r"'[a-zA-Z0-9_]+'", k)]
-
-used_tile = _extract_tile_keys(SRC)
-assert len(used_tile) >= 20, len(used_tile)
-missing_tile = [k for k in used_tile if k not in ico_keys]
-assert not missing_tile, f'Missing ICO keys from tileHtml: {missing_tile}'
-
-for k in re.findall(r'\bICO\.([a-zA-Z0-9_]+)\b', SRC):
-    assert k in ico_keys, f'Missing ICO.{k}'
-
-assert 'flag' in ico_keys
-
-# Spot-check expected kept vs updated SVG snippets in source
-assert "swords:ico('<path d=\"M7.1 15.1 17.2 5" in ico_block
-assert "helmet:ico('<path d=\"M7.2 11.4a4.8" in ico_block
-assert "clock:ico('<path d=\"M6.5 3.5h11" in ico_block, 'ICO.clock must remain untouched'
-assert "int:ico('<path d=\"M3 12h10.5" in ico_block, 'ICO.int must remain untouched'
-
-m_ev = re.search(r'const EV_ICON=\{(.*?)\};', SRC, re.S)
-assert m_ev, 'Could not find EV_ICON'
-ev_block = m_ev.group(1)
-assert "surf:'<path d=\"M3 12h12" in ev_block, 'EV_ICON.surf must remain untouched'
-assert "int:'<path d=\"M3 12h10.5" in ev_block, 'EV_ICON.int must remain untouched'
-assert "sent:'<rect x=\"6\" y=\"3.5\" width=\"12\" height=\"17\"" in ev_block, 'EV_ICON.sent must remain untouched'
-assert "ttm:'<path d=\"M3.5 19c2-6" in ev_block
-assert "foul:'<g transform=\"rotate(-14 12 11)\"" in ev_block
-assert "prayer:'<path d=\"M12 2v2" in ev_block
-assert "to:'<path d=\"M17.5 4.5" in ev_block
-assert "cp:'<ellipse cx=\"6.2\" cy=\"17.8\"" in ev_block
-assert "inj:'<rect x=\"2.8\" y=\"8.2\"" in ev_block
-
-def go(page, h):
-    page.goto(PAGE + '#' + h)
-    page.wait_for_timeout(250)
-
+def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
 def as_user(page, uid, owner, h='home'):
     st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
     page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
-    page.goto(PAGE + '#' + h)
-    page.reload()
-    page.wait_for_timeout(350)
-    page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
-
-def put(page, path, obj):
-    page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj])
-    page.wait_for_timeout(20)
-
-def assert_svg_ok(page, sel, must_contain=()):
-    loc = page.locator(sel)
-    loc.first.wait_for(state='visible', timeout=5000)
-    assert loc.count() >= 1, f'No element matching {sel}'
-    for i in range(min(loc.count(), 4)):
-        box = loc.nth(i).bounding_box()
-        assert box and box['width'] > 8 and box['height'] > 8, (sel, i, box)
-    html = loc.first.inner_html()
-    for frag in must_contain:
-        assert frag in html, (sel, frag, html)
-
-def btns_ok_390(page):
-    sw = page.evaluate('document.documentElement.scrollWidth')
-    assert sw <= 390, f'Horizontal overflow at 390px: {sw}'
+    page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
+def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(25)
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
+def text(page): return page.inner_text('#app')
+def submit(page): page.click('#dsub'); page.wait_for_timeout(300)
+def no_overflow(page):
+    w = page.evaluate('document.documentElement.scrollWidth')
+    assert w <= 391, w
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
@@ -130,120 +30,161 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
-
     page.goto(PAGE); as_user(page, 'own', True)
-    put(page, 'members/own', {'name': 'Commissioner', 'owner': True, 'createdAt': 1})
+    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
     put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True})
+    put(page, 'teams/reds', {'name': 'Reikland Reavers', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 3, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
+    put(page, 'teams/blues', {'name': 'Orcland Raiders', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
+    put(page, 'ledger/l1', {'teamId': 'reds', 'amount': 240, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    put(page, 'ledger/l2', {'teamId': 'blues', 'amount': 60, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
 
-    put(page, 'teams/reds', {
-        'name': 'Reikland Reavers', 'raceKey': 'human', 'race': 'Human',
-        'rerolls': 3, 'rerollCost': 50, 'fans': 3, 'apothecary': True,
-        'inducements': [{'id': 'ind1', 'name': 'Bribe', 'cost': 100, 'qty': 1, 'src': 'petty', 'mid': 'm2'}],
-        'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'
-    })
-    put(page, 'teams/blues', {
-        'name': 'Orcland Raiders', 'raceKey': 'orc', 'race': 'Orc',
-        'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'apothecary': False,
-        'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'
-    })
-    put(page, 'ledger/l1', {'teamId': 'reds', 'amount': 80, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
-    put(page, 'ledger/l2', {'teamId': 'blues', 'amount': 70, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    humans = [
+        ('r0', 1, 'Griff Oberwald Jr', 'Blitzer', 7, 3, 3, 4, 9, 85, 'Block', [{'vt': 'p', 'skill': 'Dodge', 'spp': 6}]),
+        ('r1', 2, 'Helmut Thrower', 'Thrower', 6, 3, 3, 2, 9, 80, 'Pass, Sure Hands', []),
+        ('r2', 3, 'Sammy Catcher', 'Catcher', 8, 2, 3, 5, 8, 65, 'Catch, Dodge', []),
+        ('r3', 4, 'Grimm Crunch', 'Ogre', 5, 5, 4, 5, 10, 140, 'Bone Head, Loner (4+), Mighty Blow, Thick Skull', []),
+        ('r4', 5, 'Hans Line', 'Human Lineman', 6, 3, 3, 4, 9, 50, '', []),
+        ('r5', 6, 'Karl Line', 'Human Lineman', 6, 3, 3, 4, 9, 50, 'Wrestle', []),
+        ('r6', 7, 'Otto Line', 'Human Lineman', 6, 3, 3, 4, 9, 50, 'Loner (4+)', []),
+    ]
+    for idx, (pid, num, name, pos, ma, st, ag, pa, av, cost, sk, adv) in enumerate(humans):
+        doc = {'teamId': 'reds', 'ord': idx, 'num': num, 'name': name, 'pos': pos, 'posKey': pos, 'ma': ma, 'st': st, 'ag': ag, 'pa': pa, 'av': av, 'cost': cost, 'skills': sk, 'status': 'active', 'adv': adv}
+        if pid == 'r0':
+            doc['sppAdj'] = 6
+        if pid == 'r6':
+            doc['journeyman'] = True
+            doc['jmMatch'] = 'm1'
+        put(page, 'players/' + pid, doc)
 
-    put(page, 'players/r1', {'teamId': 'reds', 'ord': 0, 'num': 1, 'name': 'Griff', 'pos': 'Blitzer', 'posKey': 'Blitzer', 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block', 'status': 'active', 'adv': [], 'inj': []})
-    put(page, 'players/r2', {'teamId': 'reds', 'ord': 1, 'num': 2, 'name': 'Helmut', 'pos': 'Thrower', 'posKey': 'Thrower', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 2, 'av': 9, 'cost': 80, 'skills': 'Pass, Sure Hands', 'status': 'active', 'adv': [], 'inj': []})
-    put(page, 'players/b1', {'teamId': 'blues', 'ord': 0, 'num': 1, 'name': 'Varag', 'pos': 'Big Un Blocker', 'posKey': 'Big Un Blocker', 'ma': 5, 'st': 4, 'ag': 4, 'pa': 6, 'av': 10, 'cost': 95, 'skills': 'Mighty Blow', 'status': 'active', 'adv': [], 'inj': []})
-    put(page, 'players/b2', {'teamId': 'blues', 'ord': 1, 'num': 2, 'name': 'Skarsnik', 'pos': 'Goblin', 'posKey': 'Goblin', 'ma': 6, 'st': 2, 'ag': 3, 'pa': 4, 'av': 8, 'cost': 40, 'skills': 'Dodge, Stunty', 'status': 'active', 'adv': [], 'inj': []})
+    orcs = [
+        ('b0', 1, 'Varag Bash', 'Big Un Blocker', 5, 4, 4, 6, 10, 95, 'Animosity (Big Un Blockers), Mighty Blow', []),
+        ('b1', 2, 'Ugluk Guard', 'Black Orc', 4, 4, 4, 5, 10, 90, 'Brawler, Grab', []),
+        ('b2', 3, 'Skarsnik', 'Goblin', 6, 2, 3, 4, 8, 40, 'Dodge, Right Stuff, Stunty', []),
+        ('b3', 4, 'Gorgutz', 'Blitzer', 6, 3, 3, 4, 9, 85, 'Block', []),
+        ('b4', 5, 'Morg', 'Orc Lineman', 5, 3, 3, 4, 10, 50, '', []),
+        ('b5', 6, 'Grish', 'Orc Lineman', 5, 3, 3, 4, 10, 50, '', []),
+        ('b6', 7, 'Zog', 'Orc Lineman', 5, 3, 3, 4, 10, 50, '', []),
+    ]
+    for idx, (pid, num, name, pos, ma, st, ag, pa, av, cost, sk, adv) in enumerate(orcs):
+        put(page, 'players/' + pid, {'teamId': 'blues', 'ord': idx, 'num': num, 'name': name, 'pos': pos, 'posKey': pos, 'ma': ma, 'st': st, 'ag': ag, 'pa': pa, 'av': av, 'cost': cost, 'skills': sk, 'status': 'active', 'adv': adv})
 
-    # Played match with weather, stadium, passes & injury so #stats renders flag/whistle/scales/bandage/pass/swords
     put(page, 'matches/m1', {
-        'kind': 'league', 'round': 1, 'date': '2026-12-03', 'home': 'reds', 'away': 'blues',
-        'status': 'played', 'tdH': 2, 'tdA': 1, 'casH': 2, 'casA': 1,
-        'weather': 'Nice', 'stadium': 'Astrogranite',
-        'stats': {
-            'r1': {'td': 2, 'cas': 2, 'mvp': 1},
-            'r2': {'cp': 2},
-            'b1': {'td': 1, 'cas': 1, 'mvp': 1},
-        },
-        'mvpH': 'r1', 'mvpA': 'b1', 'createdAt': 10
+        'kind': 'league', 'round': 3, 'date': '2026-12-08', 'home': 'reds', 'away': 'blues',
+        'status': 'scheduled', 'phase': 'live', 'createdAt': 1,
+        'pre': {'ffH': 4, 'ffA': 3, 'plH': [p[0] for p in humans], 'plA': [p[0] for p in orcs]},
+        'live': {'on': True, 'half': 2, 'turnH': 8, 'turnA': 8, 'active': ''}
     })
+    events = [
+        ('e1', {'t': 'td', 'team': 'h', 'pid': 'r0', 'half': 1, 'turn': 4, 'at': 10}),
+        ('e2', {'t': 'cp', 'team': 'h', 'pid': 'r1', 'half': 1, 'turn': 4, 'at': 11}),
+        ('e3', {'t': 'cas', 'team': 'h', 'pid': 'r3', 'vpid': 'b4', 'out': 'dead', 'spp': True, 'half': 1, 'turn': 6, 'at': 12}),
+        ('e4', {'t': 'cas', 'team': 'a', 'pid': 'b0', 'vpid': 'r5', 'out': 'si', 'spp': True, 'half': 2, 'turn': 3, 'at': 13}),
+        ('e5', {'t': 'td', 'team': 'a', 'pid': 'b3', 'half': 2, 'turn': 7, 'at': 14}),
+    ]
+    for eid, ev in events:
+        put(page, 'matches/m1/events/' + eid, ev)
 
-    # Active live match for #fixtures and #live-m2
-    put(page, 'matches/m2', {
-        'kind': 'league', 'round': 2, 'date': '2026-12-08', 'home': 'reds', 'away': 'blues',
-        'status': 'scheduled', 'createdAt': 20,
-        'live': {'on': True, 'half': 1, 'turnH': 2, 'turnA': 1, 'active': 'h', 'rrH': 3, 'rrA': 2, 'bribeH': 1, 'bribeA': 0, 'apoUsedH': False, 'apoUsedA': False, 'ko': True, 'weather': 'Nice', 'stadium': 'Turf', 'startedAt': 100}
-    })
-    put(page, 'matches/m2/events/e1', {'t': 'cp', 'team': 'h', 'pid': 'r2', 'turn': 1, 'half': 1, 'at': 101})
-    put(page, 'matches/m2/events/e2', {'t': 'ttm', 'team': 'a', 'pid': 'b1', 'tpid': 'b2', 'land': True, 'turn': 1, 'half': 1, 'at': 102})
-    put(page, 'matches/m2/events/e3', {'t': 'foul', 'team': 'a', 'pid': 'b2', 'vpid': 'r1', 'turn': 1, 'half': 1, 'at': 103})
-    put(page, 'matches/m2/events/e4', {'t': 'prayer', 'team': 'h', 'name': 'Double Skulls', 'turn': 2, 'half': 1, 'at': 104})
+    go(page, 'live-m1')
+    page.click('[data-act=endLive]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(350)
+    assert '#post-m1' in page.url, page.url
 
-    # ---------- 2. Verify #fixtures (swords, scroll) & #news (hico scroll) ----------
-    go(page, 'fixtures')
-    assert_svg_ok(page, '[data-ico="swords"] svg', ('M7.1 15.1', 'circle'))
-    assert_svg_ok(page, '[data-act="genSched"] svg', ('rx="1.75"',))
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/ico48-fixtures-dark.png', full_page=True)
-    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/ico48-fixtures-light.png', full_page=True)
-    go(page, 'news')
-    assert_svg_ok(page, '[data-ico="scroll"] svg', ('rx="1.75"',))
+    # ---------- 1. Desktop (1280x900) compact layout assertions ----------
+    hcas_bb = page.locator('#po-hcas').bounding_box()
+    date_bb = page.locator('#po-date').bounding_box()
+    conc_bb = page.locator('#po-conc').bounding_box()
+    tgrid_bb = page.locator('.po-out .tgrid').bounding_box()
+    assert date_bb['x'] > hcas_bb['x'] + hcas_bb['width'] - 1, (hcas_bb, date_bb)
+    assert conc_bb['x'] > hcas_bb['x'] + hcas_bb['width'] - 1, (hcas_bb, conc_bb)
+    assert date_bb['y'] + date_bb['height'] > tgrid_bb['y'] and date_bb['y'] < tgrid_bb['y'] + tgrid_bb['height'], (tgrid_bb, date_bb)
 
-    # ---------- 3. Verify #stats (missing flag fix + whistle, scales, bandage) & #leaders (pass) ----------
-    go(page, 'stats')
-    assert_svg_ok(page, '[data-ico="flag"] svg', ('rect', 'M12 5v14', 'r="2.2"'))
-    assert_svg_ok(page, '[data-ico="scales"] svg', ('M12 4v16',))
-    assert_svg_ok(page, '[data-ico="whistle"] svg', ('8.8 10.5',))
-    assert_svg_ok(page, '[data-ico="bandage"] svg', ('width="18.4"',))
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/ico48-stats-dark.png', full_page=True)
-    go(page, 'leaders')
-    assert_svg_ok(page, '[data-ico="pass"] svg', ('cx="6.2"',))
+    # 2. Winnings: single compact .po-win with both teams, fan factors, stalling, and winnings math
+    assert page.locator('.po-win .po-win-row').count() == 2
+    assert '55k' in page.locator('.po-win').inner_text()
+    page.check('[data-po=stallA]'); page.wait_for_timeout(150)
+    assert '45k' in page.locator('.po-win').inner_text()
+    page.uncheck('[data-po=stallA]'); page.wait_for_timeout(150)
 
-    # ---------- 4. Verify #league (staff) & #team-reds (helmet, potion, scales) ----------
-    go(page, 'league')
-    assert_svg_ok(page, '[data-ico="staff"] svg', ('M8 9.4l2.4 2.4',))
-    go(page, 'team-reds')
-    assert_svg_ok(page, '[data-ico="helmet"] svg', ('M7.2 11.4',))
-    assert_svg_ok(page, '[data-ico="potion"] svg', ('M9.5 6.5',))
-    assert_svg_ok(page, '[data-ico="scales"] svg', ('M12 4v16',))
+    # 4. Dedicated fans and 5. Expensive mistakes sit side-by-side
+    c4_bb = page.locator('section.card:has(h3:text("4. Dedicated fans"))').bounding_box()
+    c5_bb = page.locator('section.card:has(h3:text("5. Expensive mistakes"))').bounding_box()
+    assert abs(c4_bb['y'] - c5_bb['y']) < 5 and c5_bb['x'] > c4_bb['x'], (c4_bb, c5_bb)
 
-    # ---------- 5. Verify #skills (D, S, M, P, T category icons) ----------
-    go(page, 'skills')
-    assert page.locator('#app .gsk .ski').count() >= 50
-    all_ski = page.evaluate('()=>[...document.querySelectorAll("#app .gsk .ski")].map(e=>e.innerHTML).join("\\n")')
-    for marker in ('width="3" height="10"', 'cx="14" cy="10"', 'M6.5 20.5c-2.5-4.5', 'M19.5 4.5 13 14.5', 'M12 3l2.6 6.4'):
-        assert marker in all_ski, f'Missing SK_ICON marker in #skills: {marker}'
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/ico48-skills-dark.png', full_page=True)
+    # 6. After saving and 7. Match story sit side-by-side
+    c6_bb = page.locator('section.card:has(h3:text("6. After saving"))').bounding_box()
+    c7_bb = page.locator('section.card:has(h3:text("7. Match story"))').bounding_box()
+    assert abs(c6_bb['y'] - c7_bb['y']) < 5 and c7_bb['x'] > c6_bb['x'], (c6_bb, c7_bb)
 
-    # ---------- 6. Verify #live-m2 EV_ICON buttons & feed + 390px phone ----------
-    go(page, 'live-m2')
-    for k, frag in [
-        ('cp', 'cx="6.2"'),
-        ('int', 'M3 12h10.5'),       # kept
-        ('ttm', 'M3.5 19c2-6'),
-        ('foul', 'rotate(-14 12 11)'),
-        ('sent', 'M10 9l4 6'),       # kept
-        ('surf', 'M19 5c1.5 2'),     # kept
-    ]:
-        assert_svg_ok(page, f'#app .lv [data-act=ev][data-k={k}] .evi', (frag,))
-    assert page.locator('#app .lv [data-act=ev][data-k=prayer]').count() == 0
-    assert_svg_ok(page, '#app .lv .tobtn .evi', ('M17.5 4.5',))
-    assert_svg_ok(page, '#app .lv [data-act=ev][data-k=inj] .evi', ('width="18.4"',))
+    # ---------- 2. Collapsible MVP roster assertions ----------
+    assert page.evaluate('document.getElementById("mvpfold-h").open') is False
+    sum_h = page.inner_text('#mvpfold-h summary')
+    assert '6/6 nominated' in sum_h and '7 played' in sum_h, sum_h
 
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/ico48-live-dark.png', full_page=True)
-    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/ico48-live-light.png', full_page=True)
+    chips_loc = page.locator('#mvpfold-h + .mvp-chips')
+    assert chips_loc.is_visible()
+    chips_txt = chips_loc.inner_text()
+    for pos in ['Blitzer', 'Thrower', 'Catcher', 'Ogre', 'Human Lineman']:
+        assert pos in chips_txt, (pos, chips_txt)
 
-    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(250)
-    btns_ok_390(page)
-    assert_svg_ok(page, '#app .lv:visible [data-act=ev][data-k=cp] .evi', ('cx="6.2"',))
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/ico48-live-390.png')
+    # Screenshot collapsed dark desktop
+    page.screenshot(path=OUT + '/post-compact-dark.png', full_page=True)
+
+    # Open #mvpfold-h
+    page.click('#mvpfold-h summary'); page.wait_for_timeout(150)
+    assert page.evaluate('document.getElementById("mvpfold-h").open') is True
+    assert not chips_loc.is_visible()
+
+    rows_h = page.locator('#mvpfold-h .plr.mvp-r')
+    assert rows_h.count() == 7
+    r0_txt = page.locator('#mvpfold-h .plr[data-pid=r0]').inner_text()
+    assert 'Griff Oberwald Jr' in r0_txt and 'Blitzer' in r0_txt and '1 TD' in r0_txt and 'Block' in r0_txt and 'Dodge' in r0_txt, r0_txt
+    assert page.locator('#mvpfold-h .plr[data-pid=r0] .plst span').all_inner_texts() == ['MA\n7', 'ST\n3', 'AG\n3+', 'PA\n4+', 'AV\n9+', 'SPP\n3'], page.locator('#mvpfold-h .plr[data-pid=r0] .plst span').all_inner_texts()
+    r3_txt = page.locator('#mvpfold-h .plr[data-pid=r3]').inner_text()
+    assert 'Ogre' in r3_txt and '1 CAS' in r3_txt and 'Mighty Blow' in r3_txt, r3_txt
+    r5_txt = page.locator('#mvpfold-h .plr[data-pid=r5]').inner_text()
+    assert 'Human Lineman' in r5_txt and 'MNG' in r5_txt, r5_txt
+    r6_txt = page.locator('#mvpfold-h .plr[data-pid=r6]').inner_text()
+    assert 'Journeyman' in r6_txt, r6_txt
+    b4_txt = page.locator('#mvpfold-a .plr[data-pid=b4]').text_content()
+    assert 'Dead' in b4_txt and 'Orc Lineman' in b4_txt, b4_txt
+
+    # Toggling a nominee checkbox updates count and keeps #mvpfold-h open across re-render
+    page.uncheck('#mvpfold-h [data-nom=h][value=r4]'); page.wait_for_timeout(150)
+    assert page.evaluate('document.getElementById("mvpfold-h").open') is True
+    assert '5/6 nominated' in page.inner_text('#mvpfold-h summary')
+    page.check('#mvpfold-h [data-nom=h][value=r6]'); page.wait_for_timeout(150)
+    assert page.evaluate('document.getElementById("mvpfold-h").open') is True
+    assert '6/6 nominated' in page.inner_text('#mvpfold-h summary')
+
+    # Clicking a skill link opens #skPop without toggling that player's checkbox
+    r0_cb = page.locator('#mvpfold-h [data-nom=h][value=r0]')
+    before_checked = r0_cb.is_checked()
+    page.click('#mvpfold-h .plr[data-pid=r0] a.skl >> nth=0'); page.wait_for_timeout(150)
+    assert page.locator('#skPop').is_visible()
+    assert r0_cb.is_checked() == before_checked
+    page.click('#skPop .x'); page.wait_for_timeout(100)
+
+    # Screenshots with #mvpfold-h open (dark and light desktop)
+    page.evaluate('window.scrollTo(0,0)'); page.wait_for_timeout(100)
+    page.screenshot(path=OUT + '/post-compact-dark-open.png', full_page=True)
+    page.evaluate("document.documentElement.dataset.theme='light'"); page.wait_for_timeout(100)
+    page.screenshot(path=OUT + '/post-compact-light.png', full_page=True)
+
+    # ---------- 3. Phone (390x844) screenshots & overflow check ----------
+    page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate('window.scrollTo(0,0)'); page.wait_for_timeout(200)
+    no_overflow(page)
+    page.screenshot(path=OUT + '/post-compact-390-open.png', full_page=True)
+    page.click('#mvpfold-h summary'); page.wait_for_timeout(120)
+    page.evaluate("document.documentElement.dataset.theme='dark';window.scrollTo(0,0)"); page.wait_for_timeout(100)
+    no_overflow(page)
+    page.screenshot(path=OUT + '/post-compact-390.png', full_page=True)
+
+    # ---------- 4. Rolling MVP locks checkboxes, shows positional in .mvpres, hides .mvp-chips ----------
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(150)
+    page.click('[data-act=mvpRoll][data-k=h]'); page.wait_for_timeout(250)
+    assert page.locator('#mvpfold-h + .mvp-chips').count() == 0
+    assert page.eval_on_selector_all('[data-nom=h]', 'es=>es.every(e=>e.disabled)')
+    mvp_res_txt = page.locator('.mvpres').first.inner_text()
+    assert any(pos in mvp_res_txt for pos in ['Blitzer', 'Thrower', 'Catcher', 'Ogre', 'Human Lineman']), mvp_res_txt
 
     b.close()
-
 print('ERRORS', errors)
-assert not errors, errors

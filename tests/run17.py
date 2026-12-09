@@ -173,7 +173,7 @@ with sync_playwright() as p:
     first = page.locator('#hList > .hblk').first.bounding_box(); harr = page.locator('.harr').bounding_box()
     assert first['y'] >= harr['y'] + harr['height'] - 1, (first, harr)   # arranging starts with the first block in view, not under the bar
     bar = page.locator('.harr').bounding_box(); top = page.locator('header.top').bounding_box()
-    assert bar['y'] >= top['y'] + top['height'] - 1, (bar, top)   # the arrange bar sits under the menu, not behind it
+    assert top is None and bar['y'] >= 0, (bar, top)   # on phones the top header is hidden so the arrange bar sits cleanly at the top
     assert page.evaluate("document.documentElement.scrollWidth") <= 390   # nothing sticks out sideways
     assert not page.locator('.hseg').first.is_visible() and not page.locator('.hsz').first.is_visible()   # no widths on a phone
     assert page.locator('#hList').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 1

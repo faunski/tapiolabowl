@@ -68,23 +68,23 @@ with sync_playwright() as p:
     go(page, 'leaders'); t = text(page)
     assert 'Season awards' not in t and 'Golden Boot' not in t and page.locator('#app .award').count() == 0 and 'Red1' in t, t[:1500]
 
-    # ---------- match preview ("tale of the tape") on an unplayed match; "current stats" on a played one; timeline only for live games
+    # ---------- match preview ("tale of the tape") on an unplayed match; "post-match stats" on a played one; timeline only for live games
     go(page, 'match-m1'); assert page.locator('#app .tape').count() == 1 and 'Tale of the tape' in text(page)
     assert page.locator('#app .tw-card').count() == 2 and 'Player to watch' in text(page)
     page.locator('#app .tape').screenshot(path=f'{OUT}/r40_tape.png')
     go(page, 'match-m0'); assert page.locator('#app .tape.tape-post').count() == 1
     tp = page.inner_text('#app .tape.tape-post')
-    assert 'Current stats' in tp and 'Tale of the tape' not in tp and 'Squad ready' not in tp and 'Re-rolls' not in tp and 'Player to watch' not in tp, tp
-    assert 'current tv' in tp.lower() and 'usable treasury' in tp.lower() and 'injuries' in tp.lower() and 'league record' in tp.lower() and 'NI+MNG' in tp, tp
+    assert 'Post-match stats' in tp and 'Tale of the tape' not in tp and 'Squad ready' not in tp and 'Re-rolls' not in tp and 'Player to watch' not in tp, tp
+    assert 'tv after match' in tp.lower() and 'treasury after match' in tp.lower() and 'injuries' in tp.lower() and 'league record' in tp.lower() and 'NI+MNG' in tp, tp
     assert page.locator('#app .mtimeline').count() == 0, 'manual match must omit timeline'
-    # when live events were recorded, show the visual timeline (and keep dice/lore out of it)
+    # when live events were recorded, show the horizontal timeline (include lore at its turn; keep dice/turn markers out)
     evs0 = [
         ('e1', {'t': 'kick', 'team': 'a', 'roll': 7, 'half': 1, 'turn': 0, 'at': 10}),
         ('e2', {'t': 'cp', 'team': 'h', 'pid': 'r1', 'half': 1, 'turn': 2, 'at': 20}),
         ('e3', {'t': 'td', 'team': 'h', 'pid': 'r0', 'half': 1, 'turn': 4, 'at': 30}),
         ('e4', {'t': 'cas', 'team': 'h', 'pid': 'r1', 'vpid': 'b0', 'out': 'si', 'spp': True, 'half': 1, 'turn': 5, 'at': 40}),
         ('e5', {'t': 'dice', 'text': 'D6: 6 secret roll', 'team': 'h', 'half': 1, 'turn': 5, 'at': 45}),
-        ('e6', {'t': 'lore', 'text': 'Ref looked away', 'half': 1, 'turn': 5, 'at': 46}),
+        ('e6', {'t': 'lore', 'text': 'Ref looked away', 'name': 'Boss', 'half': 1, 'turn': 5, 'at': 46}),
         ('e7', {'t': 'turn', 'text': 'Second half kicked off', 'half': 2, 'turn': 0, 'at': 50}),
         ('e8', {'t': 'td', 'team': 'a', 'pid': 'b0', 'half': 2, 'turn': 3, 'at': 60}),
         ('e9', {'t': 'to', 'team': 'a', 'half': 2, 'turn': 4, 'at': 70}),
@@ -95,12 +95,25 @@ with sync_playwright() as p:
     assert page.locator('#app .mtimeline').count() == 1
     tl = page.inner_text('#app .mtimeline')
     assert 'Match timeline' in tl and '1st half' in tl.lower() and '2nd half' in tl.lower(), tl
-    assert '1–0' in tl and '1–1' in tl and '2–1' in tl and 'Brilliant Coaching' in tl, tl
-    assert 'D6: 6 secret roll' not in tl and 'Second half kicked off' not in tl and 'Ref looked away' in tl, tl
-    turns = page.locator('#app .mtimeline .mtl-row .mtl-turn:visible').all_inner_texts()
-    assert turns[0] == 'KO' and 'T4' in turns and 'T8' in turns, turns
+    assert 'D6: 6 secret roll' not in page.inner_html('#app .mtimeline') and 'Second half kicked off' not in page.inner_html('#app .mtimeline')
+    nodes = page.locator('#app .mtimeline .mtl-slot .mtl-node')
+    assert nodes.count() == 18
+    ys = [round(nodes.nth(i).bounding_box()['y']) for i in range(18)]
+    assert max(ys) - min(ys) <= 2, ys   # horizontal turn axis across both halves
+    t4 = page.locator('#app .mtimeline .mtl-slot[data-h="1"][data-t="4"]')
+    assert t4.locator('[data-mtl-pin]').bounding_box()['y'] < t4.locator('.mtl-node').bounding_box()['y']
+    t4.locator('[data-mtl-pin]').hover(); page.wait_for_timeout(320)
+    assert t4.locator('.mtl-tip').is_visible() and '1–0' in t4.locator('.mtl-tip').inner_text()
+    ko = page.locator('#app .mtimeline .mtl-slot[data-h="1"][data-t="0"] [data-mtl-pin]')
+    ko.hover(); page.wait_for_timeout(320)
+    assert 'Brilliant Coaching' in page.locator('#app .mtimeline .mtl-slot[data-h="1"][data-t="0"] .mtl-tip').inner_text()
+    lore_pin = page.locator('#app .mtimeline .mtl-slot[data-h="1"][data-t="5"] .mtl-pin.is-lore')
+    lore_pin.locator('[data-mtl-pin]').hover(); page.wait_for_timeout(320)
+    assert lore_pin.locator('.mtl-tip').is_visible() and 'Ref looked away' in lore_pin.locator('.mtl-tip').inner_text()
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.locator('#app .mtimeline .mtl-slot[data-h="1"][data-t="4"] [data-mtl-pin]').click(); page.wait_for_timeout(300)
+    assert page.locator('#app .mtimeline .mtl-stage.has-ev').is_visible() and '1–0' in page.inner_text('#app .mtimeline .mtl-stage')
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(100)
 
     # ---------- quick reference: tabs and the odds calculator
@@ -172,6 +185,18 @@ with sync_playwright() as p:
     before = page.inner_html('#lgPrev'); seen = set()
     for _ in range(4): page.click('#lgRand'); page.wait_for_timeout(50); seen.add(page.inner_html('#lgPrev'))
     assert any(s != before for s in seen); page.click('#dlgForm [data-close]')
+
+    # ---------- statistics: "Most common skills in the league" and "Top skills snapshot" exclude innate starting skills
+    for i in range(1, 7):
+        put(page, f'players/b{i}', {**store(page, 'players')[f'b{i}'], 'skills': 'Bone Head, Thick Skull'})
+    for i in [7, 8, 9]:
+        put(page, f'players/r{i}', {**store(page, 'players')[f'r{i}'], 'adv': [{'id': f'rand{i}', 'vt': 'p', 'track': 'rp', 'skill': 'Mighty Blow', 'spp': 3, 'value': 20}]})
+    go(page, 'stats'); page.wait_for_timeout(150)
+    snap = page.locator('#app section.card:has-text("Top skills snapshot")').inner_text()
+    assert 'Bone Head' not in snap and 'Thick Skull' not in snap and 'Block' in snap and 'Mighty Blow' in snap, snap
+    go(page, 'stats-skills'); page.wait_for_timeout(150)
+    common = page.locator('#app section.card:has-text("Most common skills in the league")').inner_text()
+    assert 'Bone Head' not in common and 'Thick Skull' not in common and 'Block' in common and 'Mighty Blow' in common, common
 
     b.close()
 print('ERRORS', errors)

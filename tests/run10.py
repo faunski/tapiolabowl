@@ -26,7 +26,10 @@ def as_user(page, uid, owner, h='home'):
     page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
     page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
 def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
-def treasury(page, tid): return sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == tid)
+def treasury(page, tid):
+    led = store(page, 'ledger'); t = store(page, 'teams').get(tid) or {}; pb = t.get('preBuf') or {}
+    pb_amt = 0 if (pb.get('bid') and pb.get('bid') in led) else int(pb.get('amt') or 0)
+    return sum(e['amount'] for e in led.values() if e['teamId'] == tid) + pb_amt
 def tiles(page): return page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
 
 with sync_playwright() as p:
@@ -86,7 +89,7 @@ with sync_playwright() as p:
     put(page, 'teams/reds', {**store(page, 'teams')['reds'], 'inducements': [{'id': 'i1', 'name': 'Bribes', 'cost': 100, 'qty': 1}]})
     go(page, 'home'); page.wait_for_timeout(200)
     t = page.inner_text('.hlist .todo >> nth=0')
-    assert 'Red1 can take an advancement (6 SPP)' in t and 'Inducements are still listed' in t and 'Blues' not in t, t
+    assert 'Red1' in t and '★ 6 SPP' in t and 'Advance' in t and 'Inducements are still listed' in t and 'Blues' not in t, t
     u = page.inner_text('.hlist .todo >> nth=1')
     assert 'Your upcoming matches' in u and 'Reds' in u and 'Blues' in u, u
     assert page.locator('.hlist .todo >> nth=1').locator('a[href="#pre-m1"]').count() == 1
@@ -114,9 +117,9 @@ with sync_playwright() as p:
     assert 'Blue1' in page.inner_text('#srchRes'); page.press('#srchQ', 'Enter'); page.wait_for_timeout(300)
     assert page.url.endswith('#player-b0') and not dlg(page)
 
-    # ---------- 8. top bar on phones
+    # ---------- 8. bottom bar on phones (top header hidden)
     page.set_viewport_size({'width': 390, 'height': 800}); go(page, 'home')
-    assert page.inner_text('#homeLink').split()[0] == 'Home' and page.evaluate('document.documentElement.scrollWidth') <= 391
+    assert page.is_visible('#bnav') and page.inner_text('#bnav a[data-bn="home"]').strip() == 'Home' and page.evaluate('document.documentElement.scrollWidth') <= 391
     page.screenshot(path=OUT + '/home-390.png')
     page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'home'); assert page.title() == 'Tapiola Blood Bowl'
 

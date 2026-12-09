@@ -61,6 +61,8 @@ with sync_playwright() as p:
     assert text(page).count('Journeyman') >= 2
     page.screenshot(path=OUT + '/jm-pre.png', full_page=True)
     jids = [k for k, p in store(page, 'players').items() if p.get('journeyman')]
+    page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(100)
+    page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(100)
     page.click('[data-act=startLive]'); page.wait_for_timeout(300)
     m = store(page, 'matches')['m1']; assert all(j in m['pre']['plH'] for j in jids) and len(m['pre']['plH']) == 11, m['pre']
     # ---------- full time: only the banner's End match button, no Forfeit

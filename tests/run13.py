@@ -188,14 +188,14 @@ with sync_playwright() as p:
                 page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(60)
                 page.screenshot(path=OUT + f'/topbar-{w}-{theme}.png', clip={'x': 0, 'y': 0, 'width': w, 'height': 120})
     page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'home'); page.wait_for_timeout(150)
-    # phones: a Menu bar shows the current page; opening it shows every section, none cut off
-    assert 'mnav' in page.get_attribute('.top', 'class') and page.is_visible('#navToggle') and not page.is_visible('#tabs')
-    page.screenshot(path=OUT + '/topbar-390.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 130})
-    page.click('#navToggle'); page.wait_for_timeout(150)
-    vis = page.evaluate("[...document.querySelectorAll('#tabs a')].map(a=>{const r=a.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})")
+    # phones: top header bar is hidden completely; thumb-friendly bottom tab bar (#bnav) + More sheet replace it
+    assert page.is_visible('#bnav') and not page.is_visible('header.top') and not page.is_visible('#navToggle') and not page.is_visible('#tabs')
+    page.screenshot(path=OUT + '/topbar-390.png')
+    page.click('#bnMore'); page.wait_for_timeout(300)
+    vis = page.evaluate("[...document.querySelectorAll('#moreSheet a')].map(a=>{const r=a.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})")
     assert vis and all(vis), vis
-    page.screenshot(path=OUT + '/topbar-390-open.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 420})
-    page.click('#tabs a[href="#teams"]'); page.wait_for_timeout(250); assert page.url.endswith('#teams') and not page.is_visible('#tabs') and 'Teams' in page.inner_text('#navCur')
+    page.screenshot(path=OUT + '/topbar-390-open.png')
+    page.click('#moreSheet a[href="#playoffs"]'); page.wait_for_timeout(300); assert page.url.endswith('#playoffs') and 'open' not in (page.get_attribute('#moreSheet', 'class') or '')
     # a live match or a waiting sign-up doesn't move the tabs (the badges take no space)
     page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'standings'); page.wait_for_timeout(200)
     y0 = page.evaluate("document.querySelector('#tabs a[href=\"#teams\"]').getBoundingClientRect().top"); h0 = page.evaluate("document.querySelector('.top').offsetHeight")

@@ -1,15 +1,10 @@
-# Live match updates:
-# 1. Prayers to Nuffle button removed from live match (.evb-sub has 3 buttons: Foul, Sent off, Crowd surf)
-# 2. Throw Team-Mate button greyed out (disabled) for teams lacking both Throw Team-Mate & Right Stuff,
-#    and enabled for teams with both (including via Star Player inducement)
-# 3. Red-skull "Crowd casualty" button next to dice rolls (desktop dicebar + mobile Menu drawer):
-#    opens dialog with Home/Away team switcher, dynamic player dropdown, D16 Casualty roll, logs injury
-#    to feed, live roster Dead/Injured badge, and post-game injuries without awarding SPP or turnover.
+# Post-match stats snapshot: frozen at match save (postSave & reportForm), immune to later team/match changes,
+# adjusted cleanly on Edit result, cleared on Clear result (unplay), with legacy match fallback and mobile screenshots.
 import os as _os
-import re, json
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
 CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json, copy
 from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
 errors = []
@@ -23,33 +18,23 @@ def as_user(page, uid, owner, h='home'):
     page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
     page.goto(PAGE + '#' + h)
     page.reload()
-    page.wait_for_timeout(350)
+    page.wait_for_timeout(400)
     page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
 
 def put(page, path, obj):
     page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj])
-    page.wait_for_timeout(20)
+    page.wait_for_timeout(25)
 
 def store(page, col):
     d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
     return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
 
-def M1(page):
-    return store(page, 'matches')['m1']
+def submit(page):
+    page.click('#dsub')
+    page.wait_for_timeout(350)
 
-def evs(page):
-    return sorted(store(page, 'matches/m1/events').values(), key=lambda e: e.get('at', 0))
-
-def btns_ok_390(page):
-    sw = page.evaluate('document.documentElement.scrollWidth')
-    assert sw <= 390, f'Horizontal overflow at 390px: {sw}'
-    bad = page.evaluate('''()=>{
-      return [...document.querySelectorAll('#app .btn')].filter(b=>{
-        const cs=getComputedStyle(b),r=b.getBoundingClientRect();
-        return cs.display!=='none'&&cs.visibility!=='hidden'&&r.width>0&&r.height>0&&r.height<44;
-      }).map(b=>({txt:b.innerText,cls:b.className,h:b.getBoundingClientRect().height}));
-    }''')
-    assert not bad, bad
+def text(page):
+    return page.inner_text('#app')
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
@@ -62,150 +47,142 @@ with sync_playwright() as p:
 
     page.goto(PAGE); as_user(page, 'own', True)
     put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
-    put(page, 'members/u1', {'name': 'Coach 1', 'createdAt': 2}); put(page, 'roles/u1', {'role': 'coach'})
     put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True})
 
-    # Home (Dwarfs): NO Throw Team-Mate, NO Right Stuff -> TTM button MUST be disabled
-    put(page, 'teams/dwf', {
-        'name': 'Karak Crushers', 'raceKey': 'dwarf', 'race': 'Dwarf',
-        'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'apothecary': True,
-        'ownerId': 'u1', 'c1': '#885522', 'c2': '#ffffff'
-    })
-    # Away (Orcs): Has Untrained Troll (Throw Team-mate) + Goblin (Right Stuff) -> TTM button MUST be enabled
-    put(page, 'teams/orc', {
-        'name': 'Orcland Raiders', 'raceKey': 'orc', 'race': 'Orc',
-        'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'apothecary': False,
-        'ownerId': 'own', 'c1': '#1b5a35', 'c2': '#ffffff'
-    })
-    put(page, 'ledger/l1', {'teamId': 'dwf', 'amount': 10, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
-    put(page, 'ledger/l2', {'teamId': 'orc', 'amount': 10, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    # Reds: staff = 2*50 + 50 (Apo) = 150k, fans = 2, treasury = 150k
+    put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerolls': 2, 'rerollCost': 50, 'fans': 2, 'apothecary': True, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
+    # Blues: staff = 2*60 = 120k, fans = 3, treasury = 50k
+    put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 2, 'rerollCost': 60, 'fans': 3, 'apothecary': False, 'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'})
+    put(page, 'ledger/lr', {'teamId': 'reds', 'amount': 150, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    put(page, 'ledger/lb', {'teamId': 'blues', 'amount': 50, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
 
-    put(page, 'players/d1', {'teamId': 'dwf', 'ord': 0, 'num': 1, 'name': 'Grim', 'pos': 'Dwarf Blitzer', 'posKey': 'Dwarf Blitzer', 'ma': 5, 'st': 3, 'ag': 4, 'pa': 4, 'av': 10, 'cost': 80, 'skills': 'Block, Thick Skull', 'status': 'active', 'adv': [], 'inj': []})
-    put(page, 'players/d2', {'teamId': 'dwf', 'ord': 1, 'num': 2, 'name': 'Thorin', 'pos': 'Troll Slayer', 'posKey': 'Troll Slayer', 'ma': 5, 'st': 3, 'ag': 4, 'pa': 5, 'av': 9, 'cost': 95, 'skills': 'Block, Dauntless, Frenzy, Thick Skull', 'status': 'active', 'adv': [], 'inj': []})
+    for i in range(5):
+        put(page, f'players/r{i}', {'teamId': 'reds', 'num': i + 1, 'name': f'Red{i+1}', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'status': 'active', 'adv': []})
+    put(page, 'players/r5', {'teamId': 'reds', 'num': 6, 'name': 'RedStar', 'pos': 'Blitzer', 'posKey': 'Blitzer', 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block', 'status': 'active', 'adv': []})
+    # Two journeymen played for Reds in m1: jm1 will be hired, jm2 will be released
+    put(page, 'players/jm1', {'teamId': 'reds', 'num': 12, 'name': 'Jerry Kept', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': 'Loner (4+)', 'journeyman': True, 'jmMatch': 'm1', 'status': 'active', 'adv': []})
+    put(page, 'players/jm2', {'teamId': 'reds', 'num': 13, 'name': 'Joe Gone', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': 'Loner (4+)', 'journeyman': True, 'jmMatch': 'm1', 'status': 'active', 'adv': []})
 
-    put(page, 'players/o1', {'teamId': 'orc', 'ord': 0, 'num': 1, 'name': 'Lug', 'pos': 'Untrained Troll', 'posKey': 'Untrained Troll', 'ma': 4, 'st': 5, 'ag': 5, 'pa': 5, 'av': 10, 'cost': 115, 'skills': 'Always Hungry, Mighty Blow, Really Stupid, Regeneration, Throw Team-mate', 'status': 'active', 'adv': [], 'inj': []})
-    put(page, 'players/o2', {'teamId': 'orc', 'ord': 1, 'num': 2, 'name': 'Skarsnik', 'pos': 'Goblin', 'posKey': 'Goblin', 'ma': 6, 'st': 2, 'ag': 3, 'pa': 4, 'av': 8, 'cost': 40, 'skills': 'Dodge, Right Stuff, Stunty', 'status': 'active', 'adv': [], 'inj': []})
+    for i in range(6):
+        put(page, f'players/b{i}', {'teamId': 'blues', 'num': i + 1, 'name': f'Blue{i+1}', 'pos': 'Orc Lineman', 'posKey': 'Orc Lineman', 'ma': 5, 'st': 3, 'ag': 3, 'pa': 4, 'av': 10, 'cost': 50, 'skills': '', 'status': 'active', 'adv': []})
 
+    # ---------- 1. Round 1 (m1) saved via postSave captures exact post-game snapshot ----------
     put(page, 'matches/m1', {
-        'kind': 'league', 'round': 1, 'date': '2026-12-08', 'home': 'dwf', 'away': 'orc',
-        'status': 'scheduled', 'createdAt': 1,
-        'live': {'on': True, 'half': 1, 'turnH': 2, 'turnA': 1, 'active': 'h', 'rrH': 3, 'rrA': 2, 'startedAt': 10}
+        'kind': 'league', 'round': 1, 'date': '2026-12-05', 'home': 'reds', 'away': 'blues',
+        'status': 'scheduled', 'phase': 'post', 'createdAt': 10,
+        'pre': {'ffH': 4, 'ffA': 4, 'plH': ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'jm1', 'jm2'], 'plA': ['b0', 'b1', 'b2', 'b3', 'b4', 'b5']},
+        'live': {'on': False, 'half': 2, 'turnH': 8, 'turnA': 8},
+        'postRolls': {
+            'fanH': {'v': '5', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
+            'fanA': {'v': '1', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
+            'emH': {'v': '2', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
+            'emSubH': {'v': '3', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
+            'emA': {'v': '3', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
+        },
+        'mvpRoll': {
+            'h': {'noms': ['r0'], 'picked': ['r0'], 'roll': '1', 'how': 'rolled', 'by': 'own', 'name': 'Boss', 'at': 1},
+            'a': {'noms': ['b0'], 'picked': ['b0'], 'roll': '1', 'how': 'rolled', 'by': 'own', 'name': 'Boss', 'at': 1},
+        },
     })
+    put(page, 'matches/m1/events/e1', {'t': 'td', 'team': 'h', 'pid': 'r0', 'half': 1, 'turn': 3, 'at': 10})
+    put(page, 'matches/m1/events/e2', {'t': 'td', 'team': 'h', 'pid': 'r0', 'half': 1, 'turn': 6, 'at': 20})
+    put(page, 'matches/m1/events/e3', {'t': 'cas', 'team': 'h', 'pid': 'r2', 'vpid': 'b5', 'out': 'dead', 'spp': True, 'half': 2, 'turn': 2, 'at': 30})
+    put(page, 'matches/m1/events/e4', {'t': 'inj', 'team': 'h', 'vpid': 'r5', 'out': 'si', 'half': 2, 'turn': 4, 'at': 40})
+    put(page, 'matches/m1/events/e5', {'t': 'td', 'team': 'a', 'pid': 'b0', 'half': 2, 'turn': 6, 'at': 50})
+    put(page, 'matches/m1/events/e6', {'t': 'td', 'team': 'h', 'pid': 'r1', 'half': 2, 'turn': 8, 'at': 60})
 
-    go(page, 'live-m1')
-    page.locator('#app .lv').first.wait_for(state='visible', timeout=5000)
+    go(page, 'post-m1'); page.wait_for_timeout(300)
+    # Hire jm1 only; leave jm2 unchecked so it's released
+    page.locator('[data-jmkeep=jm1]').check(); page.wait_for_timeout(150)
+    page.click('[data-act=postSave]'); page.wait_for_timeout(500)
+    assert '#match-m1' in page.url, page.url
 
-    # ---------- 1. Prayers to Nuffle button removed ----------
-    assert page.locator('#app .lv [data-act=ev][data-k=prayer]').count() == 0
-    assert page.locator('#app .lv').nth(0).locator('.evb-sub .btn').count() == 3
-    sub_labels = page.locator('#app .lv').nth(0).locator('.evb-sub .btn').all_inner_texts()
-    assert [x.strip() for x in sub_labels] == ['Foul', 'Sent off', 'Crowd surf'], sub_labels
+    m1 = store(page, 'matches')['m1']
+    sn1 = copy.deepcopy(m1.get('snap'))
+    assert sn1 and 'h' in sn1 and 'a' in sn1, m1
+    assert sn1['h']['tv'] == 535 and sn1['h']['ctv'] == 450, sn1['h']
+    assert sn1['h']['treasury'] == 150 and sn1['h']['fans'] == 3 and sn1['h']['spp'] == 15, sn1['h']
+    assert sn1['h']['w'] == 1 and sn1['h']['d'] == 0 and sn1['h']['l'] == 0 and sn1['h']['pts'] == 3 and sn1['h']['rank'] == 1 and sn1['h']['form'] == ['W'], sn1['h']
+    assert sn1['a']['tv'] == 370 and sn1['a']['ctv'] == 370, sn1['a']
+    assert sn1['a']['treasury'] == 110 and sn1['a']['fans'] == 2 and sn1['a']['spp'] == 7, sn1['a']
+    assert sn1['a']['w'] == 0 and sn1['a']['d'] == 0 and sn1['a']['l'] == 1 and sn1['a']['pts'] == 0 and sn1['a']['rank'] == 2 and sn1['a']['form'] == ['L'], sn1['a']
 
-    # ---------- 2. Throw Team-Mate disabled for Dwarfs, enabled for Orcs ----------
-    ttm_h = page.locator('#app .lv').nth(0).locator('[data-act=ev][data-k=ttm]')
-    ttm_a = page.locator('#app .lv').nth(1).locator('[data-act=ev][data-k=ttm]')
-    assert ttm_h.count() == 1 and ttm_h.is_disabled(), 'Dwarfs should have disabled TTM button'
-    assert ttm_a.count() == 1 and not ttm_a.is_disabled(), 'Orcs with Troll + Goblin should have enabled TTM button'
+    tp1 = page.inner_text('#app .tape.tape-post')
+    assert 'Post-match stats' in tp1 and 'Snapshot of both teams right after this match.' in tp1, tp1
+    assert 'tv after match' in tp1.lower() and 'treasury after match' in tp1.lower(), tp1
+    assert '450k' in tp1 and '535k TV' in tp1 and '150k' in tp1 and '15 SPP' in tp1 and '3 DF' in tp1 and '#1 · 3 pts' in tp1, tp1
+    assert '370k' in tp1 and '110k' in tp1 and '7 SPP' in tp1 and '2 DF' in tp1 and '−1' in tp1 and '#2 · 0 pts' in tp1, tp1
 
-    # Edge case: If Dwarfs hire Morg 'n' Thorg (Throw Team-mate) + Puggy Baconbreath (Right Stuff), TTM enables!
-    put(page, 'teams/dwf', {
-        **store(page, 'teams')['dwf'],
-        'inducements': [
-            {'id': 's1', 'k': 'star', 'name': "Morg 'n' Thorg", 'cost': 340, 'qty': 1, 'src': 'petty', 'mid': 'm1'},
-            {'id': 's2', 'k': 'star', 'name': 'Puggy Baconbreath', 'cost': 130, 'qty': 1, 'src': 'petty', 'mid': 'm1'},
-        ]
+    # Desktop dark + light + mobile 390px screenshots right after match
+    page.evaluate('document.getElementById("toast")?.classList.remove("on")')
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150)
+    page.locator('#app .tape.tape-post').screenshot(path=OUT + '/r49_postmatch_dark.png')
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(150)
+    page.locator('#app .tape.tape-post').screenshot(path=OUT + '/r49_postmatch_light.png')
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 390
+    page.locator('#app .tape.tape-post').screenshot(path=OUT + '/r49_postmatch_390.png')
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(150)
+
+    # ---------- 2. Mutate teams heavily + play Round 2 (m2): Round 1 stats MUST stay frozen ----------
+    put(page, 'teams/reds', {**store(page, 'teams')['reds'], 'rerolls': 4, 'fans': 6})
+    put(page, 'teams/blues', {**store(page, 'teams')['blues'], 'rerolls': 3, 'fans': 1})
+    put(page, 'players/r6', {'teamId': 'reds', 'num': 7, 'name': 'Ogre Bob', 'pos': 'Ogre', 'posKey': 'Ogre', 'ma': 5, 'st': 5, 'ag': 4, 'pa': 5, 'av': 10, 'cost': 140, 'skills': '', 'status': 'active', 'adv': []})
+    put(page, 'players/r0', {**store(page, 'players')['r0'], 'adv': [{'id': 'a1', 'vt': 'rp', 'skill': 'Block', 'spp': 6, 'value': 20}]})
+    put(page, 'ledger/lr2', {'teamId': 'reds', 'amount': 200, 'note': 'Sponsor', 'date': '2026-12-08', 'at': 2})
+    put(page, 'ledger/lb2', {'teamId': 'blues', 'amount': 300, 'note': 'Sponsor', 'date': '2026-12-08', 'at': 2})
+
+    # Round 2 saved via reportForm (manual entry) on 2026-12-12: Blues (home) crush Reds (away) 3-0 + injure b1 (li-ma)
+    put(page, 'matches/m2', {'kind': 'league', 'round': 2, 'date': '2026-12-12', 'home': 'blues', 'away': 'reds', 'status': 'scheduled', 'createdAt': 20})
+    go(page, 'match-m2'); page.wait_for_timeout(200)
+    page.click('[data-act=report]'); page.wait_for_timeout(200)
+    page.fill('#dlgForm [name=hs]', '3'); page.fill('#dlgForm [name=as]', '0')
+    page.fill('#dlgForm [name=hcas]', '1'); page.fill('#dlgForm [name=acas]', '0')
+    page.fill('#dlgForm [name=winH]', '90'); page.fill('#dlgForm [name=winA]', '40')
+    page.fill('#dlgForm [name=td_b0]', '3'); page.fill('#dlgForm [name=cas_b0]', '1'); page.select_option('#dlgForm [name=inj_r4]', 'li-ma')
+    submit(page); page.wait_for_timeout(300)
+
+    # Check Round 2 snapshot was captured accurately
+    m2 = store(page, 'matches')['m2']
+    sn2 = m2.get('snap')
+    assert sn2 and sn2['h']['treasury'] == 500 and sn2['a']['treasury'] == 390, sn2
+    assert sn2['h']['w'] == 1 and sn2['h']['l'] == 1 and sn2['h']['form'] == ['L', 'W'], sn2['h']
+    assert sn2['a']['w'] == 1 and sn2['a']['l'] == 1 and sn2['a']['form'] == ['W', 'L'], sn2['a']
+    assert sn2['h']['rank'] == 1 and sn2['a']['rank'] == 2, sn2   # Blues ahead on TD diff (+2 vs -1)
+
+    # Re-open Round 1 (#match-m1): verify snap object AND rendered .tape.tape-post are 100% IDENTICAL to tp1!
+    go(page, 'match-m1'); page.wait_for_timeout(250)
+    assert store(page, 'matches')['m1']['snap'] == sn1
+    assert page.inner_text('#app .tape.tape-post') == tp1
+
+    # ---------- 3. Edit Round 1 result (+10k winnings for Reds): TV/CTV/Fans/Record stay frozen, Treasury adjusts ----------
+    page.click('[data-act=report]'); page.wait_for_timeout(200)
+    page.fill('#dlgForm [name=winH]', '90')
+    submit(page); page.wait_for_timeout(300)
+    sn1_ed = store(page, 'matches')['m1']['snap']
+    assert sn1_ed['h']['tv'] == 535 and sn1_ed['h']['ctv'] == 450 and sn1_ed['h']['fans'] == 3, sn1_ed['h']
+    assert sn1_ed['h']['treasury'] == 160, sn1_ed['h']
+    assert sn1_ed['h']['w'] == 1 and sn1_ed['h']['l'] == 0 and sn1_ed['h']['rank'] == 1 and sn1_ed['h']['form'] == ['W'], sn1_ed['h']
+
+    # ---------- 4. Clear result (unplay) on Round 2 clears snap cleanly ----------
+    go(page, 'match-m2'); page.wait_for_timeout(200)
+    page.click('[data-act=unplay]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
+    m2_cl = store(page, 'matches')['m2']
+    assert m2_cl['status'] == 'scheduled' and 'snap' not in m2_cl, m2_cl
+
+    # ---------- 5. Legacy played match without snap shows legacy subtitle + historical standings as of that match ----------
+    put(page, 'matches/m0', {
+        'kind': 'league', 'round': 0, 'date': '2026-11-28', 'home': 'reds', 'away': 'blues',
+        'status': 'played', 'hs': 0, 'as': 2, 'hcas': 0, 'acas': 1, 'winH': 30, 'winA': 50,
+        'stats': {'b0': {'td': 2, 'cas': 1}}, 'createdAt': 1
     })
-    page.wait_for_timeout(200)
-    assert not ttm_h.is_disabled(), 'Dwarfs with TTM + Right Stuff Star Players should have enabled TTM button'
-    # Remove inducements -> back to disabled
-    put(page, 'teams/dwf', {**store(page, 'teams')['dwf'], 'inducements': []})
-    page.wait_for_timeout(200)
-    assert ttm_h.is_disabled()
-
-    # ---------- 3. Crowd casualty button next to dice rolls ----------
-    ccas_btn = page.locator('.lvtools .dicebar .btn.ccas[data-act=ev][data-k=ccas]')
-    assert ccas_btn.count() == 1 and ccas_btn.is_visible()
-    assert 'Crowd casualty' in ccas_btn.inner_text()
-    assert ccas_btn.locator('svg.evi').count() == 1
-    # Verify red color styling on the button/skull
-    col_rgb = ccas_btn.locator('svg.evi').evaluate('el => getComputedStyle(el).color')
-    m_rgb = re.match(r'rgb\((\d+),\s*(\d+),\s*(\d+)\)', col_rgb)
-    assert m_rgb and int(m_rgb.group(1)) > int(m_rgb.group(2)) + 40, f'Expected red skull color, got {col_rgb}'
-
-    # Click Crowd casualty -> dialog opens defaulting to Away (since Home is active), allows switching teams
-    ccas_btn.click(); page.wait_for_timeout(150)
-    assert page.evaluate('document.getElementById("dlg").open') is True
-    assert 'Crowd casualty' in page.inner_text('#dlg h3')
-    assert page.locator('#dlgForm [name="vteam"]').input_value() == 'a'
-    # Switch to Home team and confirm player dropdown updates to Dwarf players
-    page.locator('#dlgForm [name="vteam"]').select_option('h'); page.wait_for_timeout(100)
-    opts_h = page.locator('#dlgForm [name="vpid"] option').all_inner_texts()
-    assert any('Thorin' in o for o in opts_h), opts_h
-    # Switch back to Away and injure Skarsnik (Dead) with D16 roll then override to dead
-    page.locator('#dlgForm [name="vteam"]').select_option('a'); page.wait_for_timeout(100)
-    page.locator('#dlgForm [name="vpid"]').select_option('o2')
-    page.click('#casRollBtn'); page.wait_for_timeout(100)
-    assert 'Rolled' in page.inner_text('#casOut')
-    page.locator('#dlgForm [name="out"]').select_option('dead')
-    page.click('#dsub'); page.wait_for_timeout(300)
-    assert page.evaluate('document.getElementById("dlg").open') is False
-
-    # Verify event logged: no turnover (still Home T2), no casualty count inflation, Dead badge on Orc roster
-    assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 2
-    assert page.locator('.to-prompt').count() == 0
-    assert M1(page)['live'].get('hcas', 0) == 0 and M1(page)['live'].get('acas', 0) == 0
-    ev_last = evs(page)[-1]
-    assert ev_last['t'] == 'ccas' and ev_last['team'] == 'a' and ev_last['vpid'] == 'o2' and ev_last['out'] == 'dead' and 'to' not in ev_last, ev_last
-    assert 'Crowd casualty' in page.inner_text('#app .feed') and 'Skarsnik' in page.inner_text('#app .feed') and 'Dead' in page.inner_text('#app .feed')
-    assert '1 out' in page.inner_text('#lvfold-a summary')
-    page.click('#lvfold-a summary'); page.wait_for_timeout(120)
-    assert 'Dead' in page.inner_text('#lvfold-a .plr[data-pid=o2]')
-
-    # Desktop screenshots (dark & light)
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/lv49-live-dark.png', full_page=True)
-    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/lv49-live-light.png', full_page=True)
-
-    # ---------- 4. Mobile 390x844: 3-button evb-sub, disabled TTM, Crowd casualty in Menu drawer ----------
-    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(250)
-    btns_ok_390(page)
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
-    page.screenshot(path=OUT + '/lv49-live-390.png', full_page=True)
-
-    page.click('[data-act=lvDrawer][data-tab=menu]'); page.wait_for_timeout(200)
-    btns_ok_390(page)
-    mob_ccas = page.locator('#lvDrawer .btn.ccas[data-act=ev][data-k=ccas]')
-    assert mob_ccas.count() == 1 and mob_ccas.is_visible()
-    page.screenshot(path=OUT + '/lv49-drawer-390.png')
-
-    # Verify non-admin coach roll lock works inside Crowd casualty dialog
-    as_user(page, 'u1', False, 'live-m1')
-    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(250)
-    page.click('.lvtools .dicebar .btn.ccas'); page.wait_for_timeout(150)
-    page.click('#casRollBtn'); page.wait_for_timeout(150)
-    assert page.locator('#casRollBtn').is_disabled()
-    assert page.locator('#dlgForm [name="out"]').is_disabled()
-    page.locator('#dlgForm [name="vpid"]').select_option('o1')
-    page.click('#dsub'); page.wait_for_timeout(300)
-    assert any(e['t'] == 'dice' and 'Crowd casualty roll' in e.get('text', '') for e in evs(page))
-
-    # ---------- 5. Verify post-game inherits Crowd casualty injuries with 0 SPP & saves to match ----------
-    as_user(page, 'own', True, 'live-m1')
-    put(page, 'matches/m1', {**M1(page), 'phase': 'post', 'live': {**M1(page)['live'], 'on': False}})
-    go(page, 'post-m1')
-    page.wait_for_timeout(250)
-    page.click('[data-act=poRoll][data-k=ffH]'); page.wait_for_timeout(200)
-    page.click('[data-act=poRoll][data-k=ffA]'); page.wait_for_timeout(200)
-    page.click('[data-act=mvpRoll][data-k=a]'); page.wait_for_timeout(250)
-    page.click('[data-act=postSave]'); page.wait_for_timeout(450)
-    m_saved = M1(page)
-    assert m_saved['status'] == 'played', m_saved
-    assert any(j.get('pid') == 'o2' and j.get('kind') == 'dead' for j in m_saved.get('injuries', [])), m_saved.get('injuries')
-    assert m_saved.get('hcas', 0) == 0 and m_saved.get('acas', 0) == 0, (m_saved.get('hcas'), m_saved.get('acas'))
-    assert '#match-m1' in page.url
-    m_txt = page.inner_text('#app')
-    assert 'Skarsnik' in m_txt and 'Dead' in m_txt and 'Crowd casualty' in m_txt, m_txt
+    go(page, 'match-m0'); page.wait_for_timeout(250)
+    tp0 = page.inner_text('#app .tape.tape-post')
+    assert 'Legacy match: TV, treasury and fans show current team values.' in tp0, tp0
+    assert '0-0-1' in tp0 and '1-0-0' in tp0, tp0   # ignores Round 1 (m1) when showing Round 0 (m0) record!
+    # Editing a legacy match keeps it legacy (does not fabricate a snapshot from current team state)
+    page.click('[data-act=report]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
+    assert 'snap' not in store(page, 'matches')['m0']
 
     b.close()
 

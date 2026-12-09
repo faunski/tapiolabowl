@@ -1,10 +1,10 @@
-# Personal Home cards docked in the wide-screen side rails:
-# 1. At >= 1760px on #home:
-#    - Left rail (#side): My team -> My team lists -> Available actions & info
-#    - Right rail (#calSide): Match calendar -> Your upcoming matches
-#    - Center column (#app): todo, mine, and cal are omitted (no duplication)
-# 2. On non-Home pages (e.g. #team-reds) at 1900px: #calSide hides, #side drops Available actions & info and restores Upcoming games under My team
-# 3. On narrow viewports (1280px & 390px) on #home: todo, mine, and cal remain in #app cleanly
+# Live match updates:
+# 1. Prayers to Nuffle button removed from live match (.evb-sub has 3 buttons: Foul, Sent off, Crowd surf)
+# 2. Throw Team-Mate button greyed out (disabled) for teams lacking both Throw Team-Mate & Right Stuff,
+#    and enabled for teams with both (including via Star Player inducement)
+# 3. Red-skull "Crowd casualty" button next to dice rolls (desktop dicebar + mobile Menu drawer):
+#    opens dialog with Home/Away team switcher, dynamic player dropdown, D16 Casualty roll, logs injury
+#    to feed, live roster Dead/Injured badge, and post-game injuries without awarding SPP or turnover.
 import os as _os
 import re, json
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
@@ -16,7 +16,7 @@ errors = []
 
 def go(page, h):
     page.goto(PAGE + '#' + h)
-    page.wait_for_timeout(280)
+    page.wait_for_timeout(250)
 
 def as_user(page, uid, owner, h='home'):
     st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
@@ -30,9 +30,30 @@ def put(page, path, obj):
     page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj])
     page.wait_for_timeout(20)
 
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
+
+def M1(page):
+    return store(page, 'matches')['m1']
+
+def evs(page):
+    return sorted(store(page, 'matches/m1/events').values(), key=lambda e: e.get('at', 0))
+
+def btns_ok_390(page):
+    sw = page.evaluate('document.documentElement.scrollWidth')
+    assert sw <= 390, f'Horizontal overflow at 390px: {sw}'
+    bad = page.evaluate('''()=>{
+      return [...document.querySelectorAll('#app .btn')].filter(b=>{
+        const cs=getComputedStyle(b),r=b.getBoundingClientRect();
+        return cs.display!=='none'&&cs.visibility!=='hidden'&&r.width>0&&r.height>0&&r.height<44;
+      }).map(b=>({txt:b.innerText,cls:b.className,h:b.getBoundingClientRect().height}));
+    }''')
+    assert not bad, bad
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-    ctx = b.new_context(viewport={'width': 1900, 'height': 1050})
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
     ctx.add_init_script(path=REPO + '/tests/mock.js')
     page = ctx.new_page()
@@ -40,75 +61,154 @@ with sync_playwright() as p:
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
 
     page.goto(PAGE); as_user(page, 'own', True)
-    put(page, 'members/own', {'name': 'Commissioner', 'owner': True, 'createdAt': 1})
-    put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True, 'notice': 'Round 2 deadline is Sunday evening!'})
-    put(page, 'teams/reds', {'name': 'Reikland Reavers', 'raceKey': 'human', 'race': 'Human', 'rerolls': 3, 'rerollCost': 50, 'fans': 3, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
-    put(page, 'teams/orcs', {'name': 'Orcland Raiders', 'raceKey': 'orc', 'race': 'Orc', 'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'ownerId': 'u2', 'c1': '#1b5a35', 'c2': '#ffffff'})
-    put(page, 'players/p1', {'teamId': 'reds', 'ord': 0, 'num': 1, 'name': 'Griff', 'pos': 'Blitzer', 'posKey': 'Blitzer', 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block', 'status': 'active', 'adv': [], 'inj': []})
-    put(page, 'players/p2', {'teamId': 'orcs', 'ord': 0, 'num': 1, 'name': 'Varag', 'pos': 'Blitzer', 'posKey': 'Blitzer', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 10, 'cost': 80, 'skills': 'Block', 'status': 'active', 'adv': [], 'inj': []})
-    put(page, 'lists/l1', {'name': 'Euro Reavers', 'coach': 'Commissioner', 'race': 'human', 'rules': 'eb26', 'players': [], 'ownerId': 'own', 'createdAt': 1, 'updatedAt': 1})
-    put(page, 'matches/m1', {'kind': 'league', 'round': 1, 'date': '2026-12-05', 'home': 'reds', 'away': 'orcs', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 1, 'acas': 2, 'stats': {'p1': {'td': 2}, 'p2': {'td': 1, 'cas': 2}}, 'post': {'done': True}})
-    put(page, 'matches/m2', {'kind': 'league', 'round': 2, 'date': '2026-12-14', 'home': 'orcs', 'away': 'reds', 'status': 'scheduled'})
-    put(page, 'news/n1', {'title': 'Season kickoff!', 'text': 'The pitch is muddy and ready for Round 2.', 'by': 'own', 'name': 'Commissioner', 'at': 100})
+    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
+    put(page, 'members/u1', {'name': 'Coach 1', 'createdAt': 2}); put(page, 'roles/u1', {'role': 'coach'})
+    put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True})
 
-    # 1. Wide Home (1900x1050)
-    go(page, 'home')
-    # Center column must NOT render todo, mine, or cal
-    for k in ('todo', 'mine', 'cal'):
-        assert page.locator(f'#app .hblk[data-k={k}]').count() == 0, f'Expected {k} moved to side rail on wide screen'
+    # Home (Dwarfs): NO Throw Team-Mate, NO Right Stuff -> TTM button MUST be disabled
+    put(page, 'teams/dwf', {
+        'name': 'Karak Crushers', 'raceKey': 'dwarf', 'race': 'Dwarf',
+        'rerolls': 3, 'rerollCost': 50, 'fans': 2, 'apothecary': True,
+        'ownerId': 'u1', 'c1': '#885522', 'c2': '#ffffff'
+    })
+    # Away (Orcs): Has Untrained Troll (Throw Team-mate) + Goblin (Right Stuff) -> TTM button MUST be enabled
+    put(page, 'teams/orc', {
+        'name': 'Orcland Raiders', 'raceKey': 'orc', 'race': 'Orc',
+        'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'apothecary': False,
+        'ownerId': 'own', 'c1': '#1b5a35', 'c2': '#ffffff'
+    })
+    put(page, 'ledger/l1', {'teamId': 'dwf', 'amount': 10, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    put(page, 'ledger/l2', {'teamId': 'orc', 'amount': 10, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
 
-    # Left rail: My team -> My team lists -> Available actions & info
-    left_heads = page.eval_on_selector_all('#side .sbox h3', 'es=>es.map(e=>e.innerText.trim().toUpperCase())')
-    assert left_heads == ['MY TEAM', 'MY TEAM LISTS', 'AVAILABLE ACTIONS & INFO'], left_heads
-    assert 'Griff can take an advancement' in page.inner_text('#side .sbox.stodo')
-    # No duplicate "Upcoming games" subheading inside My team on wide Home
-    assert 'upcoming games' not in page.inner_text('#side .sbox >> nth=0').lower()
+    put(page, 'players/d1', {'teamId': 'dwf', 'ord': 0, 'num': 1, 'name': 'Grim', 'pos': 'Dwarf Blitzer', 'posKey': 'Dwarf Blitzer', 'ma': 5, 'st': 3, 'ag': 4, 'pa': 4, 'av': 10, 'cost': 80, 'skills': 'Block, Thick Skull', 'status': 'active', 'adv': [], 'inj': []})
+    put(page, 'players/d2', {'teamId': 'dwf', 'ord': 1, 'num': 2, 'name': 'Thorin', 'pos': 'Troll Slayer', 'posKey': 'Troll Slayer', 'ma': 5, 'st': 3, 'ag': 4, 'pa': 5, 'av': 9, 'cost': 95, 'skills': 'Block, Dauntless, Frenzy, Thick Skull', 'status': 'active', 'adv': [], 'inj': []})
 
-    # Right rail: Match calendar -> Your upcoming matches
-    assert page.locator('#calSide').is_visible()
-    right_heads = page.eval_on_selector_all('#calSide .sbox h3', 'es=>es.map(e=>e.innerText.trim().toUpperCase())')
-    assert right_heads == ['MATCH CALENDAR', 'YOUR UPCOMING MATCHES'], right_heads
-    assert 'Orcland Raiders' in page.inner_text('#calSide .sbox.smine') and 'Pre-game' in page.inner_text('#calSide .sbox.smine')
+    put(page, 'players/o1', {'teamId': 'orc', 'ord': 0, 'num': 1, 'name': 'Lug', 'pos': 'Untrained Troll', 'posKey': 'Untrained Troll', 'ma': 4, 'st': 5, 'ag': 5, 'pa': 5, 'av': 10, 'cost': 115, 'skills': 'Always Hungry, Mighty Blow, Really Stupid, Regeneration, Throw Team-mate', 'status': 'active', 'adv': [], 'inj': []})
+    put(page, 'players/o2', {'teamId': 'orc', 'ord': 1, 'num': 2, 'name': 'Skarsnik', 'pos': 'Goblin', 'posKey': 'Goblin', 'ma': 6, 'st': 2, 'ag': 3, 'pa': 4, 'av': 8, 'cost': 40, 'skills': 'Dodge, Right Stuff, Stunty', 'status': 'active', 'adv': [], 'inj': []})
 
-    # Geometry check: left rail left of main, right rail right of main, boxes stacked vertically
-    geom = page.evaluate("""() => {
-        const m = document.querySelector('main').getBoundingClientRect();
-        const L = [...document.querySelectorAll('#side .sbox')].map(e => e.getBoundingClientRect());
-        const R = [...document.querySelectorAll('#calSide .sbox')].map(e => e.getBoundingClientRect());
-        return {
-            mainL: m.left, mainR: m.right,
-            lRight: Math.max(...L.map(b => b.right)),
-            rLeft: Math.min(...R.map(b => b.left)),
-            lOrder: L[1].top > L[0].bottom && L[2].top > L[1].bottom,
-            rOrder: R[1].top > R[0].bottom,
-        };
-    }""")
-    assert geom['lRight'] < geom['mainL'] and geom['rLeft'] > geom['mainR'] and geom['lOrder'] and geom['rOrder'], geom
+    put(page, 'matches/m1', {
+        'kind': 'league', 'round': 1, 'date': '2026-12-08', 'home': 'dwf', 'away': 'orc',
+        'status': 'scheduled', 'createdAt': 1,
+        'live': {'on': True, 'half': 1, 'turnH': 2, 'turnA': 1, 'active': 'h', 'rrH': 3, 'rrA': 2, 'startedAt': 10}
+    })
 
-    # Wide Home screenshots (dark & light)
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(80)
-    page.screenshot(path=OUT + '/home54-wide-dark.png')
-    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(80)
-    page.screenshot(path=OUT + '/home54-wide-light.png')
+    go(page, 'live-m1')
+    page.locator('#app .lv').first.wait_for(state='visible', timeout=5000)
 
-    # 2. Non-Home page at 1900px: right rail hides, left rail returns to My team (with Upcoming games) + My team lists
-    go(page, 'team-reds')
-    assert page.locator('#calSide').is_hidden()
-    left_team = page.eval_on_selector_all('#side .sbox h3', 'es=>es.map(e=>e.innerText.trim().toUpperCase())')
-    assert left_team == ['MY TEAM', 'MY TEAM LISTS'], left_team
-    assert 'upcoming games' in page.inner_text('#side .sbox >> nth=0').lower()
+    # ---------- 1. Prayers to Nuffle button removed ----------
+    assert page.locator('#app .lv [data-act=ev][data-k=prayer]').count() == 0
+    assert page.locator('#app .lv').nth(0).locator('.evb-sub .btn').count() == 3
+    sub_labels = page.locator('#app .lv').nth(0).locator('.evb-sub .btn').all_inner_texts()
+    assert [x.strip() for x in sub_labels] == ['Foul', 'Sent off', 'Crowd surf'], sub_labels
 
-    # 3. Narrow desktop (1280px) & phone (390px): todo, mine, cal return to #app cleanly
-    page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'home')
-    assert page.locator('#calSide').is_hidden()
-    for k in ('todo', 'mine', 'cal'):
-        assert page.locator(f'#app .hblk[data-k={k}]').count() == 1, f'Expected {k} back in #app at 1280px'
+    # ---------- 2. Throw Team-Mate disabled for Dwarfs, enabled for Orcs ----------
+    ttm_h = page.locator('#app .lv').nth(0).locator('[data-act=ev][data-k=ttm]')
+    ttm_a = page.locator('#app .lv').nth(1).locator('[data-act=ev][data-k=ttm]')
+    assert ttm_h.count() == 1 and ttm_h.is_disabled(), 'Dwarfs should have disabled TTM button'
+    assert ttm_a.count() == 1 and not ttm_a.is_disabled(), 'Orcs with Troll + Goblin should have enabled TTM button'
 
-    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'home')
-    assert page.evaluate('document.documentElement.scrollWidth') <= 390
-    for k in ('todo', 'mine', 'cal'):
-        assert page.locator(f'#app .hblk[data-k={k}]').count() == 1, f'Expected {k} in #app at 390px'
+    # Edge case: If Dwarfs hire Morg 'n' Thorg (Throw Team-mate) + Puggy Baconbreath (Right Stuff), TTM enables!
+    put(page, 'teams/dwf', {
+        **store(page, 'teams')['dwf'],
+        'inducements': [
+            {'id': 's1', 'k': 'star', 'name': "Morg 'n' Thorg", 'cost': 340, 'qty': 1, 'src': 'petty', 'mid': 'm1'},
+            {'id': 's2', 'k': 'star', 'name': 'Puggy Baconbreath', 'cost': 130, 'qty': 1, 'src': 'petty', 'mid': 'm1'},
+        ]
+    })
+    page.wait_for_timeout(200)
+    assert not ttm_h.is_disabled(), 'Dwarfs with TTM + Right Stuff Star Players should have enabled TTM button'
+    # Remove inducements -> back to disabled
+    put(page, 'teams/dwf', {**store(page, 'teams')['dwf'], 'inducements': []})
+    page.wait_for_timeout(200)
+    assert ttm_h.is_disabled()
+
+    # ---------- 3. Crowd casualty button next to dice rolls ----------
+    ccas_btn = page.locator('.lvtools .dicebar .btn.ccas[data-act=ev][data-k=ccas]')
+    assert ccas_btn.count() == 1 and ccas_btn.is_visible()
+    assert 'Crowd casualty' in ccas_btn.inner_text()
+    assert ccas_btn.locator('svg.evi').count() == 1
+    # Verify red color styling on the button/skull
+    col_rgb = ccas_btn.locator('svg.evi').evaluate('el => getComputedStyle(el).color')
+    m_rgb = re.match(r'rgb\((\d+),\s*(\d+),\s*(\d+)\)', col_rgb)
+    assert m_rgb and int(m_rgb.group(1)) > int(m_rgb.group(2)) + 40, f'Expected red skull color, got {col_rgb}'
+
+    # Click Crowd casualty -> dialog opens defaulting to Away (since Home is active), allows switching teams
+    ccas_btn.click(); page.wait_for_timeout(150)
+    assert page.evaluate('document.getElementById("dlg").open') is True
+    assert 'Crowd casualty' in page.inner_text('#dlg h3')
+    assert page.locator('#dlgForm [name="vteam"]').input_value() == 'a'
+    # Switch to Home team and confirm player dropdown updates to Dwarf players
+    page.locator('#dlgForm [name="vteam"]').select_option('h'); page.wait_for_timeout(100)
+    opts_h = page.locator('#dlgForm [name="vpid"] option').all_inner_texts()
+    assert any('Thorin' in o for o in opts_h), opts_h
+    # Switch back to Away and injure Skarsnik (Dead) with D16 roll then override to dead
+    page.locator('#dlgForm [name="vteam"]').select_option('a'); page.wait_for_timeout(100)
+    page.locator('#dlgForm [name="vpid"]').select_option('o2')
+    page.click('#casRollBtn'); page.wait_for_timeout(100)
+    assert 'Rolled' in page.inner_text('#casOut')
+    page.locator('#dlgForm [name="out"]').select_option('dead')
+    page.click('#dsub'); page.wait_for_timeout(300)
+    assert page.evaluate('document.getElementById("dlg").open') is False
+
+    # Verify event logged: no turnover (still Home T2), no casualty count inflation, Dead badge on Orc roster
+    assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 2
+    assert page.locator('.to-prompt').count() == 0
+    assert M1(page)['live'].get('hcas', 0) == 0 and M1(page)['live'].get('acas', 0) == 0
+    ev_last = evs(page)[-1]
+    assert ev_last['t'] == 'ccas' and ev_last['team'] == 'a' and ev_last['vpid'] == 'o2' and ev_last['out'] == 'dead' and 'to' not in ev_last, ev_last
+    assert 'Crowd casualty' in page.inner_text('#app .feed') and 'Skarsnik' in page.inner_text('#app .feed') and 'Dead' in page.inner_text('#app .feed')
+    assert '1 out' in page.inner_text('#lvfold-a summary')
+    page.click('#lvfold-a summary'); page.wait_for_timeout(120)
+    assert 'Dead' in page.inner_text('#lvfold-a .plr[data-pid=o2]')
+
+    # Desktop screenshots (dark & light)
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/lv49-live-dark.png', full_page=True)
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/lv49-live-light.png', full_page=True)
+
+    # ---------- 4. Mobile 390x844: 3-button evb-sub, disabled TTM, Crowd casualty in Menu drawer ----------
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(250)
+    btns_ok_390(page)
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/lv49-live-390.png', full_page=True)
+
+    page.click('[data-act=lvDrawer][data-tab=menu]'); page.wait_for_timeout(200)
+    btns_ok_390(page)
+    mob_ccas = page.locator('#lvDrawer .btn.ccas[data-act=ev][data-k=ccas]')
+    assert mob_ccas.count() == 1 and mob_ccas.is_visible()
+    page.screenshot(path=OUT + '/lv49-drawer-390.png')
+
+    # Verify non-admin coach roll lock works inside Crowd casualty dialog
+    as_user(page, 'u1', False, 'live-m1')
+    page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(250)
+    page.click('.lvtools .dicebar .btn.ccas'); page.wait_for_timeout(150)
+    page.click('#casRollBtn'); page.wait_for_timeout(150)
+    assert page.locator('#casRollBtn').is_disabled()
+    assert page.locator('#dlgForm [name="out"]').is_disabled()
+    page.locator('#dlgForm [name="vpid"]').select_option('o1')
+    page.click('#dsub'); page.wait_for_timeout(300)
+    assert any(e['t'] == 'dice' and 'Crowd casualty roll' in e.get('text', '') for e in evs(page))
+
+    # ---------- 5. Verify post-game inherits Crowd casualty injuries with 0 SPP & saves to match ----------
+    as_user(page, 'own', True, 'live-m1')
+    put(page, 'matches/m1', {**M1(page), 'phase': 'post', 'live': {**M1(page)['live'], 'on': False}})
+    go(page, 'post-m1')
+    page.wait_for_timeout(250)
+    page.click('[data-act=poRoll][data-k=ffH]'); page.wait_for_timeout(200)
+    page.click('[data-act=poRoll][data-k=ffA]'); page.wait_for_timeout(200)
+    page.click('[data-act=mvpRoll][data-k=a]'); page.wait_for_timeout(250)
+    page.click('[data-act=postSave]'); page.wait_for_timeout(450)
+    m_saved = M1(page)
+    assert m_saved['status'] == 'played', m_saved
+    assert any(j.get('pid') == 'o2' and j.get('kind') == 'dead' for j in m_saved.get('injuries', [])), m_saved.get('injuries')
+    assert m_saved.get('hcas', 0) == 0 and m_saved.get('acas', 0) == 0, (m_saved.get('hcas'), m_saved.get('acas'))
+    assert '#match-m1' in page.url
+    m_txt = page.inner_text('#app')
+    assert 'Skarsnik' in m_txt and 'Dead' in m_txt, m_txt
+    assert 'Crowd casualty' in page.inner_html('#app .mtimeline'), page.inner_html('#app .mtimeline')
 
     b.close()
+
 print('ERRORS', errors)
 assert not errors, errors
