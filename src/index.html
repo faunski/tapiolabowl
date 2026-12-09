@@ -1733,6 +1733,34 @@ details[open]>:not(summary){animation:detOpen .18s cubic-bezier(.22,1,.36,1)}
   .lpick-val{min-width:24px;font-size:18px}
 }
 
+/* ---------- Editorial surface hierarchy & tactile print polish ---------- */
+/* Subtle tabletop programme grain overlay (zero pointer interference) */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.026;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E")}
+/* Unboxed editorial ledger sheets: open sides, crisp top brass rule, no heavy floating card box */
+.card.sheet{background:color-mix(in srgb,var(--card) 58%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:0;border-top:2px solid color-mix(in srgb,var(--brass) 65%,var(--line));border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:12px 10px 10px}
+@media(max-width:600px){.card.sheet{padding:10px 4px 8px}}
+/* Quiet unboxed footer log (Recent changes) */
+.card.flat{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:12px 2px 4px}
+/* Unified stadium scoreboard ticker strip (replaces floating KPI tiles on Home & Team pages) */
+.hero.ticker{gap:0;background:color-mix(in srgb,var(--card) 74%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-top:2px solid color-mix(in srgb,var(--brass) 55%,var(--line));border-radius:6px;box-shadow:0 2px 10px var(--shad);overflow:hidden}
+.hero.ticker .tile{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:0;box-shadow:none;padding:14px 16px;position:relative}
+.hero.ticker .tile:hover{border-color:transparent;background:color-mix(in srgb,var(--soft) 40%,transparent)}
+.hero.ticker .tile::after{content:'';position:absolute;right:0;top:18%;bottom:18%;width:1px;background:color-mix(in srgb,var(--line) 85%,transparent)}
+.hero.ticker .tile:last-child::after{display:none}
+.hero.ticker .tile .tico{display:none}
+@media(max-width:600px){.hero.ticker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hero.ticker .tile{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}.hero.ticker .tile:nth-child(2n)::after{display:none}.hero.ticker .tile:last-child{border-bottom:0}.hero.ticker .tile:last-child:nth-child(odd){grid-column:1 / -1}}
+/* Open editorial leaderboard columns (no glass box clutter) */
+.card.lcol{background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:0;border-top:2px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:12px 12px 8px}
+.card.lcol.gold-top{border-top-color:var(--gold)}
+.card.lcol.pitch-top{border-top-color:var(--acc)}
+.card.lcol.blood{border-top-color:var(--red)}
+/* Match-programme / gazette style for League News cards (matte paper, sharper corners, crimson rule) */
+.ncard{background:light-dark(#faf6ed,#121915);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid color-mix(in srgb,var(--line) 90%,transparent);border-top:2.5px solid color-mix(in srgb,var(--red) 62%,var(--brass));border-radius:4px;box-shadow:0 2px 8px var(--shad)}
+/* Pinned notice-board bulletin feel */
+.note.notice-seal{background:light-dark(#f6f1e4,#161d19);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid color-mix(in srgb,var(--brass) 35%,var(--line));border-left:3.5px solid var(--red);border-radius:4px;box-shadow:0 2px 8px var(--shad)}
+/* Clean inline SVG icon sizing inside pills & prayer/objective strips */
+.ico-sm{width:14px;height:14px;vertical-align:-2px;flex:none}
+
 @media(prefers-reduced-motion:reduce){.tabhi,.bnav-hi,.seghi,.top.mnav.mopen nav.tabs,.seasmenu,#app.view-in,dialog#dlg,dialog#dlg[open],dialog#dlg::backdrop,dialog#dlg[open]::backdrop,.side,.sideback,.more-sheet,.more-back,#toast,.bar i,.pt-bar i,.num-pop,.stagger-in,.dice-pop,.td-boom,.to-flash,.mvp-pop,.lv-slide-l,.lv-slide-r,.hr .btn svg,.round .fx::before,.round .fxt .crest,#toTop,.to-prompt,.lvdraw,.lvdraw-back,details[open]>:not(summary){animation:none!important;transition:none!important}}
 </style>
 <script>/*@DATA@*/</script>
@@ -2417,6 +2445,8 @@ const ICO={
   bandage:ico('<rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8" transform="rotate(-45 12 12)"/>'),
   pass:ico('<ellipse cx="6.2" cy="17.8" rx="3.4" ry="2.1" transform="rotate(-38 6.2 17.8)"/><path d="M8.2 13.5C10.5 8.5 14.5 6.5 20 8"/><path d="M17.2 5l3.2 3-3 3.3"/>'),
   flag:ico('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/>'),
+  lock:ico('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',14),
+  pray:ico('<path d="M12 3v3M5.6 5.6l2.1 2.1M18.4 5.6l-2.1 2.1M12 8.5l2.8 5.2-2.8 6.8-2.8-6.8z"/>',14),
   wax:'<svg class="wax" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c2.4 0 3.7 2.2 5.9 2.9 2.2.7 4.7-.4 6.4 1.3 1.7 1.7.7 4.2 1.4 6.4.7 2.2 2.9 3.5 2.9 5.9s-2.2 3.7-2.9 5.9c-.7 2.2.4 4.7-1.3 6.4-1.7 1.7-4.2.7-6.4 1.4-2.2.7-3.5 2.9-5.9 2.9s-3.7-2.2-5.9-2.9c-2.2-.7-4.7.4-6.4-1.3-1.7-1.7-.7-4.2-1.4-6.4-.7-2.2-2.9-3.5-2.9-5.9s2.2-3.7 2.9-5.9c.7-2.2-.4-4.7 1.3-6.4 1.7-1.7 4.2-.7 6.4-1.4C16.3 5.2 17.6 3 20 3z" fill="#8f141a"/><circle cx="20" cy="20" r="11.5" fill="#a81b22" stroke="#660b10" stroke-width="1.2"/><ellipse cx="20" cy="20" rx="6.2" ry="3.7" transform="rotate(-32 20 20)" fill="none" stroke="#f0c975" stroke-width="1.4"/><path d="m17.8 21.3 4.4-2.6M18.8 19l1.2 2M20.4 18.1l1.2 2" stroke="#f0c975" stroke-width="1.2" stroke-linecap="round"/></svg>',
 };
 const hico=(k,txt,cls='')=>`<span class="hico${cls?' '+cls:''}" data-ico="${k}">${ICO[k]||''}<span>${txt}</span></span>`;
@@ -2550,7 +2580,7 @@ function leaders(key,n){
 const LMETA={spp:['star','gold-top',''],td:['ball','pitch-top','pitch-i'],cas:['skull','blood','blood-i'],cp:['pass','','pitch-i'],int:['int','',''],mvp:['star','gold-top',''],gp:['whistle','','']};
 function leaderList(key,title,n){
   const L=leaders(key,n),[ik,cc,ic]=LMETA[key]||['star','',''];
-  return `<div class="card glass${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute">${T(p.teamId)?`<a class="tl2 ltm" href="#team-${esc(p.teamId)}">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</a>`:`<span class="tl2">${esc(tname(p.teamId))}</span>`}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">Nothing recorded yet.</p>'}</div>`;
+  return `<div class="card lcol${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute">${T(p.teamId)?`<a class="tl2 ltm" href="#team-${esc(p.teamId)}">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</a>`:`<span class="tl2">${esc(tname(p.teamId))}</span>`}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">No stats yet.</p>'}</div>`;
 }
 
 /* ---------- home page layout: every coach can put the home blocks in their own order and hide the ones they don't want.
@@ -2860,13 +2890,13 @@ function vHome(){
     latest:()=>feature,
     round:()=>roundCard(),
     cal:()=>calBlock(),
-    stats:()=>`<div class="hero">${tileHtml(teams.length,'Teams','shield')}${tileHtml(`${done}/${total}`,'League games played','whistle')}${tileHtml(tdTot,'Touchdowns','ball','pitch')}${tileHtml(casTot,'Casualties','bandage','blood')}${tileHtml(dead,'Players killed','skull','blood')}</div>`,
-    standings:()=>`<section class="card glass hstand"><div class="row between" style="margin-bottom:10px"><h2>${hico('trophy','Standings')}</h2><a class="btn sm" href="#standings">Full table</a></div>${groupedStandings(d,true)}</section>`,
+    stats:()=>`<div class="hero ticker">${tileHtml(teams.length,'Teams','shield')}${tileHtml(`${done}/${total}`,'League games played','whistle')}${tileHtml(tdTot,'Touchdowns','ball','pitch')}${tileHtml(casTot,'Casualties','bandage','blood')}${tileHtml(dead,'Players killed','skull','blood')}</div>`,
+    standings:()=>`<section class="card sheet hstand"><div class="row between" style="margin-bottom:10px"><h2>${hico('trophy','Standings')}</h2><a class="btn sm" href="#standings">Full table</a></div>${groupedStandings(d,true)}</section>`,
     fixtures:()=>{const [u2,r2]=withLfx(up,recent,d),row=m=>m.kind==='lists'?lfxRow(m):fxRow(m),rh=showLatest?(r2.some(m=>m.kind==='lists')?'More results':'Earlier results'):'Latest results';return `<section><h2 style="margin-bottom:6px;font-size:24px">Coming up</h2>${u2.length?`<div class="round"${roundMk(u2)} style="margin-bottom:8px">${u2.map(row).join('')}</div>`:'<div class="empty" style="padding:14px 16px">No matches scheduled.</div>'}${r2.length?`
   <h2 style="margin:10px 0 6px;font-size:24px">${rh}</h2><div class="round"${roundMk(r2)} style="margin-bottom:0">${r2.map(row).join('')}</div>`:showLatest?'':`
   <h2 style="margin:10px 0 6px;font-size:24px">Latest results</h2><div class="empty" style="padding:14px 16px">No results yet.</div>`}</section>`},
     leaders:()=>`<div class="grid g3">${leaderList('spp','Most SPP',5)}${leaderList('td','Top scorers',5)}${leaderList('cas','Most casualties',5)}</div>`,
-    changes:()=>adminUI()?`<details class="card rcfold" id="rcFold"${rcOpen()?' open':''}><summary><h3>Recent changes</h3><a class="small" href="#league" data-goto="lgFold">All changes →</a></summary>${logList(8)}</details>`:'',
+    changes:()=>adminUI()?`<details class="card flat rcfold" id="rcFold"${rcOpen()?' open':''}><summary><h3>Recent changes</h3><a class="small" href="#league" data-goto="lgFold">All changes →</a></summary>${logList(8)}</details>`:'',
   };
   return `${liveBanner()}${hero}${roleNote()}${setup}${backupNote()}${installCard()}${homeBlocks(blk)}`;
 }
@@ -2880,8 +2910,8 @@ function withLfx(up,recent,d){   // one-off friendlies join the home page's "Com
 function vStandings(){
   const d=derive(),c=d.c;
   return `<div class="row between"><h2>${hico('trophy','League standings')}</h2><div class="row" style="gap:8px"><button type="button" class="btn sm stand-tog" data-act="standToggle" aria-pressed="${standFull}">${standFull?'Compact view':'All columns'}</button><span class="mute small">${esc(c.season||'')}</span></div></div>
-  <div class="card glass sec" style="margin-top:12px;padding:12px 16px 14px">${groupedStandings(d,false)}</div>
-  <p class="mute small" style="margin-top:12px">League games only (playoffs and friendlies don't count). ${esc(scoringText(c))} CAS counts the casualties entered on each match report. The commissioner can change the scoring on the League tab.</p>`;
+  <div class="card sheet sec" style="margin-top:12px">${groupedStandings(d,false)}</div>
+  <p class="mute small" style="margin-top:12px">League games only. ${esc(scoringText(c))}</p>`;
 }
 let fxFilter={team:'',status:'all'};
 function vFixtures(){   // two parts: matches still to play (soonest first) and played matches (newest first), whatever their dates say
@@ -2960,8 +2990,8 @@ function vMatch(id){
       int0(ex[sKey+'foul'])?`<span class="pill">Fouls ${int0(ex[sKey+'foul'])}</span>`:'',
       int0(ex[sKey+'sent'])?`<span class="pill red">Sent off ${int0(ex[sKey+'sent'])}</span>`:'',
       int0(ex[sKey+'surf'])?`<span class="pill">Crowd surfs ${int0(ex[sKey+'surf'])}</span>`:'',
-      ...(Array.isArray(m.prayers)?m.prayers.filter(p=>p.team===sKey).map(p=>`<span class="pill gold" title="${esc(p.desc||p.name)}">🙏 ${esc(p.name)}</span>`):[]),
-      objShow?`<span class="pill${obj.done?' grn':' gold'}" title="${esc(obj.desc||obj.name)}">${obj.done?'✓ ':''}Objective: ${esc(obj.name)}</span>`:obj&&obj.name?`<span class="pill">🔒 Secret objective set</span>`:''
+      ...(Array.isArray(m.prayers)?m.prayers.filter(p=>p.team===sKey).map(p=>`<span class="pill gold" title="${esc(p.desc||p.name)}">${ICO.pray} ${esc(p.name)}</span>`):[]),
+      objShow?`<span class="pill${obj.done?' grn':' gold'}" title="${esc(obj.desc||obj.name)}">${obj.done?'✓ ':''}Objective: ${esc(obj.name)}</span>`:obj&&obj.name?`<span class="pill">${ICO.lock} Secret objective set</span>`:''
     ].filter(Boolean).join('');
     return `<div class="card glass"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(T(tid),28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>`:''}${chips?`<div class="mextras">${chips}</div>`:''}${played?statTable(tid):''}</div>`;
   };
@@ -2981,7 +3011,7 @@ function vMatch(id){
   ${m.notes?`<div class="sec card"><h3>Match notes</h3><p class="pre">${esc(m.notes)}</p></div>`:''}
   ${mPhase(m)==='live'?'':loreSection(m,'match')}
   ${(()=>{const f=evList().filter(e=>e.t!=='lore');return f.length&&mPhase(m)!=='live'?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${f.length} entr${f.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${f.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:''})()}
-  ${(()=>{const st=newsList().filter(n=>n.mid===m.id);return st.length||(played&&isCoach())?`<section class="sec"><div class="row between" style="margin-bottom:10px"><h3>Match story</h3>${played&&isCoach()?`<button class="btn sm" data-act="newsWrite" data-mid="${esc(m.id)}">${ICO.edit}${st.length?'Add another story':'Add a story or pictures'}</button>`:''}</div>${st.length?`<div class="nlist">${st.map(n=>newsCard(n,true)).join('')}</div>`:'<p class="small mute">No story yet.</p>'}</section>`:''})()}`;
+  ${(()=>{const st=newsList().filter(n=>n.mid===m.id);return st.length||(played&&isCoach())?`<section class="sec"><div class="row between" style="margin-bottom:10px"><h3>Match story</h3>${played&&isCoach()?`<button class="btn sm" data-act="newsWrite" data-mid="${esc(m.id)}">${ICO.edit}${st.length?'Add another story':'Add a story or pictures'}</button>`:''}</div>${st.length?`<div class="nlist">${st.map(n=>newsCard(n,true)).join('')}</div>`:'<p class="small mute">No match report yet.</p>'}</section>`:''})()}`;
 }
 function matchPreviewCard(m){
   const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
@@ -3178,7 +3208,7 @@ function matchTimelineCard(m){
   }
   const edBar=edOn?`<div class="mtl-edbar" role="region" aria-label="Add lore entry to a turn"><p>Click any turn below — or click a turn number on the timeline — to add a lore log entry at that turn.</p>${Array.from({length:maxHalf},(_,i)=>i+1).map(h=>`<div class="mtl-edrow"><span class="mtl-edlbl">${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</span>${Array.from({length:9},(_,t)=>`<button type="button" class="mtl-chip" data-act="tlLore" data-id="${esc(m.id)}" data-h="${h}" data-t="${t}" title="Add lore entry at Half ${h}, ${t?'Turn '+t:'Kick-off'}">${t?'T'+t:'KO'}</button>`).join('')}</div>`).join('')}</div>`:'';
   return `<section class="card sec mtimeline"><div class="row between mtl-top"><h3>Match timeline</h3><span class="mtl-leg"><span class="mtl-side">${crest(ht,18)}${esc(ht.name)}</span><span class="mtl-side">${crest(at,18)}${esc(at.name)}</span><span class="pill">${items.length} event${items.length===1?'':'s'}</span>${canEd?`<button type="button" class="btn sm${edOn?' pri':''}" data-act="tlEdit" data-id="${esc(m.id)}">${ICO.edit}${edOn?'Done editing':'Edit timeline'}</button>`:''}</span></div>
-  <p class="tiny mute mtl-hint">Hover or tap any icon above a turn to see what happened.${canEd?' Click any turn to add a lore entry.':''}</p>
+  <p class="tiny mute mtl-hint">Tap an icon for details.${canEd?' Click a turn to add lore.':''}</p>
   ${edBar}
   <div class="mtl-scroll"><div class="mtl-track">${halves.join('')}</div></div>
   <div class="mtl-stage" aria-live="polite"><div class="mtl-stage-in"></div></div></section>`;
@@ -3352,7 +3382,7 @@ function mottoForm(k,id){
   loadMottoFonts(MOTTO_FONT_KEYS);
   const curF=mottoFontKey(o.mottoFont),pri=col(k==='team'?o.c1:T(o.teamId)?.c1,'#b88a30'),ph=k==='team'?'Blood for the Blood Bowl!':'Nobody passes me twice.';
   openDlg(k==='team'?'Team motto':'Player motto',`<div class="fields"><label class="f full">Motto<input name="motto" value="${esc(o.motto||'')}" maxlength="120" placeholder="e.g. ${ph}"></label>
-  <p class="tiny mute full" style="margin:-4px 0 0">Shown in quotation marks on the right of the ${k==='team'?'team':'player'}'s banner. Leave it empty to remove the motto.</p>
+  <p class="tiny mute full" style="margin:-4px 0 0">Shown on the banner. Leave blank to clear.</p>
   <div class="full"><div class="mfprev" style="--pri:${pri}"><p class="mq mf-${curF}" id="mfPrev"></p></div></div>
   <div class="full"><div style="font-size:14px;font-weight:600;margin-bottom:6px">Motto font</div><div class="mfgrid" role="radiogroup" aria-label="Motto font">${MOTTO_FONT_KEYS.map(fk=>{const f=MOTTO_FONTS[fk];return `<label class="mfopt${f.blood?' is-blood':''}"><input type="radio" name="mottoFont" value="${fk}"${fk===curF?' checked':''}><span><b class="mfsamp mf-${fk}">${esc(f.n)}</b><i>${esc(f.sub)}</i></span></label>`}).join('')}</div></div>
   <div class="full">${chk('While there is no motto, show “Set up a motto here” on the banner','hint',o.mottoHint!==false)}</div></div>`,{handler:async(g,fd)=>{
@@ -3397,9 +3427,9 @@ function vTeam(id,tab='team'){
   if(tab==='roster')return top+vRoster(id,act,gone);
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">Matches</h2>${ms.length?`<div class="round"${roundMk(ms)}>${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
   <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports.${adminUI()?' Add manual adjustments with “Treasury entry”.':''}</p></section></div>`;
-  return top+`<div class="hero sec">${tileHtml(fmtK($m.ctv),'Current team value','scales')}<div class="tile"><span class="tico" data-ico="coin">${COIN}</span><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','crowd')}</div>
+  return top+`<div class="hero ticker sec">${tileHtml(fmtK($m.ctv),'Current team value','scales')}<div class="tile"><span class="tico" data-ico="coin">${COIN}</span><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','crowd')}</div>
   ${!started()&&(canTeam(id)||adminUI())?checklistCard(t):''}${resignCard(t)}
-  <section class="sec card glass"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
+  <section class="sec card sheet"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
   <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to current team value; players missing the next game are left out.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
   ${t.notes?`<div class="sec card"><h3>Notes</h3><p class="pre">${esc(t.notes)}</p></div>`:''}`;
@@ -5584,7 +5614,7 @@ function newsForm(id,mid){
   const recent=[...S.data.matches.values()].filter(m=>m.status==='played').sort((a,b)=>-cmpM(a,b)).slice(0,30);
   const curMid=old?old.mid:(mid||'');
   openDlg(old?'Edit news':'Write news',`<div class="fields">${fld('Headline','title',old?.title||'','maxlength="120" required placeholder="e.g. Reds crush Blues in the mud"','full')}
-  <label class="f full">The story<textarea name="text" maxlength="6000" rows="7" placeholder="What happened? Heroic touchdowns, grim casualties, bribed referees…">${esc(old?.text||'')}</textarea></label>
+  <label class="f full">The story<textarea name="text" maxlength="6000" rows="7" placeholder="Match highlights, big plays, casualties…">${esc(old?.text||'')}</textarea></label>
   ${sel('About a match (optional)','mid',[['','No particular match'],...recent.map(m=>[m.id,`${tname(m.home)} ${int0(m.hs)} – ${int0(m.as)} ${tname(m.away)}${m.date?' · '+fmtDate(m.date):''}`])],curMid,'full')}
   <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple id="nfFiles" hidden></label> <span class="tiny mute">Up to ${MAXPICS}. They're made smaller to save space.</span><div class="thumbs" id="nfThumbs"></div></div></div>`,{submit:old?'Save':'Publish',wide:true,handler:async g=>{
     if(busy)bad('Wait for the pictures to finish.');if(!g('title')&&!g('text')&&!add.length)bad('Write a headline or a story first.');
@@ -5600,9 +5630,9 @@ async function newsDelete(id){const n=S.news.get(id);if(!n)return;if(!await conf
 function picView(id){const c=picCache.get(id);if(!(typeof c==='string'&&c.startsWith('data:')))return;openDlg('Picture',`<img class="lbimg" src="${c}" alt="Picture from the league">`,{submit:'',wide:true})}
 /* ---------- find a player or team ---------- */
 function searchDlg(){
-  openDlg('Find a player, team, skill or rule',`<label class="f full">Name, position, race, coach, skill or rule<input id="srchQ" type="search" autocomplete="off" placeholder="Start typing…"></label><div id="srchRes"></div>`,{submit:'',top:true});
+  openDlg('Search',`<label class="f full">Player, team, skill, or rule<input id="srchQ" type="search" autocomplete="off" placeholder="Type to search…"></label><div id="srchRes"></div>`,{submit:'',top:true});
   const q=$('#srchQ'),res=$('#srchRes'),norm=x=>String(x||'').toLowerCase();
-  const run=()=>{const v=norm(q.value).trim();if(!v){res.innerHTML=`<p class="tiny mute" style="margin:0 0 6px">Players, teams, races, skills and rules appear here as you type — or jump straight to a tool:</p><div class="srch-quick"><button type="button" class="btn sm" data-act="passChart">${ICO.ball}<span>Quick reference</span><kbd>Q</kbd></button><button type="button" class="btn sm" data-act="oddsCalc">${ICO.dice}<span>Odds calculator</span><kbd>O</kbd></button><a class="btn sm" href="#skills">${ICO.book}<span>Skill glossary</span></a><a class="btn sm" href="#training">${ICO.whistle}<span>Training pitch</span></a></div>`;return}
+  const run=()=>{const v=norm(q.value).trim();if(!v){res.innerHTML=`<p class="tiny mute" style="margin:0 0 6px">Jump straight to a tool:</p><div class="srch-quick"><button type="button" class="btn sm" data-act="passChart">${ICO.ball}<span>Quick reference</span><kbd>Q</kbd></button><button type="button" class="btn sm" data-act="oddsCalc">${ICO.dice}<span>Odds calculator</span><kbd>O</kbd></button><a class="btn sm" href="#skills">${ICO.book}<span>Skill glossary</span></a><a class="btn sm" href="#training">${ICO.whistle}<span>Training pitch</span></a></div>`;return}
     const words=v.split(/\s+/),hit=txt=>words.every(w=>txt.includes(w));
     const tms=[...S.data.teams.values()].filter(t=>hit(norm(`${t.name} ${t.race} ${t.coach}`))).slice(0,5);
     const pls=[...S.data.players.values()].filter(p=>hit(norm(`${p.name} ${p.pos} ${tname(p.teamId)} #${p.num}`))).sort((a,b)=>(pActive(b)?1:0)-(pActive(a)?1:0)||String(a.name).localeCompare(String(b.name))).slice(0,12);
@@ -5893,7 +5923,7 @@ document.addEventListener('toggle',e=>{if(e.target.id==='rcFold')try{localStorag
 function logList(n,skip=0){
   const L=[...S.log.values()].sort((a,b)=>num(b.at)-num(a.at)).slice(skip,skip+n);if(skip&&!L.length)return '';
   if(S.logOff&&!L.length)return '<p class="mute small">The change log isn\'t switched on yet (the commissioner needs to update the database rules).</p>';
-  if(!L.length)return '<p class="mute small">Nothing yet. Changes people make will show up here.</p>';
+  if(!L.length)return '<p class="mute small">No changes yet.</p>';
   return `<ul class="loglist">${L.map(e=>`<li><span class="lt">${/^#[a-z0-9-]+$/i.test(e.href||'')?`<a href="${esc(e.href)}">${esc(e.text)}</a>`:esc(e.text)}</span><span class="tiny mute">${esc(e.name||'')} · ${esc(ago(e.at))}</span></li>`).join('')}</ul>`;
 }
 /* ---------- team-building checklist ---------- */
@@ -5943,13 +5973,13 @@ function todoCard(){
   const mine=sideTeams();if(!mine.length)return '';
   const items=todoItems(mine);
   return `<section class="card todo"><div class="row between"><h3>Available actions &amp; info</h3>${mine.length===1?`<a class="small" href="#team-${esc(mine[0].id)}">${esc(mine[0].name)} →</a>`:''}</div>
-  ${items.length?`<ul>${items.slice(0,12).map(([h,href,b])=>`<li><span>${h}</span><a class="btn sm" href="${esc(href)}">${esc(b)}</a></li>`).join('')}</ul>${items.length>12?`<p class="tiny mute">…and ${items.length-12} more.</p>`:''}`:'<p class="small mute" style="margin:6px 0 0">All done. Nothing needs your attention right now.</p>'}</section>`;
+  ${items.length?`<ul>${items.slice(0,12).map(([h,href,b])=>`<li><span>${h}</span><a class="btn sm" href="${esc(href)}">${esc(b)}</a></li>`).join('')}</ul>${items.length>12?`<p class="tiny mute">…and ${items.length-12} more.</p>`:''}`:'<p class="small mute" style="margin:6px 0 0">All clear.</p>'}</section>`;
 }
 function todoSideCard(){
   const mine=sideTeams();if(!mine.length)return '';
   const items=todoItems(mine);
   return `<section class="sbox stodo" aria-label="Available actions &amp; info"><div class="sh"><h3>Available actions &amp; info</h3></div>
-  ${items.length?`<ul>${items.slice(0,10).map(([h,href,b])=>`<li><span>${h}</span><a class="btn xs" href="${esc(href)}">${esc(b)}</a></li>`).join('')}</ul>${items.length>10?`<p class="tiny mute" style="margin:6px 0 0">…and ${items.length-10} more.</p>`:''}`:'<p class="small mute" style="margin:0">All done. Nothing needs your attention right now.</p>'}</section>`;
+  ${items.length?`<ul>${items.slice(0,10).map(([h,href,b])=>`<li><span>${h}</span><a class="btn xs" href="${esc(href)}">${esc(b)}</a></li>`).join('')}</ul>${items.length>10?`<p class="tiny mute" style="margin:6px 0 0">…and ${items.length-10} more.</p>`:''}`:'<p class="small mute" style="margin:0">All clear.</p>'}</section>`;
 }
 function myUpcomingList(mine){
   const ids=new Set(mine.map(t=>t.id)),d=derive();
@@ -5961,7 +5991,7 @@ function myUpcomingCard(){   // the signed-in coach's next games, next to the to
   const row=m=>{const live=m.live&&m.live.on,ph=mPhase(m),href=live?'#live-'+m.id:ph==='post'?'#post-'+m.id:canMatch(m)?'#pre-'+m.id:'#match-'+m.id,b=live?'Watch':ph==='post'?'Post-game':canMatch(m)?'Pre-game':'Open';
     return `<li><a class="upm" href="#match-${esc(m.id)}" title="Open the match page">${live?'<span class="livepill sm">Live</span> ':''}${crest(T(m.home),22)}<b>${esc(tname(m.home))}</b> v ${crest(T(m.away),22)}<b>${esc(tname(m.away))}</b><span class="small mute"> · ${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a><a class="btn sm" href="${esc(href)}">${b}</a></li>`};
   return `<section class="card todo"><div class="row between"><h3>Your upcoming matches</h3><a class="small" href="#fixtures">All matches →</a></div>
-  ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:6px 0 0">No matches scheduled for your team yet.</p>'}</section>`;
+  ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:6px 0 0">No upcoming matches.</p>'}</section>`;
 }
 function upcomingSideCard(){
   const mine=sideTeams();if(!mine.length)return '';
@@ -5969,7 +5999,7 @@ function upcomingSideCard(){
   const row=m=>{const live=m.live&&m.live.on,ph=mPhase(m),href=live?'#live-'+m.id:ph==='post'?'#post-'+m.id:canMatch(m)?'#pre-'+m.id:'#match-'+m.id,b=live?'Watch':ph==='post'?'Post-game':canMatch(m)?'Pre-game':'Open';
     return `<li><a class="smtop" href="#match-${esc(m.id)}" title="Open the match page"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${esc(tname(m.home))}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${esc(tname(m.away))}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
   return `<section class="sbox smine" aria-label="Your upcoming matches"><div class="sh"><h3>Your upcoming matches</h3><a class="tiny" href="#fixtures">All →</a></div>
-  ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:0">No matches scheduled for your team yet.</p>'}</section>`;
+  ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:0">No upcoming matches.</p>'}</section>`;
 }
 /* ---------- "My team" sidebar: own teams' roster, upcoming games and ready advancements ---------- */
 const SHIELD='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 2 3.5 4.2v5.3c0 4 2.8 6.9 6.5 8.5 3.7-1.6 6.5-4.5 6.5-8.5V4.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
@@ -6645,8 +6675,8 @@ function vPre(id){
   const objBox=s=>{const X=I[s],S_=s.toUpperCase(),obj=P['obj'+S_],objLk=P['obj'+S_+'Lock'],objLocked=!!objLk&&!adm,canOwn=canTeam(X.tid);
     const lockTag=objLk?`<span class="tiny mute">${objLk.how==='entered'?'chosen':'locked'}${objLk.name?' by '+esc(objLk.name):''} · hidden from opponent</span>`:'';
     return `<div class="obj-side"><div class="row between"><b class="row" style="gap:6px">${crest(X.t,18)}${esc(X.t.name)}</b><span class="row" style="gap:5px">${canOwn&&ed&&!objLocked?`<button type="button" class="btn sm" data-act="preObjRoll" data-id="${esc(id)}" data-k="${s}">Roll D16</button>`:''}${ed&&adm&&objLk?`<button type="button" class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="obj${S_}" title="Admins only: clear secret objective">Reset</button>`:''}</span></div>
-    ${!canOwn?`<p class="pre-strip-d">${obj?.name?'🔒 Secret objective drawn · hidden until revealed':'Not drawn yet.'}</p>`
-      :obj?.name&&objLocked?`<div class="obj-got"><b>🔒 ${esc(obj.name)}</b>${obj.roll?`<span class="pill">D16: ${int0(obj.roll)}</span>`:''}${lockTag}</div>${obj.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`
+    ${!canOwn?`<p class="pre-strip-d">${obj?.name?`${ICO.lock} Secret objective drawn · hidden until revealed`:'Not drawn yet.'}</p>`
+      :obj?.name&&objLocked?`<div class="obj-got"><b>${ICO.lock} ${esc(obj.name)}</b>${obj.roll?`<span class="pill">D16: ${int0(obj.roll)}</span>`:''}${lockTag}</div>${obj.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`
       :`<select id="pre-obj${s}" data-pre="obj${S_}"${!ed||objLocked?' disabled':''} aria-label="Secret objective for ${esc(X.t.name)}"><option value="">Not drawn…</option>${SECRET_OBJS.map(([n,nm])=>`<option value="${esc(nm)}"${obj?.name===nm?' selected':''}>${n}. ${esc(nm)}</option>`).join('')}</select>${obj?.name&&lockTag?lockTag:''}${obj?.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`}</div>`};
   return `${flowBar(m,'pre')}<p class="nofl"><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
   <div class="prehead"><div class="nofl prehl"><h2 class="crh">Pre-game: ${crest(T(m.home),30)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),30)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><div class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</div></div>${ed?`<div class="row preact flowact"><button class="btn pri" data-act="startLive" data-id="${esc(id)}"${needFF?' disabled title="Roll the fan factor (D3) for both teams before starting the live match"':''}>${m.live&&m.live.on?'Back to the live match':'Kick off: start live match'}</button><button class="btn" data-act="savePre" data-id="${esc(id)}">Save pre-game</button><a class="btn ghost" href="#match-${esc(id)}">Skip, enter the result later</a>${preOn(m)?`<button class="btn dng" data-act="cancelPre" data-id="${esc(id)}">Cancel pre-game</button>`:''}</div>`:''}</div>
@@ -6844,11 +6874,11 @@ function vLive(id){
     return `<section class="card lv${mSide!==s?' m-hide':''}${sc}" data-side="${s}"><div class="row between lv-head"><h3>${tl(tid,28)}</h3><span class="row lv-badges">${liveApoChip(m,s,ed)}<span class="pill">${s==='h'?'Home':'Away'}</span></span></div>
     <div class="turn lv-hud${L.active===s?' on':''}"><div class="lv-turn"><span>${L.active===s?'<b class="tnow">Their turn</b><span class="tsep"> · </span>':''}Turn <b data-mnum="lv-turn-${s}">${int0(L['turn'+S_])}</b>/8</span>${ed&&L.active===s?`<span class="row lv-tbtns"><button class="btn sm" data-act="turnBack" data-id="${esc(id)}" title="Go back to the previous turn" aria-label="Previous turn">↶</button><button class="btn sm pri" data-act="endTurn" data-id="${esc(id)}">End turn</button></span>`:''}</div>${liveRrBox(m,s,ed)}</div>
     ${liveResExtra(m,s,ed)}
-    ${prayers.length?`<div class="lv-prayers">${prayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">🙏 ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
+    ${prayers.length?`<div class="lv-prayers">${prayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">${ICO.pray} ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
     ${ed?`<div class="evb">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['int','Interception'],['ttm','Throw team-mate'],['inj','Own injury']].map(([k,l])=>{const dis=k==='ttm'&&!ttmOk;return `<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}"${dis?' disabled title="This team needs a player with Throw Team-Mate and a player with Right Stuff"':''}>${evIcon(k)}<span>${l}</span></button>`}).join('')}</div>${L.active===s?`<div class="torow"><button class="btn tobtn" data-act="turnover" data-id="${esc(id)}" data-s="${s}">${evIcon('to')}<span>Turnover</span></button></div>`:''}<div class="evb-sub">${[['foul','Foul'],['sent','Sent off'],['surf','Crowd surf']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>`:''}
     ${t?liveRosterFold(m,s,list,{open:!!u['roOpen'+S_],attr:'data-lvfold',idPre:'lvfold',title:'Roster'}):''}</section>`};
   const dTab=u.dTab||'menu';
-  const feedHtml=feed.length?`<div class="card feed" style="padding:4px 14px;margin-top:10px">${feed.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span>${ed&&e.t!=='turn'&&(adminUI()||!['dice','kick','wx'].includes(e.t))?`<button class="btn sm ghost" data-act="evDel" data-id="${esc(id)}" data-i="${esc(e.id)}" aria-label="Undo">Undo</button>`:''}</div>`).join('')}</div>`:'<div class="empty" style="margin-top:10px">Nothing has happened yet.</div>';
+  const feedHtml=feed.length?`<div class="card feed" style="padding:4px 14px;margin-top:10px">${feed.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span>${ed&&e.t!=='turn'&&(adminUI()||!['dice','kick','wx'].includes(e.t))?`<button class="btn sm ghost" data-act="evDel" data-id="${esc(id)}" data-i="${esc(e.id)}" aria-label="Undo">Undo</button>`:''}</div>`).join('')}</div>`:'<div class="empty" style="margin-top:10px">No events logged yet.</div>';
   let drawerHtml='';
   if(u.drawer){
     const rSides=mSide==='a'?['a','h']:['h','a'];
@@ -7382,8 +7412,8 @@ function vPost(id){
   const pr=O.res[0]==='D'&&kindOf(m)==='playoff'&&!D.conc;
   const objCards=['h','a'].map(s=>{const S_=s.toUpperCase(),tid=tidOf(m,s),ob=m.pre?.['obj'+S_];if(!ob||!ob.name)return '';
     const canObj=canTeam(tid),seeObj=!ob.hidden||canObj;
-    const badge=ob.done?'<span class="pill grn">✓ Achieved</span>':ob.hidden?'<span class="pill">🔒 Hidden</span>':'<span class="pill gold">Revealed</span>';
-    return `<div class="po-obj-card${ob.done?' done':''}"><div class="po-obj-h"><span class="tgn">${crest(T(tid),20)}${team(s)}</span>${badge}</div><div class="po-obj-body">${seeObj?`<b>${esc(ob.name)}</b>${ob.desc?`<div class="tiny mute" style="margin-top:2px">${esc(ob.desc)}</div>`:''}`:`<p class="tiny mute" style="margin:0">🔒 Hidden until revealed by ${team(s)}.</p>`}</div>${ed&&canObj?`<div class="po-obj-act"><button type="button" class="btn sm" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="vis">${ob.hidden?'Reveal':'Hide'}</button><button type="button" class="btn sm${ob.done?' pri':''}" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="done">${ob.done?'✓ Achieved':'Achieved'}</button></div>`:''}</div>`;
+    const badge=ob.done?'<span class="pill grn">✓ Achieved</span>':ob.hidden?`<span class="pill">${ICO.lock} Hidden</span>`:'<span class="pill gold">Revealed</span>';
+    return `<div class="po-obj-card${ob.done?' done':''}"><div class="po-obj-h"><span class="tgn">${crest(T(tid),20)}${team(s)}</span>${badge}</div><div class="po-obj-body">${seeObj?`<b>${esc(ob.name)}</b>${ob.desc?`<div class="tiny mute" style="margin-top:2px">${esc(ob.desc)}</div>`:''}`:`<p class="tiny mute" style="margin:0">${ICO.lock} Hidden until revealed by ${team(s)}.</p>`}</div>${ed&&canObj?`<div class="po-obj-act"><button type="button" class="btn sm" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="vis">${ob.hidden?'Reveal':'Hide'}</button><button type="button" class="btn sm${ob.done?' pri':''}" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="done">${ob.done?'✓ Achieved':'Achieved'}</button></div>`:''}</div>`;
   }).filter(Boolean).join('');
   const postObjCard=objCards?`<section class="card sec po-objs"><h3>Secret objectives</h3><p class="tiny mute" style="margin:-4px 0 8px">Reveal your secret objective and mark whether it was achieved before saving the match.</p><div class="po-obj-grid">${objCards}</div></section>`:'';
   const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()?' (re-rolls cost double now)':''}, hire any journeymen you want to keep, and temporarily retire players if needed.</p>${adv('h')}${adv('a')}
@@ -7425,7 +7455,7 @@ function vPost(id){
   ${ed?`<div class="grid g2 sec"><section class="card">${afterBody}</section><section class="card po-story"><h3>7. Match story <span class="mute small" style="font-weight:500">(optional)</span></h3>
    <p class="tiny mute" style="margin:0 0 8px">Add a headline, lore and pictures for the front page and match page (you can also add this later).</p>
    <div class="fields"><label class="f full">Headline<input id="po-storyTitle" data-story="storyTitle" maxlength="120" value="${esc(D.storyTitle||'')}" placeholder="e.g. ${esc(tname(m.home))} and ${esc(tname(m.away))} trade blows in the rain"></label>
-   <label class="f full">The story<textarea id="po-storyText" data-story="storyText" maxlength="6000" rows="3" placeholder="What happened? Heroic touchdowns, grim casualties, bribed referees…">${esc(D.storyText||'')}</textarea></label>
+   <label class="f full">The story<textarea id="po-storyText" data-story="storyText" maxlength="6000" rows="3" placeholder="Match highlights, big plays, casualties…">${esc(D.storyText||'')}</textarea></label>
    <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple data-storypics hidden></label> <span class="tiny mute">Up to ${MAXPICS}.</span> <span class="small" id="poPicMsg">${esc(D.picMsg||'')}</span>
    <div class="thumbs">${(D.pics||[]).map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-act="poPicDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove picture">✕</button></span>`).join('')}</div></div></div></section></div>`:`<section class="card sec">${afterBody}</section>`}
   </div>${ed?`<div class="row sec flowact"><button class="btn pri" data-act="postSave" data-id="${esc(id)}">Save result and post-game</button><a class="btn ghost" href="#match-${esc(id)}">Cancel</a></div>`:'<p class="tiny mute sec">You’re watching the post-game live. Rolls and selections update automatically.</p>'}
