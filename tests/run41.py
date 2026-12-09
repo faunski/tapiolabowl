@@ -53,12 +53,12 @@ with sync_playwright() as p:
     hb, ab = page.locator('#app .lhead h2').bounding_box(), top.bounding_box()
     if not (abs(hb['y'] - ab['y']) < 60 and ab['x'] + ab['width'] > 1150): errors.append(f'buttons not at the top right: {hb} {ab}')
     assert page.locator('#app .lhead .vpick select#l-variant').count() == 1   # the variant picker stays in the header too
-    # staff and inducements: +/- stepper with current count in the middle for staff, totals in pills next to the headings
+    # staff and inducements: +/- stepper with current count in the middle for both staff and inducements, totals in pills next to the headings
     st = page.locator('#app .lbuild .lbuild-col > section.card').first; ind = page.locator('#app .lbuild > section.card')
-    assert st.locator('.lpick').count() == 5 and st.locator('.lpick-ctl').count() == 4 and st.locator('.lpick-in').count() == 0
+    assert st.locator('.lpick').count() == 5 and st.locator('.lpick-ctl').count() == 4 and page.locator('#app .lbuild .lpick-in').count() == 0
     assert st.locator('#l-rr').inner_text() == '2' and st.locator('#l-apo').is_checked()
     assert st.locator('.pill').inner_text() == '180k', st.locator('.pill').inner_text()   # 2 Norse re-rolls (60k) + apothecary + 1 assistant
-    assert ind.locator('#l-ind-bribes').input_value() == '1'
+    assert ind.locator('#l-ind-bribes').inner_text() == '1' and ind.locator('.lpick-ctl').count() == ind.locator('.lpick').count()
     # each row's price shows what the ones bought cost together; only the apothecary turns green when bought
     assert st.locator('.lpick').nth(0).locator('.lpick-cost').inner_text() == '2 × 60k = 120k', st.locator('.lpick-cost').all_inner_texts()
     assert st.locator('.lpick').nth(2).locator('.lpick-cost').inner_text() == '10k'
@@ -78,20 +78,32 @@ with sync_playwright() as p:
     def settle(): page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     def step(k, d, n=1):
         for _ in range(n): page.click(f'[data-act=lStaff][data-k={k}][data-d="{d}"]'); settle()
-    # Capping team gold + Flowing Funds: remaining Team budget clamps at 0k (never negative), Flowing Funds shows remainder, and out-of-gold disables buying
+    # Capping team gold + Flowing Funds: remaining Team budget clamps at 0k (never negative), Flowing Funds shows remainder, and out-of-gold disables buying staff & inducements
     # l1: 11 Norse Raiders (550) + 2 RR (120) + apo (50) + 2 ac (20) + 1 bribe (100) = 840k; budget 1100k + 30k FF = 1130k max (290k left)
     step('rr', 1, 4)                                                              # +240 = 1080k (20k team + 30k FF = 50k avail)
     assert lb.locator('.lleft b').all_inner_texts() == ['20k', '30k'], lb.locator('.lleft b').all_inner_texts()
     assert page.is_disabled('[data-act=lStaff][data-k=rr][data-d="1"]')           # 60k RR > 50k avail
     assert not page.is_disabled('[data-act=lStaff][data-k=ac][data-d="1"]')       # 10k AC <= 50k avail
+    assert page.is_disabled('[data-act=lInd][data-k=bribes][data-d="1"]')         # 100k Bribes > 50k avail
+    assert not page.is_disabled('[data-act=lInd][data-k=kegs][data-d="1"]')       # 50k Kegs <= 50k avail
+    assert not page.is_disabled('[data-act=lInd][data-k=mascot][data-d="1"]')     # 25k Mascot <= 50k avail
     step('ac', 1, 4)                                                              # +40 = 1120k (0k team, 10k FF)
     assert lb.locator('.lleft b').all_inner_texts() == ['0k', '10k'], lb.locator('.lleft b').all_inner_texts()
     assert page.is_disabled('[data-act=lStaff][data-k=ac][data-d="1"]')           # ac max 6 reached
+    assert page.is_disabled('[data-act=lInd][data-k=mascot][data-d="1"]')         # 25k Mascot > 10k avail
     assert not page.is_disabled('[data-act=lStaff][data-k=ch][data-d="1"]')       # 10k cheerleader <= 10k FF
     step('ch', 1, 1)                                                              # +10 = 1130k (0k team, 0k FF)
     assert lb.locator('.lleft b').all_inner_texts() == ['0k', '0k'], lb.locator('.lleft b').all_inner_texts()
     for k in ['rr', 'ac', 'ch', 'fans']:
         assert page.is_disabled(f'[data-act=lStaff][data-k={k}][data-d="1"]'), k
+    for k in ['bribes', 'kegs', 'mascot', 'weather']:
+        assert page.is_disabled(f'[data-act=lInd][data-k={k}][data-d="1"]'), k
+    # Can still decrement existing bribe -> frees 100k so buying mascot/kegs/bribes works again
+    assert not page.is_disabled('[data-act=lInd][data-k=bribes][data-d="-1"]')
+    page.click('[data-act=lInd][data-k=bribes][data-d="-1"]'); settle()
+    assert ind.locator('#l-ind-bribes').inner_text() == '0' and not page.is_disabled('[data-act=lInd][data-k=bribes][data-d="1"]')
+    page.click('[data-act=lInd][data-k=bribes][data-d="1"]'); settle()
+    assert ind.locator('#l-ind-bribes').inner_text() == '1'
     # Can still uncheck apothecary and reduce staff; unchecking apo frees 50k so apo can be re-checked, but spending 10k blocks re-checking apo
     assert not page.is_disabled('#l-apo')
     page.uncheck('#l-apo'); settle()                                              # 1080k (20k team, 30k FF = 50k avail)
@@ -108,7 +120,7 @@ with sync_playwright() as p:
     assert page.locator('#app .lleftbar .lleft span').all_inner_texts() == ['Treasury']
     # Shambling Undead at EuroBowl: Wandering Apothecaries greyed out and disabled
     go(page, 'list-l2'); ind = page.locator('#app .lbuild > section.card')
-    assert ind.locator('.lpick.off #l-ind-wapo').count() == 1 and page.is_disabled('#l-ind-wapo')
+    assert ind.locator('.lpick.off #l-ind-wapo').count() == 1 and page.is_disabled('[data-act=lInd][data-k=wapo][data-d="1"]') and page.is_disabled('[data-act=lInd][data-k=wapo][data-d="-1"]')
     for th in ['light', 'dark']:
         page.evaluate(f"document.documentElement.dataset.theme='{th}'"); go(page, 'list-l1')
         page.screenshot(path=f'{OUT}/r41_list_{th}.png', full_page=True)

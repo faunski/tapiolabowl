@@ -202,11 +202,11 @@ with sync_playwright() as p:
 
     # ---------- inducements as checked against the rulesets
     go(page, 'list-l3'); t = text(page)   # Shambling Undead, EuroBowl: Mortuary Assistant, but no Wandering Apothecaries
-    assert page.is_disabled('#l-ind-wapo') and 'not for teams that can’t hire an Apothecary' in page.text_content('#app') and not page.is_disabled('#l-ind-mortuary'), t[-1500:]
+    assert page.is_disabled('[data-act=lInd][data-k=wapo][data-d="1"]') and 'not for teams that can’t hire an Apothecary' in page.text_content('#app') and not page.is_disabled('[data-act=lInd][data-k=mortuary][data-d="1"]'), t[-1500:]
     for race, want in [('ogre', 'Riotous Rookies (150k, 0-1)'), ('halfling', 'Halfling Master Chef (100k, 0-1)'), ('gnome', 'Halfling Master Chef (300k, 0-1)'), ('snotling', 'Bribes (50k, 0-6)'), ('human', 'Dodgy League Rep (120k, 0-1)')]:
         put(page, 'lists/x', {'name': race, 'race': race, 'rules': 'eb26', 'players': [], 'ownerId': 'own', 'createdAt': 9, 'updatedAt': 9})
         go(page, 'lists'); go(page, 'list-x'); assert want in text(page), (race, want)
-        if race == 'human': assert not page.is_disabled('#l-ind-wapo')
+        if race == 'human': assert not page.is_disabled('[data-act=lInd][data-k=wapo][data-d="1"]')
 
     # ---------- Flowing Funds: one pool for both budgets (Norse: tier 4, 1100k + 190k Skill Gold + 30k)
     go(page, 'list-l1')
@@ -218,14 +218,15 @@ with sync_playwright() as p:
     tiles = lambda: page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
     assert tiles()[:3] == ['550/1100k', '0/190k', '0/30k'], tiles()
     assert page.locator('#l-ff').count() == 0
-    setstaff('rr', 8); page.wait_for_timeout(120)                                               # Norse re-rolls 60k: +480 = 1030k
-    page.fill('#l-ind-chef', '1'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(200)   # +300 = 1330k: 230 over
-    t = text(page); assert 'Over budget: 230k over the team budget, 230k in all, but Flowing Funds only cover 30k.' in t, t[:1500]
-    page.fill('#l-ind-chef', '0'); page.dispatch_event('#l-ind-chef', 'change'); page.wait_for_timeout(200); setstaff('ac', 6); page.wait_for_timeout(120)   # +60 = 1090k
-    page.fill('#l-ind-kegs', '1'); page.dispatch_event('#l-ind-kegs', 'change'); page.wait_for_timeout(200)   # +50 = 1140k: 40 over
-    assert 'Flowing Funds only cover 30k' in text(page)
-    assert page.is_disabled('[data-act=lStaff][data-k=ch][data-d="1"]')                         # out of gold: can't buy more staff
-    setstaff('ac', 4); setstaff('ch', 1); page.wait_for_timeout(120)                            # 1130k: 30 over
+    setstaff('rr', 8); page.wait_for_timeout(120)                                               # Norse re-rolls 60k: +480 = 1030k (70k team + 30k FF = 100k avail)
+    assert page.is_disabled('[data-act=lInd][data-k=chef][data-d="1"]')                         # 300k Chef > 100k avail
+    page.click('[data-act=lAdd][data-i="5"]'); page.wait_for_timeout(150)                       # Yhetee +140 = 1170k (70k over, 40k past 30k FF)
+    t = text(page); assert 'Over budget: 70k over the team budget, 70k in all, but Flowing Funds only cover 30k.' in t, t[:1500]
+    assert page.is_disabled('[data-act=lInd][data-k=kegs][data-d="1"]') and page.is_disabled('[data-act=lStaff][data-k=ch][data-d="1"]')
+    page.click('[data-act=lDel][data-i="11"]'); page.wait_for_timeout(150)                      # back to 1030k (100k avail)
+    page.click('[data-act=lInd][data-k=kegs][data-d="1"]'); page.wait_for_timeout(150)          # +50 = 1080k (20k team + 30k FF = 50k avail)
+    setstaff('ac', 4); setstaff('ch', 1); page.wait_for_timeout(120)                            # +50 = 1130k: 30 over (0k avail)
+    assert page.is_disabled('[data-act=lInd][data-k=kegs][data-d="1"]')                         # out of gold: can't buy another keg
     v = tiles(); t = text(page); assert v[0] == '1130/1100k' and v[2] == '30/30k' and 'Over budget' not in t and '30k of the 30k Flowing Funds used (30k over the team budget).' in t, (v, t[:1200])
     page.wait_for_timeout(1300)
     page.click('[data-act=lPrint]'); page.wait_for_timeout(300)
