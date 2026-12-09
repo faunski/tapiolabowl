@@ -95,7 +95,7 @@ with sync_playwright() as p:
     assert 'preBuf' in store(page, 'teams')['reds'] and len([e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']) == 1
     page.click('[data-act=firePlayer]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
     assert '#team-reds' in page.url
-    assert tiles(page)[2] == '845k', tiles(page)  # 1000 - 50 (1 RR) - 20 (2 fans) - 85 (Anna)
+    assert tiles(page)[1] == '845k', tiles(page)  # 1000 - 50 (1 RR) - 20 (2 fans) - 85 (Anna)
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert len(reds_led) == 1 and reds_led[0]['note'] == 'Starting treasury', reds_led
 
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert len(reds_led) == 3, reds_led
     assert any(e['amount'] == -20 and 'cheerleader' in e['note'] and 'assistant coach' in e['note'] for e in reds_led), reds_led
-    assert tiles(page)[2] == '825k', tiles(page)
+    assert tiles(page)[1] == '825k', tiles(page)
 
     # ---------- 5. Multi-user guard: Admin on #home does NOT prematurely flush Coach's fresh preBuf
     page.evaluate('window.__preFlushMs = 60000')
@@ -204,7 +204,7 @@ with sync_playwright() as p:
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert len(reds_led) == 3, reds_led
     assert any(e['amount'] == -100 and 're-roll' in e['note'] for e in reds_led) and any(e['amount'] == -50 and 'Carl' in e['note'] for e in reds_led), reds_led
-    assert tiles(page)[2] == '725k', tiles(page)
+    assert tiles(page)[1] == '725k', tiles(page)
 
     # Clearing a pre-start match result tracked in ledgerSince adjusts treasury cleanly
     as_user(page, 'own', True, 'match-m0'); page.wait_for_timeout(200)
