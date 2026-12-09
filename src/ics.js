@@ -28,10 +28,12 @@ export function icsCalendar(o) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date || '')) continue;
     const h = o.teamName(m.home), a = o.teamName(m.away), played = m.status === 'played';
     const url = (o.base || '') + '/#match-' + m.id;
+    const loc = String(m.venue || '').trim(), tm = String(m.time || '').trim();
+    const desc = [label(m) + ' · ' + o.name, [tm, loc].filter(Boolean).join(' · '), url].filter(Boolean).join('\n');
     L.push('BEGIN:VEVENT', 'UID:match-' + m.id + '@' + host, 'DTSTAMP:' + now,
       'DTSTART;VALUE=DATE:' + day(m.date), 'DTEND;VALUE=DATE:' + next(m.date),
       'SUMMARY:' + tx('Blood Bowl: ' + (played ? `${h} ${Number(m.hs) || 0}–${Number(m.as) || 0} ${a}` : `${h} v ${a}`)),
-      'DESCRIPTION:' + tx(`${label(m)} · ${o.name}\n${url}`), 'URL:' + url, 'TRANSP:TRANSPARENT', 'END:VEVENT');
+      'DESCRIPTION:' + tx(desc), ...(loc ? ['LOCATION:' + tx(loc)] : []), 'URL:' + url, 'TRANSP:TRANSPARENT', 'END:VEVENT');
   }
   L.push('END:VCALENDAR');
   return L.map(fold).join('\r\n') + '\r\n';

@@ -510,7 +510,56 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
   .big.mhead .dsc{font-size:36px;min-width:1.3em;padding:7px 6px 3px}.big.mhead .sc.tbd{font-size:15px;padding:6px 9px}.big.mhead .tn .crest{width:34px;height:39px}}
 </style>
 <style>
-.teamhead{background:linear-gradient(125deg,var(--card) 58%,color-mix(in srgb,var(--pri) 10%,var(--card)));border:1px solid var(--line);border-left:8px solid var(--pri);border-radius:12px;padding:18px clamp(14px,3vw,24px);box-shadow:0 3px 12px var(--shad),inset 0 1px 0 var(--hi)}
+.teamhead{position:relative;overflow:hidden;background:linear-gradient(125deg,var(--card) 58%,color-mix(in srgb,var(--pri) 10%,var(--card)));border:1px solid var(--line);border-left:8px solid var(--pri);border-radius:12px;padding:18px clamp(14px,3vw,24px);box-shadow:0 3px 12px var(--shad),inset 0 1px 0 var(--hi)}
+.teamhead>*:not(.thbg){position:relative;z-index:1}
+.teamhead.has-bpic .thbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.teamhead.has-bpic .thbg-img{width:100%;height:100%;object-fit:cover;object-position:center var(--bpos,center);display:block;opacity:.48;filter:saturate(1.06) contrast(1.04)}
+.teamhead.has-bpic .thbg::after{content:"";position:absolute;inset:0;background:linear-gradient(102deg,color-mix(in srgb,var(--card) 86%,transparent) 0%,color-mix(in srgb,var(--card) 54%,transparent) 48%,color-mix(in srgb,var(--card) 74%,transparent) 100%),radial-gradient(circle at 85% 50%,color-mix(in srgb,var(--pri) 14%,transparent),transparent 65%)}
+.teamhead.has-bpic h1,.teamhead.has-bpic .motto .mq{text-shadow:0 1px 10px color-mix(in srgb,var(--card) 92%,transparent)}
+.ppic-btn{position:relative;flex:none;width:64px;height:64px;padding:0;border:2px solid color-mix(in srgb,var(--pri) 60%,var(--line));border-radius:12px;overflow:hidden;background:var(--soft);cursor:zoom-in;box-shadow:0 3px 10px var(--shad)}
+.ppic-btn img{width:100%;height:100%;object-fit:cover;display:block}
+.tgal{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr));margin-top:10px}
+.tgal-it{position:relative;padding:0;border:1px solid var(--line);background:var(--soft);cursor:zoom-in;border-radius:10px;overflow:hidden;aspect-ratio:4/3;transition:border-color .15s,transform .15s}
+.tgal-it:hover{border-color:var(--brass);transform:translateY(-1px)}
+.tgal-it img{width:100%;height:100%;object-fit:cover;display:block}
+.tgal-it .tgal-b{position:absolute;left:7px;bottom:7px;font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:3px 7px;border-radius:99px;background:rgba(12,18,14,.82);color:#f3d078;border:1px solid rgba(226,179,66,.45)}
+.tpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;margin-top:10px}
+.tp-card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.tp-card.is-ban{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.tp-img{position:relative;aspect-ratio:4/3;background:var(--soft);overflow:hidden}
+.tp-img img{width:100%;height:100%;object-fit:cover;display:block}
+.tp-del{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.68);color:#fff;font:700 13px/1 Barlow,sans-serif;cursor:pointer}
+.tp-foot{padding:6px;display:flex;justify-content:center}
+.tp-foot .btn{width:100%;justify-content:center;min-height:30px;padding:0 8px;font-size:12.5px}
+/* team identity & opponent scouting */
+.tid-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--soft) 52%,transparent)}
+.tid-item{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tid-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.tid-h b{font:800 15px/1 "Saira Condensed",sans-serif;color:var(--ink);text-transform:none;letter-spacing:0}
+.tid-trk{height:6px;border-radius:99px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}
+.tid-trk i{display:block;height:100%;border-radius:99px;background:var(--acc)}
+@media(max-width:640px){.tid-bars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scout-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.scout-title{font:700 13px/1.2 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
+.scout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:680px){.scout-grid{grid-template-columns:1fr}}
+.scout-box{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--soft) 45%,transparent)}
+.scout-head{display:flex;align-items:center;gap:7px;font-weight:700;font-size:14.5px;margin-bottom:8px}
+.scout-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:9px}
+.scout-pills{display:flex;flex-wrap:wrap;gap:5px}
+.scout-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:default}
+.scout-pill b{font:800 13px/1 "Saira Condensed",sans-serif;color:var(--acc)}
+.scout-pill.hot{border-color:color-mix(in srgb,var(--red) 45%,var(--line));background:color-mix(in srgb,var(--red) 8%,var(--card))}.scout-pill.hot b{color:var(--red)}
+.scout-pill.key{border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:color-mix(in srgb,var(--gold) 8%,var(--card))}.scout-pill.key b{color:var(--gold)}
+.scout-fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}.scout-fold summary::-webkit-details-marker{display:none}
+/* positional roster groups & batch edit */
+.rgrp{margin-top:16px}.rgrp:first-child{margin-top:0}
+.rgrp-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:18px}
+.rgrp-h .pill{font-size:12px}
+.batch-tbl input.bnum{width:64px;min-width:0;min-height:36px;padding:5px 6px;text-align:center}
+.batch-tbl input.bname{min-height:36px;padding:5px 8px;min-width:170px}
+.batch-tbl td,.batch-tbl th{padding:6px}
+.recap-img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .teamhead .tag{display:inline-block;background:var(--soft);color:var(--mute);padding:4px 9px;border-radius:6px;font-weight:600;font-size:13px}
 .teamhead .sub{color:var(--mute)}a.ltm{color:inherit;text-decoration:none}a.ltm:hover,a.ltm:focus-visible{color:var(--ink);text-decoration:underline}
 .flock label:has(:disabled),.flock .chk:has(:disabled),.flock .tiny{opacity:.5}.flock :disabled{cursor:not-allowed}
@@ -2032,6 +2081,8 @@ const ICO={
   award:ico('<circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.8 7.5 21l4.5-2.3L16.5 21l-1.3-7.2"/>'),
   bandage:ico('<rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8" transform="rotate(-45 12 12)"/>'),
   pass:ico('<ellipse cx="6.2" cy="17.8" rx="3.4" ry="2.1" transform="rotate(-38 6.2 17.8)"/><path d="M8.2 13.5C10.5 8.5 14.5 6.5 20 8"/><path d="M17.2 5l3.2 3-3 3.3"/>'),
+  camera:ico('<path d="M4 8.5A2 2 0 0 1 6 6.5h2.2l1.4-2h4.8l1.4 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.2"/>'),
+  pin:ico('<path d="M12 21s-6-5.6-6-10.5a6 6 0 1 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.1"/>'),
   flag:ico('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/>'),
   wax:'<svg class="wax" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c2.4 0 3.7 2.2 5.9 2.9 2.2.7 4.7-.4 6.4 1.3 1.7 1.7.7 4.2 1.4 6.4.7 2.2 2.9 3.5 2.9 5.9s-2.2 3.7-2.9 5.9c-.7 2.2.4 4.7-1.3 6.4-1.7 1.7-4.2.7-6.4 1.4-2.2.7-3.5 2.9-5.9 2.9s-3.7-2.2-5.9-2.9c-2.2-.7-4.7.4-6.4-1.3-1.7-1.7-.7-4.2-1.4-6.4-.7-2.2-2.9-3.5-2.9-5.9s2.2-3.7 2.9-5.9c.7-2.2-.4-4.7 1.3-6.4 1.7-1.7 4.2-.7 6.4-1.4C16.3 5.2 17.6 3 20 3z" fill="#8f141a"/><circle cx="20" cy="20" r="11.5" fill="#a81b22" stroke="#660b10" stroke-width="1.2"/><ellipse cx="20" cy="20" rx="6.2" ry="3.7" transform="rotate(-32 20 20)" fill="none" stroke="#f0c975" stroke-width="1.4"/><path d="m17.8 21.3 4.4-2.6M18.8 19l1.2 2M20.4 18.1l1.2 2" stroke="#f0c975" stroke-width="1.2" stroke-linecap="round"/></svg>',
 };
@@ -2142,7 +2193,8 @@ function fxRow(m){   // each team's race, e.g. '(Norse)', on a line of its own u
   const hc=col(T(m.home)?.c1,'#c99a2e'),ac=col(T(m.away)?.c1,'#c99a2e');
   const wg=fxWings(m);
   const what=`${tname(m.home)} v ${tname(m.away)}${hs===null?'':`, ${hs} – ${as}${lv?' (live)':''}`}`;
-  return `<div class="fx" data-mk="${mk}" style="--hc:${hc};--ac:${ac}"><a class="fxm" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(hs,hw,aw)}<span class="h">${wg.h}${team(m.home,true)}</span><span class="score tbd">vs</span><span class="a">${team(m.away,false)}${wg.a}</span>${num(as,aw,hw)}<span class="meta">${mkTag(m)}${stTag}<span>${[m.archived?esc(m.archived):'',m.date?esc(fmtDate(m.date)):''].filter(Boolean).join(' · ')}${w&&!(m.archived||m.date)?w.slice(3):w}</span></span></div>`;
+  const when=[m.archived?esc(m.archived):'',m.date?esc(fmtDate(m.date)):'',!played&&m.time?esc(m.time):'',!played&&m.venue?esc(m.venue):''].filter(Boolean).join(' · ');
+  return `<div class="fx" data-mk="${mk}" style="--hc:${hc};--ac:${ac}"><a class="fxm" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(hs,hw,aw)}<span class="h">${wg.h}${team(m.home,true)}</span><span class="score tbd">vs</span><span class="a">${team(m.away,false)}${wg.a}</span>${num(as,aw,hw)}<span class="meta">${mkTag(m)}${stTag}<span>${when}${w&&!when?w.slice(3):w}</span></span></div>`;
 }
 function scoringText(c){
   const b=[];if(c.bTd)b.push(`+${c.bTd} for scoring ${c.bTdN}+ touchdowns`);if(c.bCas)b.push(`+${c.bCas} for causing ${c.bCasN}+ casualties`);if(c.bClose)b.push(`+${c.bClose} for losing by one touchdown`);
@@ -2521,11 +2573,12 @@ function vMatch(id){
     return `<div class="card glass"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(T(tid),28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>`:''}${chips?`<div class="mextras">${chips}</div>`:''}${played?statTable(tid):''}</div>`;
   };
   const stPill=played?'<span class="sb-st final">Final</span>':lv?'<span class="sb-st live">Live</span>':'<span class="sb-st up">Upcoming</span>';
-  const mPri=[canMatch(m)&&mPhase(m)==='pre'?`<a class="btn pri" href="#pre-${esc(m.id)}">${ICO.whistle}Pre-game &amp; play live</a>`:'',mPhase(m)==='live'?`<a class="btn pri" href="#live-${esc(m.id)}">${ICO.whistle}${canMatch(m)?'Back to the live match':'Watch live'}</a>`:'',canMatch(m)&&mPhase(m)==='post'?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Continue the post-game</a>`:'',canMatch(m)&&played&&!(m.post&&m.post.done)?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Post-game sequence</a>`:'',!played&&canMatch(m)?`<button class="btn${lv?' pri':''}" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Enter result by hand</button>`:'',played?`<button class="btn" data-act="copyResult" data-id="${esc(m.id)}">${ICO.copy}Copy result for group chat</button>`:''].filter(Boolean).join('');
-  const mSec=[!played&&isDate(m.date)?calBtn('m:'+m.id,'Add to calendar','btn sm'):'',played&&canMatch(m)?`<button class="btn sm" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Edit result</button><button class="btn sm" data-act="unplay" data-id="${esc(m.id)}">Clear result</button>`:'',adminUI()?`${played&&canMatch(m)||(!played&&isDate(m.date))?'<span class="tbar-sep" aria-hidden="true"></span>':''}<button class="btn sm" data-act="editMatch" data-id="${esc(m.id)}">${ICO.edit}Edit fixture</button><button class="btn sm dng" data-act="delMatch" data-id="${esc(m.id)}">${ICO.trash}Delete match</button>`:''].filter(Boolean).join('');
+  const mPri=[canMatch(m)&&mPhase(m)==='pre'?`<a class="btn pri" href="#pre-${esc(m.id)}">${ICO.whistle}Pre-game &amp; play live</a>`:'',mPhase(m)==='live'?`<a class="btn pri" href="#live-${esc(m.id)}">${ICO.whistle}${canMatch(m)?'Back to the live match':'Watch live'}</a>`:'',canMatch(m)&&mPhase(m)==='post'?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Continue the post-game</a>`:'',canMatch(m)&&played&&!(m.post&&m.post.done)?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Post-game sequence</a>`:'',!played&&canMatch(m)?`<button class="btn${lv?' pri':''}" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Enter result by hand</button>`:'',played?`<button class="btn" data-act="copyResult" data-id="${esc(m.id)}">${ICO.copy}Copy result for group chat</button><button class="btn" data-act="recapPng" data-id="${esc(m.id)}">${ICO.camera}Recap image</button>`:''].filter(Boolean).join('');
+  const mSec=[!played&&canMatch(m)?`<button class="btn sm" data-act="schedMatch" data-id="${esc(m.id)}">${ICO.pin}${m.date||m.venue?'Date &amp; place':'Schedule date &amp; place'}</button>`:'',!played&&isDate(m.date)?calBtn('m:'+m.id,'Add to calendar','btn sm'):'',played&&canMatch(m)?`<button class="btn sm" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Edit result</button><button class="btn sm" data-act="unplay" data-id="${esc(m.id)}">Clear result</button>`:'',adminUI()?`${played&&canMatch(m)||(!played&&(isDate(m.date)||canMatch(m)))?'<span class="tbar-sep" aria-hidden="true"></span>':''}<button class="btn sm" data-act="editMatch" data-id="${esc(m.id)}">${ICO.edit}Edit fixture</button><button class="btn sm dng" data-act="delMatch" data-id="${esc(m.id)}">${ICO.trash}Delete match</button>`:''].filter(Boolean).join('');
+  const metaBits=[played?'':'Not played yet',m.archived?esc(m.archived):'',m.date?esc(fmtDate(m.date)):'',!played&&m.time?esc(m.time):'',!played&&m.venue?esc(m.venue):''].filter(Boolean).join(' · ');
   return `${backBtn('#fixtures','Matches')}
   <div class="big mhead" data-mk="${kindOf(m)}">${played?`<span class="dsc">${int0(m.hs)}</span>`:'<span class="dsc none"></span>'}<a class="tn r" href="#team-${esc(m.home)}"><span class="tnn">${esc(tname(m.home))}${raceFormTag(m.home)}</span>${crest(T(m.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(m.away)}">${crest(T(m.away),34)}<span class="tnn">${esc(tname(m.away))}${raceFormTag(m.away)}</span></a>${played?`<span class="dsc">${int0(m.as)}</span>`:'<span class="dsc none"></span>'}
-  <div class="meta">${mkTag(m)}${stPill}<span>${[played?'':'Not played yet',m.archived?esc(m.archived):'',m.date?esc(fmtDate(m.date)):''].filter(Boolean).join(' · ')}${played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&int0(m.hs)===int0(m.as)&&w?` · ${esc(tname(w))} win the tie-break`:''}</span>${m.pre?.weather?wxBadge(m.pre.weather):''}${m.pre?.stadium?stBadge(m.pre.stadium):''}</div></div>
+  <div class="meta">${mkTag(m)}${stPill}<span>${metaBits}${played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&int0(m.hs)===int0(m.as)&&w?` · ${esc(tname(w))} win the tie-break`:''}</span>${m.pre?.weather?wxBadge(m.pre.weather):''}${m.pre?.stadium?stBadge(m.pre.stadium):''}</div></div>
   ${m.live&&m.live.on?`<a class="livebar sec" href="#live-${esc(m.id)}"><span class="livepill">Live</span><span class="lt"><b>This match is being played now</b><span class="mute small">${m.live.last?esc(m.live.last):'Follow it live'}</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:!played&&m.phase==='pre'?`<a class="livebar sec" href="#pre-${esc(m.id)}"><span class="pill gold">Pre-game</span><span class="lt"><b>Pre-game has started</b><span class="mute small">Follow the pre-game rolls and line-ups live</span></span><span class="btn sm">Open pre-game</span></a>`:''}
   ${m.post&&m.post.done?`<p class="small sec" style="margin-top:12px">Post-game sequence done. <a href="#post-${esc(m.id)}">See what changed</a>.</p>`:''}
   ${mPri||mSec?`<div class="tbar">${mPri?`<div class="tbar-pri">${mPri}</div>`:''}${mSec?`<div class="tbar-sec">${mSec}</div>`:''}</div>`:''}
@@ -2537,6 +2590,125 @@ function vMatch(id){
   ${mPhase(m)==='live'?'':loreSection(m,'match')}
   ${(()=>{const f=evList().filter(e=>e.t!=='lore');return f.length&&mPhase(m)!=='live'?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${f.length} entr${f.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${f.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:''})()}
   ${(()=>{const st=newsList().filter(n=>n.mid===m.id);return st.length||(played&&isCoach())?`<section class="sec"><div class="row between" style="margin-bottom:10px"><h3>Match story</h3>${played&&isCoach()?`<button class="btn sm" data-act="newsWrite" data-mid="${esc(m.id)}">${ICO.edit}${st.length?'Add another story':'Add a story or pictures'}</button>`:''}</div>${st.length?`<div class="nlist">${st.map(n=>newsCard(n,true)).join('')}</div>`:'<p class="small mute">No story yet.</p>'}</section>`:''})()}`;
+}
+const SCOUT_THREATS=[
+  ['Claw','hot'],['Mighty Blow','hot'],['Dirty Player','hot'],['Frenzy','hot'],['Piling On','hot'],
+  ['Guard','key'],['Block','key'],['Dodge','key'],['Tackle','key'],['Strip Ball','key'],
+  ['Wrestle',''],['Sure Hands',''],['Sneaky Git',''],['Sidestep',''],['Stand Firm',''],['Leader',''],['Regeneration','']
+];
+function scoutTeam(tid,onlyAvail=false){
+  const list=roster(tid).filter(p=>pActive(p)&&(!onlyAvail||!pst(p.id).mng));
+  if(!list.length)return null;
+  let ma=0,st=0,ag=0,av=0,nAg=0;
+  const bySk=new Map();
+  for(const p of list){
+    const s=pStats(p);ma+=s.ma;st+=s.st;av+=s.av;if(s.ag>0&&s.ag<7){ag+=s.ag;nAg++}
+    const sks=new Set(pSkills(p).map(x=>x.replace(/\s*\([^)]*\)\s*$/,'').trim()));
+    for(const [nm] of SCOUT_THREATS){
+      for(const sk of sks){if(sk.toLowerCase()===nm.toLowerCase()){if(!bySk.has(nm))bySk.set(nm,[]);bySk.get(nm).push(p);break}}
+    }
+  }
+  const n=list.length,avgMa=ma/n,avgSt=st/n,avgAg=nAg?ag/nAg:4,avgAv=av/n;
+  const clamp=(v,a,b)=>Math.max(0,Math.min(100,Math.round((v-a)/(b-a)*100)));
+  const bars=[
+    {k:'Speed',v:avgMa.toFixed(1)+' MA',p:clamp(avgMa,4,8)},
+    {k:'Strength',v:avgSt.toFixed(2)+' ST',p:clamp(avgSt,2,4.5)},
+    {k:'Agility',v:avgAg.toFixed(1)+'+ AG',p:clamp(6-avgAg,1,4)},
+    {k:'Armour',v:avgAv.toFixed(1)+'+ AV',p:clamp(avgAv,7,10.5)}
+  ];
+  const threats=SCOUT_THREATS.map(([nm,lvl])=>({nm,lvl,ps:bySk.get(nm)||[]})).filter(x=>x.ps.length).sort((a,b)=>(b.lvl==='hot')-(a.lvl==='hot')||(b.lvl==='key')-(a.lvl==='key')||b.ps.length-a.ps.length);
+  return {n,bars,threats};
+}
+function teamIdentityHtml(tid){
+  const sc=scoutTeam(tid,false);if(!sc)return '';
+  return `<div class="tid-bars" aria-label="Team profile">${sc.bars.map(b=>`<div class="tid-item"><span class="tid-h"><span>${b.k}</span><b>${b.v}</b></span><span class="tid-trk"><i style="width:${Math.max(8,b.p)}%"></i></span></div>`).join('')}</div>`;
+}
+function scoutCompareHtml(m){
+  const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
+  const hs=scoutTeam(m.home,true),as=scoutTeam(m.away,true);if(!hs&&!as)return '';
+  const box=(t,sc)=>{if(!sc)return `<div class="scout-box"><div class="scout-head">${crest(t,20)}<span>${esc(t.name)}</span></div><p class="tiny mute" style="margin:0">No fit players on roster.</p></div>`;
+    const pills=sc.threats.slice(0,10).map(x=>{const tip=x.ps.map(p=>`#${p.num??''} ${p.name||'Unnamed'} (${p.pos||''})`).join(', ');
+      return `<span class="scout-pill${x.lvl?' '+x.lvl:''}" title="${esc(x.nm+': '+tip)}">${esc(x.nm)} <b>×${x.ps.length}</b></span>`}).join('');
+    return `<div class="scout-box"><div class="scout-head">${crest(t,20)}<span>${esc(t.name)}</span><span class="tiny mute" style="margin-left:auto">${sc.n} fit</span></div>
+    <div class="scout-bars">${sc.bars.map(b=>`<div class="tid-item"><span class="tid-h"><span>${b.k}</span><b>${b.v}</b></span><span class="tid-trk"><i style="width:${Math.max(8,b.p)}%"></i></span></div>`).join('')}</div>
+    <div class="scout-pills">${pills||'<span class="tiny mute">No key threat skills yet.</span>'}</div></div>`};
+  return `<div class="scout-sec"><div class="scout-title">Opponent scouting &amp; threat skills</div><div class="scout-grid">${box(ht,hs)}${box(at,as)}</div></div>`;
+}
+function scheduleForm(id){
+  const m=M(id);if(!m)return;
+  openDlg('Schedule date & place',`<p class="small mute" style="margin:0 0 10px">${esc(tname(m.home))} v ${esc(tname(m.away))}. Updating the date also updates everyone’s league calendar.</p><div class="fields">
+  ${fld('Date','date',m.date||'','type="date"')}
+  ${fld('Time (optional)','time',m.time||'','type="time"')}
+  ${fld('Venue / location (optional)','venue',m.venue||'','maxlength="100" placeholder="e.g. Tapiola Club, Table 2"','full')}</div>`,{submit:'Save schedule',handler:async g=>{
+    const date=g('date');if(date&&!isDate(date))bad('Use a valid date.');
+    const time=g('time').trim().slice(0,10),venue=g('venue').trim().slice(0,100);
+    const cur=M(id),o={...strip(cur),date,updatedAt:Date.now()};
+    if(time)o.time=time;else delete o.time;
+    if(venue)o.venue=venue;else delete o.venue;
+    await put('matches',id,o);
+    const desc=[date?fmtDate(date):'',time,venue].filter(Boolean).join(' · ')||'date cleared';
+    logEv(`Scheduled ${tname(o.home)} v ${tname(o.away)} (${desc})`,'#match-'+id);
+    toast('Match schedule saved.');
+  }});
+}
+async function matchRecapPng(id){
+  const m=M(id);if(!m||m.status!=='played')return;
+  const ht=T(m.home),at=T(m.away),c=cfg();
+  const W=1200,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const cH=col(ht?.c1,'#1b5a35'),cA=col(at?.c1,'#2a4234');
+  // stadium dark card background + dual team colour glow
+  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0d1410');bg.addColorStop(.5,'#141d17');bg.addColorStop(1,'#0d1310');
+  x.fillStyle=bg;x.fillRect(0,0,W,H);
+  const g1=x.createRadialGradient(210,240,20,210,240,420);g1.addColorStop(0,cH+'48');g1.addColorStop(1,'transparent');x.fillStyle=g1;x.fillRect(0,0,W,H);
+  const g2=x.createRadialGradient(W-210,240,20,W-210,240,420);g2.addColorStop(0,cA+'48');g2.addColorStop(1,'transparent');x.fillStyle=g2;x.fillRect(0,0,W,H);
+  // gold frame
+  x.strokeStyle='rgba(226,179,66,.45)';x.lineWidth=3;x.strokeRect(18,18,W-36,H-36);
+  x.strokeStyle='rgba(226,179,66,.16)';x.lineWidth=1;x.strokeRect(28,28,W-56,H-56);
+  // header bar
+  x.textAlign='center';x.fillStyle='#e2b342';x.font='700 20px "Saira Condensed",Barlow,sans-serif';
+  x.fillText((c.name||'TAPIOLA BLOOD BOWL').toUpperCase(),W/2,64);
+  x.fillStyle='#c9c1ad';x.font='600 18px Barlow,sans-serif';
+  const sub=[plain(mLabel(m)),m.date?fmtDate(m.date):'',m.pre?.weather||''].filter(Boolean).join('  ·  ');
+  x.fillText(sub,W/2,92);
+  // draw vector crests if available
+  const drawCrest=async(tm,cx,cy,sz)=>{
+    if(!tm)return;
+    const svg=logoSVG(tm,null,sz).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');
+    const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    await new Promise(res=>{const im=new Image();im.onload=()=>{x.drawImage(im,cx-sz/2,cy-sz/2,sz,sz);res()};im.onerror=res;im.src=url});
+  };
+  await Promise.all([drawCrest(ht,260,210,126),drawCrest(at,W-260,210,126)]);
+  // score box
+  const rrect=(rx,ry,rw,rh,rr)=>{x.beginPath();x.moveTo(rx+rr,ry);x.arcTo(rx+rw,ry,rx+rw,ry+rh,rr);x.arcTo(rx+rw,ry+rh,rx,ry+rh,rr);x.arcTo(rx,ry+rh,rx,ry,rr);x.arcTo(rx,ry,rx+rw,ry,rr);x.closePath()};
+  rrect(W/2-135,146,270,126,18);x.fillStyle='rgba(10,16,13,.88)';x.fill();x.strokeStyle='rgba(226,179,66,.55)';x.lineWidth=2;x.stroke();
+  x.fillStyle='#f8f3e6';x.font='800 84px "Saira Condensed",sans-serif';x.textAlign='center';
+  x.fillText(`${int0(m.hs)}  –  ${int0(m.as)}`,W/2,238);
+  // team names & races
+  const fitTxt=(txt,cx,cy,maxW,sz)=>{x.font=`800 ${sz}px "Saira Condensed",sans-serif`;let s=sz;while(s>20&&x.measureText(txt).width>maxW){s-=2;x.font=`800 ${s}px "Saira Condensed",sans-serif`}x.fillText(txt,cx,cy)};
+  x.fillStyle='#f7f2e5';fitTxt(tname(m.home),260,316,380,38);fitTxt(tname(m.away),W-260,316,380,38);
+  x.fillStyle='#aeb5a8';x.font='600 18px Barlow,sans-serif';
+  x.fillText(ht?.race||'',260,344);x.fillText(at?.race||'',W-260,344);
+  // stat comparison bar
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.beginPath();x.moveTo(70,372);x.lineTo(W-70,372);x.stroke();
+  const sideStats=(tid,cx,cas,win)=>{
+    const rows=Object.entries(m.stats||{}).filter(([pid])=>P(pid)?.teamId===tid);
+    const tds=rows.filter(([,s])=>int0(s.td)>0).map(([pid,s])=>`${P(pid).name}${int0(s.td)>1?' ×'+int0(s.td):''}`);
+    const mvps=rows.filter(([,s])=>int0(s.mvp)>0).map(([pid])=>P(pid).name);
+    const injs=(m.injuries||[]).filter(j=>P(j.pid)?.teamId===tid&&j.kind&&j.kind!=='bh').map(j=>`${P(j.pid).name} (${INJ_SHORT[j.kind]||j.kind})`);
+    x.fillStyle='#e2b342';x.font='700 22px "Saira Condensed",sans-serif';
+    x.fillText(`CAS ${int0(cas)}   ·   Winnings ${fmtK(win)}`,cx,410);
+    x.font='500 17px Barlow,sans-serif';let y=446;
+    const line=(lbl,arr,colTxt)=>{if(!arr.length)return;x.fillStyle='#9ea799';const full=`${lbl}: ${arr.slice(0,3).join(', ')}${arr.length>3?` +${arr.length-3}`:''}`;x.fillStyle=colTxt||'#efeae0';x.fillText(full.slice(0,56),cx,y);y+=30};
+    line('TD',tds,'#7ae5a8');line('MVP',mvps,'#f2c641');line('Injuries',injs,'#ff7b7f');
+  };
+  sideStats(m.home,295,m.hcas,m.winH);sideStats(m.away,W-295,m.acas,m.winA);
+  // footer
+  x.fillStyle='rgba(201,193,173,.65)';x.font='600 15px Barlow,sans-serif';x.textAlign='center';
+  x.fillText(`${c.name||'Tapiola Blood Bowl'}  ·  ${m.conc?tname(m.conc==='home'?m.home:m.away)+' conceded':'Final Match Recap'}`,W/2,H-36);
+  const dataUrl=cv.toDataURL('image/png'),fn=safeName(`${tname(m.home)}-vs-${tname(m.away)}-recap`)+'.png';
+  openDlg('Match recap image',`<p class="small mute" style="margin:0 0 10px">Ready to drop straight into WhatsApp or Discord.</p><img class="recap-img" src="${dataUrl}" alt="Match recap scoreboard">`,{submit:'Download PNG',wide:true,handler:async()=>{
+    const a=document.createElement('a');a.href=dataUrl;a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Recap image downloaded.');
+  }});
 }
 function matchPreviewCard(m){
   const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
@@ -2562,7 +2734,8 @@ function matchPreviewCard(m){
     ${row('Squad ready',`${H.avail.length}${H.jm?` (+${H.jm} JM)`:''}`,`${A.avail.length}${A.jm?` (+${A.jm} JM)`:''}`)}
     ${row('Re-rolls · Fans',`${int0(ht.rerolls)} RR · ${H.df} DF`,`${int0(at.rerolls)} RR · ${A.df} DF`)}
   </div>
-  ${sh||sa?`<div class="tape-watch">${watch(sh,ht,ht.name)}${watch(sa,at,at.name)}</div>`:''}</section>`;
+  ${sh||sa?`<div class="tape-watch">${watch(sh,ht,ht.name)}${watch(sa,at,at.name)}</div>`:''}
+  ${scoutCompareHtml(m)}</section>`;
 }
 function matchCurrentStatsCard(m){
   const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
@@ -2768,7 +2941,7 @@ function pCard(p,t){
   <div class="pc-sk">${base.map(k=>skPill(k,false)).join('')}${gained.map(k=>skPill(k,true)).join('')}${!base.length&&!gained.length?'<span class="tiny mute">No skills</span>':''}</div>
   <div class="pc-foot"><span class="tiny"><b>${free}</b> SPP${next?` · next at ${next}`:' · fully advanced'}</span><span class="pc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>${flags?`<span class="pc-flags">${flags}</span>`:''}</div></a>`;
 }
-let rosterSort='order',rosterFilt='all';
+let rosterSort='order',rosterFilt='all',rosterGroup=false;
 function vRoster(id,act,gone){
   const t=T(id),c=cfg(),RT=TEAMS[t.raceKey];
   const sorted=l=>l.slice().sort(byRosterOrder);
@@ -2784,13 +2957,48 @@ function vRoster(id,act,gone){
   const ed=canTeam(id)&&A0.length<c.rosterMax;
   const chips=RT?RT.p.map(q=>{const n=A0.filter(p=>p.posKey===q.n).length,canHire=ed&&n<q.max&&!(q.bg&&RT.bg&&bgOn>=RT.bg);return canHire?`<button type="button" class="poschip hire${n?'':' none'}" data-act="addPlayerPos" data-id="${esc(id)}" data-pos="${esc(q.n)}" title="Hire a ${esc(q.n)} (${q.cost}k)">+ ${esc(q.n)} <b>${n}/${q.max}</b></button>`:`<span class="poschip${n>=q.max?' full':''}${n?'':' none'}">${esc(q.n)} <b>${n}/${q.max}</b></span>`}).join(''):'';
   const custom=RT?A0.filter(p=>!RT.p.some(q=>q.n===p.posKey)).length:0;
-  const dr=canTeam(id)&&A.length>1&&rosterSort==='order'&&rosterFilt==='all';
-  const body=!A.length?`<div class="empty">${A0.length?'No players match this filter.':'No players on the roster yet.'}</div>`:rosterMode==='table'?rosterTable(A,id,dr):dr?`<div class="pgrid" data-rorder="${esc(id)}">${A.map(p=>`<div class="pcw" data-pid="${esc(p.id)}">${pCard(p,t)}${rGrip(p)}</div>`).join('')}</div>`:`<div class="pgrid">${A.map(p=>pCard(p,t)).join('')}</div>`;
+  const dr=canTeam(id)&&A.length>1&&rosterSort==='order'&&rosterFilt==='all'&&!rosterGroup;
+  const renderList=(list,canDrag)=>rosterMode==='table'?rosterTable(list,id,canDrag):canDrag?`<div class="pgrid" data-rorder="${esc(id)}">${list.map(p=>`<div class="pcw" data-pid="${esc(p.id)}">${pCard(p,t)}${rGrip(p)}</div>`).join('')}</div>`:`<div class="pgrid">${list.map(p=>pCard(p,t)).join('')}</div>`;
+  let body='';
+  if(!A.length)body=`<div class="empty">${A0.length?'No players match this filter.':'No players on the roster yet.'}</div>`;
+  else if(rosterGroup){
+    const byPos=new Map();
+    for(const p of A){const k=p.posKey||p.pos||'Other';if(!byPos.has(k))byPos.set(k,[]);byPos.get(k).push(p)}
+    const order=RT?RT.p.map(q=>q.n):[];
+    const keys=[...byPos.keys()].sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);if(ia>=0&&ib>=0)return ia-ib;if(ia>=0)return -1;if(ib>=0)return 1;return a.localeCompare(b)});
+    body=keys.map(k=>{const list=byPos.get(k),q=RT&&RT.p.find(x=>x.n===k);return `<section class="rgrp"><h3 class="rgrp-h">${esc(k)} <span class="pill">${list.length}${q?'/'+q.max:''}</span></h3>${renderList(list,false)}</section>`}).join('');
+  }else body=renderList(A,dr);
   return `<div class="row between" style="align-items:flex-end;margin-bottom:12px"><div><h2 style="margin:0">${hico('helmet','Roster')}</h2><div class="small mute">${A0.length} of ${c.rosterMax} players · ${fmtK(val)} in players · ${fmtK(teamMoney(t).tv)} team value</div></div>
-  <div class="rtools">${A0.length>1?`<select id="rosterSort" aria-label="Sort players">${[['order','Custom order'],['num','Sort: #'],['val','Sort: Value'],['spp','Sort: SPP'],['pos','Sort: Position']].map(([v,l])=>`<option value="${v}"${rosterSort===v?' selected':''}>${l}</option>`).join('')}</select>`:''}${hasMng?`<select id="rosterFilt" aria-label="Filter availability">${[['all','All players'],['ready','Ready only'],['mng','MNG only']].map(([v,l])=>`<option value="${v}"${rosterFilt===v?' selected':''}>${l}</option>`).join('')}</select>`:''}<div class="seg" role="group" aria-label="Roster layout"><button class="btn sm" data-act="rMode" data-m="cards" aria-pressed="${rosterMode!=='table'}">Cards</button><button class="btn sm" data-act="rMode" data-m="table" aria-pressed="${rosterMode==='table'}">Table</button></div></div></div>
+  <div class="rtools">${A0.length>1?`<select id="rosterSort" aria-label="Sort players">${[['order','Custom order'],['num','Sort: #'],['val','Sort: Value'],['spp','Sort: SPP'],['pos','Sort: Position']].map(([v,l])=>`<option value="${v}"${rosterSort===v?' selected':''}>${l}</option>`).join('')}</select>`:''}${hasMng?`<select id="rosterFilt" aria-label="Filter availability">${[['all','All players'],['ready','Ready only'],['mng','MNG only']].map(([v,l])=>`<option value="${v}"${rosterFilt===v?' selected':''}>${l}</option>`).join('')}</select>`:''}${A0.length>1?`<button type="button" class="btn sm" data-act="rGroup" aria-pressed="${rosterGroup}">Group by position</button>`:''}${canTeam(id)&&A0.length?`<button type="button" class="btn sm" data-act="rBatch" data-id="${esc(id)}">${ICO.edit}Batch edit</button>`:''}<div class="seg" role="group" aria-label="Roster layout"><button class="btn sm" data-act="rMode" data-m="cards" aria-pressed="${rosterMode!=='table'}">Cards</button><button class="btn sm" data-act="rMode" data-m="table" aria-pressed="${rosterMode==='table'}">Table</button></div></div></div>
   ${chips||custom?`<div class="poschips">${chips}${custom?`<span class="poschip">Custom <b>${custom}</b></span>`:''}</div>`:''}
-  ${dr?'<p class="tiny mute rohint">Drag a player by the ⠿ handle (or focus it and use the arrow keys) to change the order. Shirt numbers stay the same.</p>':canTeam(id)&&A0.length>1&&(rosterSort!=='order'||rosterFilt!=='all')?'<p class="tiny mute rohint">Switch back to Custom order &amp; All players to drag-reorder.</p>':''}${body}
+  ${dr?'<p class="tiny mute rohint">Drag a player by the ⠿ handle (or focus it and use the arrow keys) to change the order. Shirt numbers stay the same.</p>':canTeam(id)&&A0.length>1&&(rosterSort!=='order'||rosterFilt!=='all'||rosterGroup)?'<p class="tiny mute rohint">Switch back to Custom order, All players and ungrouped view to drag-reorder.</p>':''}${body}
   ${G.length?`<details class="sec gonebox"><summary>Dead, retired and released (${G.length})</summary><div style="margin-top:12px">${rosterMode==='table'?rosterTable(G,id):`<div class="pgrid">${G.map(p=>pCard(p,t)).join('')}</div>`}</div></details>`:''}`;
+}
+function rosterBatchForm(id){
+  const t=T(id);if(!t)return;
+  const list=roster(id).filter(pActive).sort(byRosterOrder);if(!list.length)return toast('No active players to edit.');
+  const rows=list.map(p=>`<tr data-pid="${esc(p.id)}"><td><input class="bnum" name="num_${esc(p.id)}" type="number" min="1" max="99" inputmode="numeric" value="${esc(p.num??'')}" aria-label="Number for ${esc(p.name||'player')}"></td><td class="small mute">${esc(p.pos||'')}</td><td><span class="inrow"><input class="bname" name="name_${esc(p.id)}" value="${esc(p.name||'')}" maxlength="60" required aria-label="Name for ${esc(p.pos||'player')}"><button type="button" class="btn sm ico bgen" data-pid="${esc(p.id)}" data-pos="${esc(p.pos||p.posKey||'')}" title="Random name" aria-label="Random name">${DIE}</button></span></td></tr>`).join('');
+  openDlg('Batch edit roster',`<p class="small">Update shirt numbers and player names for <b>${esc(t.name)}</b> in one go.</p>
+  <div class="row" style="margin-bottom:10px"><button type="button" class="btn sm" id="batchRenum">Renumber 1–${list.length}</button><button type="button" class="btn sm" id="batchRand">${DIE}Randomise all names</button></div>
+  <div class="scroll"><table class="batch-tbl"><thead><tr><th style="width:76px;text-align:center">#</th><th>Position</th><th>Player name</th></tr></thead><tbody>${rows}</tbody></table></div>`,{submit:'Save changes',wide:true,handler:async g=>{
+    const edits=[];
+    for(const p of list){
+      const cur=P(p.id);if(!cur)continue;
+      const nm=g('name_'+p.id).replace(/\s+/g,' ').trim();
+      if(!nm)bad(`Enter a name for #${g('num_'+p.id)||p.num||'?'} (${p.pos||'player'}).`);
+      const nv=g('num_'+p.id)===''?'':Math.min(99,Math.max(1,int0(g('num_'+p.id))));
+      if(nm!==String(cur.name||'')||String(nv)!==String(cur.num??''))edits.push({cur,nm,nv});
+    }
+    if(!edits.length){toast('No changes to save.');return}
+    const prevs=[];
+    for(const e of edits){prevs.push(['players',e.cur.id,snap(e.cur)]);await put('players',e.cur.id,{...strip(e.cur),num:e.nv,name:e.nm,updatedAt:Date.now()})}
+    const what=`${t.name}: updated ${edits.length} player${edits.length===1?'':'s'} via batch edit`;
+    logEv(what,'#roster-'+id);undoToast(`Saved ${edits.length} player${edits.length===1?'':'s'}.`,prevs,what);
+  }});
+  const allNames=()=>[...dform.querySelectorAll('input.bname')].map(i=>i.value.trim()).filter(Boolean);
+  $('#batchRenum')?.addEventListener('click',()=>{dform.querySelectorAll('input.bnum').forEach((inp,i)=>{inp.value=String(i+1)})});
+  $('#batchRand')?.addEventListener('click',()=>{const taken=[];dform.querySelectorAll('tr[data-pid]').forEach(tr=>{const btn=tr.querySelector('.bgen'),inp=tr.querySelector('input.bname');const nm=NG(t.raceKey||t.race||'',btn?.dataset.pos||'',taken);taken.push(nm);inp.value=nm})});
+  dform.querySelectorAll('.bgen').forEach(btn=>btn.addEventListener('click',()=>{const inp=dform['name_'+btn.dataset.pid];if(!inp)return;const taken=allNames().filter(x=>x!==inp.value.trim());inp.value=NG(t.raceKey||t.race||'',btn.dataset.pos||'',taken);inp.focus()}));
 }
 document.addEventListener('change',e=>{if(e.target.id==='rosterSort'){rosterSort=e.target.value;schedule()}else if(e.target.id==='rosterFilt'){rosterFilt=e.target.value;schedule()}});
 const ledgerOpen=new Set();
@@ -2880,6 +3088,91 @@ function rankBadge(n){   // the team's place in the league table, at the right o
   const t=n<=3?TROPHY[n-1]:'';
   return `<div class="thrank${t?' medal':''}"${t?` style="--medal:${t}"`:''} title="${ord(n)} in the league table">${t?trophySvg(t,44):''}<div><b>${ord(n)}</b><span>in the league</span></div></div>`;
 }
+function teamPhotosForm(id){
+  const t=T(id);if(!t)return;
+  const orig=[...(Array.isArray(t.photos)?t.photos:[])];
+  const items=orig.map(pid=>({k:'id:'+pid,pid,data:null}));
+  let ban=t.bannerPic&&orig.includes(t.bannerPic)?'id:'+t.bannerPic:'';
+  let bpos=['top','center','bottom'].includes(t.bannerPos)?t.bannerPos:'center';
+  let busy=false,seq=0;
+  openDlg('Team photos & banner background',`<p class="small">Upload up to ${MAXPICS} photos of your painted miniatures or team. You can also place any photo behind your team's banner — toggle it off at any time if you'd rather keep the plain banner.</p>
+  <div class="row" style="margin-bottom:8px"><label class="btn sm pri">${ICO.camera}Upload photos<input type="file" accept="image/*" multiple id="tpFiles" hidden></label><span class="tiny mute" id="tpCnt"></span></div>
+  <div id="tpGrid" class="tpgrid"></div>
+  <div class="fields" id="tpBanOpts" style="margin-top:12px">${sel('Banner photo framing','bannerPos',[['top','Top'],['center','Center'],['bottom','Bottom']],bpos,'full')}</div>`,{submit:'Save photos',wide:true,handler:async g=>{
+    if(busy)bad('Wait for the photos to finish preparing.');
+    const cur=T(id);if(!cur)bad('This team no longer exists.');
+    const idMap=new Map(),photos=[];
+    for(const it of items){
+      if(it.pid){photos.push(it.pid);idMap.set(it.k,it.pid)}
+      else{const pid=uid();await put('pics',pid,{data:it.data,by:S.me.id,team:id,at:Date.now()});picCache.set(pid,it.data);photos.push(pid);idMap.set(it.k,pid)}
+    }
+    const finalBan=ban&&idMap.has(ban)?idMap.get(ban):'';
+    const finalPos=['top','center','bottom'].includes(g('bannerPos'))?g('bannerPos'):'center';
+    await saveTeam(cur,{photos,bannerPic:finalBan,bannerPos:finalPos});
+    for(const pid of orig)if(!photos.includes(pid))del('pics',pid).catch(()=>{});
+    logEv(`${cur.name}: updated team photos${finalBan?' (banner background set)':''}`,'#team-'+id);
+    toast(finalBan?'Team photos and banner background saved.':'Team photos saved.');
+  }});
+  const draw=()=>{
+    const g=$('#tpGrid'),cnt=$('#tpCnt'),opt=$('#tpBanOpts');if(!g)return;
+    cnt.textContent=`${items.length} of ${MAXPICS} photos`;
+    if(opt)opt.hidden=!ban;
+    if(!items.length){g.innerHTML='<p class="small mute" style="grid-column:1/-1;margin:6px 0">No photos yet. Press “Upload photos” to add your miniatures.</p>';return}
+    g.innerHTML=items.map((it,i)=>{const isBan=ban===it.k;const im=it.pid?picImg(it.pid,''):`<img src="${it.data}" alt="Team photo">`;
+      return `<div class="tp-card${isBan?' is-ban':''}"><div class="tp-img">${im}<button type="button" class="tp-del" data-del="${i}" aria-label="Remove photo">✕</button></div><div class="tp-foot"><button type="button" class="btn sm${isBan?' pri':''}" data-ban="${esc(it.k)}">${isBan?'✓ On team banner':'Use on banner'}</button></div></div>`}).join('');
+    hydratePics();
+  };
+  $('#tpGrid').addEventListener('click',e=>{
+    const d=e.target.closest('[data-del]');
+    if(d){const i=int0(d.dataset.del),rm=items.splice(i,1)[0];if(rm&&ban===rm.k)ban='';draw();return}
+    const b=e.target.closest('[data-ban]');
+    if(b){ban=ban===b.dataset.ban?'':b.dataset.ban;draw()}
+  });
+  $('#tpFiles').addEventListener('change',async e=>{
+    const files=[...(e.target.files||[])];e.target.value='';if(!files.length)return;
+    busy=true;dmsg('<p class="small">Preparing photos…</p>');
+    const tmp=[];const errs=await addPhotos(files,tmp);
+    for(const data of tmp){if(items.length>=MAXPICS){errs.push(`Up to ${MAXPICS} pictures.`);break}items.push({k:'new:'+(++seq),pid:null,data})}
+    busy=false;dmsg(errs.length?`<p class="err">${[...new Set(errs)].map(esc).join(' ')}</p>`:'');draw();
+  });
+  draw();
+}
+function playerPhotoForm(id){
+  const p=P(id);if(!p)return;
+  let curPic=p.pic||'',newData=null,removed=false,busy=false;
+  openDlg('Player photo',`<p class="small">Upload a portrait or miniature photo for <b>${esc(p.name||'this player')}</b>. It appears on their player banner.</p>
+  <div class="row" style="margin-bottom:10px"><label class="btn sm pri">${ICO.camera}${curPic?'Replace photo':'Upload photo'}<input type="file" accept="image/*" id="ppFile" hidden></label><button type="button" class="btn sm dng" id="ppRem"${curPic?'':' hidden'}>Remove photo</button></div>
+  <div id="ppPrev"></div>`,{submit:'Save photo',handler:async()=>{
+    if(busy)bad('Wait for the photo to finish preparing.');
+    const cur=P(id);if(!cur)bad('This player no longer exists.');
+    const oldPid=cur.pic||'';
+    if(newData){
+      const pid=uid();await put('pics',pid,{data:newData,by:S.me.id,player:id,at:Date.now()});picCache.set(pid,newData);
+      await put('players',id,{...strip(cur),pic:pid,updatedAt:Date.now()});
+      if(oldPid&&oldPid!==pid)del('pics',oldPid).catch(()=>{});
+      logEv(`${cur.name||'Player'}: updated portrait photo`,'#player-'+id);toast('Player photo saved.');
+    }else if(removed&&oldPid){
+      const o={...strip(cur),updatedAt:Date.now()};delete o.pic;
+      await put('players',id,o);del('pics',oldPid).catch(()=>{});
+      logEv(`${cur.name||'Player'}: removed portrait photo`,'#player-'+id);toast('Player photo removed.');
+    }else toast('No changes.');
+  }});
+  const draw=()=>{
+    const el=$('#ppPrev'),rb=$('#ppRem');if(!el)return;
+    const has=!!(newData||(curPic&&!removed));
+    if(rb)rb.hidden=!has;
+    el.innerHTML=newData?`<img class="lbimg" style="max-height:260px" src="${newData}" alt="Player photo preview">`:has?`<div style="max-width:260px">${picImg(curPic,'lbimg')}</div>`:'<p class="small mute">No player photo set.</p>';
+    hydratePics();
+  };
+  $('#ppRem').addEventListener('click',()=>{newData=null;removed=true;draw()});
+  $('#ppFile').addEventListener('change',async e=>{
+    const f=e.target.files?.[0];e.target.value='';if(!f)return;
+    busy=true;dmsg('<p class="small">Preparing photo…</p>');
+    try{newData=await photoData(f);removed=false;dmsg('')}catch(err){dmsg(`<p class="err">${esc(err.message)}</p>`)}
+    busy=false;draw();
+  });
+  draw();
+}
 function vTeam(id,tab='team'){
   const t=T(id);if(!t)return `<div class="empty">This team doesn't exist (it may have been deleted). <a class="btn sm" href="#teams">Back to teams</a></div>`;
   const d=derive(),c=d.c,x=d.ts[id],$m=teamMoney(t),all=roster(id);
@@ -2893,17 +3186,21 @@ function vTeam(id,tab='team'){
   for(const m of d.allPlayed){if(m.home===id&&num(m.winH))led.push({id:'w'+m.id,amount:num(m.winH),note:'Winnings vs '+tname(m.away),date:m.date,src:'match',mid:m.id});if(m.away===id&&num(m.winA))led.push({id:'w'+m.id,amount:num(m.winA),note:'Winnings vs '+tname(m.home),date:m.date,src:'match',mid:m.id})}
   led.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||num(b.at)-num(a.at));
   const pos=d.table.findIndex(r=>r.id===id);
+  const pics=Array.isArray(t.photos)?t.photos:[];
+  const bpic=t.bannerPic&&(!pics.length||pics.includes(t.bannerPic))?t.bannerPic:'';
   const top=`${backBtn('#teams','Teams')}
-  <div class="teamhead th" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${mottoBox('team',t,canTeam(id))}${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
-  <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button></div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Logo</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}" title="Download printable roster PDF">${ICO.printer}Roster PDF</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}" title="Copy roster as plain text">${ICO.copy}Copy text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete</button>`:''}</div></div>
+  <div class="teamhead th${bpic?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${bpic?`<div class="thbg" aria-hidden="true" style="--bpos:${esc(t.bannerPos||'center')}">${picImg(bpic,'thbg-img')}</div>`:''}${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${mottoBox('team',t,canTeam(id))}${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
+  <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button><button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button></div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Logo</button><button class="btn sm" data-act="teamPhotos" data-id="${esc(id)}">${ICO.camera}Photos${pics.length?` (${pics.length})`:''}</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}" title="Download printable roster PDF">${ICO.printer}Roster PDF</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}" title="Copy roster as plain text">${ICO.copy}Copy text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete</button>`:''}</div></div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
   if(tab==='games')return top+`<div class="grid g2 sec"><section><h2 style="margin-bottom:12px">Matches</h2>${ms.length?`<div class="round"${roundMk(ms)}>${ms.map(fxRow).join('')}</div>`:'<div class="empty">No matches yet.</div>'}</section>
   <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports. Add purchases and other income with “Treasury entry”.</p></section></div>`;
+  const gal=pics.length?`<section class="sec card glass tgal-card"><div class="row between"><h3>${hico('camera',`Team gallery <span class="mute small" style="font-weight:600">${pics.length}</span>`)}</h3>${canTeam(id)?`<button class="btn sm" data-act="teamPhotos" data-id="${esc(id)}">Manage photos</button>`:''}</div><div class="tgal">${pics.map(pid=>`<button type="button" class="tgal-it" data-act="picView" data-id="${esc(pid)}" aria-label="Show team photo larger">${picImg(pid,'')}${pid===bpic?'<span class="tgal-b">Banner</span>':''}</button>`).join('')}</div></section>`:'';
   return top+`<div class="hero sec">${tileHtml(fmtK($m.ctv),'Current team value','scales')}<div class="tile"><span class="tico" data-ico="coin">${COIN}</span><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','crowd')}</div>
   ${!started()&&(canTeam(id)||adminUI())?checklistCard(t):''}${resignCard(t)}
-  <section class="sec card glass"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
+  <section class="sec card glass"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${teamIdentityHtml(id)}${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
+  ${gal}
   <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to current team value; players missing the next game are left out.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
   ${t.notes?`<div class="sec card"><h3>Notes</h3><p class="pre">${esc(t.notes)}</p></div>`:''}`;
 }
@@ -2977,10 +3274,10 @@ function vPlayer(id){
   const t=T(p.teamId),s=pStats(p),x=pst(id),c=cfg(),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tb=pTierBadge(p);
   const games=derive().allPlayed.filter(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
   return `${backBtn('#team-'+p.teamId,tname(p.teamId))}
-  <div class="teamhead th" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${crest(t,56)}<div class="thmain pmain"><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}${p.journeyman?' · Journeyman':''}</span>${tb?' '+tb:''}<h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${t?`<a href="#team-${esc(t.id)}">${esc(t.name)}</a>`:esc(tname(p.teamId))}${pDead(p)?' · <b class="injtag">Dead</b>':''}${x.mng&&!pDead(p)?' · <b class="injtag">Misses next game</b>':''}</div></div>${mottoBox('player',p,canTeam(p.teamId))}</div>
+  <div class="teamhead th" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${p.pic?`<button type="button" class="ppic-btn" data-act="picView" data-id="${esc(p.pic)}" title="Show player photo larger" aria-label="Show player photo larger">${picImg(p.pic,'')}</button>`:crest(t,56)}<div class="thmain pmain"><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}${p.journeyman?' · Journeyman':''}</span>${tb?' '+tb:''}<h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${t?`<a href="#team-${esc(t.id)}">${esc(t.name)}</a>`:esc(tname(p.teamId))}${pDead(p)?' · <b class="injtag">Dead</b>':''}${x.mng&&!pDead(p)?' · <b class="injtag">Misses next game</b>':''}</div></div>${mottoBox('player',p,canTeam(p.teamId))}</div>
   ${injBanner(p,x)}
   ${p.journeyman&&pActive(p)?`<div class="note small row between" style="margin-top:16px"><span><b>Journeyman.</b> Free for one game, with Loner (4+). After the game the team can hire ${esc(p.name)} permanently for their current value, <b>${fmtK(pValue(p))}</b>; otherwise they leave.</span>${canTeam(p.teamId)?`<button class="btn sm pri" data-act="hireJm" data-id="${esc(id)}">${COIN}Hire for ${fmtK(pValue(p))}</button>`:''}</div>`:''}
-  ${canTeam(p.teamId)?`<div class="tbar sec"><div class="tbar-pri"><button class="btn pri" data-act="addAdv" data-id="${esc(id)}">${ICO.star}Add advancement</button><button class="btn" data-act="addEv" data-id="${esc(id)}">${ICO.scroll}Add career event</button><button class="btn" data-act="addInj" data-id="${esc(id)}">${ICO.bandage}Add injury</button></div><div class="tbar-sec"><button class="btn sm" data-act="editPlayer" data-id="${esc(id)}">${ICO.edit}Edit player</button><span class="tbar-sep" aria-hidden="true"></span>${pActive(p)?`<button class="btn sm dng" data-act="firePlayer" data-id="${esc(id)}">Fire player</button>`:''}<button class="btn sm dng" data-act="delPlayer" data-id="${esc(id)}">${ICO.trash}Delete player</button></div></div>`:''}
+  ${canTeam(p.teamId)?`<div class="tbar sec"><div class="tbar-pri"><button class="btn pri" data-act="addAdv" data-id="${esc(id)}">${ICO.star}Add advancement</button><button class="btn" data-act="addEv" data-id="${esc(id)}">${ICO.scroll}Add career event</button><button class="btn" data-act="addInj" data-id="${esc(id)}">${ICO.bandage}Add injury</button></div><div class="tbar-sec"><button class="btn sm" data-act="editPlayer" data-id="${esc(id)}">${ICO.edit}Edit player</button><button class="btn sm" data-act="playerPhoto" data-id="${esc(id)}">${ICO.camera}${p.pic?'Change photo':'Photo'}</button><span class="tbar-sep" aria-hidden="true"></span>${pActive(p)?`<button class="btn sm dng" data-act="firePlayer" data-id="${esc(id)}">Fire player</button>`:''}<button class="btn sm dng" data-act="delPlayer" data-id="${esc(id)}">${ICO.trash}Delete player</button></div></div>`:''}
   ${canTeam(p.teamId)&&pActive(p)&&!started()?`<p class="tiny mute" style="margin:8px 0 0">Team building: until the league starts, firing ${esc(p.name||'this player')} gives the hire price of ${fmtK(paidFor(p))} back to the treasury.</p>`:''}
   <div class="pstats sec">${['ma','st','ag','pa','av'].map(k=>`<div class="tile"><div class="v">${k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k]}</div><div class="k">${STATN[k]} (${k.toUpperCase()})${s[k]!==s.base[k]?` · base ${k==='ag'||k==='pa'?tgt(s.base[k]):k==='av'?s.base[k]+'+':s.base[k]}`:''}</div></div>`).join('')}</div>
   <div class="hero pkpi" style="margin-top:10px"><div class="tile"><span class="tico">${ICO.star}</span><div class="v" ${free<0?'style="color:var(--red)"':''}>${free}</div><div class="k">Unspent SPP</div></div>${tileHtml(x.spp+num(p.sppAdj),`SPP earned${num(p.sppAdj)?` (incl. ${sign(num(p.sppAdj))} adjustment)`:''}`,'award')}${tileHtml(fmtK(pValue(p)),'Current value','tag')}${tileHtml(x.gp,'Games played','whistle')}</div>
@@ -5848,6 +6145,7 @@ function vPre(id){
     ${P.useObj?`<div class="pre-obj">${objBox('h')}${objBox('a')}</div>`:''}
   </section>
   <div class="grid g2 sec">${card('h')}${card('a')}</div>
+  ${(()=>{const sc=scoutCompareHtml(m);return sc?`<details class="card sec scout-fold"><summary><span>Opponent scouting &amp; threat skills</span><span class="tiny mute">Expand</span></summary>${sc}</details>`:''})()}
   ${ed?'<div class="flowpad" aria-hidden="true"></div>':'<p class="tiny mute sec">You’re watching the pre-game live. Weather, fan rolls and rosters update automatically.</p>'}
   <p class="tiny mute sec">Pre-game steps follow the Third Season league rules: fan factor is D3 plus dedicated fans; the higher current team value spends treasury first and the underdog gets the gap plus that spend as petty cash, and may add up to 50k of its own.</p>`;
 }
@@ -6751,7 +7049,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
@@ -6831,11 +7129,17 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...TR_ACT,...LIST_ACT,...LFX
   delAccount:()=>delAccountFlow().catch(e=>{closeDlg();fail(e)}),
   delMember:id=>delMemberFlow(id).catch(e=>{closeDlg();fail(e)}),
   logo:id=>logoForm(id),
+  teamPhotos:id=>teamPhotosForm(id),
+  playerPhoto:id=>playerPhotoForm(id),
   apoToggle:id=>apoToggle(id),
   consolidate:id=>consolidateForm(id),
   unconsolidate(id){const t=T(id);if(t)return saveTeam(t,{ledgerCut:null}).then(()=>toast('Treasury log shows every entry again.')).catch(fail)},
   ledgerToggle(id){if(ledgerOpen.has(id))ledgerOpen.delete(id);else ledgerOpen.add(id);ver++;schedule()},
   rMode(id,el){rosterMode=el.dataset.m==='table'?'table':'cards';try{localStorage.setItem('bb.rosterMode',rosterMode)}catch{}ver++;schedule()},
+  rGroup(){rosterGroup=!rosterGroup;ver++;schedule()},
+  rBatch:id=>rosterBatchForm(id),
+  schedMatch:id=>scheduleForm(id),
+  recapPng:id=>matchRecapPng(id),
   authIn:()=>authForm(),
   authOut:()=>window.__auth.call('out'),
   importData(){
