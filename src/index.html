@@ -1033,19 +1033,28 @@ body{background-image:none}
 .hlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px;align-items:start}.hblk{min-width:0}.hblk.w2{grid-column:1/-1}.hblk>*{margin-top:0!important;margin-bottom:0!important}
 @media(max-width:860px){.hlist{grid-template-columns:minmax(0,1fr)}}
 .harrbtn{display:flex;justify-content:center;margin:30px 0 0}.btn.ghost{background:none;border-color:transparent;color:var(--mute)}.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
-.harr{position:sticky;top:calc(var(--toph,60px) + 8px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 16px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--acc) 50%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.15)}
-.hlist.edit{gap:56px 22px;padding-top:30px}
-.hblk.ed{position:relative;border-radius:12px;outline:2px dashed color-mix(in srgb,var(--acc) 50%,transparent);outline-offset:7px;transition:outline-color .15s}@media(pointer:fine){.hblk.ed{cursor:grab}}.hblk.ed:hover{outline-color:var(--acc)}
-.hblk.ed.off{outline-color:color-mix(in srgb,var(--mute) 45%,transparent)}.hblk.ed.dragging{cursor:grabbing;outline:2px solid var(--acc);z-index:5;box-shadow:0 18px 40px rgba(0,0,0,.28);background:color-mix(in srgb,var(--bg) 60%,transparent)}.hblk.ed.sizing{outline:2px solid var(--acc)}
+.harr{position:sticky;top:calc(var(--toph,60px) + 8px);z-index:12;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 16px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--acc) 50%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.hlist.edit{position:relative;gap:56px 22px;padding:30px 0 48px;user-select:none;-webkit-user-select:none}
+.hblk.ed{position:relative;z-index:2;border-radius:12px;outline:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:7px;transition:outline-color .16s ease,box-shadow .18s ease,opacity .18s ease}@media(pointer:fine){.hblk.ed{cursor:grab}}.hblk.ed:hover{outline-color:var(--acc);box-shadow:0 6px 22px rgba(0,0,0,.16)}
+.hblk.ed.off{outline-color:color-mix(in srgb,var(--mute) 45%,transparent)}
+.hlist.edit.is-dragging .hblk.ed{will-change:transform}
+.hlist.edit.is-dragging .hblk.ed:not(.dragging){opacity:.8}
+.hlist.edit.is-dragging .hblk.ed *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.hblk.ed.dragging{cursor:grabbing;outline:2px solid var(--acc);outline-offset:6px;z-index:10;opacity:.84;box-shadow:0 24px 52px rgba(0,0,0,.38),0 0 0 1px color-mix(in srgb,var(--acc) 42%,transparent);background:color-mix(in srgb,var(--bg) 72%,transparent);transition:box-shadow .18s ease,opacity .16s ease}
+.hblk.ed.dragging>.hprev,.hblk.ed.dragging>.hoff{transform:scale(1.012);transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.hblk.ed.sizing{outline:2px solid var(--acc);z-index:6}
+.hslot{position:absolute;top:0;left:0;z-index:1;pointer-events:none;border-radius:12px;border:2px dashed var(--acc);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--acc) 11%,transparent) 0 10px,color-mix(in srgb,var(--acc) 4%,transparent) 10px 20px);box-shadow:inset 0 0 28px color-mix(in srgb,var(--acc) 12%,transparent);display:grid;place-items:center;opacity:0;transition:transform .26s cubic-bezier(.22,1,.36,1),width .26s cubic-bezier(.22,1,.36,1),height .26s cubic-bezier(.22,1,.36,1),opacity .16s ease;will-change:transform,width,height}
+.hslot.on{opacity:1}
+.hslot span{font:700 13px/1 Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .htag,.htools{position:absolute;top:-37px;z-index:2;display:flex;align-items:center;gap:6px;padding:2px 8px 2px 2px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:999px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.12)}.htag{left:12px;max-width:calc(100% - 210px)}.htools{right:12px;padding:2px}.htag>b{font:700 15.5px/1.1 "Saira Condensed",sans-serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.htag .pill{flex:none}
 .htools .btn{min-height:28px;padding:0 10px;border-radius:999px}.hseg{display:flex;padding:2px;border-radius:999px;background:var(--soft)}.hseg .btn{border-color:transparent;background:none;min-height:26px}.hseg .btn[aria-pressed=true]{background:var(--pitch);color:#fff}
 .hgrip{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid transparent;border-radius:999px;background:none;color:var(--mute);cursor:grab;touch-action:none;padding:0}.hgrip:hover,.hgrip:focus-visible{color:var(--ink);border-color:var(--line)}.dragging .hgrip{cursor:grabbing;color:var(--acc)}
-.hprev{pointer-events:none}.hprev>*{margin:0!important}.hoff{display:grid;place-items:center;min-height:64px;border-radius:12px;background:color-mix(in srgb,var(--card) 55%,transparent);color:var(--mute);font-size:14px}
-.hsz{position:absolute;top:50%;width:12px;height:56px;margin-top:-28px;border-radius:999px;background:var(--acc);border:3px solid var(--card);box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:ew-resize;touch-action:none;opacity:0;transition:opacity .15s;z-index:2}.hsz.l{left:-14px}.hsz.r{right:-14px}.hblk.ed:hover>.hsz,.hblk.ed.sizing>.hsz{opacity:1}@media(hover:none){.hsz{opacity:.85}}.hblk.ed.dragging>.hsz{opacity:0}
+.hprev{pointer-events:none;transition:transform .16s cubic-bezier(.22,1,.36,1)}.hprev>*{margin:0!important}.hoff{display:grid;place-items:center;min-height:64px;border-radius:12px;background:color-mix(in srgb,var(--card) 55%,transparent);color:var(--mute);font-size:14px;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.hsz{position:absolute;top:50%;width:12px;height:56px;margin-top:-28px;border-radius:999px;background:var(--acc);border:3px solid var(--card);box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:ew-resize;touch-action:none;opacity:0;transition:opacity .15s,transform .15s;z-index:3}.hsz.l{left:-14px}.hsz.r{right:-14px}.hblk.ed:hover>.hsz,.hblk.ed.sizing>.hsz{opacity:1}.hsz:hover{transform:scaleX(1.18)}@media(hover:none){.hsz{opacity:.85}}.hblk.ed.dragging>.hsz{opacity:0}
 @media(max-width:860px){.hsz,.hseg{display:none}.htag{max-width:calc(100% - 100px)}}
 .harr>div:first-child{flex:1 1 320px;min-width:0}.harr-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.harr{padding:8px 10px;flex-wrap:nowrap}.harr .small{display:none}.harr .row{flex:none;flex-wrap:nowrap}.harr.adm{flex-wrap:wrap;gap:8px}.harr.adm>div:first-child{flex:1 1 100%}.harr.adm .row{width:100%;flex-wrap:wrap;gap:6px}}
-.upm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;text-decoration:none;color:inherit;border-radius:8px;padding:4px 6px;margin:-4px -6px}.upm:hover,.upm:focus-visible{background:var(--soft)}.upm:hover b{text-decoration:underline}
+.upm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;text-decoration:none;color:inherit;border-radius:8px;padding:4px 6px;margin:-4px -6px;transition:background-color .15s ease}.upm:hover,.upm:focus-visible{background:var(--soft)}.upm:hover b,.upm:focus-visible b{color:var(--acc)}
 .kickbar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));border-radius:12px;padding:12px 16px}
 .kickbar .lt{flex:1}
 .wxcard{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -1761,7 +1770,43 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opac
 /* Clean inline SVG icon sizing inside pills & prayer/objective strips */
 .ico-sm{width:14px;height:14px;vertical-align:-2px;flex:none}
 
-@media(prefers-reduced-motion:reduce){.tabhi,.bnav-hi,.seghi,.top.mnav.mopen nav.tabs,.seasmenu,#app.view-in,dialog#dlg,dialog#dlg[open],dialog#dlg::backdrop,dialog#dlg[open]::backdrop,.side,.sideback,.more-sheet,.more-back,#toast,.bar i,.pt-bar i,.num-pop,.stagger-in,.dice-pop,.td-boom,.to-flash,.mvp-pop,.lv-slide-l,.lv-slide-r,.hr .btn svg,.round .fx::before,.round .fxt .crest,#toTop,.to-prompt,.lvdraw,.lvdraw-back,details[open]>:not(summary){animation:none!important;transition:none!important}}
+/* ---------- Non-cutting link hover polish (replaces jagged descender-cutting underscores) ---------- */
+a{transition:color .14s ease,background-color .14s ease,border-color .14s ease}
+.brandlink[aria-current=page] b{text-decoration:none;color:var(--acc)}
+/* Inline & card text links: smooth accent shift + soft non-reflow highlight instead of cutting underline */
+.tlink .crest,.big .tn .crest,.fxt .crest{transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.tlink:hover,.tlink:focus-visible{color:var(--acc)}
+.tlink:hover span,.tlink:focus-visible span{text-decoration:none}
+.tlink:hover .crest,.tlink:focus-visible .crest,.big .tn:hover .crest,.big .tn:focus-visible .crest,.fxt:hover .crest,.fxt:focus-visible .crest{transform:scale(1.07)}
+.big .tn{transition:color .15s ease}
+.big .tn:hover,.big .tn:focus-visible{text-decoration:none;color:#f0cf7a}
+.fxt .fxn{transition:color .14s ease}
+.fxt:hover .fxn,.fxt:focus-visible .fxn{text-decoration:none;color:var(--acc)}
+.ncard h3 a{transition:color .15s ease}
+.ncard h3 a:hover,.ncard h3 a:focus-visible{text-decoration:none;color:var(--acc)}
+.plink,.adv-nm,.tlh,.rsh a,a.ltm,.sbar-lbl a,.donut-nm a,.supcard .sup-w a{border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:color .14s ease,background-color .14s ease,box-shadow .14s ease}
+.plink:hover,.plink:focus-visible,.adv-nm:hover,.adv-nm:focus-visible,.tlh:hover,.tlh:focus-visible,.rsh a:hover,.rsh a:focus-visible,a.ltm:hover,a.ltm:focus-visible,.sbar-lbl a:hover,.sbar-lbl a:focus-visible,.donut-nm a:hover,.donut-nm a:focus-visible,.supcard .sup-w a:hover,.supcard .sup-w a:focus-visible{text-decoration:none;color:var(--acc);background:color-mix(in srgb,var(--acc) 11%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 11%,transparent)}
+ul.loglist a{display:inline-block;border-radius:6px;padding:1px 6px;margin:-1px -6px;transition:color .14s ease,background-color .14s ease}
+ul.loglist a:hover,ul.loglist a:focus-visible{text-decoration:none;color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.rsres a{border-radius:8px;padding:7px 6px;margin:0 -6px;transition:background-color .14s ease}
+.rsres a:hover,.rsres a:focus-visible{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.rsres a:hover .rsn,.rsres a:focus-visible .rsn{text-decoration:none;color:var(--acc)}
+.h2list a{border-radius:7px;padding:7px 6px;margin:0 -6px;transition:background-color .14s ease,color .14s ease}
+.h2list a:hover,.h2list a:focus-visible{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.h2list a:hover span:last-child,.h2list a:focus-visible span:last-child{text-decoration:none;color:var(--acc)}
+.smine .smtop .smvs b{transition:color .14s ease}
+.smine .smtop:hover .smvs b,.smine .smtop:focus-visible .smvs b{text-decoration:none;color:var(--acc)}
+/* Utility / prose links (All matches, All changes, Rules links, skill tooltips): clean non-cutting styling */
+a.small,a.tiny,.rlink,.linkbtn{text-decoration:none;color:var(--acc);border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:color .14s ease,background-color .14s ease,box-shadow .14s ease}
+a.small:hover,a.small:focus-visible,a.tiny:hover,a.tiny:focus-visible,.rlink:hover,.rlink:focus-visible,.linkbtn:hover,.linkbtn:focus-visible{text-decoration:none;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent)}
+a.skl{text-decoration:none;border-bottom:1px dotted color-mix(in srgb,currentColor 44%,transparent);border-radius:3px;transition:color .14s ease,background-color .14s ease,border-color .14s ease,box-shadow .14s ease}
+a.skl:hover,a.skl:focus-visible{text-decoration:none;border-bottom-color:transparent;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 13%,transparent)}
+.sk.skl-chip{text-decoration:none;border:1px solid color-mix(in srgb,currentColor 16%,transparent)}
+.sk.skl-chip:hover,.sk.skl-chip:focus-visible{text-decoration:none;border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.abbr{text-decoration:none;border-bottom:1px dotted color-mix(in srgb,currentColor 44%,transparent)}
+a .abbr,.pill.abbr{border-bottom:0}
+
+@media(prefers-reduced-motion:reduce){.tabhi,.bnav-hi,.seghi,.top.mnav.mopen nav.tabs,.seasmenu,#app.view-in,dialog#dlg,dialog#dlg[open],dialog#dlg::backdrop,dialog#dlg[open]::backdrop,.side,.sideback,.more-sheet,.more-back,#toast,.bar i,.pt-bar i,.num-pop,.stagger-in,.dice-pop,.td-boom,.to-flash,.mvp-pop,.lv-slide-l,.lv-slide-r,.hr .btn svg,.round .fx::before,.round .fxt .crest,#toTop,.to-prompt,.lvdraw,.lvdraw-back,details[open]>:not(summary),.hslot,.hblk.ed,.hprev,.hoff{animation:none!important;transition:none!important}}
 </style>
 <script>/*@DATA@*/</script>
 <dialog id="dlg"><form id="dlgForm" novalidate></form></dialog>
@@ -2724,13 +2769,33 @@ const HOME_ACT={
   homeHide(k){const {order,hide}=homePrefs();homeSave(order,hide.includes(k)?hide.filter(x=>x!==k):[...hide,k]);afterRender(()=>$(`#hList [data-act=homeHide][data-id="${k}"]`)?.focus({preventScroll:true}))},
 };
 /* moving a block: with a mouse it can be picked up anywhere on the block, on a touch screen by its handle (so the page still scrolls).
-   It follows the pointer over the page; the block under the pointer makes room on the side the pointer is on. */
+   It follows the pointer smoothly over a glowing landing slot; neighboring blocks glide cleanly out of the way without jitter. */
 const homeCols=l=>getComputedStyle(l).gridTemplateColumns.split(' ').length;
 function homeFlip(list,change){   // change the layout, then let every block glide from its old place to its new one
-  const kids=[...list.children],calm=calmMotion(),first=calm?null:kids.map(k=>layRect(k));change();if(calm)return;
+  const kids=[...list.children].filter(k=>k.classList.contains('hblk')),calm=calmMotion(),first=calm?null:kids.map(k=>layRect(k));change();if(calm)return;
   kids.forEach(k=>flipAnims.get(k)?.cancel());
   kids.forEach((k,i)=>{const b=k.getBoundingClientRect(),dx=first[i].left-b.left,dy=first[i].top-b.top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
-    flipAnims.set(k,k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'}))});
+    flipAnims.set(k,k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'}))});
+}
+function homeSlotPlace(D,instant){
+  if(!D?.slot||!D.list||!D.el)return;
+  const lr=D.list.getBoundingClientRect(),er=layRect(D.el);
+  if(instant)D.slot.style.transition='none';
+  D.slot.style.width=Math.round(er.width)+'px';
+  D.slot.style.height=Math.round(er.height)+'px';
+  D.slot.style.transform=`translate(${Math.round(er.left-lr.left)}px,${Math.round(er.top-lr.top)}px)`;
+  if(instant){void D.slot.offsetWidth;D.slot.style.transition=''}
+}
+function homeAutoScrollStep(){
+  const D=homeDrag;
+  if(!D||D.mode==='size'||!D.moved){if(D)D.raf=0;return}
+  const topZone=Math.max(96,(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--toph'))||60)+56);
+  const botZone=window.innerHeight-84;
+  let dy=0;
+  if(D.ey<topZone&&window.scrollY>0)dy=-Math.round(3+11*Math.min(1,(topZone-D.ey)/topZone));
+  else if(D.ey>botZone&&window.scrollY+window.innerHeight<document.documentElement.scrollHeight-2)dy=Math.round(3+11*Math.min(1,(D.ey-botZone)/84));
+  if(dy){window.scrollBy(0,dy);dragFollow(D);homeSlotPlace(D,false)}
+  D.raf=requestAnimationFrame(homeAutoScrollStep);
 }
 document.addEventListener('pointerdown',e=>{
   if(e.button>0||dragSettling||homeDrag)return;const t=e.target;if(!t.closest)return;
@@ -2741,7 +2806,12 @@ document.addEventListener('pointerdown',e=>{
   const g=t.closest('.hgrip'),el=t.closest('.hblk.ed');if(!el)return;
   if(!g&&(e.pointerType!=='mouse'||t.closest('button,.htools')))return;
   e.preventDefault();(g||el).setPointerCapture?.(e.pointerId);
-  homeDrag={el,list,it:el,par:list,grid:true,pid:e.pointerId,x:e.clientX,y:e.clientY,moved:false};dragGrab(homeDrag,e);el.classList.add('dragging');
+  const slot=document.createElement('div');slot.className='hslot';slot.setAttribute('aria-hidden','true');slot.innerHTML='<span>Drop here</span>';
+  list.appendChild(slot);
+  homeDrag={el,list,slot,it:el,par:list,grid:true,flipMs:290,pid:e.pointerId,x:e.clientX,y:e.clientY,moved:false,lastEl:null,lastAt:0,lastX:0,lastY:0,raf:0,
+    onShift(){homeSlotPlace(homeDrag,false)}};
+  dragGrab(homeDrag,e);homeSlotPlace(homeDrag,true);
+  list.classList.add('is-dragging');el.classList.add('dragging');
 });
 document.addEventListener('pointermove',e=>{
   const D=homeDrag;if(!D||e.pointerId!==D.pid)return;e.preventDefault();
@@ -2751,23 +2821,38 @@ document.addEventListener('pointermove',e=>{
     if(wide?span<L.width*.62:span>L.width*.72){D.moved=true;homeFlip(D.list,()=>D.el.classList.toggle('w2'))}
     return;
   }
-  if(Math.abs(e.clientY-D.y)+Math.abs(e.clientX-D.x)>4)D.moved=true;
+  if(!D.moved&&Math.abs(e.clientY-D.y)+Math.abs(e.clientX-D.x)>4){
+    D.moved=true;D.slot?.classList.add('on');
+    if(!D.raf)D.raf=requestAnimationFrame(homeAutoScrollStep);
+  }
   const x=e.clientX,y=e.clientY,inside=r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
   dragFollow(D,e);
-  if(!inside(layRect(D.el))){   // over its own slot it stays put, so it can't flip back and forth
-    const kids=[...D.list.children].filter(r=>r!==D.el);let best=null,bd=1e9;
-    for(const k of kids){const r=layRect(k),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}
-    if(best){const r=layRect(best),side=homeCols(D.list)>1&&!best.classList.contains('w2'),before=side?x<r.left+r.width/2:y<r.top+r.height/2;
-      dragShift(D,before?best:best.nextElementSibling)}
+  if(D.moved){
+    if(inside(layRect(D.el))){D.lastAt=0}
+    else if(!D.lastAt||Math.hypot(x-D.lastX,y-D.lastY)>=22){   // spatial deadband: after any swap, keep the grid calm until the pointer intentionally moves away
+      const kids=[...D.list.children].filter(r=>r!==D.el&&r.classList.contains('hblk'));let best=null,bd=1e9;
+      for(const k of kids){const r=layRect(k),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}
+      // Require pointer inside or close (<= 34px) to a target block so moving into an empty gap doesn't yank blocks prematurely
+      if(best&&bd<=34*34){
+        const r=layRect(best),side=homeCols(D.list)>1&&!best.classList.contains('w2'),before=side?x<r.left+r.width/2:y<r.top+r.height/2;
+        const targetRef=(before?best:best.nextElementSibling)||D.slot;
+        if(targetRef!==D.el&&D.el.nextElementSibling!==targetRef){
+          D.lastAt=Date.now();D.lastX=x;D.lastY=y;
+          dragShift(D,targetRef);
+        }
+      }
+    }
   }
-  if(y<90)window.scrollBy(0,-14);else if(y>window.innerHeight-70)window.scrollBy(0,14);
   dragFollow(D);
 },{passive:false});
 const homeDragEnd=e=>{
-  const D=homeDrag;if(!D||(e&&e.pointerId!==D.pid))return;homeDrag=null;if(D.moved)dragEndedAt=Date.now();
+  const D=homeDrag;if(!D||(e&&e.pointerId!==D.pid))return;homeDrag=null;
+  if(D.raf){cancelAnimationFrame(D.raf);D.raf=0}
+  if(D.moved)dragEndedAt=Date.now();
   if(D.mode==='size'){D.el.classList.remove('sizing');if(D.moved)homeSetWide(D.k,D.el.classList.contains('w2'));else schedule();return}
-  const keys=[...D.list.children].map(x=>x.dataset.k);
-  dragLand(D,()=>{if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule()});
+  D.slot?.classList.remove('on');
+  const keys=[...D.list.children].filter(x=>x.classList.contains('hblk')).map(x=>x.dataset.k);
+  dragLand(D,()=>{D.slot?.remove();D.list?.classList.remove('is-dragging');if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule()});
 };
 try{new ResizeObserver(([e])=>document.documentElement.style.setProperty('--toph',Math.round(e.target.getBoundingClientRect().height)+'px')).observe(document.querySelector('header.top'))}catch{}   // keeps the arrange bar just under the menu
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
@@ -5022,24 +5107,25 @@ function dragFollow(D,e){   // keep the item under the pointer (up and down only
   it.style.transform=`translate(${x-s.left}px,${y-s.top}px)`;
 }
 const flipAnims=new WeakMap();
-function dragShift(D,ref){   // move the item before ref; the other items slide from where they were to their new places
-  if(ref===D.it||D.it.nextSibling===ref)return;
-  const kids=[...D.par.children].filter(x=>x!==D.it),calm=calmMotion(),first=calm?null:kids.map(k=>k.getBoundingClientRect());
+function dragShift(D,ref){   // move the item before ref; the other items slide smoothly from where they were to their new places
+  if(ref===D.it||D.it.nextElementSibling===ref)return;
+  const kids=[...D.par.children].filter(x=>x!==D.it&&!x.classList.contains('hslot')),calm=calmMotion(),first=calm?null:kids.map(k=>k.getBoundingClientRect());
   D.par.insertBefore(D.it,ref);
   if(!calm){
     kids.forEach(k=>flipAnims.get(k)?.cancel());
-    const last=kids.map(k=>k.getBoundingClientRect());
+    const last=kids.map(k=>k.getBoundingClientRect()),ms=D.flipMs||220;
     kids.forEach((k,i)=>{const dx=first[i].left-last[i].left,dy=first[i].top-last[i].top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
-      flipAnims.set(k,k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'}))});
+      flipAnims.set(k,k.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:ms,easing:'cubic-bezier(.22,1,.36,1)'}))});
   }
+  D.onShift?.();
   dragFollow(D);
 }
-function dragLand(D,done){   // let go: glide from under the pointer into the slot, with a small overshoot as it clicks in; then save
+function dragLand(D,done){   // let go: glide smoothly from under the pointer into the slot, with a subtle magnetic settle; then save
   const it=D.it,t=it.style.transform;it.style.transform='';
   const fin=()=>{if(dragSettling!==it)return;dragSettling=null;it.classList.remove('dragging');done()};
   dragSettling=it;
   if(calmMotion()||!t||/^translate\(0px, ?0px\)$/.test(t)){fin();return}
-  const a=it.animate([{transform:t},{transform:'none'}],{duration:280,easing:'cubic-bezier(.34,1.45,.6,1)'});a.onfinish=a.oncancel=fin;
+  const a=it.animate([{transform:t},{transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1.12,.36,1)'});a.onfinish=a.oncancel=fin;
 }
 document.addEventListener('click',e=>{if(dragEndedAt&&Date.now()-dragEndedAt<600){dragEndedAt=0;e.preventDefault();e.stopPropagation()}},true);   // the click some browsers send to whatever is under the pointer when a drag ends
 document.addEventListener('pointerdown',()=>{dragEndedAt=0},true);   // ...but only that one: a new press is a real click again
@@ -6218,12 +6304,22 @@ function snapMotionBefore(app){
   const nums=new Map();
   app.querySelectorAll('[data-mnum],.lpick-val,.lv-hud .rrnum b,.big.live .dsc,.rolled>b').forEach((el,i)=>nums.set(motionKey(el,i),el.textContent.trim()));
   const mvps=new Set([...app.querySelectorAll('[data-mvp-box]')].map(el=>el.dataset.mvpBox));
-  return {bars,nums,mvps};
+  const hblks=new Map();
+  app.querySelectorAll('#hList > .hblk[data-k]').forEach(el=>hblks.set(el.dataset.k,el.getBoundingClientRect()));
+  return {bars,nums,mvps,hblks};
 }
 function applyMotionAfter(app,same,hadLast,snap){
   syncSegPills();syncScrollFades();
   if(calmMotion()){pendingToFlash=false;return}
   if(same&&snap){
+    if(snap.hblks&&snap.hblks.size){
+      app.querySelectorAll('#hList > .hblk[data-k]').forEach(el=>{
+        const old=snap.hblks.get(el.dataset.k);if(!old)return;
+        const cur=el.getBoundingClientRect(),dx=old.left-cur.left,dy=old.top-cur.top;
+        if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+        el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
+      });
+    }
     const bars=[...app.querySelectorAll('.bar i,.pt-bar i')];
     bars.forEach((b,i)=>{
       const oldW=snap.bars[i],newW=b.style.width||'';
