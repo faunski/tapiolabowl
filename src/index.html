@@ -1941,7 +1941,7 @@ const LI_ROLL=r=>r<=2?['li-av','Head Injury']:r===3?['li-ma','Smashed Knee']:r==
 const MNG_KINDS=new Set(['sh','si','li-av','li-ma','li-pa','li-ag','li-st']);
 const STATKEYS=['td','cas','cp','int','ttm','land','mvp'];
 const STATLBL={td:'TD',cas:'CAS',cp:'CP',int:'INT',ttm:'TTM',land:'Landed',mvp:'MVP'};
-const RACES=['Amazon','Black Orc','Bretonnian','Chaos Chosen','Chaos Dwarf','Chaos Renegade','Dark Elf','Dwarf','Elven Union','Gnome','Goblin','Halfling','High Elf','Human','Imperial Nobility','Khorne','Lizardmen','Necromantic Horror','Norse','Nurgle','Ogre','Old World Alliance','Orc','Shambling Undead','Skaven','Snotling','Tomb Kings','Underworld Denizens','Vampire','Wood Elf'];
+const RACES=['Amazon','Black Orc','Bretonnian','Chaos Chosen','Chaos Dwarf','Chaos Renegade','Dark Elf','Dwarf','Elven Union','Gnome','Goblin','Halfling','High Elf','Human','Imperial Nobility','Khorne','Lizardmen','Necromantic Horror','Night Goblins','Norse','Nurgle','Ogre','Old World Alliance','Orc','Shambling Undead','Skaven','Snotling','Tomb Kings','Underworld Denizens','Vampire','Wood Elf'];
 const KINDS={league:'League',playoff:'Playoff',friendly:'Friendly'};
 
 /* ---------- state ---------- */
@@ -6152,7 +6152,7 @@ function passChartDlg(initTab='pass'){
     <table class="pcgrid" id="pcGrid" role="grid" aria-label="Passing range chart"><tbody>${rows}</tbody><tfoot>${head}</tfoot></table>
     <div class="pcleg"><span class="q">Q Quick (0)</span><span class="s">S Short (−1)</span><span class="l">L Long (−2)</span><span class="b">B Bomb (−3)</span><span class="o">– Out</span></div>
     <ul class="pcnotes"><li><b>Modifiers:</b> −1 per opponent Marking the Thrower · −1 in Very Sunny · Blizzard = Quick &amp; Short only.</li>
-    <li><b>Result:</b> Meet PA (or nat 6) = Accurate · Fail = Inaccurate (3× D8 Scatter) · Nat 1 or modified ≤1 = Fumble (Turnover).</li>
+    <li><b>Result:</b> Meet PA (or nat 6) = Accurate · Fail = Inaccurate (3× D8 Scatter) · Nat 1 or modified &lt;1 (0 or less) = Fumble (Turnover).</li>
     <li><b>Interception:</b> AG test under ruler (−3 Accurate, −2 Inaccurate, −1/Mark, −1 Rain; nat 6 succeeds). <b>TTM:</b> Quick/Short only.</li></ul>
     <div class="row" style="margin-top:12px"><a class="btn sm" href="#rule-passing" id="pcRules">${ICO.book}Full Passing rules →</a><button type="button" class="btn sm" data-act="trOpen" data-id="pass">${ICO.whistle}Practice passing →</button>${typeof BBRules!=='undefined'?`<button type="button" class="btn sm" data-act="rulesPrint" data-id="templates">${ICO.printer}Print A4 ruler &amp; chart</button>`:''}</div>
   </div>

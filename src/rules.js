@@ -348,7 +348,7 @@ const SKILL_META = {
   'Frenzy*': ['Active', 'Must always Follow-up on a push; if target stays Standing, must immediately make a second Block (using 1 MA if blitzing).'],
   'Kick': ['Active', 'When kicking off (not on LoS or in Wide Zones), halve the Deviation D6 distance (rounding down).'],
   'Pro': ['Active', 'Once per activation, roll 3+ to re-roll a single die (cannot be used on Armour, Injury, Casualty or non-player rolls).'],
-  'Steady Footing': ['Active', 'When Knocked Down or Falling Over, roll D6: on a 6, remain Standing instead (no Armour roll, no Turnover).'],
+  'Steady Footing': ['Active', 'When Knocked Down or Falling Over during their own activation, roll D6: on a 6, remain Standing instead (no Armour roll, no Turnover).'],
   'Strip Ball': ['Active', 'When pushing back a ball carrier (even without knocking them down), the ball pops loose and Bounces (negated by Sure Hands / Stand Firm).'],
   'Sure Hands': ['Active', 'May re-roll a failed pick-up roll; immune to Strip Ball.'],
   'Tackle': ['Active', 'Opponents cannot use Dodge when leaving this player\'s Tackle Zone or against a Stumble result when blocked by this player.'],
@@ -371,14 +371,14 @@ const SKILL_META = {
   'Arm Bar': ['Active', 'If an opponent Falls Over trying to Dodge, Jump or Leap away from this Tackle Zone, apply +1 to the Armour or Injury roll (earns CAS SPP).'],
   'Brawler': ['Active', 'Once per activation when declaring a Block Action (not a Blitz), may re-roll a single Both Down result.'],
   'Break Tackle': ['Active', 'Once per activation, add +1 to a Dodge roll (+2 if ST 5+), declared after rolling and before Diving Tackle.'],
-  'Bullseye': ['Active', 'When making a Superb Throw on a Throw Team-mate Action, the thrown player does not Scatter (3) — they land right in the target square.'],
-  'Grab': ['Active', 'When declaring a Block Action (not a Blitz), choose any adjacent unoccupied square for the Push Back and cancel Sidestep on the target.'],
+  'Bullseye': ['Active', 'On a Throw Team-mate Action, may re-roll up to 1 Scatter; on a Superb Throw the thrown player Scatters (2) instead of (3). Requires Throw Team-mate or Kick Team-mate.'],
+  'Grab': ['Active', 'When declaring a Block Action (not a Blitz), choose any adjacent unoccupied square for the Push Back. Cancels Sidestep on the target whenever performing a Block (including on a Blitz).'],
   'Guard': ['Active', 'May provide Offensive and Defensive Assists on Blocks even while Marked by other opponents.'],
   'Juggernaut': ['Active', 'On a Blitz, may treat Both Down as Push Back; target cannot use Fend, Stand Firm or Wrestle.'],
   'Mighty Blow': ['Active', 'Apply +1 to either the Armour Roll or the Injury Roll when knocking an opponent down in a Block (choose after rolling).'],
   'Multiple Block': ['Active', 'When declaring a Block Action (not a Blitz), simultaneously Block two adjacent opponents; each target gains +2 ST and no Follow-up is allowed.'],
   'Stand Firm': ['Active', 'May choose not to be Pushed Back (also blocks Chain Pushes, Eye Gouge, and Strip Ball).'],
-  'Strong Arm': ['Active', 'Apply +1 to Passing Ability tests when performing a Throw Team-mate Action.'],
+  'Strong Arm': ['Active', 'Apply +1 to Passing Ability tests when performing a Throw Team-mate Action. Requires Throw Team-mate or Kick Team-mate.'],
   'Thick Skull': ['Passive', 'On an Injury Roll of 8, treated as Stunned instead of Knocked-out (Stunty: 9 becomes KO\'d instead of Badly Hurt).'],
   // Passing
   'Accurate': ['Active', 'Apply +1 to the Passing Ability test on a Quick Pass or Short Pass.'],
@@ -537,7 +537,7 @@ const CHAPTERS = [
       }},
       { h: 'Actions & “Declare vs Perform”', p: [
         'Each player may be activated once per turn to declare one Action. Unlimited players may declare Move or Block, while these actions are strictly once per team turn: Blitz, Pass, Hand-off, Foul, Throw Team-mate, and Secure the Ball.',
-        'Third Season makes a key distinction between declaring an action (at the start of activation) and performing it (when the dice are actually rolled). For example, during a Blitz you declare a Blitz Action—you never declare a Block Action, so skills like Brawler, Grab, and Multiple Block cannot be used on a Blitz! Meanwhile, a free Foul from Pile Driver is performed without declaring a Foul Action, so it does not use up your 1 Foul per turn.'
+        'Third Season makes a key distinction between declaring an action (at the start of activation) and performing it (when the dice are actually rolled). For example, during a Blitz you declare a Blitz Action—you never declare a Block Action, so skills like Brawler, Multiple Block, and Grab\'s pushback choice cannot be used on a Blitz (though Grab still cancels Sidestep during a Blitz, since that part triggers when performing a Block!). Meanwhile, a free Foul from Pile Driver is performed without declaring a Foul Action, so it does not use up your 1 Foul per turn.'
       ]},
       { h: 'The Turnover Checklist (All Triggers)', note: 'A Turnover immediately ends your Team Turn—even if you still have unactivated players! Always do safe moves first and risky rolls last.', ul: [
         'An active player Falls Over during their own activation (failed Dodge, Rush, Jump, or Landing).',
@@ -760,13 +760,13 @@ const CHAPTERS = [
         '1. Declare Target Square (need not contain a teammate).',
         '2. Measure Range using the 34 mm Range Ruler or Passing Range Chart (see [[downloads|Downloads]] for printable to-scale tools!).',
         '3. Test for Accuracy (Passing Ability Test): Roll D6 vs Thrower\'s PA, applying range modifier (Quick 0, Short −1, Long −2, Long Bomb −3), −1 per opponent Marking the Thrower, and −1 in Very Sunny weather.',
-        '4. Outcomes: Meet/beat PA (or natural 6) = Accurate Pass (lands on target square). Fail PA = Inaccurate Pass (Scatters 3× D8 from the target square). Natural 1 OR modified 1 or less = Fumbled Pass (ball Bounces from Thrower\'s square; immediate Turnover!).',
+        '4. Outcomes: Meet/beat PA (or natural 6) = Accurate Pass (lands on target square). Fail PA = Inaccurate Pass (Scatters 3× D8 from the target square). Natural 1 OR modified less than 1 (0 or less) = Fumbled Pass (ball Bounces from Thrower\'s square; immediate Turnover!).',
         '5. Interceptions (if not Fumbled): One Standing, non-Distracted opponent whose square is crossed by the Range Ruler between Thrower and landing square may roll an Agility Test: −3 vs Accurate, −2 vs Inaccurate, −1 per opponent Marking the interceptor, −1 in Pouring Rain. Natural 6 always succeeds! A successful Interception immediately gives them the ball, awards 2 SPP, and causes a Turnover.',
         '6. Resolve Landing: If a player is in the landing square, they roll to Catch (if empty or dropped, the ball Bounces). If the active team fails to end up with the ball, Turnover!'
       ]},
       { h: 'Hand-Off & Throw Team-Mate', ul: [
         'Hand-Off (once per turn): Move up to MA, then hand the ball to an adjacent Standing teammate. No Passing roll—just a standard Catch roll! (Can be combined with a Pass in the same turn, since they are separate once-per-turn actions.)',
-        'Throw Team-Mate (once per turn, requires Throw Team-mate + Right Stuff): Quick Pass (0) or Short Pass (−1) range ONLY. Succeed = Superb Throw (Scatters 3× D8 from target unless Thrower has Bullseye!). Fail = Subpar Throw (Scatters 3× D8 and landing gets −1). Natural 1 / modified ≤1 = Fumbled Throw (Bounces 1 sq from Thrower).',
+        'Throw Team-Mate (once per turn, requires Throw Team-mate + Right Stuff): Quick Pass (0) or Short Pass (−1) range ONLY. Succeed = Superb Throw (Scatters 3× D8 from target, or 2× D8 with Bullseye—which also lets you re-roll one Scatter!). Fail = Subpar Throw (Scatters 3× D8 and landing gets −1). Natural 1 / modified ≤1 = Fumbled Throw (Bounces 1 sq from Thrower).',
         'Landing: Thrown teammate rolls AG test (−1 per opponent Marking landing square, −1 on Subpar/Fumbled). Fail = Falls Over (Armour roll; only a Turnover if carrying the ball!). Landing on another player knocks that player down (Armour roll) and the thrown player bounces again!'
       ]}
     ]
@@ -800,7 +800,7 @@ const CHAPTERS = [
       { h: 'Drafting, Journeymen & Inducements', ul: [
         'New league teams start with 1,000,000 gold pieces (1,000k) to hire at least 11 players (max 16), Team Re-rolls, Sideline Staff (Assistant Coaches 10k, Cheerleaders 10k, Apothecary 50k), and extra Dedicated Fans (10k each, starting at 1).',
         'Journeymen: If you have fewer than 11 available players before a league game (due to MNG/deaths), fill up to 11 with free Linemen carrying the Loner (4+) trait; you may hire them permanently after the match.',
-        'Inducements: Compare Current Team Value (CTV, excluding MNG players). The lower-CTV underdog receives Petty Cash equal to the difference (plus may spend Treasury) to buy one-game Inducements: Prayers to Nuffle (10k), Temp Cheerleaders (5k), Part-Time Assistants (20k), Team Mascot (25k), Weather Mage (25k), Blitzer\'s Best Kegs (50k), Bribes (100k / 50k Bribery & Corruption), Wandering Apothecary (100k), Extra Team Training (100k), Halfling Master Chef (300k / 100k Halflings), Mercenaries, Wizards, or up to 2 Star Players.'
+        'Inducements: Compare Current Team Value (CTV, excluding MNG players). The lower-CTV underdog receives Petty Cash equal to the difference (plus may spend Treasury) to buy one-game Inducements: Prayers to Nuffle (25k), Temp Cheerleaders (5k), Part-Time Assistants (20k), Team Mascot (25k), Weather Mage (25k), Blitzer\'s Best Kegs (50k), Bribes (100k / 50k Bribery & Corruption), Wandering Apothecary (100k), Extra Team Training (100k), Halfling Master Chef (300k / 100k Halflings), Mercenaries, Wizards, or up to 2 Star Players.'
       ]},
       { h: 'Post-Game Sequence & Winnings', ul: [
         '1. Winnings = (Fan Attendance ÷ 2 + Touchdowns Scored + 1 if your team never Stalled) × 10,000 gp.',
@@ -828,7 +828,7 @@ const CHAPTERS = [
 
 /* How skills and traits work: shown on the skill glossary page (#skills), which replaced the old "Skills & Traits Directory" chapter */
 const SKILL_BASICS = [
-  'Active skills work while the player is Standing and not Distracted (unless the skill says otherwise, e.g. [Jump Up]). Passive skills always apply, whatever the player\'s state.',
+  'Active skills work while the player is Standing and not Distracted (unless the skill says otherwise, e.g. [Jump Up], or a Special Action that starts with a free Move such as [Punt] or [Hypnotic Gaze]). Passive skills always apply, whatever the player\'s state.',
   'Skills are optional to use, except those that always apply, such as [Frenzy], [Disturbing Presence] and [Foul Appearance].',
   'Elite skills: [Block], [Dodge], [Guard] and [Mighty Blow] carry an extra +10k Team Value in leagues and are often capped in NAF / matched play tournaments.',
   'New category, Devious (D): [Dirty Player], [Sneaky Git], [Shadowing], [Pile Driver], [Fumblerooski], plus the new Third Season skills [Eye Gouge], [Lone Fouler], [Put the Boot In], [Quick Foul], [Lethal Flight], [Saboteur] and [Violent Innovator].'
@@ -875,12 +875,14 @@ const NAF_DIFFS = [
 ];
 
 /* ---------- NAF Recommendations & Clarifications for Third Season (BB2025) ----------
-   Verified against NAF Recommendations and Clarifications for BB2025 (v2025-12-22) and GW May 2026 Designer's Commentary & FAQ.
+   Verified against NAF Recommendations and Clarifications for BB2025 (v2025-12-22) and GW May & Nov/Dec 2026 Designer's Commentary & FAQ.
    Types: 'ruling' (NAF Ruling), 'errata' (Errata / Fix), 'change' (BB2025 Change), 'faq' (FAQ Clarification) */
 const NAF_RULINGS = [
   // General & Actions
   { cat: 'General & Actions', type: 'ruling', topic: 'Modifying Dice Rolls', pg: '33', rule: 'profiles-dice',
     text: 'Dice rolls may be modified below 1 (and never above 6). Confirmed in GW May 2026 Errata—e.g. rolling a 2 with −4 gives −2.' },
+  { cat: 'General & Actions', type: 'errata', topic: 'Fumbled Pass (< 1)', pg: '71', rule: 'passing',
+    text: 'GW Nov/Dec 2026 Errata changed Fumbled Pass to trigger on a natural 1 or a Passing Ability Test modified to less than 1 (0 or less)—a modified 1 is now Inaccurate rather than a Fumble.' },
   { cat: 'General & Actions', type: 'change', topic: 'Blitz Action Target', pg: '64', rule: 'blocking',
     text: 'The declared target of a Blitz Action must be within reach of the blitzing player (including possible Rushes). Special Actions replacing the Block still cost 1 MA.' },
   { cat: 'General & Actions', type: 'errata', topic: 'Fouling Assists', pg: '69', rule: 'fouling',
@@ -902,6 +904,10 @@ const NAF_RULINGS = [
   { cat: 'General & Actions', type: 'change', topic: 'Star Players Count Toward Min 11', pg: '89', rule: 'league-play',
     text: 'In core BB2025 rules, Star Players count toward the 11-player minimum—however, most NAF tournament packs override this and require 11 roster players BEFORE hiring Star Players. Always check the rules pack!' },
   // Kick-Off & Inducements
+  { cat: 'Kick-Off & Inducements', type: 'errata', topic: 'Prayers to Nuffle Cost (25k)', pg: '142', rule: 'league-play',
+    text: 'GW Nov/Dec 2026 Errata increased the inducement cost of 0–3 Prayers to Nuffle from 10,000 gp to 25,000 gp.' },
+  { cat: 'Kick-Off & Inducements', type: 'errata', topic: 'Team Captain (Free Pro Only)', pg: '155', rule: 'league-play',
+    text: 'GW Nov/Dec 2026 Errata removed Team Captain\'s 6+ free Team Re-roll ability (along with the mandatory setup and firing restrictions). Team Captain now simply grants free Pro (at no extra cost) to one starting non-Big Guy player, with a replacement appointed before the next league fixture if removed.' },
   { cat: 'Kick-Off & Inducements', type: 'change', topic: 'Apothecaries on Star Players', pg: '32, 68', rule: 'injuries',
     text: 'Apothecaries may be used on ANY player on your team, including Star Players.' },
   { cat: 'Kick-Off & Inducements', type: 'errata', topic: 'Multiple Bribes on One Send-Off', pg: '144', rule: 'fouling',
@@ -910,11 +916,11 @@ const NAF_RULINGS = [
     text: 'During the Charge! kick-off event, Team Re-rolls and Skills may be used just like in a normal Team Turn. Confirmed in GW May 2026 FAQ.' },
   { cat: 'Kick-Off & Inducements', type: 'faq', topic: 'Kick-Off: Cheering Fans Carry-Over', pg: '48', rule: 'kickoff-weather',
     text: 'The +1 Offensive Assist bonus applies to the winner\'s first Block Action in their next turn (check exact Drive carry-over with TO if a 1-turn score happens without blocking).' },
-  { cat: 'Kick-Off & Inducements', type: 'faq', topic: 'Team Mascot & Team Captain', pg: '144, 155', rule: 'league-play',
-    text: 'If a Team Mascot re-roll is kept free via Team Captain, you must roll the Mascot 4+ check again the next time you use it. Confirmed in GW May 2026 FAQ.' },
   // Skills & Traits
   { cat: 'Skills & Traits', type: 'errata', topic: 'Brawler with Frenzy / Multiple Block & Pro', pg: '33, 126, 133', rule: 'skills-traits',
-    text: 'Brawler cannot be combined with Pro to re-roll two dice of the same Block pool. GW May 2026 FAQ also clarifies Brawler is once per activation (either Frenzy hit, not both) and cannot be used on a Blitz.' },
+    text: 'Brawler cannot be combined with Pro to re-roll two dice of the same Block pool. GW May & Nov/Dec 2026 FAQ also clarifies Brawler is once per activation (either Frenzy hit, not both) and cannot be used on a Blitz.' },
+  { cat: 'Skills & Traits', type: 'errata', topic: 'Bullseye & Strong Arm (Kick Team-mate)', pg: '126, 136', rule: 'passing',
+    text: 'GW Nov/Dec 2026 Errata reworked Bullseye to re-roll up to 1 Scatter on Throw Team-mate and reduce a Superb Throw to Scatter (2) instead of (3). Both Bullseye and Strong Arm can now also be taken by players with Kick Team-mate.' },
   { cat: 'Skills & Traits', type: 'faq', topic: 'Break Tackle Timing', pg: '126', rule: 'moving-dodging',
     text: 'Break Tackle may be applied AFTER seeing the Dodge die roll and BEFORE an opponent declares Diving Tackle.' },
   { cat: 'Skills & Traits', type: 'faq', topic: 'Chainsaw Counter-Block', pg: '126', rule: 'skills-traits',
@@ -935,8 +941,10 @@ const NAF_RULINGS = [
     text: 'Only the direct target of the Block gets Eye Gouged (not Chain-Pushed bystanders). Eye Gouge also blocks Foul Assists.' },
   { cat: 'Skills & Traits', type: 'errata', topic: 'Fumblerooski Square', pg: '128', rule: 'ball-handling',
     text: 'Only applies to the last empty square the player moved out of (cannot drop it onto an occupied square). Also still triggers Stalling check if player could have walked in to score!' },
-  { cat: 'Skills & Traits', type: 'faq', topic: 'Leader Re-roll & Team Captain', pg: '130, 155', rule: 'skills-traits',
-    text: 'Leader re-roll is available whenever a player with Leader is on the pitch (including returning from KO), and Team Captain can be rolled on a Leader re-roll.' },
+  { cat: 'Skills & Traits', type: 'faq', topic: 'Grab on a Blitz (Cancels Sidestep)', pg: '128', rule: 'blocking',
+    text: 'GW Nov/Dec 2026 FAQ clarified that while Grab cannot choose the pushback square during a Blitz (requires declaring a Block), Grab STILL prevents the target from using Sidestep during a Blitz (applies whenever performing a Block).' },
+  { cat: 'Skills & Traits', type: 'faq', topic: 'Leader Re-roll Availability', pg: '130', rule: 'skills-traits',
+    text: 'Leader re-roll is available whenever a player with Leader is on the pitch (including returning from KO). (Note: GW Nov/Dec 2026 Errata removed Team Captain\'s 6+ free re-roll rule.)' },
   { cat: 'Skills & Traits', type: 'faq', topic: 'Lone Fouler Re-rolled Double', pg: '130', rule: 'fouling',
     text: 'If a Lone Fouler rolls a double on Armour and re-rolls it into a non-double, they are NOT Sent-off. Confirmed in GW May 2026 FAQ.' },
   { cat: 'Skills & Traits', type: 'errata', topic: 'Multiple Block (Special Actions & Assists)', pg: '53, 132', rule: 'blocking',
@@ -951,6 +959,8 @@ const NAF_RULINGS = [
     text: 'Safe Pair of Hands cannot be used when knocked down by a player using Strip Ball.' },
   { cat: 'Skills & Traits', type: 'change', topic: 'Stand Firm Blocks Eye Gouge & Strip Ball', pg: '128, 136', rule: 'blocking',
     text: 'Choosing not to be Pushed Back via Stand Firm prevents both Eye Gouge and Strip Ball from triggering. Confirmed in GW May 2026 FAQ.' },
+  { cat: 'Skills & Traits', type: 'errata', topic: 'Steady Footing (Own Activation Only)', pg: '136', rule: 'skills-traits',
+    text: 'GW Nov/Dec 2026 Errata restricted Steady Footing to only trigger during the player\'s own activation (it no longer saves a player Knocked Down during the opponent\'s turn). Still does not apply against Wrestle (Placed Prone) or Chainsaw attacks.' },
   { cat: 'Skills & Traits', type: 'errata', topic: 'Strip Ball Pushing Into End Zone', pg: '80, 136', rule: 'touchdowns-stalling',
     text: 'No Touchdown is scored if a ball carrier is pushed into the End Zone and stripped of the ball by Strip Ball.' },
   { cat: 'Skills & Traits', type: 'change', topic: 'Take Root & Tentacles Triggers', pg: '137', rule: 'moving-dodging',
@@ -1107,7 +1117,7 @@ function genCheatSheet() {
         <h2>Passing, Catching &amp; Fouling</h2>
         <ul>
           <li><b>Ranges:</b> Quick (1–3 sq) 0 · Short (4–6) −1 · Long (7–10) −2 · Long Bomb (11–13) −3 (in a straight line; diagonals: see the range chart). Also −1 per Marking foe, −1 Very Sunny.</li>
-          <li><b>Outcomes:</b> ≥ PA / nat 6 = Accurate · &lt; PA = Inaccurate (Scatter 3× D8) · nat 1 or mod ≤1 = Fumble (Bounce from thrower, TO).</li>
+          <li><b>Outcomes:</b> ≥ PA / nat 6 = Accurate · &lt; PA = Inaccurate (Scatter 3× D8) · nat 1 or mod &lt;1 = Fumble (Bounce from thrower, TO).</li>
           <li><b>Interception:</b> 1 Standing foe under Range Ruler rolls AG: −3 Accurate / −2 Inaccurate, −1/Mark, −1 Rain; nat 6 succeeds (2 SPP + TO).</li>
           <li><b>Catching:</b> AG test, −1/Mark, −1 Rain, −1 Bounce (NO −1 for Kick-off or Inaccurate Pass!).</li>
           <li><b>Fouling:</b> Armour roll +1/Off. Assist, −1/Def. Assist. Natural double on Armour or Injury = Sent-off (TO). <b>Argue:</b> 1 Coach ejected, 2–5 Sent-off, 6 Stays! <b>Bribe:</b> 2+ Stays (multiple allowed).</li>
@@ -1291,7 +1301,7 @@ function genNafSheet() {
   const ruleRows = NAF_RULINGS.map(r => `<tr><td><b>${esc(r.topic)}</b> <span style="color:#555">(p.${esc(r.pg)})</span></td><td class="c">${esc(NAF_TYPE_META[r.type].label)}</td><td>${esc(r.text)}</td></tr>`).join('');
   const body = `<div class="sheet">
     <h1>NAF Competitive Rules &amp; BB2025 Rulings Summary</h1>
-    <p class="sub">Tapiola Blood Bowl (tapiolabowl.org) · League vs NAF Tournament differences + NAF BB2025 Recommendations &amp; Clarifications (with GW May 2026 FAQ notes)</p>
+    <p class="sub">Tapiola Blood Bowl (tapiolabowl.org) · League vs NAF Tournament differences + NAF BB2025 Recommendations &amp; Clarifications (with GW May &amp; Nov/Dec 2026 FAQ notes)</p>
     <h2>League Play vs NAF Tournament Play</h2>
     <table><thead><tr><th style="width:18%">Area</th><th style="width:39%">Standard League Play</th><th style="width:43%">NAF Competitive Tournament Play</th></tr></thead><tbody>${diffRows}</tbody></table>
     <h2>NAF Recommendations &amp; Clarifications for Third Season (BB2025)</h2>
@@ -1353,7 +1363,7 @@ const DOWNLOAD_PACKS = [
     desc: 'Two-piece millimetre-accurate 34 mm Range Ruler (with 100 mm scale check bar), D8 Random Direction & Throw-In cut-outs, Third Season Status Tokens (Prone/Stunned/Distracted), plus a Universal Square Passing Chart for any pitch size.',
     filename: 'tapiola-bb-throw-and-pitch-templates.html', gen: genTemplatesSheet },
   { id: 'naf-summary', title: 'NAF Competitive Rules & BB2025 Rulings Sheet', tag: 'Printable A4',
-    desc: 'Side-by-side League vs NAF Tournament reference plus the complete NAF Recommendations & Clarifications table (with GW May 2026 FAQ alignment notes) to keep in your tournament bag.',
+    desc: 'Side-by-side League vs NAF Tournament reference plus the complete NAF Recommendations & Clarifications table (with GW May & Nov/Dec 2026 FAQ alignment notes) to keep in your tournament bag.',
     filename: 'tapiola-naf-bb2025-summary.html', gen: genNafSheet },
   { id: 'skills', title: 'Skills & Traits List', tag: 'Printable A4',
     desc: 'Every Third Season skill and trait in brief, grouped by category (General, Agility, Strength, Passing, Mutation, Devious, Traits), from the site\'s skill glossary.',
@@ -1539,7 +1549,7 @@ function renderNaf() {
   });
 
   return `<div class="rhead">
-    <div><h1>NAF Competitive Rules</h1><p class="mute small" style="margin:4px 0 0">How NAF tournaments differ from league play, plus the NAF Recommendations &amp; Clarifications for Blood Bowl Third Season (BB2025) with GW May 2026 FAQ notes.</p></div>
+    <div><h1>NAF Competitive Rules</h1><p class="mute small" style="margin:4px 0 0">How NAF tournaments differ from league play, plus the NAF Recommendations &amp; Clarifications for Blood Bowl Third Season (BB2025) with GW May &amp; Nov/Dec 2026 FAQ notes.</p></div>
     ${subNav('naf')}
   </div>
 
@@ -1563,7 +1573,7 @@ function renderNaf() {
       <h2>NAF BB2025 Rulings &amp; Clarifications (${list.length})</h2>
       <button type="button" class="btn sm" data-act="rulesPrint" data-id="naf-summary">Print NAF sheet</button>
     </div>
-    <p class="small mute" style="margin:0 0 12px">Adoption is set by each Tournament Organiser (TO). Where Games Workshop's May 2026 Designer's Commentary &amp; FAQ confirmed or diverged from the NAF December 2025 document, it is noted right in the ruling.</p>
+    <p class="small mute" style="margin:0 0 12px">Adoption is set by each Tournament Organiser (TO). Where Games Workshop's May &amp; Nov/Dec 2026 Designer's Commentary &amp; FAQ confirmed, updated, or diverged from the NAF December 2025 document, it is noted right in the ruling.</p>
 
     <div class="card" style="margin-bottom:14px">
       <div class="row" style="gap:10px;margin-bottom:10px">
