@@ -60,7 +60,8 @@ with sync_playwright() as p:
     # Left rail: My team -> My team lists -> Available actions & info
     left_heads = page.eval_on_selector_all('#side .sbox h3', 'es=>es.map(e=>e.innerText.trim().toUpperCase())')
     assert left_heads == ['MY TEAM', 'MY TEAM LISTS', 'AVAILABLE ACTIONS & INFO'], left_heads
-    assert 'Griff can take an advancement' in page.inner_text('#side .sbox.stodo')
+    st = page.inner_text('#side .sbox.stodo')
+    assert 'Griff' in st and '★' in st and 'SPP' in st and 'Advance' in st, st
     # No duplicate "Upcoming games" subheading inside My team on wide Home
     assert 'upcoming games' not in page.inner_text('#side .sbox >> nth=0').lower()
 

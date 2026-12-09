@@ -146,7 +146,15 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .btn.xs{min-height:28px;padding:0 9px;font-size:12.5px;border-radius:7px;flex:none}
 .stodo ul,.smine ul{list-style:none;margin:0;padding:0}
 .stodo li{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.35}
-.stodo li:first-child{padding-top:2px}.stodo li:last-child{border-bottom:0;padding-bottom:0}.stodo li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.stodo li:first-child{padding-top:2px}.stodo li:last-child{border-bottom:0;padding-bottom:0}.stodo li>span{flex:1;min-width:0;overflow-wrap:anywhere}.stodo li:has(.adv-todo){align-items:center}
+.adv-todo{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px 7px;min-width:0}
+.adv-nm{font-weight:700;color:var(--ink);text-decoration:none}.adv-nm:hover{text-decoration:underline}
+.adv-spp{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;font:700 12px/1.2 Barlow,sans-serif;font-variant-numeric:tabular-nums;color:light-dark(#9a6b06,#f2c641);background:color-mix(in srgb,var(--gold) 15%,transparent);border:1px solid color-mix(in srgb,var(--gold) 38%,var(--line));white-space:nowrap}
+.sadvs{list-style:none;margin:0;padding:0}
+.sadvs li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,var(--card))}
+.sadvs li+li{margin-top:6px}
+.sadvs .adv-todo{flex:1;min-width:0;font-size:13.5px}
+.sadvs .adv-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .smine li{display:flex;flex-direction:column;gap:6px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 50%,var(--card))}.smine li+li{margin-top:7px}
 .smine .smtop{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:inherit}.smine .smtop:hover .smvs b{text-decoration:underline}
 .smine .smvs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13.5px;line-height:1.25}.smine .smvs .crest{flex:none}
@@ -5924,7 +5932,7 @@ function todoItems(mine){
     for(const m of d.allPlayed.filter(m=>!m.archived&&(m.home===t.id||m.away===t.id)&&!(m.post&&m.post.done)&&canMatch(m)).slice(-2))items.push([`${pre}Post-game sequence not done: ${mLabel(m)} v ${esc(tname(m.home===t.id?m.away:m.home))}`,'#post-'+m.id,'Do it']);
     for(const p of roster(t.id).filter(pActive)){const x=pst(p.id),free=pSppFree(p),nc=nextAdvCost(p);
       if(free<0)items.push([`${pre}${esc(p.name)} has spent more SPP than earned (${free})`,'#player-'+p.id,'Check']);
-      else if(nc&&free>=nc)items.push([`${pre}${esc(p.name)} can take an advancement (${free} SPP)`,'#player-'+p.id,'Advance']);
+      else if(nc&&free>=nc)items.push([`<span class="adv-todo">${pre}<a class="adv-nm" href="#player-${esc(p.id)}">${esc(p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${free} SPP</span></span>`,'#player-'+p.id,'Advance']);
       if(x.mng)items.push([`${pre}${esc(p.name)} misses the next game`,'#player-'+p.id,'See']);}
     if((t.inducements||[]).length)items.push([`${pre}Inducements are still listed: clear them after the game they were bought for`,'#team-'+t.id,'Open']);
     if(teamMoney(t).treasury<0&&started())items.push([`${pre}The treasury is ${fmtK(teamMoney(t).treasury)}`,'#games-'+t.id,'Check']);
@@ -5963,7 +5971,7 @@ function upcomingSideCard(){
   return `<section class="sbox smine" aria-label="Your upcoming matches"><div class="sh"><h3>Your upcoming matches</h3><a class="tiny" href="#fixtures">All →</a></div>
   ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:0">No matches scheduled for your team yet.</p>'}</section>`;
 }
-/* ---------- "My team" sidebar: own teams' roster and upcoming games ---------- */
+/* ---------- "My team" sidebar: own teams' roster, upcoming games and ready advancements ---------- */
 const SHIELD='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 2 3.5 4.2v5.3c0 4 2.8 6.9 6.5 8.5 3.7-1.6 6.5-4.5 6.5-8.5V4.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 const sideTeams=()=>S.me.id?myTeams().filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
 const sideLists=()=>S.me.id?[...S.data.lists.values()].filter(L=>L.ownerId===S.me.id).sort((a,b)=>num(b.updatedAt)-num(a.updatedAt)):[];
@@ -5978,6 +5986,7 @@ function renderSide(){
   const showTodoLeft=wideHome&&mine.length&&!hide.includes('todo');
   const ids=new Set(mine.map(t=>t.id)),h=location.hash||'#home',cur=x=>h===x?' aria-current="page"':'';
   const up=derive().allMs.filter(m=>!m.archived&&m.status!=='played'&&(ids.has(m.home)||ids.has(m.away))).sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)).slice(0,6);
+  const advs=mine.flatMap(t=>roster(t.id).filter(pActive).map(p=>({t,p,free:pSppFree(p),nc:nextAdvCost(p)})).filter(x=>x.nc&&x.free>=x.nc));
   const team=t=>`<div class="sec" style="margin-top:12px"><a class="steam" href="#team-${esc(t.id)}">${crest(t,36)}<div><b>${esc(t.name)}</b><span>${esc(t.race||'')}</span></div></a>
     <div class="slinks"><a href="#roster-${esc(t.id)}"${cur('#roster-'+t.id)}>Roster</a><a href="#games-${esc(t.id)}"${cur('#games-'+t.id)}>Games</a><a href="#team-${esc(t.id)}"${cur('#team-'+t.id)}>Overview</a><a href="#teamblock-${esc(t.id)}"${cur('#teamblock-'+t.id)}>Stat block</a></div></div>`;
   const list=G=>{const L=G[0],r=checkList(L),t=TEAMS[L.race];
@@ -5986,8 +5995,10 @@ function renderSide(){
   const X='<button type="button" class="btn sm sx" id="sideX" aria-label="Close">✕</button>';
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
     return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)}><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${esc(tname(opp))}</span></span><span class="meta">${mine.length>1?esc(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
+  const advRow=x=>`<li><span class="adv-todo">${mine.length>1?crest(x.t,16):''}<a class="adv-nm" href="#player-${esc(x.p.id)}">${esc(x.p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${x.free} SPP</span></span><a class="btn xs" href="#player-${esc(x.p.id)}">Advance</a></li>`;
   el.innerHTML=(mine.length?`<section class="sbox" aria-label="My team${mine.length>1?'s':''}"><div class="sh"><h3>My team${mine.length>1?'s':''}</h3>${X}</div>${mine.map(team).join('')}
-  ${showMineRight?'':`<h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`}</section>`:'')
+  ${showMineRight?'':`<h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`}
+  ${!showTodoLeft&&advs.length?`<h4>Advancements</h4><ul class="sadvs">${advs.slice(0,8).map(advRow).join('')}</ul>${advs.length>8?`<p class="tiny mute" style="margin:6px 0 0">…and ${advs.length-8} more.</p>`:''}`:''}</section>`:'')
   +(lists.length?`<section class="sbox" aria-label="My team lists"><div class="sh"><h3>My team lists</h3>${mine.length?'':X}</div>${lists.slice(0,6).map(list).join('')}
   <a class="smore" href="#lists">${lists.length>6?`All ${lists.length} team lists`:'All team lists'} →</a></section>`:'')
   +(showTodoLeft?todoSideCard():'');

@@ -36,7 +36,7 @@ with sync_playwright() as p:
     put(page, 'teams/t2', {'name': 'Espoo Crushers', 'race': 'Orc', 'raceKey': 'orc', 'coach': 'Jari', 'ownerId': 'u2', 'c1': '#8c1d18', 'c2': '#f0d878', 'treasury': 80, 'rerolls': 3, 'fans': 1, 'createdAt': 2})
     put(page, 'teams/t3', {'name': 'Otaniemi Wardancers', 'race': 'Wood Elf', 'raceKey': 'wood_elf', 'coach': 'Sanna', 'ownerId': 'u3', 'c1': '#2f6d3a', 'c2': '#e5e0c5', 'treasury': 90, 'rerolls': 2, 'fans': 1, 'createdAt': 3})
     for i, (tid, nm, pos) in enumerate([('t1', 'Arto', 'Human Blitzer'), ('t1', 'Kalle', 'Human Thrower'), ('t2', 'Grog', 'Big Un Blocker')], 1):
-        put(page, f'players/p{i}', {'teamId': tid, 'num': i, 'name': nm, 'pos': pos, 'posKey': pos, 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block', 'status': 'active', 'adv': []})
+        put(page, f'players/p{i}', {'teamId': tid, 'num': i, 'name': nm, 'pos': pos, 'posKey': pos, 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block', 'status': 'active', 'adv': [], **({'sppAdj': 6} if i == 1 else {})})
     # One played league match (so Standings has non-zero points) and one live match
     put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'home': 't1', 'away': 't3', 'status': 'played', 'date': '2026-09-01', 'hs': 2, 'as': 1, 'hcas': 2, 'acas': 0, 'createdAt': 10})
     put(page, 'matches/m1', {'kind': 'league', 'round': 2, 'home': 't1', 'away': 't2', 'status': 'scheduled', 'date': '2026-09-10', 'phase': 'live',
@@ -55,6 +55,8 @@ with sync_playwright() as p:
     assert page.get_attribute('#bnTeam', 'href') == '#team-t1'
     assert page.is_visible('#bnav .bnlive')
     assert page.evaluate("document.querySelector('#bnav .bnav-hi').classList.contains('on')")
+    home_txt = page.inner_text('#app')
+    assert 'Arto' in home_txt and '★ 6 SPP' in home_txt and 'can take an advancement' not in home_txt
     page.screenshot(path=OUT + '/r58-home-390-dark.png')
     page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(120)
     page.screenshot(path=OUT + '/r58-home-390-light.png')
@@ -74,7 +76,17 @@ with sync_playwright() as p:
     page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(100)
     page.screenshot(path=OUT + '/r58-more-390-light.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(80)
+    # Open My team sidebar from More sheet and verify compact Advancements list
+    page.click('#moreSideBtn'); page.wait_for_timeout(300)
+    st_side = page.inner_text('#side')
+    assert 'advancements' in st_side.lower() and 'Arto' in st_side and '★ 6 SPP' in st_side and 'Advance' in st_side, st_side
+    page.screenshot(path=OUT + '/r58-side-adv-390-dark.png')
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(100)
+    page.screenshot(path=OUT + '/r58-side-adv-390-light.png')
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(80)
+    page.click('#sideX'); page.wait_for_timeout(250)
     # Tapping Profile opens #profile and closes More sheet
+    page.click('#bnMore'); page.wait_for_timeout(250)
     page.click('#moreSheet a.more-prof'); page.wait_for_timeout(300)
     assert page.url.endswith('#profile') and 'open' not in (page.get_attribute('#moreSheet', 'class') or '')
     # Tapping Quick reference and Odds calculator from More sheet opens their bottom-sheet dialogs cleanly

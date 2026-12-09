@@ -89,7 +89,7 @@ with sync_playwright() as p:
     put(page, 'teams/reds', {**store(page, 'teams')['reds'], 'inducements': [{'id': 'i1', 'name': 'Bribes', 'cost': 100, 'qty': 1}]})
     go(page, 'home'); page.wait_for_timeout(200)
     t = page.inner_text('.hlist .todo >> nth=0')
-    assert 'Red1 can take an advancement (6 SPP)' in t and 'Inducements are still listed' in t and 'Blues' not in t, t
+    assert 'Red1' in t and '★ 6 SPP' in t and 'Advance' in t and 'Inducements are still listed' in t and 'Blues' not in t, t
     u = page.inner_text('.hlist .todo >> nth=1')
     assert 'Your upcoming matches' in u and 'Reds' in u and 'Blues' in u, u
     assert page.locator('.hlist .todo >> nth=1').locator('a[href="#pre-m1"]').count() == 1
@@ -117,9 +117,9 @@ with sync_playwright() as p:
     assert 'Blue1' in page.inner_text('#srchRes'); page.press('#srchQ', 'Enter'); page.wait_for_timeout(300)
     assert page.url.endswith('#player-b0') and not dlg(page)
 
-    # ---------- 8. top bar on phones
+    # ---------- 8. bottom bar on phones (top header hidden)
     page.set_viewport_size({'width': 390, 'height': 800}); go(page, 'home')
-    assert page.inner_text('#homeLink').split()[0] == 'Home' and page.evaluate('document.documentElement.scrollWidth') <= 391
+    assert page.is_visible('#bnav') and page.inner_text('#bnav a[data-bn="home"]').strip() == 'Home' and page.evaluate('document.documentElement.scrollWidth') <= 391
     page.screenshot(path=OUT + '/home-390.png')
     page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'home'); assert page.title() == 'Tapiola Blood Bowl'
 
