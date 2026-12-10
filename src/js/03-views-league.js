@@ -1002,22 +1002,26 @@ function vTeam(id,tab='team'){
 }
 const paidFor=p=>p.paid!=null?num(p.paid):num(p.cost);
 const pUsed=id=>[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
+const fireBusy=new Set();
 async function firePlayer(id){
-  const p=P(id);if(!p)return;const pre=!started(),back=pre?paidFor(p):0,used=pUsed(id),nm=p.name||'this player';
+  const p=P(id);if(!p||!pActive(p)||fireBusy.has(id))return;const pre=!started(),back=pre?paidFor(p):0,used=pUsed(id),nm=p.name||'this player';
   const txt=pre?`Fire ${nm}? The league hasn't started yet, so ${back?'the hire price of '+fmtK(back)+' goes back to the treasury':'nothing was paid, so nothing goes back'}${used?' and the player is marked Released.':' and the player is taken off the roster.'}`
     :`Fire ${nm}? The league has started, so no money comes back. The player is marked Released and stays in the records.`;
   const ok=await confirmDlg('Fire '+nm,txt,'Fire');closeDlg();if(!ok)return;
+  if(fireBusy.has(id))return;fireBusy.add(id);
   try{
-    if(back)await waitPreFlush(p.teamId);
-    const prev=snap(P(id)),prevT=back?snap(T(p.teamId)):null;
+    const cur=P(id);if(!cur||!pActive(cur))return;
+    if(back)await waitPreFlush(cur.teamId);
+    const prev=snap(P(id)),prevT=back?snap(T(cur.teamId)):null;
     if(pre&&!used){await del('players',id);S.data.players.delete(id);ver++}
     else{const po={...strip(P(id)),status:'released',...(back?{refunded:back}:{}),updatedAt:Date.now()};await put('players',id,po);S.data.players.set(id,{...po,id});ver++}
-    if(back)await recordPreBuf(p.teamId,{kind:'pl',pid:id,amt:back,name:nm,pos:p.pos||''});
-    const what=`${tname(p.teamId)}: fired ${nm}${back?' ('+fmtK(back)+' back)':''}`;logEv(what,'#team-'+p.teamId);
-    location.hash='#team-'+p.teamId;undoToast(`${nm} fired.${back?' '+fmtK(back)+' back in the treasury.':''}`,[['players',id,prev],...(back&&prevT?[['teams',p.teamId,prevT]]:[])],what,back?p.teamId:null);
-  }catch(e){fail(e)}
+    if(back)await recordPreBuf(cur.teamId,{kind:'pl',pid:id,amt:back,name:nm,pos:cur.pos||''});
+    const what=`${tname(cur.teamId)}: fired ${nm}${back?' ('+fmtK(back)+' back)':''}`;logEv(what,'#team-'+cur.teamId);
+    location.hash='#team-'+cur.teamId;undoToast(`${nm} fired.${back?' '+fmtK(back)+' back in the treasury.':''}`,[['players',id,prev],...(back&&prevT?[['teams',cur.teamId,prevT]]:[])],what,back?cur.teamId:null);
+  }catch(e){fail(e)}finally{fireBusy.delete(id)}
 }
 function careerForm(id){
+  if(!isAdm())return;
   const p=P(id);if(!p)return;const c=cfg(),brute=!!T(p.teamId)?.brutes;
   openDlg('Add career event',`<p class="small">For things that happened outside a match report on this site (for example a game played before the site, or a missed entry). SPP are added using the league's settings.</p><div class="fields">
   ${sel('Event','k',STATKEYS.map(k=>[k,`${EVN[k]} (${sppOf(c,k,brute)} SPP)`]),'td','full')}${fld('How many','n',1,'type="number" min="1" max="20" inputmode="numeric"')}${fld('Date','date',today(),'type="date"')}
@@ -1030,6 +1034,7 @@ function careerForm(id){
   dform.k.addEventListener('change',upd);dform.n.addEventListener('input',upd);upd();
 }
 function injForm(id){
+  if(!isAdm())return;
   const p=P(id);if(!p)return;
   openDlg('Add injury',`<p class="small">For injuries that aren't on a match report here. Lasting injuries lower the characteristic straight away; a Serious Injury adds a niggling injury.</p><div class="fields">
   ${sel('Injury','kind',Object.entries(INJ),'bh','full')}${fld('Date','date',today(),'type="date"')}
@@ -1043,6 +1048,7 @@ function injForm(id){
   const upd=()=>{const k=dform.kind.value;$('#injMng').hidden=!MNG_KINDS.has(k);dform.mng.checked=MNG_KINDS.has(k);injForm.ok=false;dmsg('')};dform.kind.addEventListener('change',upd);upd();
 }
 async function delHandAdded(id,key,i){
+  if(!isAdm())return;
   const p=P(id),L=Array.isArray(p?.[key])?p[key]:[],x=L[i];if(!x)return;
   const what=key==='ev'?`${int0(x.n)||1} × ${EVN[x.k]||'event'}`:INJ[x.kind]||'injury';
   if(!await confirmDlg(key==='ev'?'Remove career event':'Remove injury',`Remove “${what}” from ${p.name}?${key==='ev'?' The SPP it gave are taken away again.':' Its effects are undone.'}`,'Remove'))return;
@@ -1075,16 +1081,16 @@ function vPlayer(id){
   <div class="teamhead th" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${p.pic?`<button type="button" class="ppic-btn" data-act="picView" data-id="${esc(p.pic)}" title="Show player photo larger" aria-label="Show player photo larger">${picImg(p.pic,'')}</button>`:crest(t,56)}<div class="thmain pmain"><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}${p.journeyman?' · Journeyman':''}</span>${tb?' '+tb:''}<h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${t?`<a href="#team-${esc(t.id)}">${esc(t.name)}</a>`:esc(tname(p.teamId))}${pDead(p)?' · <b class="injtag">Dead</b>':''}${x.mng&&!pDead(p)?' · <b class="injtag">Misses next game</b>':''}</div></div>${mottoBox('player',p,canTeam(p.teamId))}</div>
   ${injBanner(p,x)}
   ${p.journeyman&&pActive(p)?`<div class="note small row between" style="margin-top:16px"><span><b>Journeyman.</b> Free for one game, with Loner (4+). After the game the team can hire ${esc(p.name)} permanently for their current value, <b>${fmtK(pValue(p))}</b>; otherwise they leave.</span>${canTeam(p.teamId)?`<button class="btn sm pri" data-act="hireJm" data-id="${esc(id)}">${COIN}Hire for ${fmtK(pValue(p))}</button>`:''}</div>`:''}
-  ${canTeam(p.teamId)?`<div class="tbar sec"><div class="tbar-pri"><button class="btn pri" data-act="addAdv" data-id="${esc(id)}">${ICO.star}Add advancement</button><button class="btn" data-act="addEv" data-id="${esc(id)}">${ICO.scroll}Add career event</button><button class="btn" data-act="addInj" data-id="${esc(id)}">${ICO.bandage}Add injury</button></div><div class="tbar-sec"><button class="btn sm" data-act="editPlayer" data-id="${esc(id)}">${ICO.edit}Edit player</button><button class="btn sm" data-act="playerPhoto" data-id="${esc(id)}">${ICO.camera}${p.pic?'Change photo':'Photo'}</button><span class="tbar-sep" aria-hidden="true"></span>${pActive(p)?`<button class="btn sm dng" data-act="firePlayer" data-id="${esc(id)}">Fire player</button>`:''}<button class="btn sm dng" data-act="delPlayer" data-id="${esc(id)}">${ICO.trash}Delete player</button></div></div>`:''}
+  ${canTeam(p.teamId)?`<div class="tbar sec"><div class="tbar-pri"><button class="btn pri" data-act="addAdv" data-id="${esc(id)}">${ICO.star}Add advancement</button>${adminUI()?`<button class="btn" data-act="addEv" data-id="${esc(id)}">${ICO.scroll}Add career event</button><button class="btn" data-act="addInj" data-id="${esc(id)}">${ICO.bandage}Add injury</button>`:''}</div><div class="tbar-sec"><button class="btn sm" data-act="editPlayer" data-id="${esc(id)}">${ICO.edit}Edit player</button><button class="btn sm" data-act="playerPhoto" data-id="${esc(id)}">${ICO.camera}${p.pic?'Change photo':'Photo'}</button><span class="tbar-sep" aria-hidden="true"></span>${pActive(p)?`<button class="btn sm dng" data-act="firePlayer" data-id="${esc(id)}">Fire player</button>`:''}<button class="btn sm dng" data-act="delPlayer" data-id="${esc(id)}">${ICO.trash}Delete player</button></div></div>`:''}
   ${canTeam(p.teamId)&&pActive(p)&&!started()?`<p class="tiny mute" style="margin:8px 0 0">Team building: until the league starts, firing ${esc(p.name||'this player')} gives the hire price of ${fmtK(paidFor(p))} back to the treasury.</p>`:''}
   <div class="pstats ticker sec">${['ma','st','ag','pa','av'].map(k=>`<div class="tile"><div class="v">${k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k]}</div><div class="k">${STATN[k]} (${k.toUpperCase()})${s[k]!==s.base[k]?` · base ${k==='ag'||k==='pa'?tgt(s.base[k]):k==='av'?s.base[k]+'+':s.base[k]}`:''}</div></div>`).join('')}</div>
   <div class="hero pkpi ticker" style="margin-top:10px"><div class="tile"><span class="tico">${ICO.star}</span><div class="v" ${free<0?'style="color:var(--red)"':''}>${free}</div><div class="k">Unspent SPP</div></div>${tileHtml(x.spp+num(p.sppAdj),`SPP earned${num(p.sppAdj)?` (incl. ${sign(num(p.sppAdj))} adjustment)`:''}`,'award')}${tileHtml(fmtK(pValue(p)),'Current value','tag')}${tileHtml(x.gp,'Games played','whistle')}</div>
   <div class="grid g2 sec"><div class="card sheet"><div class="row between"><h3>${hico('spark','Skills &amp; traits')}</h3><a class="small" href="#skills">Skill glossary →</a></div>${skChips(p)}
-  ${p.pendingRoll&&canTeam(p.teamId)?`<p class="note small" style="margin:12px 0 0">A random skill was rolled (${(p.pendingRoll.skills||[]).map(sk=>`<span class="skills">${esc(sk)}</span>`).join(' or ')}) but not chosen yet. <button class="btn sm pri" data-act="addAdv" data-id="${esc(id)}">Choose it</button></p>`:''}<h3 style="margin-top:14px">${hico('star','Advancements')}</h3>${(p.adv||[]).length?`<table><tbody>${p.adv.map((a,i)=>`<tr><td><span${STAT_VT.has(a.vt)?'':' class="sk-adv"'}>${esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:(a.skill||'Skill'))}</span><div class="tiny mute">${esc(TRACKS[a.track]||'')} · ${esc(VTYPES[a.vt]||'')}</div></td><td class="n">${num(a.spp)} SPP</td><td class="n">+${fmtK(a.value)}</td><td>${canTeam(p.teamId)?`<button class="btn sm" data-act="delAdv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove advancement">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
+  ${p.pendingRoll&&canTeam(p.teamId)?`<p class="note small" style="margin:12px 0 0">A random skill was rolled (${(p.pendingRoll.skills||[]).map(sk=>`<span class="skills">${esc(sk)}</span>`).join(' or ')}) but not chosen yet. <button class="btn sm pri" data-act="addAdv" data-id="${esc(id)}">Choose it</button></p>`:''}<h3 style="margin-top:14px">${hico('star','Advancements')}</h3>${(p.adv||[]).length?`<table><tbody>${p.adv.map((a,i)=>`<tr><td><span${STAT_VT.has(a.vt)?'':' class="sk-adv"'}>${esc(STAT_VT.has(a.vt)?VTYPES[a.vt]:(a.skill||'Skill'))}</span><div class="tiny mute">${esc(TRACKS[a.track]||'')} · ${esc(VTYPES[a.vt]||'')}</div></td><td class="n">${num(a.spp)} SPP</td><td class="n">+${fmtK(a.value)}</td><td>${adminUI()?`<button class="btn sm" data-act="delAdv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove advancement">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
   <p class="tiny mute">Next advancement costs: ${Object.keys(TRACKS).map(k=>`${esc(TRACKS[k].split(' (')[0])} ${(c.adv[k]||[])[Math.min((p.adv||[]).length,5)]??'–'}`).join(' · ')} SPP.</p></div>
   <div class="card sheet${x.inj.length?' blood':''}"><h3>Career</h3><table><tbody>${STATKEYS.map(k=>`<tr><td>${{td:'Touchdowns',cas:'Casualties caused',cp:'Completed passes',int:'Interceptions',ttm:'Team-mate throws',land:'Safe landings',mvp:'MVP awards'}[k]}</td><td class="n">${x[k]}</td></tr>`).join('')}</tbody></table>
-  ${(p.ev||[]).length?`<h4 style="margin:12px 0 4px" class="small">Added by hand</h4><table class="small"><tbody>${p.ev.map((e,i)=>`<tr><td>${int0(e.n)>1?int0(e.n)+' × ':''}${esc(EVN[e.k]||e.k)}<div class="tiny mute">${esc(fmtDate(e.date))}${e.note?' · '+esc(e.note):''}</div></td><td class="n">+${(Math.max(1,int0(e.n)))*sppOf(c,e.k,!!t?.brutes)} SPP</td><td style="width:44px">${canTeam(p.teamId)?`<button class="btn sm" data-act="delEv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this event">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:''}
-  <h3 style="margin-top:14px">${hico('bandage','Injury history','blood-i')}</h3>${x.inj.length?`<ul class="small">${x.inj.filter(j=>!j.manual).map(j=>`<li><a href="#match-${esc(j.mid)}">${esc(fmtDate(j.date)||'Match')}</a>: ${esc(INJ[j.kind])}</li>`).join('')}${(p.inj||[]).map((j,i)=>INJ[j.kind]?`<li>${esc(fmtDate(j.date)||'No date')}: ${esc(INJ[j.kind])} <span class="tiny mute">(added by hand${j.note?': '+esc(j.note):''})</span>${canTeam(p.teamId)?` <button class="btn sm" data-act="delInj" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this injury">✕</button>`:''}</li>`:'').join('')}</ul>`:'<p class="mute small">No injuries.</p>'}${x.ni?`<p class="small">Niggling injuries: <b>${x.ni}</b></p>`:''}</div></div>
+  ${(p.ev||[]).length?`<h4 style="margin:12px 0 4px" class="small">Added by hand</h4><table class="small"><tbody>${p.ev.map((e,i)=>`<tr><td>${int0(e.n)>1?int0(e.n)+' × ':''}${esc(EVN[e.k]||e.k)}<div class="tiny mute">${esc(fmtDate(e.date))}${e.note?' · '+esc(e.note):''}</div></td><td class="n">+${(Math.max(1,int0(e.n)))*sppOf(c,e.k,!!t?.brutes)} SPP</td><td style="width:44px">${adminUI()?`<button class="btn sm" data-act="delEv" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this event">✕</button>`:''}</td></tr>`).join('')}</tbody></table>`:''}
+  <h3 style="margin-top:14px">${hico('bandage','Injury history','blood-i')}</h3>${x.inj.length?`<ul class="small">${x.inj.filter(j=>!j.manual).map(j=>`<li><a href="#match-${esc(j.mid)}">${esc(fmtDate(j.date)||'Match')}</a>: ${esc(INJ[j.kind])}</li>`).join('')}${(p.inj||[]).map((j,i)=>INJ[j.kind]?`<li>${esc(fmtDate(j.date)||'No date')}: ${esc(INJ[j.kind])} <span class="tiny mute">(added by hand${j.note?': '+esc(j.note):''})</span>${adminUI()?` <button class="btn sm" data-act="delInj" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this injury">✕</button>`:''}</li>`:'').join('')}</ul>`:'<p class="mute small">No injuries.</p>'}${x.ni?`<p class="small">Niggling injuries: <b>${x.ni}</b></p>`:''}</div></div>
   <section class="sec"><h3 style="margin-bottom:10px">Career timeline <span class="mute small" style="font-weight:600">${games.length} game${games.length===1?'':'s'}</span></h3>${pTimeline(p)}</section>
   ${p.notes?`<div class="sec card pnote"><h3>Notes</h3><p class="pre">${esc(p.notes)}</p></div>`:''}`;
 }

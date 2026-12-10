@@ -879,8 +879,10 @@ async function staffBuy(tid,k){
     const t=T(tid),def=STAFF[k],RT=TEAMS[t?.raceKey];if(!t||!def)return;
     const cur=staffCount(t,k),max=k==='fans'?6:def.max;if(cur>=max)return toast(`${def.n}: ${max} is the most ${k==='fans'?'you can buy when building a team':'a team can have'}.`);
     if(k==='apothecary'&&RT&&!RT.apo)return toast(`${RT.n} teams can't hire an apothecary.`);
-    const price=staffPrice(t,k),tr=teamMoney(t).treasury;
+    const price=staffPrice(t,k),tm=teamMoney(t),tr=tm.treasury;
     if(price>tr)return toast(`Not enough in the treasury: ${aN(k)} costs ${fmtK(price)} and there's ${fmtK(tr)}.`);
+    const addTv=k==='fans'?0:(k==='rerolls'?num(t.rerollCost):price);
+    if(!started()&&!isAdm()&&addTv>0&&tm.tv+addTv>startTr())return toast(`During team building a team's value can't go above ${fmtK(startTr())}.`);
     const prev=snap(t),note=k==='apothecary'?'Hired an apothecary':'Bought '+aN(k);
     const pre=!started(),buf=pre?nextPreBuf(t,{kind:'st',k,d:1,amt:-price}):null;
     const lid=await saveTeam(t,{[k]:k==='apothecary'?true:cur+1,staffPaid:{...(t.staffPaid||{}),[k]:[...paidList(t,k),price]},...(pre?{preBuf:buf}:{})},pre?null:{amount:-price,note});

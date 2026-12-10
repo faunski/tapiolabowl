@@ -111,6 +111,7 @@ const pAt=x=>num(x.post?.at)||num(x.updatedAt);   // when a match result was rec
 const advMid=p=>derive().allPlayed.filter(x=>!x.archived&&(x.home===p.teamId||x.away===p.teamId)).sort((a,b)=>pAt(a)-pAt(b)).pop()?.id||'';   // the game an advancement comes after
 function jmSkills(jp){const sk=String(jp.sk||'');return /loner/i.test(sk)?sk:(sk?sk+', ':'')+'Loner (4+)'}
 async function addJourneymen(mid,s){   // free journeymen for one game, to reach 11 available players
+  if(!started()&&!isAdm())return toast('Journeymen can only be added once the league has started.');
   const m=M(mid),X=sideInfo(m,s);if(!X)return;if(!X.jm)return toast('This team already has 11 players available.');
   if(!X.jp)return toast("This roster has no lineman position to take journeymen from. Add players by hand on the team page.");
   const taken=roster(X.tid).map(p=>p.name),nums=new Set(roster(X.tid).filter(pActive).map(p=>int0(p.num))),ids=[];
@@ -121,8 +122,9 @@ async function addJourneymen(mid,s){   // free journeymen for one game, to reach
   logEv(`${tname(X.tid)}: ${ids.length} journeym${ids.length===1?'an':'en'} for ${tname(m.home)} v ${tname(m.away)}`,'#pre-'+mid);toast(`${ids.length} journeym${ids.length===1?'an':'en'} added for this game.`);
 }
 async function hireJourneyman(pid,{quiet=false}={}){   // keep a journeyman for good: pay their current value, Loner goes
-  const p=P(pid);if(!p||!p.journeyman)return;const cost=pValue(p),RT=TEAMS[T(p.teamId)?.raceKey],def=RT&&RT.p.find(x=>x.n===p.posKey);
-  if(!isAdm()&&cost>teamMoney(T(p.teamId)).treasury){if(!quiet)toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);return false}
+  const p=P(pid);if(!p||!p.journeyman)return;const cost=pValue(p),tm=T(p.teamId),RT=TEAMS[tm?.raceKey],def=RT&&RT.p.find(x=>x.n===p.posKey);
+  if(!isAdm()&&cost>teamMoney(tm).treasury){if(!quiet)toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);return false}
+  if(!started()&&!isAdm()&&teamMoney(tm).tv>startTr()){if(!quiet)toast(`During team building a team's value can't go above ${fmtK(startTr())}.`);return false}
   const sk=def&&!/loner/i.test(def.sk||'')?String(p.skills||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^loner/i.test(x)).join(', '):p.skills;
   const o={...strip(p),journeyman:false,skills:sk,paid:cost,updatedAt:Date.now()};delete o.jmMatch;
   await put('players',pid,o);S.data.players.set(pid,{...o,id:pid});
@@ -1646,7 +1648,7 @@ const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
   editTeam:id=>canTeam(id),addPlayer:id=>canTeam(id),addPlayerPos:id=>canTeam(id),addLedger:()=>isAdm(),staff:id=>canTeam(id),delInd:()=>isAdm(),clearInd:id=>canTeam(id),
   delLedger:()=>isAdm(),dbTeams:()=>isAdm(),dbPlayers:()=>isAdm(),
-  editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:id=>canTeam(P(id)?.teamId),delPlayer:id=>canTeam(P(id)?.teamId),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:id=>canTeam(P(id)?.teamId),addInj:id=>canTeam(P(id)?.teamId),delEv:id=>canTeam(P(id)?.teamId),delInj:id=>canTeam(P(id)?.teamId),
+  editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:()=>isAdm(),delPlayer:id=>canTeam(P(id)?.teamId),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:()=>isAdm(),addInj:()=>isAdm(),delEv:()=>isAdm(),delInj:()=>isAdm(),
   report:id=>canMatch(S.data.matches.get(id)),unplay:id=>canMatch(S.data.matches.get(id)),
   lAdd:id=>canList(draftOf(id)),lVariant:id=>canList(draftOf(id)),varHelp:()=>true,lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lStaff:id=>canList(draftOf(id)),lInd:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
 };
@@ -1660,6 +1662,7 @@ const RULES_ACT={
   rulesPrint:id=>loadMod('rules').then(()=>BBRules.openOrDownload(id,'print',S.dl,toast)),
   rulesDl:id=>loadMod('rules').then(()=>BBRules.openOrDownload(id,'dl',S.dl,toast)),
 };
+const delBusy=new Set();
 const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...ROLE_ACT,...MD_ACT,...HOME_ACT,...RULES_ACT,
   setTheme:(id,el)=>{setTheme(el.dataset.t);schedule()},
   standToggle:()=>{standFull=!standFull;schedule()},
@@ -1669,7 +1672,7 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
   addAdv:id=>advForm(P(id)),addMatch:id=>matchForm(null,id),editMatch:id=>matchForm(S.data.matches.get(id)),report:id=>reportForm(S.data.matches.get(id)),
   addLedger:id=>ledgerForm(id),genSched:()=>{setView('');genForm()},swiss:()=>{setView('');swissForm()},addBracket:()=>{setView('');bracketForm()},editLeague:leagueForm,dbTeams:()=>dbTeamsDlg(),dbPlayers:()=>dbPlayersDlg(),
   toggleRetired:()=>{showRetired=!showRetired;schedule()},
-  async delAdv(id,el){const p=P(id),i=int0(el.dataset.i),a=(p.adv||[])[i];if(!a)return;if(!await confirmDlg('Remove advancement','Remove “'+(STAT_VT.has(a.vt)?VTYPES[a.vt]:a.skill)+'” from '+p.name+'? Its SPP are refunded and its value removed.','Remove'))return;
+  async delAdv(id,el){if(!isAdm())return;const p=P(id),i=int0(el.dataset.i),a=(p.adv||[])[i];if(!a)return;if(!await confirmDlg('Remove advancement','Remove “'+(STAT_VT.has(a.vt)?VTYPES[a.vt]:a.skill)+'” from '+p.name+'? Its SPP are refunded and its value removed.','Remove'))return;
     try{const adv=[...(p.adv||[])];adv.splice(i,1);await put('players',id,{...strip(p),adv,updatedAt:Date.now()});closeDlg();toast('Advancement removed.')}catch(e){closeDlg();fail(e)}},
   async delLedger(id){const e=S.data.ledger.get(id);if(!e)return;if(!await confirmDlg('Remove treasury entry','Remove “'+(e.note||'entry')+'” ('+fmtK(e.amount)+')?','Remove'))return;try{await del('ledger',id);closeDlg();logEv(`${tname(e.teamId)}: removed treasury entry “${e.note||''}” (${fmtK(e.amount)})`,'#games-'+e.teamId);undoToast('Entry removed.',[['ledger',id,e]],'treasury entry removed')}catch(x){closeDlg();fail(x)}},
   async unplay(id){const m=S.data.matches.get(id),pa=pAt(m);
@@ -1701,18 +1704,21 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
   async delMatch(id){if(!await confirmDlg('Delete match','Delete this match for good? Any stats, injuries and winnings recorded on it go with it.','Delete'))return;try{const m=S.data.matches.get(id);await del('matches',id);
     if(m&&m.status==='played')for(const [tid,wk] of [[m.home,'winH'],[m.away,'winA']]){const t=T(tid);if(t&&Array.isArray(t.ledgerSince?.mids)&&t.ledgerSince.mids.includes(id)){const mids=t.ledgerSince.mids.filter(x=>x!==id);await saveTeam(t,{ledgerSince:mids.length?{...t.ledgerSince,mids}:null});if(num(m[wk]))await put('ledger',uid(),{teamId:t.id,amount:-num(m[wk]),note:'Match winnings removed (match deleted)',date:today(),at:Date.now()})}}
     closeDlg();location.hash='#fixtures';toast('Match deleted.')}catch(e){closeDlg();fail(e)}},
-  async delPlayer(id){const p=P(id);const used=[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
+  async delPlayer(id){const p=P(id);if(!p||delBusy.has(id))return;const used=[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
     if(used){openDlg('Can\'t delete this player',`<p>${esc(p.name)} appears in match reports, so deleting them would change past results. Set their status to Retired or Released instead (Edit player).</p>`,{submit:''});return}
     const back=!started()&&(p.status||'active')==='active'?paidFor(p):0;
     if(!await confirmDlg('Delete player','Delete '+p.name+'? Use this only for players added by mistake. '+(back?fmtK(back)+' (the hire price) goes back to the treasury.':started()?(isAdm()?'The league has started, so no money comes back; add a treasury entry if the hire was a mistake.':'The league has started, so no money comes back; ask an admin to adjust the treasury if the hire was a mistake.'):'Nothing was paid for this player, so nothing goes back.'),'Delete'))return;
+    if(delBusy.has(id))return;delBusy.add(id);
     try{
-      if(back)await waitPreFlush(p.teamId);
-      const prev=snap(p),prevT=back?snap(T(p.teamId)):null;
+      const cur=P(id);if(!cur)return;
+      const back2=!started()&&(cur.status||'active')==='active'?paidFor(cur):0;
+      if(back2)await waitPreFlush(cur.teamId);
+      const prev=snap(cur),prevT=back2?snap(T(cur.teamId)):null;
       await del('players',id);S.data.players.delete(id);ver++;
-      if(back)await recordPreBuf(p.teamId,{kind:'pl',pid:id,amt:back,name:p.name||'player',pos:p.pos||''});
-      closeDlg();location.hash='#team-'+p.teamId;
-      const what=`${tname(p.teamId)}: deleted ${p.name||'a player'}`;logEv(what,'#team-'+p.teamId);undoToast('Player deleted.'+(back?' '+fmtK(back)+' back in the treasury.':''),[['players',id,prev],...(back&&prevT?[['teams',p.teamId,prevT]]:[])],what,back?p.teamId:null);
-    }catch(e){closeDlg();fail(e)}},
+      if(back2)await recordPreBuf(cur.teamId,{kind:'pl',pid:id,amt:back2,name:cur.name||'player',pos:cur.pos||''});
+      closeDlg();location.hash='#team-'+cur.teamId;
+      const what=`${tname(cur.teamId)}: deleted ${cur.name||'a player'}`;logEv(what,'#team-'+cur.teamId);undoToast('Player deleted.'+(back2?' '+fmtK(back2)+' back in the treasury.':''),[['players',id,prev],...(back2&&prevT?[['teams',cur.teamId,prevT]]:[])],what,back2?cur.teamId:null);
+    }catch(e){closeDlg();fail(e)}finally{delBusy.delete(id)}},
   firePlayer:id=>firePlayer(id),addEv:id=>careerForm(id),motto:(id,el)=>mottoForm(el.dataset.k,id),mottoHint:(id,el)=>mottoHintOff(el.dataset.k,id),addInj:id=>injForm(id),
   delEv(id,el){return delHandAdded(id,'ev',int0(el.dataset.i))},delInj(id,el){return delHandAdded(id,'inj',int0(el.dataset.i))},
   async copyResult(id){const m=S.data.matches.get(id);if(!m)return;const txt=resultText(m);try{await navigator.clipboard.writeText(txt);toast('Result copied. Paste it into your group chat.')}catch{openDlg('Result for the group chat',`<p class="small">Copy this text:</p><textarea readonly style="min-height:220px">${esc(txt)}</textarea>`,{submit:''})}},
