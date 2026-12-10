@@ -434,12 +434,13 @@ function matchCurrentStatsCard(m){
 const tlEdit={};
 function matchTimelineCard(m){
   if(m.status!=='played'||EV.mid!==m.id)return '';
-  const ht=T(m.home),at=T(m.away);if(!ht||!at)return '';
+  const lfx=isLfx(m),H=mSide(m,'h'),A=mSide(m,'a');
+  if(!lfx&&(!H.t||!A.t))return '';
   const items=evList().filter(e=>e.t!=='dice'&&e.t!=='turn').sort((a,b)=>num(a.tlAt??a.at)-num(b.tlAt??b.at)||num(a.at)-num(b.at)||String(a.id).localeCompare(String(b.id)));
   if(!items.length)return '';
   const canEd=isCoach(),edOn=canEd&&!!tlEdit[m.id];
   const maxHalf=Math.min(3,Math.max(1,int0(m.live?.half),...items.map(e=>Math.max(1,int0(e.half)||1))));
-  const pn=id=>id&&P(id)?plink(id):'';
+  const pn=id=>lfx?(id?esc(id):''):(id&&P(id)?plink(id):'');
   const injT=out=>out?`<span class="mtl-tag bad" title="${esc(INJ[out]||out)}">${esc(INJ_SHORT[out]||INJ[out]||out)}</span>`:'';
   const slots=new Map();
   let rh=0,ra=0;
@@ -449,81 +450,81 @@ function matchTimelineCard(m){
     let cls='',ec='',teamHtml='',ico=evIcon(e.t)||evIcon('note'),body='',extra='',lbl='';
     if(e.t==='kick'){
       cls='is-mid';ec='var(--brass)';ico=ICO.whistle;
-      const ks=e.team==='a'?'a':'h',kt=ks==='h'?ht:at;
-      teamHtml=`<span class="mtl-team">${crest(kt,14)}${esc(kt.name)} kick</span>`;
+      const ks=e.team==='a'?'a':'h',K=ks==='h'?H:A;
+      teamHtml=`<span class="mtl-team">${K.crest(14)}${esc(K.name)} kick</span>`;
       body=`<b class="mtl-k">Kick-off</b>${e.roll?` <span>${int0(e.roll)}: ${esc(KICKOFF[int0(e.roll)]||'')}</span>`:''}${e.wx?`<span class="mtl-tag">${esc(e.wx)}</span>`:''}`;
-      lbl=`Kick-off ${kt.name}`;
+      lbl=`Kick-off ${K.name}`;
     }else if(e.t==='wx'){
       cls='is-mid';ec='var(--brass)';ico=ICO.spark;teamHtml='<span class="mtl-team">Weather</span>';
       body=`<b class="mtl-k">${esc(e.text||'Weather')}</b>${e.dice?` <span class="mute">${esc(e.dice)}</span>`:''}`;
       lbl=`Weather ${e.text||''}`;
     }else if(e.t==='note'){
       cls='is-mid';ec='var(--brass)';ico=evIcon('note');
-      const ntm=e.team==='h'?ht:e.team==='a'?at:null;
-      teamHtml=ntm?`<span class="mtl-team">${crest(ntm,14)}${esc(ntm.name)}</span>`:'<span class="mtl-team">Note</span>';
+      const N=e.team==='h'?H:e.team==='a'?A:null;
+      teamHtml=N?`<span class="mtl-team">${N.crest(14)}${esc(N.name)}</span>`:'<span class="mtl-team">Note</span>';
       body=`<b class="mtl-k">Note</b> <span>${esc(e.text||'')}</span>`;lbl='Note';
     }else if(e.t==='lore'){
       cls='is-lore';ico=evIcon('lore');
-      const ltm=e.team==='h'?ht:e.team==='a'?at:null,pics=Array.isArray(e.pics)?e.pics:[],canDel=isAdm()||e.by===S.me.id;
-      ec=ltm?col(ltm.c1,'var(--gold)'):'var(--gold)';
+      const Lt=e.team==='h'?H:e.team==='a'?A:null,pics=Array.isArray(e.pics)?e.pics:[],canDel=isAdm()||e.by===S.me.id;
+      ec=Lt?Lt.col:'var(--gold)';
       teamHtml=`<span class="mtl-team">Lore log${e.name?' · '+esc(e.name):''}</span>`;
       body=`<b class="mtl-k">Lore entry</b>${canDel&&edOn?` <button type="button" class="btn sm ghost" data-act="loreDel" data-id="${esc(m.id)}" data-i="${esc(e.id)}">Delete</button>`:''}`;
       extra=(e.text?`<div class="mtl-ltxt">${esc(e.text)}</div>`:'')+(pics.length?`<div class="mtl-pics">${pics.map(pid=>`<button type="button" class="mtl-picb" data-act="picView" data-id="${esc(pid)}" aria-label="Show picture larger">${picImg(pid,'mtl-pic')}</button>`).join('')}</div>`:'');
       lbl=`Lore: ${e.name||'Entry'}`;
     }else{
-      const s=e.team==='a'?'a':'h',tm=s==='h'?ht:at;ec=col(tm.c1,s==='h'?'#1b5a35':'#4a5b52');
-      teamHtml=`<span class="mtl-team">${crest(tm,14)}${esc(tm.name)}</span>`;
+      const s=e.team==='a'?'a':'h',Tm=s==='h'?H:A;ec=Tm.col;
+      teamHtml=`<span class="mtl-team">${Tm.crest(14)}${esc(Tm.name)}</span>`;
       if(e.t==='td'){
         if(s==='h')rh++;else ra++;cls='is-td';ico=FX_ICO.td;
         body=`<b class="mtl-k">Touchdown</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}<b class="mtl-sc" title="Score">${rh}–${ra}</b>`;
-        lbl=`Touchdown ${tm.name} ${rh}-${ra}`;
+        lbl=`Touchdown ${Tm.name} ${rh}-${ra}`;
       }else if(e.t==='cas'){
         cls='is-cas';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.cas;
-        body=`<b class="mtl-k">Casualty</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.pid&&e.spp===false?'<span class="tp-sub">(no SPP)</span>':''}`;
-        lbl=`Casualty ${tm.name}`;
+        body=`<b class="mtl-k">Casualty</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${!lfx&&e.pid&&e.spp===false?'<span class="tp-sub">(no SPP)</span>':''}`;
+        lbl=`Casualty ${Tm.name}`;
       }else if(e.t==='inj'){
         cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.inj;
         body=`<b class="mtl-k">Own injury</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
-        lbl=`Own injury ${tm.name}`;
+        lbl=`Own injury ${Tm.name}`;
       }else if(e.t==='ccas'){
         cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.cas;
         body=`<b class="mtl-k">Crowd casualty</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}`;
-        lbl=`Crowd casualty ${tm.name}`;
+        lbl=`Crowd casualty ${Tm.name}`;
       }else if(e.t==='cp'){
-        ico=evIcon('cp');body=`<b class="mtl-k">Pass</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}`;lbl=`Completed pass ${tm.name}`;
+        ico=evIcon('cp');body=`<b class="mtl-k">Pass</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}`;lbl=`Completed pass ${Tm.name}`;
       }else if(e.t==='int'){
         if(e.to)cls='is-red';ico=evIcon('int');
         body=`<b class="mtl-k">Interception</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
-        lbl=`Interception ${tm.name}`;
+        lbl=`Interception ${Tm.name}`;
       }else if(e.t==='ttm'){
         if(!e.land&&e.to)cls='is-red';ico=evIcon('ttm');body=`<b class="mtl-k">Throw team-mate</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.tpid)?` <span class="mute">→</span> <span>${pn(e.tpid)}</span>`:''}${e.land?'<span class="mtl-tag">landed</span>':'<span class="mtl-tag bad">failed</span>'}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
-        lbl=`Throw team-mate ${tm.name}`;
+        lbl=`Throw team-mate ${Tm.name}`;
       }else if(e.t==='foul'){
         if(e.sent)cls='is-red';ico=evIcon('foul');
         body=`<b class="mtl-k">Foul</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">on</span> <span>${pn(e.vpid)}</span>`:''}${e.sent?'<span class="mtl-tag bad">sent off</span>':''}${e.sent&&e.to?'<span class="mtl-tag">turnover</span>':''}${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
-        lbl=`Foul ${tm.name}`;
+        lbl=`Foul ${Tm.name}`;
       }else if(e.t==='sent'){
         cls='is-red';ico=evIcon('sent');
         body=`<b class="mtl-k">Sent off</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.reason?`<span class="mtl-tag bad">${esc(e.reason)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
-        lbl=`Sent off ${tm.name}`;
+        lbl=`Sent off ${Tm.name}`;
       }else if(e.t==='rr'){
         ico=evIcon('rr');body=`<b class="mtl-k">Re-roll</b><span>${e.kind==='add'?'Gained a re-roll':'Used a re-roll'}${e.reason?' · '+esc(e.reason):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
-        lbl=`Re-roll ${tm.name}`;
+        lbl=`Re-roll ${Tm.name}`;
       }else if(e.t==='bribe'){
         ico=evIcon('bribe');body=`<b class="mtl-k">Bribe</b><span>Used a bribe${e.text?' · '+esc(e.text):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
-        lbl=`Bribe ${tm.name}`;
+        lbl=`Bribe ${Tm.name}`;
       }else if(e.t==='apo'){
-        ico=evIcon('apo');body=`<b class="mtl-k">Apothecary</b><span>Used the apothecary</span>`;lbl=`Apothecary ${tm.name}`;
+        ico=evIcon('apo');body=`<b class="mtl-k">Apothecary</b><span>Used the apothecary</span>`;lbl=`Apothecary ${Tm.name}`;
       }else if(e.t==='surf'){
         ico=evIcon('surf');body=`<b class="mtl-k">Crowd surf</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}`;
-        lbl=`Crowd surf ${tm.name}`;
+        lbl=`Crowd surf ${Tm.name}`;
       }else if(e.t==='prayer'){
         cls='is-gold';ico=evIcon('prayer');body=`<b class="mtl-k">Prayer</b><span title="${esc(e.desc||e.name||'')}">${esc(e.name||'Prayer')}</span>${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
-        lbl=`Prayer ${tm.name}`;
+        lbl=`Prayer ${Tm.name}`;
       }else if(e.t==='to'){
-        cls='is-to';ico=evIcon('to');body=`<b class="mtl-k">Turnover</b>`;lbl=`Turnover ${tm.name}`;
+        cls='is-to';ico=evIcon('to');body=`<b class="mtl-k">Turnover</b>`;lbl=`Turnover ${Tm.name}`;
       }else if(e.t==='forfeit'){
-        cls='is-red';ico=evIcon('sent');body=`<b class="mtl-k">Forfeit</b><span>Conceded</span>`;lbl=`Forfeit ${tm.name}`;
+        cls='is-red';ico=evIcon('sent');body=`<b class="mtl-k">Forfeit</b><span>Conceded</span>`;lbl=`Forfeit ${Tm.name}`;
       }else{
         body=`<b class="mtl-k">${esc(e.t||'Event')}</b>${e.text?` <span>${esc(e.text)}</span>`:''}`;lbl=e.t||'Event';
       }
@@ -549,7 +550,7 @@ function matchTimelineCard(m){
     if(h<maxHalf)halves.push(`<div class="mtl-ht" aria-hidden="true"><span>${h===1?'HT':'OT'}</span></div>`);
   }
   const edBar=edOn?`<div class="mtl-edbar" role="region" aria-label="Add lore entry to a turn"><p>Click any turn below — or click a turn number on the timeline — to add a lore log entry at that turn.</p>${Array.from({length:maxHalf},(_,i)=>i+1).map(h=>`<div class="mtl-edrow"><span class="mtl-edlbl">${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</span>${Array.from({length:9},(_,t)=>`<button type="button" class="mtl-chip" data-act="tlLore" data-id="${esc(m.id)}" data-h="${h}" data-t="${t}" title="Add lore entry at Half ${h}, ${t?'Turn '+t:'Kick-off'}">${t?'T'+t:'KO'}</button>`).join('')}</div>`).join('')}</div>`:'';
-  return `<section class="card sec mtimeline"><div class="row between mtl-top"><h3>Match timeline</h3><span class="mtl-leg"><span class="mtl-side">${crest(ht,18)}${esc(ht.name)}</span><span class="mtl-side">${crest(at,18)}${esc(at.name)}</span><span class="pill">${items.length} event${items.length===1?'':'s'}</span>${canEd?`<button type="button" class="btn sm${edOn?' pri':''}" data-act="tlEdit" data-id="${esc(m.id)}">${ICO.edit}${edOn?'Done editing':'Edit timeline'}</button>`:''}</span></div>
+  return `<section class="card sec mtimeline"><div class="row between mtl-top"><h3>Match timeline</h3><span class="mtl-leg"><span class="mtl-side">${H.crest(18)}${esc(H.name)}</span><span class="mtl-side">${A.crest(18)}${esc(A.name)}</span><span class="pill">${items.length} event${items.length===1?'':'s'}</span>${canEd?`<button type="button" class="btn sm${edOn?' pri':''}" data-act="tlEdit" data-id="${esc(m.id)}">${ICO.edit}${edOn?'Done editing':'Edit timeline'}</button>`:''}</span></div>
   <p class="tiny mute mtl-hint">Tap an icon for details.${canEd?' Click a turn to add lore.':''}</p>
   ${edBar}
   <div class="mtl-scroll"><div class="mtl-track">${halves.join('')}</div></div>
@@ -1423,7 +1424,7 @@ function render(){
   {const r0=route();if((r0.v==='list'||r0.v==='block')&&S.data.lists.has(r0.id))varRemember(S.data.lists.get(r0.id))}   // this team's variant to open next time
   const c=cfg();$('#lgSeason').textContent=derive().view||c.season||'';document.title=(c.name||'Blood Bowl League');
   renderWho();renderSide();syncEvSub();
-  const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Matches'+(nLive?'<span class="tlive" title="A match is being played now"><span class="sr"> (live)</span></span>':'');const mt=$('#navToggle');if(mt)mt.classList.toggle('haslive',!!nLive);
+  const nLive=[...S.data.matches.values()].filter(m=>m.live&&m.live.on).length+[...S.lfx.values()].filter(lfxLive).length,fa=document.querySelector('#tabs a[href="#fixtures"]');if(fa)fa.innerHTML='Matches'+(nLive?'<span class="tlive" title="A match is being played now"><span class="sr"> (live)</span></span>':'');const mt=$('#navToggle');if(mt)mt.classList.toggle('haslive',!!nLive);
   const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?`<span class="tcount" title="${pend} sign-up${pend===1?'':'s'} waiting">${pend}</span>`:'');
   const r=route();
   if(phaseRedirect(r))return;
@@ -1434,8 +1435,10 @@ function render(){
     setDuelArt(duel&&(duel[0]||duel[1])?duel:null)}
   const isBlk=r.v==='block'||r.v==='teamblock';
   {const b=isBlk?'1':'';if((document.documentElement.dataset.blk||'')!==b){if(b)document.documentElement.dataset.blk=b;else delete document.documentElement.dataset.blk}}
-  // phones: the match-flow layout (see .fbar) on the pre-game, live and post-game pages
-  {const fm=['pre','live','post'].includes(r.v)&&M(r.id),fl=fm&&T(fm.home)&&T(fm.away)?r.v:'';if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}}
+  // match-flow full-screen layout on pre-game, live (including live team-list friendlies) and post-game pages
+  {const fm=['pre','live','post'].includes(r.v)&&M(r.id),lfxOn=r.v==='lfx'&&lfxLive(S.lfx.get(r.id));
+   const fl=fm&&T(fm.home)&&T(fm.away)?r.v:lfxOn?'live':'';
+   if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}}
   const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'||r.v==='leaders'||r.v==='stats'||r.v==='stats-skills'||r.v==='stats-teams'?'stats':r.v==='profile'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'?'rules':r.v;
   for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   fitNav();renderBnav(tab,r,nLive,pend);

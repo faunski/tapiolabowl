@@ -83,38 +83,42 @@ with sync_playwright() as p:
     assert doc['kind'] == 'lists' and doc['home'] == 'l1' and doc['away'] == 'l2' and doc['status'] == 'scheduled' and doc['by'] == 'own' and doc['date'] == D(-2), doc
     assert doc['homeName'] == 'Euro Vikings' and doc['awayRace'] == 'goblin' and doc['awayCoach'] == 'Coach One', doc
     t = text(page)
-    for want in ['Team-list friendly', "doesn't count for the league", 'no MVP, injuries', 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'not played yet']: assert want in t, (want, t[:900])
+    for want in ['TEAM-LIST FRIENDLY', 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'Not played yet']: assert want in t, (want, t[:900])
+    assert "doesn't count for the league" not in t and 'no MVP, injuries' not in t
     assert page.locator('#app .lfxhead .dsc.none').count() == 2 and page.locator('#app [data-act=lfxStart]').count() == 1
     assert page.locator('#app .lfxcard a[href="#block-l1"]').count() == 1   # each side's stat block, one tap away
     assert page.evaluate("[...document.querySelectorAll('.bgart .bgs')].map(e=>e.dataset.art||'')") == ['norse', 'goblin']   # each side's race picture
     assert page.locator('#tabs a[href="#fixtures"][aria-current=page]').count() == 1
 
-    # ---------- play it: touchdowns and casualties as they happen, then end it (no post-game sequence)
+    # ---------- play it: full live match layout (touchdowns, casualties, lore, HUD), then end it (no post-game / SPP)
     page.click('#app [data-act=lfxStart]'); page.wait_for_timeout(300)
-    assert store(page, 'matches')[fid]['status'] == 'live' and page.locator('#app .lfxhead .livepill, #app .livepill').count() >= 1
-    page.click('#app [data-act=lfxEv][data-k=td][data-s=h]'); page.wait_for_timeout(200)
-    po = page.eval_on_selector_all('#dlgForm [name=p] option', 'os=>os.map(o=>o.textContent)'); assert po[0].startswith('Unknown') and po[1] == '#1 P0' and len(po) == 12, po
-    fill(page, {'p': '#4 P3'}); submit(page); page.wait_for_timeout(250)
-    page.click('#app [data-act=lfxEv][data-k=td][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)   # unknown scorer
-    page.click('#app [data-act=lfxEv][data-k=td][data-s=a]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
-    page.click('#app [data-act=lfxEv][data-k=cas][data-s=h]'); page.wait_for_timeout(200); fill(page, {'p': '#2 P1'}); submit(page); page.wait_for_timeout(250)
-    page.click('#app [data-act=lfxEv][data-k=cas][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    assert store(page, 'matches')[fid]['status'] == 'live' and page.locator('#app .big.live .livepill').count() >= 1
+    assert "doesn't count for the league" not in text(page)
+    page.click('#app [data-act=ev][data-k=td][data-s=h]'); page.wait_for_timeout(200)
+    po = page.eval_on_selector_all('#dlgForm [name=pid] option', 'os=>os.map(o=>o.textContent)'); assert po[0].startswith('Unknown') and po[1] == '#1 P0' and len(po) == 12, po
+    fill(page, {'pid': '#4 P3'}); submit(page); page.wait_for_timeout(250)
+    page.click('#app [data-act=ev][data-k=td][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)   # unknown scorer
+    page.click('#app [data-act=ev][data-k=td][data-s=a]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
+    page.click('#app [data-act=ev][data-k=cas][data-s=h]'); page.wait_for_timeout(200)
+    assert page.locator('#dlgForm [name=spp]').count() == 0   # no SPP checkbox on team-list friendlies
+    fill(page, {'pid': '#2 P1'}); submit(page); page.wait_for_timeout(250)
+    page.click('#app [data-act=ev][data-k=cas][data-s=h]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(250)
     doc = store(page, 'matches')[fid]; assert (doc['hs'], doc['as'], doc['hcas'], doc['acas']) == (2, 1, 2, 0) and len(doc['ev']) == 5, doc
-    sc = page.eval_on_selector_all('#app .lfxhead .dsc', 'es=>es.map(e=>[e.innerText,getComputedStyle(e).backgroundColor])')
-    assert [x[0] for x in sc] == ['2', '1'] and sc[0][1] == 'rgb(226, 179, 66)', sc   # yellow score chips (dark mode, the default)
-    assert 'Touchdown · Euro Vikings · #4 P3' in txt('#app .feed')
+    sc = page.eval_on_selector_all('#app .big.live .dsc', 'es=>es.map(e=>e.innerText)')
+    assert sc == ['2', '1'], sc
+    assert 'Touchdown Euro Vikings – #4 P3' in txt('#app .feed')
     page.screenshot(path=OUT + '/lfx-live.png', full_page=True)
     page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
     assert page.evaluate('document.documentElement.scrollWidth') <= 390; page.screenshot(path=OUT + '/lfx-live-390-dark.png', full_page=True)
     page.set_viewport_size({'width': 1280, 'height': 900}); page.evaluate('document.documentElement.dataset.theme="light"')
     # a mistake: remove the last casualty from the feed (newest first)
-    page.locator('#app .feed [data-act=lfxEvDel]').first.click(); page.wait_for_timeout(250)
+    page.locator('#app .feed [data-act=evDel]').first.click(); page.wait_for_timeout(250)
     doc = store(page, 'matches')[fid]; assert doc['hcas'] == 1 and len(doc['ev']) == 4, doc
     # it's on the Matches page and the home page as being played
     go(page, 'fixtures'); assert 'being played' in ' '.join(page.locator('#app .lfxbox').all_inner_texts()) and page.locator('#app .lfxbox .livepill').count() == 1
-    go(page, 'lfx-' + fid); page.click('#app [data-act=lfxEnd]'); page.wait_for_timeout(200); assert 'no post-game sequence' in txt('#dlgForm'); submit(page); page.wait_for_timeout(300)
+    go(page, 'lfx-' + fid); page.click('#app [data-act=lfxEnd]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
     doc = store(page, 'matches')[fid]; assert doc['status'] == 'played' and doc['hs'] == 2 and doc['as'] == 1, doc
-    t = text(page); assert 'Final' in t and 'Casualties 1 – 0' in t and '#4 P3' in t and page.locator('#app [data-act=lfxEv]').count() == 0, t[:1200]
+    t = text(page); assert 'FINAL' in t and 'Casualties' in t and '#4 P3' in t and '#2 P1' in t and page.locator('#app [data-act=ev]').count() == 0, t[:1200]
     page.screenshot(path=OUT + '/lfx-page.png', full_page=True)
 
     # ---------- in the Matches list, apart from (and not mixed into) the league games

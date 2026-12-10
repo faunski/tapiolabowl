@@ -226,8 +226,8 @@ function vList(id){
 const lfxAll=()=>[...S.lfx.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||num(b.createdAt)-num(a.createdAt));
 const lfxSide=(m,k)=>{const L=S.data.lists.get(m[k]),rk=L?.race||m[k+'Race']||'',t=TEAMS[rk];return {id:m[k],L,name:(L?L.name:m[k+'Name'])||(L?'Untitled list':'Deleted list'),race:t?t.n:'',rk,coach:(L?L.coach:m[k+'Coach'])||''}};
 const canLfx=m=>!!m&&(isAdm()||(isCoach()&&(m.by===S.me.id||[m.home,m.away].some(id=>S.data.lists.get(id)?.ownerId===S.me.id))));
-const lfxLive=m=>m.status==='live';
-const lfxScore=m=>m.status==='played'||lfxLive(m)?[int0(m.hs),int0(m.as)]:null;
+const lfxLive=m=>m?.status==='live';
+const lfxScore=m=>m?.status==='played'||lfxLive(m)?[int0(m.hs),int0(m.as)]:null;
 const lfxEvs=m=>Array.isArray(m.ev)?m.ev.filter(e=>e&&(e.t==='td'||e.t==='cas')&&(e.s==='h'||e.s==='a')):[];
 const lfxTot=ev=>({hs:ev.filter(e=>e.t==='td'&&e.s==='h').length,as:ev.filter(e=>e.t==='td'&&e.s==='a').length,hcas:ev.filter(e=>e.t==='cas'&&e.s==='h').length,acas:ev.filter(e=>e.t==='cas'&&e.s==='a').length});
 function lfxListOpts(){   // your own lists first; with variants, the variant's name
@@ -290,29 +290,77 @@ function lfxRow(m){
   const what=`${h.name} v ${a.name}${sc?`, ${sc[0]} – ${sc[1]}`:''}`;
   return `<div class="fx lfx" data-mk="lists"><a class="fxm" href="#lfx-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(sc&&sc[0])}<span class="h">${hW}${side(h,true)}</span><span class="score tbd">${lv?'<span class="livepill sm">Live</span>':'vs'}</span><span class="a">${side(a)}${aW}</span>${num(sc&&sc[1])}<span class="meta">${mkTag(m)}<span>${[sameRule?esc(sameRule):'',m.date?esc(fmtDate(m.date)):'',lv?'being played':sc?'':'not played yet'].filter(Boolean).join(' · ')}</span></span></div>`;
 }
+const LFX_STATKEYS=['td','cas','cp','int','ttm','land'];
+function lfxCompileFromEvents(list){
+  const stats={h:{},a:{}},injs={h:[],a:[]};
+  const add=(s,p,k)=>{if(!p)return;const side=s==='a'?'a':'h';(stats[side][p]=stats[side][p]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0})[k]++};
+  for(const e of list){
+    const s=e.team==='a'?'a':'h',o=s==='h'?'a':'h';
+    if(e.t==='td')add(s,e.pid,'td');
+    else if(e.t==='cas'){add(s,e.pid,'cas');if(e.vpid&&e.out)injs[o].push({p:e.vpid,kind:e.out})}
+    else if(e.t==='cp')add(s,e.pid,'cp');
+    else if(e.t==='int')add(s,e.pid,'int');
+    else if(e.t==='ttm'){add(s,e.pid,'ttm');if(e.land)add(s,e.tpid,'land')}
+    else if((e.t==='inj'||e.t==='ccas')&&e.vpid&&e.out)injs[s].push({p:e.vpid,kind:e.out});
+  }
+  return {stats,injs};
+}
+function lfxStatsFor(m){
+  if(EV.mid===m.id&&EV.list.size){const list=evList().filter(e=>e.t!=='lore'&&e.t!=='dice'&&e.t!=='turn');if(list.length)return lfxCompileFromEvents(list)}
+  if(m.lfxStats)return {stats:m.lfxStats,injs:m.lfxInjs||{h:[],a:[]}};
+  const stats={h:{},a:{}},injs={h:[],a:[]};
+  for(const e of lfxEvs(m)){const s=e.s==='a'?'a':'h';if(!e.p)continue;(stats[s][e.p]=stats[s][e.p]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0})[e.t]++}
+  return {stats,injs};
+}
 function vLfx(id){
   const m=S.lfx.get(id);if(!m)return `<div class="empty">This friendly doesn't exist (it may have been deleted). <a class="btn sm" href="#fixtures">Back to matches</a></div>`;
-  const sc=lfxScore(m),lv=lfxLive(m),played=m.status==='played',h=lfxSide(m,'home'),a=lfxSide(m,'away'),ed=canLfx(m),ev=lfxEvs(m);
+  if(lfxLive(m))return vLive(id);
+  const sc=lfxScore(m),played=m.status==='played',h=lfxSide(m,'home'),a=lfxSide(m,'away'),ed=canLfx(m);
   const tn=(x,r)=>{const e=raceEmblem(x.rk,34),inner=(r?'':e)+`<span class="tnn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(r?e:'');return x.L?`<a class="tn${r?' r':''}" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="tn${r?' r':''}">${inner}</span>`};
-  const who=(e)=>e.p?esc(e.p):'<span class="mute">unknown player</span>';
-  const card=(x,s,label)=>{const R=x.L&&RULESETS[x.L.rules],mine=ev.filter(e=>e.s===s),tds=mine.filter(e=>e.t==='td'),cas=mine.filter(e=>e.t==='cas');
-    return `<section class="card lfxcard"><div class="row between"><h3>${x.L?`<a href="#list-${esc(x.id)}">${esc(x.name)}</a>`:esc(x.name)}</h3><span class="pill">${label}</span></div>
-    <p class="small" style="margin:4px 0 0">${[esc(x.race),x.L&&variantsOf(x.L).length>1?esc(vLabel(x.L)):'',R?esc(R.short||R.name):'',x.coach?'Coach '+esc(x.coach):''].filter(Boolean).join(' · ')}</p>${!x.L?'<p class="tiny mute">This list has been deleted.</p>':''}
-    ${lv&&ed?`<div class="evb lfxevb"><button class="btn pri" data-act="lfxEv" data-id="${esc(id)}" data-k="td" data-s="${s}">Touchdown</button><button class="btn" data-act="lfxEv" data-id="${esc(id)}" data-k="cas" data-s="${s}">Casualty</button></div>`:''}
-    ${lv||played?`<p class="small" style="margin:10px 0 0"><b>${tds.length}</b> touchdown${tds.length===1?'':'s'}${tds.length?': '+tds.map(who).join(', '):''}<br><b>${cas.length}</b> casualt${cas.length===1?'y':'ies'} caused${cas.length?': '+cas.map(who).join(', '):''}</p>`:''}
-    ${x.L?`<div class="row" style="margin-top:12px"><a class="btn sm" href="#block-${esc(x.id)}">Stat block</a></div>`:''}</section>`};
-  const feed=ev.map((e,i)=>({e,i})).reverse();
+  const compiled=played?lfxStatsFor(m):null,ex=m.extras||{},sm=k=>ICO[k].replace(/width="18" height="18"/,'width="13" height="13"');
+  const card=(x,s,label)=>{
+    const R=x.L&&RULESETS[x.L.rules],meta=[esc(x.race),x.L&&variantsOf(x.L).length>1?esc(vLabel(x.L)):'',R?esc(R.short||R.name):'',x.coach?'Coach '+esc(x.coach):''].filter(Boolean).join(' · ');
+    const teamTitle=`${raceEmblem(x.rk,28)}<span>${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`;
+    if(played){
+      const tds=s==='h'?int0(m.hs):int0(m.as),cas=s==='h'?int0(m.hcas):int0(m.acas);
+      const chips=[
+        int0(ex[s+'foul'])?`<span class="pill">Fouls ${int0(ex[s+'foul'])}</span>`:'',
+        int0(ex[s+'sent'])?`<span class="pill red">Sent off ${int0(ex[s+'sent'])}</span>`:'',
+        int0(ex[s+'surf'])?`<span class="pill">Crowd surfs ${int0(ex[s+'surf'])}</span>`:'',
+        ...(Array.isArray(m.prayers)?m.prayers.filter(p=>p.team===s).map(p=>`<span class="pill gold" title="${esc(p.desc||p.name)}">${ICO.pray} ${esc(p.name)}</span>`):[])
+      ].filter(Boolean).join('');
+      const stRows=Object.entries((compiled?.stats||{})[s]||{}).filter(([,v])=>LFX_STATKEYS.some(k=>int0(v[k])>0));
+      const injs=((compiled?.injs||{})[s]||[]);
+      const statTbl=stRows.length?`<div class="scroll"><table><thead><tr><th>Player</th>${LFX_STATKEYS.map(k=>`<th class="n">${STATLBL[k]}</th>`).join('')}</tr></thead><tbody>${stRows.map(([nm,v])=>`<tr><td><b>${esc(nm)}</b></td>${LFX_STATKEYS.map(k=>`<td class="n">${int0(v[k])||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="legend">TD Touchdown · CAS Casualty · CP Pass · INT Interception · TTM Team-Mate Throw · Landed Safe Landing</p>`:'<p class="mute small" style="margin:6px 0 0">No individual player actions recorded.</p>';
+      const injHtml=injs.length?`<h4 style="margin-top:10px">${hico('bandage','In-game injuries','blood-i')}</h4><ul class="small">${injs.map(j=>`<li><b>${esc(j.p)}</b>: ${esc(INJ[j.kind]||j.kind)}</li>`).join('')}</ul>`:'';
+      return `<section class="card glass lfxcard"><div class="row between"><h3>${x.L?`<a class="tlink crh" href="#list-${esc(x.id)}">${teamTitle}</a>`:`<span class="tlink crh">${teamTitle}</span>`}</h3><span class="pill">${label}</span></div>
+      ${meta?`<p class="tiny mute" style="margin:4px 0 0">${meta}</p>`:''}${!x.L?'<p class="tiny mute">This list has been deleted.</p>':''}
+      <div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${tds}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div></div>
+      ${chips?`<div class="mextras">${chips}</div>`:''}
+      ${statTbl}${injHtml}
+      ${x.L?`<div class="row" style="margin-top:12px"><a class="btn sm" href="#block-${esc(x.id)}">Stat block</a></div>`:''}</section>`;
+    }
+    const tv=x.L?checkList(x.L).gold:0,resBits=[tv?`TV ${fmtK(tv)}`:'',x.L?`${int0(x.L.rr)} RR`:'',x.L?.apo?'Apothecary':'',int0(x.L?.ind?.bribes)?`${int0(x.L.ind.bribes)} Bribe${int0(x.L.ind.bribes)===1?'':'s'}`:''].filter(Boolean);
+    return `<section class="card lfxcard"><div class="row between"><h3>${x.L?`<a class="tlink crh" href="#list-${esc(x.id)}">${teamTitle}</a>`:`<span class="tlink crh">${teamTitle}</span>`}</h3><span class="pill">${label}</span></div>
+    ${meta?`<p class="small" style="margin:4px 0 0">${meta}</p>`:''}${resBits.length?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${resBits.map(b=>`<span class="pill">${esc(b)}</span>`).join('')}</div>`:''}${!x.L?'<p class="tiny mute">This list has been deleted.</p>':''}
+    ${x.L?liveRosterFold(m,s,[],{open:false,attr:'data-lfxro',idPre:'lfxro',title:'Roster'}):''}
+    ${x.L?`<div class="row" style="margin-top:12px"><a class="btn sm" href="#block-${esc(x.id)}">Stat block</a><a class="btn sm" href="#list-${esc(x.id)}">Open team list</a></div>`:''}</section>`;
+  };
+  const stPill=played?'<span class="sb-st final">Final</span>':'<span class="sb-st up">Upcoming</span>';
+  const metaBits=[played?'':'Not played yet',m.date?esc(fmtDate(m.date)):'',played?`Casualties ${int0(m.hcas)} – ${int0(m.acas)}`:''].filter(Boolean).join(' · ');
+  const mPri=[ed&&!played?`<button class="btn pri" data-act="lfxStart" data-id="${esc(id)}">${ICO.whistle}Start live match</button><button class="btn" data-act="lfxEdit" data-id="${esc(id)}">${ICO.edit}Enter final score</button>`:'',played?`<button class="btn" data-act="lfxCopy" data-id="${esc(id)}">${ICO.copy}Copy result for group chat</button>`:''].filter(Boolean).join('');
+  const mSec=[ed?`<button class="btn sm" data-act="lfxEdit" data-id="${esc(id)}">${ICO.edit}${played?'Edit result':'Edit details'}</button><button class="btn sm dng" data-act="lfxDel" data-id="${esc(id)}">${ICO.trash}Delete</button>`:''].filter(Boolean).join('');
+  const evFeed=EV.mid===id?evList().filter(e=>e.t!=='lore'):[];
+  const legacyFeed=!evFeed.length?lfxEvs(m).slice().reverse():[];
   return `${backBtn('#fixtures','Matches')}
-  <p class="lfxnote"><span class="pill lfxtag">Team-list friendly</span> <span class="small mute">A game between two team lists. It doesn't count for the league, and there's no MVP, injuries, SPP or winnings afterwards: the lists stay as they are.</span></p>
-  <div class="big mhead lfxhead" data-mk="lists">${mkTag(m)}${sc?`<span class="dsc">${sc[0]}</span>`:'<span class="dsc none"></span>'}${tn(h,true)}<span class="sc tbd">vs</span>${tn(a,false)}${sc?`<span class="dsc">${sc[1]}</span>`:'<span class="dsc none"></span>'}</div>
-  <p class="small mute" style="text-align:center;margin-top:6px">${lv?'<span class="livepill">Live</span> ':''}${m.date?esc(fmtDate(m.date)):'No date set'}${played?' · Final':lv?'':' · not played yet'}${sc?` · Casualties ${int0(m.hcas)} – ${int0(m.acas)}`:''}</p>
-  ${ed&&!lv&&!played?`<div class="row sec" style="justify-content:center"><button class="btn pri" data-act="lfxStart" data-id="${esc(id)}">Start the game</button><button class="btn" data-act="lfxEdit" data-id="${esc(id)}">Enter the final score instead</button></div>`:''}
-  ${ed&&lv?`<div class="row sec" style="justify-content:center"><button class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End the game</button></div>`:''}
+  <div class="big mhead lfxhead" data-mk="lists">${sc?`<span class="dsc">${sc[0]}</span>`:'<span class="dsc none"></span>'}${tn(h,true)}<span class="sc tbd">vs</span>${tn(a,false)}${sc?`<span class="dsc">${sc[1]}</span>`:'<span class="dsc none"></span>'}
+  <div class="meta">${mkTag(m)}${stPill}<span>${metaBits}</span>${m.pre?.weather?wxBadge(m.pre.weather):''}</div></div>
+  ${mPri||mSec?`<div class="tbar">${mPri?`<div class="tbar-pri">${mPri}</div>`:''}${mSec?`<div class="tbar-sec">${mSec}</div>`:''}</div>`:''}
   <div class="grid g2 sec">${card(h,'h','Home')}${card(a,'a','Away')}</div>
-  ${feed.length?`<section class="sec"><h3>Match feed</h3><div class="card feed" style="padding:4px 14px;margin-top:10px">${feed.map(({e,i})=>`<div class="fe"><span>${e.t==='td'?'Touchdown':'Casualty'} · ${esc(e.s==='h'?h.name:a.name)}${e.p?' · '+esc(e.p):''}</span>${ed&&lv?`<button class="btn sm ghost" data-act="lfxEvDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove this">✕</button>`:''}</div>`).join('')}</div></section>`:''}
-  ${m.notes?`<section class="card sec"><h3 style="margin-bottom:6px">Notes</h3><p class="small" style="white-space:pre-wrap">${esc(m.notes)}</p></section>`:''}
-  ${ed?`<div class="row sec"><button class="btn" data-act="lfxEdit" data-id="${esc(id)}">${played?'Edit result':'Edit details'}</button><button class="btn dng" data-act="lfxDel" data-id="${esc(id)}">Delete</button></div>`:''}
-  ${!ed&&lv?'<p class="tiny mute sec">You’re watching. This page updates by itself as the coaches log the game.</p>':''}`;
+  ${played?matchTimelineCard(m):''}
+  ${m.notes?`<section class="card sec"><h3 style="margin-bottom:6px">Match notes</h3><p class="small" style="white-space:pre-wrap">${esc(m.notes)}</p></section>`:''}
+  ${played?loreSection(m,'match'):''}
+  ${evFeed.length?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${evFeed.length} entr${evFeed.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${evFeed.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:legacyFeed.length?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${legacyFeed.length} entr${legacyFeed.length===1?'y':'ies'})</span></summary><div class="feed" style="margin-top:8px">${legacyFeed.map(e=>`<div class="fe"><span>${e.t==='td'?'Touchdown':'Casualty'} · ${esc(e.s==='h'?h.name:a.name)}${e.p?' · '+esc(e.p):''}</span></div>`).join('')}</div></details>`:''}`;
 }
 function lfxForm(m){   // edit a team-list friendly: lists, date, result (the result only when it isn't being played)
   const lv=lfxLive(m),played=m.status==='played',opts=lfxListOpts();
@@ -329,34 +377,35 @@ function lfxForm(m){   // edit a team-list friendly: lists, date, result (the re
     const o={...strip(m),home:h,away:a,date,notes:String(g('notes')||'').slice(0,2000),updatedAt:Date.now()};
     if(!lv){const hs=String(g('hs')).trim(),as=String(g('as')).trim();if((hs==='')!==(as===''))bad('Fill in both scores, or leave both empty.');
       const pl=hs!=='';Object.assign(o,{status:pl?'played':'scheduled',hs:pl?Math.min(20,int0(hs)):0,as:pl?Math.min(20,int0(as)):0,hcas:pl?Math.min(30,int0(g('hcas'))):0,acas:pl?Math.min(30,int0(g('acas'))):0});
-      if(!pl)o.ev=[]}
+      if(!pl){o.ev=[];delete o.lfxStats;delete o.lfxInjs;delete o.extras;delete o.prayers;delete o.live}}
     lfxCopyNames(o);await put('matches',m.id,o);logEv(`Edited team-list friendly ${o.homeName||'?'} v ${o.awayName||'?'}`,'#lfx-'+m.id);closeDlg();toast('Friendly saved.');
-  }});
-}
-function lfxEvForm(id,k,s){   // who scored or caused the casualty (optional)
-  const m=S.lfx.get(id);if(!m)return;const x=lfxSide(m,s==='h'?'home':'away');
-  const pl=(x.L?.players||[]).map((p,i)=>{const t=`#${p.num||i+1} ${String(p.name||'').trim()||p.pos}`;return [t,t]});
-  openDlg(`${k==='td'?'Touchdown':'Casualty'}: ${x.name}`,`<div class="fields">${sel(k==='td'?'Scorer':'Player who caused it','p',[['','Unknown / not recorded'],...pl],'','full')}</div>`,{submit:'Log it',handler:async g=>{
-    const m=S.lfx.get(id);if(!m||!lfxLive(m))bad('The game isn\'t being played right now.');
-    const ev=[...lfxEvs(m),{t:k,s,p:String(g('p')||'').slice(0,80),at:Date.now()}];
-    await patch('matches',id,{ev,...lfxTot(ev),updatedAt:Date.now()});closeDlg();
   }});
 }
 const LFX_ACT={
   lfxEdit(id){const m=S.lfx.get(id);if(m)lfxForm(m)},
   async lfxStart(id){const m=S.lfx.get(id);if(!m||m.status!=='scheduled')return;
-    try{await patch('matches',id,{status:'live',ev:[],hs:0,as:0,hcas:0,acas:0,date:m.date||today(),startedAt:Date.now(),updatedAt:Date.now()});logEv(`Started team-list friendly ${lfxSide(m,'home').name} v ${lfxSide(m,'away').name}`,'#lfx-'+id)}catch(e){fail(e)}},
-  lfxEv(id,el){lfxEvForm(id,el.dataset.k,el.dataset.s==='a'?'a':'h')},
-  async lfxEvDel(id,el){const m=S.lfx.get(id);if(!m||!lfxLive(m))return;const i=int0(el.dataset.i),ev=lfxEvs(m).filter((_,j)=>j!==i);
-    try{await patch('matches',id,{ev,...lfxTot(ev),updatedAt:Date.now()})}catch(e){fail(e)}},
+    const hr=liveResOf(m,'h').baseRR,ar=liveResOf(m,'a').baseRR,now=Date.now();
+    try{await patch('matches',id,{status:'live',ev:[],hs:0,as:0,hcas:0,acas:0,date:m.date||today(),startedAt:now,updatedAt:now,pre:{weather:m.pre?.weather||''},live:{on:true,startedAt:now,half:1,turnH:0,turnA:0,active:'',rrH:hr,rrMaxH:hr,rrUsedH:0,rrA:ar,rrMaxA:ar,rrUsedA:0,hs:0,as:0,hcas:0,acas:0,updatedAt:now}});logEv(`Started team-list friendly ${lfxSide(m,'home').name} v ${lfxSide(m,'away').name}`,'#lfx-'+id)}catch(e){fail(e)}},
   async lfxEnd(id){const m=S.lfx.get(id);if(!m||!lfxLive(m))return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
-    if(!await confirmDlg('End the game',`End the game at ${h} ${int0(m.hs)} – ${int0(m.as)} ${a}? There's no post-game sequence for team-list friendlies. You can still correct the score afterwards with “Edit result”.`,'End the game'))return;closeDlg();
-    try{await patch('matches',id,{status:'played',endedAt:Date.now(),updatedAt:Date.now()});logEv(`Team-list friendly ${h} ${int0(m.hs)} – ${int0(m.as)} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
+    const list=EV.mid===id?evList():[],tot=list.length?evTotals(list):{hs:int0(m.hs),as:int0(m.as),hcas:int0(m.hcas),acas:int0(m.acas),hfoul:0,afoul:0,hsent:0,asent:0,hsurf:0,asurf:0,hpray:0,apray:0};
+    if(!await confirmDlg('End the game',`End the game at ${h} ${tot.hs} – ${tot.as} ${a}? Match stats, timeline and lore log are kept on the match page (no SPP or roster changes).`,'End the game'))return;closeDlg();
+    const comp=list.length?lfxCompileFromEvents(list.filter(e=>e.t!=='lore'&&e.t!=='dice'&&e.t!=='turn')):{stats:{h:{},a:{}},injs:{h:[],a:[]}};
+    const ev=list.length?list.filter(e=>e.t==='td'||e.t==='cas').map(e=>({t:e.t,s:e.team==='a'?'a':'h',p:e.pid||'',at:e.at||Date.now()})):lfxEvs(m);
+    const extras={hfoul:tot.hfoul,afoul:tot.afoul,hsent:tot.hsent,asent:tot.asent,hsurf:tot.hsurf,asurf:tot.asurf,hpray:tot.hpray,apray:tot.apray};
+    const prayers=list.filter(e=>e.t==='prayer').map(e=>({team:e.team,name:e.name||'',desc:e.desc||'',text:e.text||''}));
+    const now=Date.now();
+    try{delete liveUi[id];await patch('matches',id,{status:'played',hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,prayers,lfxStats:comp.stats,lfxInjs:comp.injs,live:{...(m.live||{}),on:false,endedAt:now,updatedAt:now,...tot},endedAt:now,updatedAt:now});logEv(`Team-list friendly ${h} ${tot.hs} – ${tot.as} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
+  lfxCopy(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home'),a=lfxSide(m,'away');
+    const lines=[`${h.name} ${int0(m.hs)} – ${int0(m.as)} ${a.name}`,`Casualties: ${int0(m.hcas)} – ${int0(m.acas)}${m.date?' · '+fmtDate(m.date):''}`];
+    const comp=lfxStatsFor(m);
+    for(const [s,side] of [['h',h],['a',a]]){const tds=Object.entries((comp.stats||{})[s]||{}).filter(([,v])=>int0(v.td)>0).map(([nm,v])=>v.td>1?`${nm} ×${v.td}`:nm);if(tds.length)lines.push(`${side.name} TD: ${tds.join(', ')}`)}
+    copyText(lines.join('\n'),'Result copied.')},
   async lfxDel(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
     if(!await confirmDlg('Delete friendly',`Delete the team-list friendly ${h} v ${a}?`,'Delete'))return;closeDlg();
+    if(EV.mid===id){for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});if(EV.list.size)await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting').catch(()=>{})}
     const prev=snap(m);await del('matches',id);if(location.hash==='#lfx-'+id)location.hash='#fixtures';logEv(`Deleted team-list friendly ${h} v ${a}`);undoToast('Friendly deleted.',[['matches',id,prev]],'deleting a team-list friendly')},
 };
-const LFX_PERM={lfxEdit:id=>canLfx(S.lfx.get(id)),lfxDel:id=>canLfx(S.lfx.get(id)),lfxStart:id=>canLfx(S.lfx.get(id)),lfxEv:id=>canLfx(S.lfx.get(id)),lfxEvDel:id=>canLfx(S.lfx.get(id)),lfxEnd:id=>canLfx(S.lfx.get(id))};
+const LFX_PERM={lfxEdit:id=>canLfx(S.lfx.get(id)),lfxDel:id=>canLfx(S.lfx.get(id)),lfxStart:id=>canLfx(S.lfx.get(id)),lfxEnd:id=>canLfx(S.lfx.get(id)),lfxCopy:()=>true};
 /* ---------- reorder a team's roster: drag the ⠿ grip on a player card or table row (mouse or touch), or focus it and use the arrow keys.
    Saves players.ord (0, 1, 2, ...) on the players whose place changed; shirt numbers are left alone. ---------- */
 const rGrip=p=>`<button type="button" class="rgrip" id="rg-${esc(p.id)}" data-pid="${esc(p.id)}" title="Drag to change the order" aria-label="Move ${esc(p.name||'player')} (arrow keys move it earlier or later)"><svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg></button>`;

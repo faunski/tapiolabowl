@@ -792,7 +792,7 @@ function applyMotionAfter(app,same,hadLast,snap){
   let sx=0,sy=0,ok=false;
   const app=$('#app');
   app?.addEventListener('touchstart',e=>{
-    if(document.documentElement.dataset.flow!=='live'||innerWidth>700||e.touches.length!==1){ok=false;return}
+    if(document.documentElement.dataset.flow!=='live'||innerWidth>820||e.touches.length!==1){ok=false;return}
     if(e.target.closest('.scroll,#lvDrawer,input,select,textarea')){ok=false;return}
     sx=e.touches[0].clientX;sy=e.touches[0].clientY;ok=true;
   },{passive:true});
