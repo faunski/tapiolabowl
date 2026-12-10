@@ -720,7 +720,7 @@ function ledgerBox(t,led){
   const rowH=(e,dim)=>`<tr${dim?' class="dim"':''}><td class="tiny mute" style="white-space:nowrap">${esc(fmtDate(e.date))}</td><td>${e.src==='match'?`<a href="#match-${esc(e.mid)}">${esc(e.note)}</a>`:esc(e.note||'')}</td><td class="n" style="color:${num(e.amount)<0?'var(--red)':num(e.amount)>0?'var(--win)':'var(--mute)'}">${num(e.amount)>0?'+':''}${fmtK(e.amount)}</td><td>${e.src==='ledger'&&ed&&adminUI()?`<button class="btn sm" data-act="delLedger" data-id="${esc(e.id)}" aria-label="Remove entry">✕</button>`:''}</td></tr>`;
   const fwd=old.length?`<tr class="fwd"><td class="tiny mute" style="white-space:nowrap">${esc(fmtDate(cut.date))}</td><td><b>Brought forward</b><div class="tiny mute">${old.length} earlier entr${old.length===1?'y':'ies'} combined · <a href="#" data-act="ledgerToggle" data-id="${esc(id)}">${open?'Hide':'Show'} them</a></div></td><td class="n" style="color:${sum<0?'var(--red)':sum>0?'var(--win)':'var(--mute)'}"><b>${sum>0?'+':''}${fmtK(sum)}</b></td><td></td></tr>${open?old.map(e=>rowH(e,true)).join(''):''}`:'';
   const pbNote=pb?`<p class="note small" style="margin:0 0 10px"><b>Team building in progress</b> (${pb.amt>0?'+':''}${fmtK(pb.amt)}): ${esc(preBufDesc(pb))}. This will be added to the treasury log once you leave the team or after a minute of inactivity.</p>`:'';
-  return `<div class="row between" style="margin-bottom:12px"><h2>${COIN}Treasury <span class="mute" style="font-weight:600">${fmtK(teamMoney(t).treasury)}</span></h2><div class="row">${ed&&led.length?`<button class="btn sm" data-act="consolidate" data-id="${esc(id)}">${cut?'Consolidate again':'Consolidate'}</button>`:''}${ed&&cut?`<button class="btn sm" data-act="unconsolidate" data-id="${esc(id)}">Undo</button>`:''}</div></div>
+  return `<div class="row between" style="margin-bottom:12px"><h2>${COIN}Treasury <span class="mute" style="font-weight:600">${fmtK(teamMoney(t).treasury)}</span></h2><div class="row">${ed&&led.length?`<button class="btn sm" data-act="consolidate" data-id="${esc(id)}">${cut?'Consolidate again':'Consolidate'}</button>`:''}${ed&&cut?`<button class="btn sm" data-act="unconsolidate" data-id="${esc(id)}">Undo</button>`:''}${adminUI()&&(led.length||pb||cut)?`<button class="btn sm dng" data-act="clearLedger" data-id="${esc(id)}">Clear treasury log</button>`:''}</div></div>
   ${pbNote}${led.length?`<div class="card glass" style="padding:6px 12px"><table class="ledger"><tbody>${recent.map(e=>rowH(e,false)).join('')}${fwd}</tbody></table></div>`:'<div class="empty">No treasury entries.</div>'}`;
 }
 function consolidateForm(id){
@@ -728,6 +728,41 @@ function consolidateForm(id){
   openDlg('Consolidate the treasury log',`<p class="small">Combine every entry up to a date into one “Brought forward” line, to keep the log short. Nothing is deleted and the treasury total doesn't change. You can show the combined entries at any time, or undo this.</p><div class="fields">${fld('Combine entries up to and including','date',today(),'type="date" required')}</div>`,{submit:'Consolidate',handler:async g=>{
     const d=g('date');if(!/^\d{4}-\d{2}-\d{2}$/.test(d))bad('Pick a date.');
     await saveTeam(T(id),{ledgerCut:{date:d,at:Date.now()}});ledgerOpen.delete(id);toast('Treasury log consolidated.')}});
+}
+function clearLedgerForm(id){
+  if(!isAdm())return;
+  const t=T(id);if(!t)return;
+  const d=derive(),curTr=teamMoney(t).treasury,pb=activePreBuf(t);
+  const oldLed=[...S.data.ledger.values()].filter(e=>e.teamId===id);
+  const skipMids=new Set(Array.isArray(t.ledgerSince?.mids)?t.ledgerSince.mids:[]);
+  const winCnt=d.allPlayed.filter(m=>!skipMids.has(m.id)&&((m.home===id&&num(m.winH))||(m.away===id&&num(m.winA)))).length;
+  const parts=[oldLed.length?`${oldLed.length} log entr${oldLed.length===1?'y':'ies'}`:'',winCnt?`${winCnt} match winning${winCnt===1?'':'s'} line${winCnt===1?'':'s'} (match reports are kept)`:'',pb?'the pending team-building buffer':''].filter(Boolean);
+  openDlg('Clear treasury log',`<p class="small">Clear the treasury log for <b>${esc(t.name)}</b>? This permanently removes ${parts.length?parts.join(', '):'the log history'} and resets any consolidation.</p>
+  ${curTr!==0?`<div class="full">${chk(`Keep current treasury balance (<b>${fmtK(curTr)}</b>) as a single clean entry`,'keep',true)}<p class="tiny mute" style="margin:2px 0 0">Uncheck to leave the log completely empty and set treasury to ${fmtK(0)}.</p></div>`:`<p class="small mute">Current treasury is already ${fmtK(0)}, so the log will be completely empty.</p>`}`,{submit:'Clear treasury log',danger:true,handler:async(g,fd)=>{
+    if(!isAdm())return;
+    clearTimeout(preTimers[id]);delete preTimers[id];
+    await waitPreFlush(id);
+    preResetting=true;
+    try{
+      const curT=T(id);if(!curT)return;
+      const d1=derive(),now=Date.now(),d0=today(),bal=teamMoney(curT).treasury;
+      const keep=curTr!==0&&fd.has('keep')&&bal!==0;
+      const winMids=d1.allPlayed.filter(m=>(m.home===id&&num(m.winH))||(m.away===id&&num(m.winA))).map(m=>m.id);
+      const delIds=[...S.data.ledger.values()].filter(e=>e.teamId===id).map(e=>e.id);
+      if(keep){
+        const lid=uid(),le={teamId:id,amount:bal,note:'Treasury balance',date:d0,at:now};
+        await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});
+      }
+      const o=strip(curT);delete o.preBuf;delete o.ledgerCut;
+      if(winMids.length)o.ledgerSince={at:now,mids:winMids};else delete o.ledgerSince;
+      o.updatedAt=now;
+      await put('teams',id,o);S.data.teams.set(id,{...o,id});
+      if(delIds.length)await deleteMany('ledger',delIds,'Clearing treasury log');
+      ledgerOpen.delete(id);ver++;schedule();
+      logEv(`${curT.name}: cleared treasury log (${keep?'kept '+fmtK(bal)+' balance':'reset to '+fmtK(0)})`,'#games-'+id);
+      toast(keep?`Treasury log cleared (${fmtK(bal)} balance kept).`:'Treasury log cleared.');
+    }finally{preResetting=false}
+  }});
 }
 function teamTabs(id,tab){
   const n=roster(id).filter(pActive).length;
