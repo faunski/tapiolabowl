@@ -639,5 +639,273 @@ function leagueForm(){
   dform.preset.addEventListener('change',()=>{const p=PRESETS[dform.preset.value];if(!p)return;for(const k of ['ptsW','ptsD','ptsL','ptsConc'])dform[k].value=p[k]});
 }
 async function deleteMany(col,ids,label){
-  let i=0;for(const id of ids){await del(col,id);i++;const b=$('#dsub');if(b)b.textContent=`${label} ${i}/${ids.length}…`}
+  let i=0;for(const id of ids){await del(col,id);if(S.data[col]){S.data[col].delete(id);ver++}i++;const b=$('#dsub');if(b)b.textContent=`${label} ${i}/${ids.length}…`}
+}
+/* ---------- database audit & purge (admins) ---------- */
+function teamDbInfo(t){
+  const id=t.id;
+  const ps=[...S.data.players.values()].filter(p=>p.teamId===id);
+  const actN=ps.filter(pActive).length;
+  const ms=[...S.data.matches.values()].filter(m=>m.home===id||m.away===id);
+  const playedN=ms.filter(m=>m.status==='played').length,upN=ms.length-playedN;
+  const led=[...S.data.ledger.values()].filter(e=>e.teamId===id);
+  const brs=[...S.data.brackets.values()].filter(b=>(b.seeds||[]).includes(id));
+  const inSeeds=Array.isArray(lg().seeds)&&lg().seeds.includes(id);
+  const picSet=new Set([...(Array.isArray(t.photos)?t.photos:[]),...(t.bannerPic?[t.bannerPic]:[]),...ps.map(p=>p.pic).filter(Boolean)]);
+  const flags=[];
+  if(!String(t.name||'').trim())flags.push({lbl:'Unnamed',cls:'red'});
+  if(t.retired)flags.push({lbl:'Retired',cls:'red'});
+  if(!t.raceKey&&!String(t.race||'').trim())flags.push({lbl:'No race',cls:'gold'});
+  if(t.ownerId&&!memberOf(t.ownerId))flags.push({lbl:'Missing owner',cls:'gold'});
+  if(!ps.length)flags.push({lbl:'0 players',cls:''});
+  return {t,id,ps,actN,ms,playedN,upN,led,brs,inSeeds,pics:[...picSet],flags,suspicious:flags.length>0};
+}
+function playerDbInfo(p){
+  const t=p.teamId?T(p.teamId):null;
+  const orphaned=!p.teamId||!t;
+  const unnamed=!String(p.name||'').trim();
+  const danglingJm=!!p.journeyman&&(!p.jmMatch||!S.data.matches.has(p.jmMatch)||S.data.matches.get(p.jmMatch)?.status==='played');
+  const retTeam=!!(t&&t.retired);
+  const inactive=!pActive(p);
+  const matchesN=[...S.data.matches.values()].filter(m=>(m.stats||{})[p.id]||(m.injuries||[]).some(j=>j.pid===p.id)).length;
+  const flags=[];
+  if(!p.teamId)flags.push({lbl:'No team ID',cls:'red'});
+  else if(!t)flags.push({lbl:'Team missing',cls:'red'});
+  if(unnamed)flags.push({lbl:'Unnamed',cls:'red'});
+  if(danglingJm)flags.push({lbl:'Leftover journeyman',cls:'gold'});
+  if(retTeam)flags.push({lbl:'Retired team',cls:'gold'});
+  if(p.status==='released')flags.push({lbl:'Released',cls:''});
+  else if(p.status==='retired')flags.push({lbl:'Retired',cls:''});
+  else if(p.status==='dead')flags.push({lbl:'Dead',cls:'red'});
+  else if(p.status==='unsigned')flags.push({lbl:'Unsigned',cls:'gold'});
+  const stray=orphaned||unnamed||danglingJm||retTeam;
+  return {p,id:p.id,t,orphaned,unnamed,danglingJm,retTeam,inactive,matchesN,flags,stray};
+}
+function dbAuditCard(){
+  if(!adminUI())return '';
+  const nTeams=S.data.teams.size,nPlayers=S.data.players.size;
+  const nFlagTeams=[...S.data.teams.values()].filter(t=>teamDbInfo(t).suspicious).length;
+  const pInfos=[...S.data.players.values()].map(playerDbInfo);
+  const nOrphanPlayers=pInfos.filter(x=>x.orphaned).length;
+  const nStrayPlayers=pInfos.filter(x=>x.stray).length;
+  const nOrphanLed=[...S.data.ledger.values()].filter(e=>!e.teamId||!T(e.teamId)).length;
+  return `<div class="card sec dbcard"><div class="row between"><h3>Database maintenance</h3><div class="row"><button type="button" class="btn sm" data-act="dbTeams">${ICO.table}Inspect teams (${nTeams})</button><button type="button" class="btn sm${nOrphanPlayers?' dng':''}" data-act="dbPlayers">${ICO.helmet}Find stray players${nStrayPlayers?` (${nStrayPlayers})`:''}</button></div></div>
+  <p class="small mute" style="margin:8px 0 0">Inspect raw team and player entries in the database and permanently purge stray or leftover records. Purging a team also deletes all associated players, matches and treasury entries after a double check.</p>
+  <div class="row small" style="margin-top:8px;gap:6px"><span class="pill">${nTeams} team${nTeams===1?'':'s'} in DB</span><span class="pill">${nPlayers} player${nPlayers===1?'':'s'} in DB</span>${nFlagTeams?`<span class="pill gold">${nFlagTeams} flagged team${nFlagTeams===1?'':'s'}</span>`:''}${nOrphanPlayers?`<span class="pill red">${nOrphanPlayers} orphaned player${nOrphanPlayers===1?'':'s'}</span>`:nStrayPlayers?`<span class="pill gold">${nStrayPlayers} stray player${nStrayPlayers===1?'':'s'}</span>`:'<span class="pill grn">No stray players</span>'}${nOrphanLed?`<span class="pill gold">${nOrphanLed} orphaned treasury entr${nOrphanLed===1?'y':'ies'}</span>`:''}</div></div>`;
+}
+function dbTeamsDlg(){
+  if(!isAdm())return;
+  const all=[...S.data.teams.values()].map(teamDbInfo).sort((a,b)=>(b.suspicious-a.suspicious)||String(a.t.name||'').localeCompare(String(b.t.name||''))||String(a.id).localeCompare(String(b.id)));
+  const nFlag=all.filter(x=>x.suspicious).length;
+  const orphanPlayers=[...S.data.players.values()].filter(p=>!p.teamId||!T(p.teamId));
+  const orphanLed=[...S.data.ledger.values()].filter(e=>!e.teamId||!T(e.teamId));
+  let mode='all',q='';
+  const selIds=new Set();
+  const noteOrph=[orphanPlayers.length?`<b>${orphanPlayers.length}</b> stray player${orphanPlayers.length===1?'':'s'} point to missing teams <button type="button" class="btn sm" id="dbJumpPlayers" style="margin-left:6px">Find stray players</button>`:'',
+    orphanLed.length?`<b>${orphanLed.length}</b> orphaned treasury entr${orphanLed.length===1?'y':'ies'} point to missing teams <button type="button" class="btn sm dng" id="dbPurgeOrphLed" style="margin-left:6px">Purge orphaned entries…</button>`:''].filter(Boolean);
+  openDlg('Database teams',`<p class="small">Every entry currently stored in the <code>teams</code> collection (${all.length} total). Purging a team permanently deletes the team, <b>all players associated with it</b>, its matches, photos and treasury entries — after a double check.</p>
+  ${noteOrph.length?`<div class="note warn small" style="margin:0 0 10px">${noteOrph.join('<br>')}</div>`:''}
+  <div class="dbtools"><div class="seg" role="group" aria-label="Filter teams"><button type="button" class="btn sm" data-dbf="all" aria-pressed="true">All (${all.length})</button><button type="button" class="btn sm" data-dbf="flag" aria-pressed="false">Flagged (${nFlag})</button></div><input type="search" id="dbSearch" placeholder="Filter by name, ID, race or coach…" aria-label="Filter database teams"></div>
+  <div class="scroll" id="dbTeamWrap" style="max-height:52vh"></div>
+  <div class="row between" style="margin-top:10px"><span class="small mute" id="dbSelTxt">Select teams to purge, or use a row’s Purge button.</span><button type="button" class="btn sm dng" id="dbPurgeSel" disabled>Purge selected (0)…</button></div>`,{submit:'',wide:true});
+  const wrap=$('#dbTeamWrap'),selTxt=$('#dbSelTxt'),purgeBtn=$('#dbPurgeSel');
+  const visible=()=>{const s=q.trim().toLowerCase();return all.filter(x=>(mode!=='flag'||x.suspicious)&&(!s||`${x.t.name||''} ${x.id} ${x.t.race||''} ${x.t.raceKey||''} ${x.t.coach||''} ${x.t.ownerId?mName(x.t.ownerId):''}`.toLowerCase().includes(s)))};
+  const syncSel=()=>{const n=selIds.size;purgeBtn.disabled=!n;purgeBtn.textContent=`Purge selected (${n})…`;selTxt.textContent=n?`${n} team${n===1?'':'s'} selected for purge.`:'Select teams to purge, or use a row’s Purge button.'};
+  const paint=()=>{
+    const list=visible();
+    if(!list.length){wrap.innerHTML=`<div class="empty">${mode==='flag'?'No flagged teams found.':'No matching teams in the database.'}</div>`;syncSel();return}
+    const allChk=list.length>0&&list.every(x=>selIds.has(x.id));
+    wrap.innerHTML=`<table class="dbtbl"><thead><tr><th class="dbchk"><input type="checkbox" id="dbAll"${allChk?' checked':''} aria-label="Select all shown teams"></th><th>Team &amp; DB ID</th><th>Flags</th><th>Associated records</th><th style="text-align:right">Action</th></tr></thead><tbody>${list.map(x=>{
+      const nm=String(x.t.name||'').trim(),owner=x.t.ownerId?(memberOf(x.t.ownerId)?mName(x.t.ownerId):`missing (${x.t.ownerId})`):(x.t.coach||'no coach');
+      const flags=x.flags.length?x.flags.map(f=>`<span class="pill${f.cls?' '+f.cls:''}">${esc(f.lbl)}</span>`).join(' '):'<span class="pill grn">Active</span>';
+      const assoc=[`${x.ps.length} player${x.ps.length===1?'':'s'}${x.ps.length&&x.actN!==x.ps.length?` (${x.actN} active)`:''}`,
+        x.ms.length?`${x.ms.length} match${x.ms.length===1?'':'es'}${x.playedN?` (${x.playedN} played)`:''}`:'',
+        x.led.length?`${x.led.length} treasury`:'',
+        x.pics.length?`${x.pics.length} photo${x.pics.length===1?'':'s'}`:'',
+        x.brs.length||x.inSeeds?'seeded':''].filter(Boolean).join(' · ');
+      return `<tr><td class="dbchk"><input type="checkbox" data-dbid="${esc(x.id)}"${selIds.has(x.id)?' checked':''} aria-label="Select ${esc(nm||x.id)}"></td>
+        <td>${nm?`<a href="#team-${esc(x.id)}" data-close><b>${esc(nm)}</b></a>`:'<b class="mute">(unnamed)</b>'}<div class="tiny mute">${esc(x.t.race||TEAMS[x.t.raceKey]?.n||'No race')} · ${esc(owner)}</div><code class="dbid">${esc(x.id)}</code></td>
+        <td class="dbflags">${flags}</td>
+        <td class="small">${esc(assoc||'No linked records')}</td>
+        <td style="text-align:right;white-space:nowrap"><button type="button" class="btn sm dng" data-purge-team="${esc(x.id)}">Purge…</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+    syncSel();
+  };
+  dform.querySelectorAll('[data-dbf]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.dbf;dform.querySelectorAll('[data-dbf]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint()}));
+  $('#dbSearch').addEventListener('input',e=>{q=e.target.value;paint()});
+  wrap.addEventListener('change',e=>{
+    const el=e.target;
+    if(el.id==='dbAll'){for(const x of visible()){if(el.checked)selIds.add(x.id);else selIds.delete(x.id)}paint();return}
+    if(el.dataset.dbid){if(el.checked)selIds.add(el.dataset.dbid);else selIds.delete(el.dataset.dbid);syncSel()}
+  });
+  wrap.addEventListener('click',e=>{const b=e.target.closest('[data-purge-team]');if(b)confirmPurgeTeams([b.dataset.purgeTeam])});
+  purgeBtn.addEventListener('click',()=>{if(selIds.size)confirmPurgeTeams([...selIds])});
+  $('#dbJumpPlayers')?.addEventListener('click',()=>dbPlayersDlg());
+  $('#dbPurgeOrphLed')?.addEventListener('click',()=>confirmPurgeOrphanLedger(orphanLed.map(e=>e.id)));
+  paint();
+}
+function confirmPurgeTeams(ids){
+  if(!isAdm()||!ids.length)return;
+  const idSet=new Set(ids);
+  const infos=ids.map(id=>T(id)).filter(Boolean).map(teamDbInfo);
+  if(!infos.length)return toast('Those teams are already gone.');
+  const ps=[...S.data.players.values()].filter(p=>idSet.has(p.teamId));
+  const ms=[...S.data.matches.values()].filter(m=>idSet.has(m.home)||idSet.has(m.away));
+  const playedN=ms.filter(m=>m.status==='played').length;
+  const led=[...S.data.ledger.values()].filter(e=>idSet.has(e.teamId));
+  const brs=[...S.data.brackets.values()].filter(b=>(b.seeds||[]).some(x=>idSet.has(x)));
+  const picSet=new Set();for(const x of infos)for(const pid of x.pics)picSet.add(pid);
+  const items=[`<b>${infos.length} team${infos.length===1?'':'s'}</b>: ${infos.map(x=>`${esc(x.t.name||'(unnamed)')} <code class="dbid">${esc(x.id)}</code>`).join(', ')}`,
+    `<b>${ps.length} associated player${ps.length===1?'':'s'}</b>${ps.length?` (${ps.slice(0,8).map(p=>esc(p.name||'Unnamed')).join(', ')}${ps.length>8?`, +${ps.length-8} more`:''})`:''}`,
+    ms.length?`<b>${ms.length} match${ms.length===1?'':'es'}</b>${playedN?` (${playedN} played — standings &amp; opponent winnings will update)`:''} and their event logs`:'',
+    led.length?`<b>${led.length} treasury entr${led.length===1?'y':'ies'}</b>`:'',
+    picSet.size?`<b>${picSet.size} uploaded photo${picSet.size===1?'':'s'}</b>`:'',
+    brs.length||infos.some(x=>x.inSeeds)?'league &amp; playoff seed references':''].filter(Boolean);
+  typeToConfirm(
+    `Double-check: purge ${infos.length} team${infos.length===1?'':'s'}?`,
+    `<p class="note warn small"><b>This permanently purges these entries from the database and cannot be undone.</b></p><ul class="small dbsum">${items.map(s=>`<li>${s}</li>`).join('')}</ul>`,
+    `Purge ${infos.length} team${infos.length===1?'':'s'}`,
+    ()=>purgeTeams(infos.map(x=>x.id))
+  );
+}
+async function purgeTeams(ids){
+  if(!isAdm()||!ids.length)return;
+  const idSet=new Set(ids);
+  const names=ids.map(id=>T(id)?.name||id);
+  const ps=[...S.data.players.values()].filter(p=>idSet.has(p.teamId));
+  const ms=[...S.data.matches.values()].filter(m=>idSet.has(m.home)||idSet.has(m.away));
+  const led=[...S.data.ledger.values()].filter(e=>idSet.has(e.teamId));
+  const brs=[...S.data.brackets.values()].filter(b=>(b.seeds||[]).some(x=>idSet.has(x)));
+  for(const tid of ids){clearTimeout(preTimers[tid]);delete preTimers[tid]}
+  // Clean up surviving opponents' post-start winnings references before deleting played matches
+  for(const m of ms){
+    if(m.status!=='played')continue;
+    for(const [side,oppId,wk] of [['home',m.away,'winA'],['away',m.home,'winH']]){
+      if(!idSet.has(m[side])||idSet.has(oppId))continue;
+      const opp=T(oppId);
+      if(opp&&Array.isArray(opp.ledgerSince?.mids)&&opp.ledgerSince.mids.includes(m.id)){
+        const mids=opp.ledgerSince.mids.filter(x=>x!==m.id);
+        await saveTeam(opp,{ledgerSince:mids.length?{...opp.ledgerSince,mids}:null});
+        if(num(m[wk])){const lid=uid(),le={teamId:opp.id,amount:-num(m[wk]),note:`Match winnings removed (${tname(m[side])} purged)`,date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
+      }
+    }
+  }
+  // Delete match event subcollections (and lore photos) before deleting matches
+  for(const m of ms){
+    try{
+      const evSnap=S.db?await S.db.collection('matches/'+m.id+'/events').get().catch(()=>null):null;
+      if(evSnap&&evSnap.docs&&evSnap.docs.length){
+        for(const d of evSnap.docs){const v=d.data?.();for(const pid of (v?.pics||[]))await del('pics',pid).catch(()=>{});await del('matches/'+m.id+'/events',d.id).catch(()=>{})}
+      }
+    }catch{}
+  }
+  if(ms.length)await deleteMany('matches',ms.map(m=>m.id),'Purging matches');
+  for(const b of brs){const nb={...strip(b),seeds:(b.seeds||[]).filter(x=>!idSet.has(x)),updatedAt:Date.now()};await put('brackets',b.id,nb);S.data.brackets.set(b.id,{...nb,id:b.id});ver++}
+  const l=S.data.league.get('main');
+  if(l){
+    const oldSeeds=Array.isArray(l.seeds)?l.seeds:[],newSeeds=oldSeeds.filter(x=>!idSet.has(x));
+    const oldByes=l.byes&&typeof l.byes==='object'?l.byes:null;
+    let byeChg=false,newByes=oldByes?{}:null;
+    if(oldByes)for(const [k,v] of Object.entries(oldByes)){
+      const arr=Array.isArray(v)?v.filter(x=>!idSet.has(x)):[];
+      if(Array.isArray(v)&&arr.length!==v.length)byeChg=true;
+      if(arr.length)newByes[k]=arr;
+    }
+    if(newSeeds.length!==oldSeeds.length||byeChg){
+      const nl={...strip(l),seeds:newSeeds,...(oldByes?{byes:newByes}:{}),updatedAt:Date.now()};
+      await put('league','main',nl);S.data.league.set('main',{...nl,id:'main'});ver++;
+    }
+  }
+  for(const p of ps)if(p.pic)await del('pics',p.pic).catch(()=>{});
+  if(ps.length)await deleteMany('players',ps.map(p=>p.id),'Purging players');
+  if(led.length)await deleteMany('ledger',led.map(e=>e.id),'Purging treasury');
+  for(const tid of ids){
+    const t=T(tid);
+    const tpics=new Set([...(Array.isArray(t?.photos)?t.photos:[]),...(t?.bannerPic?[t.bannerPic]:[])]);
+    for(const pid of tpics)await del('pics',pid).catch(()=>{});
+  }
+  await deleteMany('teams',ids,'Purging teams');
+  const curTid=teamPageOf(route());
+  if(curTid&&idSet.has(curTid))location.hash='#teams';
+  logEv(`Purged ${ids.length} team${ids.length===1?'':'s'} (${names.join(', ')}) and ${ps.length} player${ps.length===1?'':'s'}`,'#league');
+  schedule();
+  toast(`Purged ${ids.length} team${ids.length===1?'':'s'}${ps.length?`, ${ps.length} player${ps.length===1?'':'s'}`:''}${ms.length?`, ${ms.length} match${ms.length===1?'':'es'}`:''}${led.length?`, ${led.length} treasury entr${led.length===1?'y':'ies'}`:''}.`);
+}
+function dbPlayersDlg(){
+  if(!isAdm())return;
+  const all=[...S.data.players.values()].map(playerDbInfo).sort((a,b)=>(b.orphaned-a.orphaned)||(b.stray-a.stray)||(b.inactive-a.inactive)||String(a.p.name||'').localeCompare(String(b.p.name||''))||String(a.id).localeCompare(String(b.id)));
+  const nStray=all.filter(x=>x.stray).length,nOrph=all.filter(x=>x.orphaned).length,nInact=all.filter(x=>x.inactive).length;
+  let mode=nStray?'stray':'all',q='';
+  const selIds=new Set();
+  openDlg('Stray players in database',`<p class="small">Inspect player entries stored in the <code>players</code> collection (${all.length} total). Stray entries include players whose team no longer exists, unnamed entries, leftover journeymen, and players on retired teams.</p>
+  <div class="dbtools"><div class="seg" role="group" aria-label="Filter players"><button type="button" class="btn sm" data-dbf="stray" aria-pressed="${mode==='stray'}">Stray (${nStray})</button><button type="button" class="btn sm" data-dbf="inactive" aria-pressed="${mode==='inactive'}">Inactive (${nInact})</button><button type="button" class="btn sm" data-dbf="all" aria-pressed="${mode==='all'}">All (${all.length})</button></div>${nOrph?`<button type="button" class="btn sm" id="dbSelOrph">Select all orphaned (${nOrph})</button>`:''}<input type="search" id="dbSearch" placeholder="Filter by player, team, position or ID…" aria-label="Filter database players"></div>
+  <div class="scroll" id="dbPlWrap" style="max-height:52vh"></div>
+  <div class="row between" style="margin-top:10px"><span class="small mute" id="dbSelTxt">Select players to purge, or use a row’s Purge button.</span><button type="button" class="btn sm dng" id="dbPurgeSel" disabled>Purge selected (0)…</button></div>`,{submit:'',wide:true});
+  const wrap=$('#dbPlWrap'),selTxt=$('#dbSelTxt'),purgeBtn=$('#dbPurgeSel');
+  const visible=()=>{const s=q.trim().toLowerCase();return all.filter(x=>(mode==='all'||(mode==='stray'?x.stray:x.inactive))&&(!s||`${x.p.name||''} ${x.p.pos||''} ${x.id} ${x.p.teamId||''} ${x.t?.name||''}`.toLowerCase().includes(s)))};
+  const syncSel=()=>{const n=selIds.size;purgeBtn.disabled=!n;purgeBtn.textContent=`Purge selected (${n})…`;selTxt.textContent=n?`${n} player${n===1?'':'s'} selected for purge.`:'Select players to purge, or use a row’s Purge button.'};
+  const paint=()=>{
+    const list=visible();
+    if(!list.length){wrap.innerHTML=`<div class="empty">${mode==='stray'?'No stray players found in the database.':mode==='inactive'?'No inactive players found.':'No matching players in the database.'}</div>`;syncSel();return}
+    const allChk=list.length>0&&list.every(x=>selIds.has(x.id));
+    wrap.innerHTML=`<table class="dbtbl"><thead><tr><th class="dbchk"><input type="checkbox" id="dbAll"${allChk?' checked':''} aria-label="Select all shown players"></th><th>Player &amp; DB ID</th><th>Team</th><th>Flags &amp; history</th><th style="text-align:right">Action</th></tr></thead><tbody>${list.map(x=>{
+      const nm=String(x.p.name||'').trim();
+      const teamCell=x.t?`<a href="#team-${esc(x.t.id)}" data-close>${esc(x.t.name||'(unnamed)')}</a>`:`<span class="pill red">${x.p.teamId?'Team missing':'No team ID'}</span>${x.p.teamId?`<div class="tiny"><code class="dbid">${esc(x.p.teamId)}</code></div>`:''}`;
+      const flags=[...(x.flags.length?x.flags.map(f=>`<span class="pill${f.cls?' '+f.cls:''}">${esc(f.lbl)}</span>`):['<span class="pill grn">Active</span>']),
+        x.matchesN?`<span class="pill">${x.matchesN} match${x.matchesN===1?'':'es'}</span>`:'<span class="tiny mute">No match history</span>'].join(' ');
+      return `<tr><td class="dbchk"><input type="checkbox" data-dbid="${esc(x.id)}"${selIds.has(x.id)?' checked':''} aria-label="Select ${esc(nm||x.id)}"></td>
+        <td>${nm?`<a href="#player-${esc(x.id)}" data-close><b>${esc(nm)}</b></a>`:'<b class="mute">(unnamed)</b>'}<div class="tiny mute">${x.p.num!=null?'#'+esc(x.p.num)+' · ':''}${esc(x.p.pos||'No position')}</div><code class="dbid">${esc(x.id)}</code></td>
+        <td class="small">${teamCell}</td>
+        <td class="dbflags">${flags}</td>
+        <td style="text-align:right;white-space:nowrap"><button type="button" class="btn sm dng" data-purge-player="${esc(x.id)}">Purge…</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+    syncSel();
+  };
+  dform.querySelectorAll('[data-dbf]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.dbf;dform.querySelectorAll('[data-dbf]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));paint()}));
+  $('#dbSearch').addEventListener('input',e=>{q=e.target.value;paint()});
+  $('#dbSelOrph')?.addEventListener('click',()=>{for(const x of all)if(x.orphaned)selIds.add(x.id);mode='stray';dform.querySelectorAll('[data-dbf]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.dbf==='stray')));paint()});
+  wrap.addEventListener('change',e=>{
+    const el=e.target;
+    if(el.id==='dbAll'){for(const x of visible()){if(el.checked)selIds.add(x.id);else selIds.delete(x.id)}paint();return}
+    if(el.dataset.dbid){if(el.checked)selIds.add(el.dataset.dbid);else selIds.delete(el.dataset.dbid);syncSel()}
+  });
+  wrap.addEventListener('click',e=>{const b=e.target.closest('[data-purge-player]');if(b)confirmPurgePlayers([b.dataset.purgePlayer])});
+  purgeBtn.addEventListener('click',()=>{if(selIds.size)confirmPurgePlayers([...selIds])});
+  paint();
+}
+function confirmPurgePlayers(ids){
+  if(!isAdm()||!ids.length)return;
+  const infos=ids.map(id=>P(id)).filter(Boolean).map(playerDbInfo);
+  if(!infos.length)return toast('Those players are already gone.');
+  const usedN=infos.filter(x=>x.matchesN>0).length;
+  const picsN=infos.filter(x=>x.p.pic).length;
+  const preview=infos.slice(0,12).map(x=>`<li><b>${esc(x.p.name||'(unnamed)')}</b>${x.p.pos?' ('+esc(x.p.pos)+')':''} · ${x.t?esc(x.t.name):'<span class="mute">missing team</span>'} <code class="dbid">${esc(x.id)}</code></li>`).join('');
+  typeToConfirm(
+    `Double-check: purge ${infos.length} player${infos.length===1?'':'s'}?`,
+    `<p class="note warn small"><b>This permanently removes ${infos.length} player${infos.length===1?'':'s'}${picsN?` and ${picsN} photo${picsN===1?'':'s'}`:''} from the database and cannot be undone.</b>${usedN?` ${usedN} of them appear${usedN===1?'s':''} in recorded match reports.`:''}</p>
+    <ul class="small dbsum">${preview}${infos.length>12?`<li class="mute">…and ${infos.length-12} more</li>`:''}</ul>`,
+    `Purge ${infos.length} player${infos.length===1?'':'s'}`,
+    ()=>purgePlayers(infos.map(x=>x.id))
+  );
+}
+async function purgePlayers(ids){
+  if(!isAdm()||!ids.length)return;
+  const idSet=new Set(ids);
+  const ps=ids.map(id=>P(id)).filter(Boolean);
+  for(const p of ps)if(p.pic)await del('pics',p.pic).catch(()=>{});
+  await deleteMany('players',ps.map(p=>p.id),'Purging players');
+  const r=route();
+  if(r.v==='player'&&idSet.has(r.id))location.hash='#league';
+  logEv(`Purged ${ps.length} player${ps.length===1?'':'s'} from the database`,'#league');
+  schedule();
+  toast(`Purged ${ps.length} player${ps.length===1?'':'s'} from the database.`);
+}
+function confirmPurgeOrphanLedger(ids){
+  if(!isAdm()||!ids.length)return;
+  typeToConfirm(
+    `Double-check: purge ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}?`,
+    `<p class="note warn small"><b>This permanently deletes ${ids.length} treasury entr${ids.length===1?'y':'ies'} whose team no longer exists in the database.</b> This cannot be undone.</p>`,
+    `Purge ${ids.length} entr${ids.length===1?'y':'ies'}`,
+    async()=>{await deleteMany('ledger',ids,'Purging treasury');logEv(`Purged ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}`,'#league');schedule();toast(`Purged ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}.`)}
+  );
 }

@@ -1645,7 +1645,7 @@ const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
   editTeam:id=>canTeam(id),addPlayer:id=>canTeam(id),addPlayerPos:id=>canTeam(id),addLedger:()=>isAdm(),staff:id=>canTeam(id),delInd:()=>isAdm(),clearInd:id=>canTeam(id),
-  delLedger:()=>isAdm(),
+  delLedger:()=>isAdm(),dbTeams:()=>isAdm(),dbPlayers:()=>isAdm(),
   editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:id=>canTeam(P(id)?.teamId),delPlayer:id=>canTeam(P(id)?.teamId),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:id=>canTeam(P(id)?.teamId),addInj:id=>canTeam(P(id)?.teamId),delEv:id=>canTeam(P(id)?.teamId),delInj:id=>canTeam(P(id)?.teamId),
   report:id=>canMatch(S.data.matches.get(id)),unplay:id=>canMatch(S.data.matches.get(id)),
   lAdd:id=>canList(draftOf(id)),lVariant:id=>canList(draftOf(id)),varHelp:()=>true,lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lStaff:id=>canList(draftOf(id)),lInd:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
@@ -1667,7 +1667,7 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
   addTeam:()=>teamForm(),editTeam:id=>teamForm(T(id)),addPlayer:id=>playerForm(id),addPlayerPos:(id,el)=>playerForm(id,null,el?.dataset.pos),editPlayer:id=>playerForm(P(id).teamId,P(id)),
   trOpen:id=>{if(dlg?.open)closeDlg();loadMod('training').then(()=>{window.__TR?.trSet?.(id);location.hash='#training';schedule()}).catch(fail)},
   addAdv:id=>advForm(P(id)),addMatch:id=>matchForm(null,id),editMatch:id=>matchForm(S.data.matches.get(id)),report:id=>reportForm(S.data.matches.get(id)),
-  addLedger:id=>ledgerForm(id),genSched:()=>{setView('');genForm()},swiss:()=>{setView('');swissForm()},addBracket:()=>{setView('');bracketForm()},editLeague:leagueForm,
+  addLedger:id=>ledgerForm(id),genSched:()=>{setView('');genForm()},swiss:()=>{setView('');swissForm()},addBracket:()=>{setView('');bracketForm()},editLeague:leagueForm,dbTeams:()=>dbTeamsDlg(),dbPlayers:()=>dbPlayersDlg(),
   toggleRetired:()=>{showRetired=!showRetired;schedule()},
   async delAdv(id,el){const p=P(id),i=int0(el.dataset.i),a=(p.adv||[])[i];if(!a)return;if(!await confirmDlg('Remove advancement','Remove “'+(STAT_VT.has(a.vt)?VTYPES[a.vt]:a.skill)+'” from '+p.name+'? Its SPP are refunded and its value removed.','Remove'))return;
     try{const adv=[...(p.adv||[])];adv.splice(i,1);await put('players',id,{...strip(p),adv,updatedAt:Date.now()});closeDlg();toast('Advancement removed.')}catch(e){closeDlg();fail(e)}},
