@@ -713,12 +713,12 @@ function teamSheetData(tid){
 }
 /* Stat block: the roster with everything needed during a game, readable on a phone or a computer instead of a printout.
    Built from the same data as the printed sheet. On a phone each player is a small card: name and position, the stats in boxes, then the skills. */
-function statBlock(o,{back,crestHtml='',acts='',status=''}){
+function statBlock(o,{back,crestHtml='',acts='',status='',bannerBg='',pri=''}){
   const ci=k=>o.cols.findIndex(c=>c.k===k),iN=ci('num'),iP=ci('pos'),iM=ci('name'),iS=ci('sk'),stats=o.cols.map((c,i)=>c.k==='st'?i:-1).filter(i=>i>=0),xs=o.cols.map((c,i)=>c.k==='x'?i:-1).filter(i=>i>=0);
   const row=r=>{const nm=String(r[iM]||'').trim(),star=r[iN]==='★';
     return `<tr${star?' class="star"':''}><td class="b-num">${r[iN]}</td><td class="b-who">${nm?`<b>${nm}</b><span>${r[iP]}</span>`:`<b>${r[iP]}</b>`}</td>${stats.map(i=>`<td class="b-st" data-h="${esc(o.cols[i].h)}">${r[i]===''?'–':r[i]}</td>`).join('')}<td class="b-sk">${r[iS]||'—'}</td>${xs.map(i=>`<td class="b-x" data-h="${esc(o.cols[i].h)}">${r[i]}</td>`).join('')}</tr>`};
   return `${back}<div class="sblock">
-  <div class="sbhead">${crestHtml}<div><h1>${esc(o.title)}</h1><div class="sub">${esc(o.sub)}</div></div><div class="acts">${acts}</div></div>${status}
+  <div class="sbhead${bannerBg?' has-bpic':''}"${pri?` style="--pri:${pri}"`:''}>${bannerBg}${crestHtml}<div><h1>${esc(o.title)}</h1><div class="sub">${esc(o.sub)}</div></div><div class="acts">${acts}</div></div>${status}
   <div class="sbmeta">${o.meta.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
   ${o.rows.length?`<div class="scroll frost"><table class="sbt" style="--n:${stats.length+xs.length}"><thead><tr><th class="n">#</th><th>Player</th>${stats.map(i=>`<th class="n">${esc(o.cols[i].h)}</th>`).join('')}<th>Skills &amp; traits</th>${xs.map(i=>`<th class="n">${esc(o.cols[i].h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(row).join('')}</tbody></table></div>`:'<div class="empty">No players yet.</div>'}
   ${o.rows.length&&o.legend?`<p class="tiny mute sbleg" style="margin:8px 0 0">${o.legend} Click a skill to see what it does.</p>`:''}
@@ -734,7 +734,7 @@ function vListBlock(id){
 }
 function vTeamBlock(id){
   const t=T(id);if(!t)return `<div class="empty">This team doesn't exist (it may have been deleted). <a class="btn sm" href="#teams">Back to teams</a></div>`;
-  return statBlock(teamSheetData(id),{back:backBtn('#roster-'+id,tname(id)),crestHtml:crest(t,56),
+  return statBlock(teamSheetData(id),{back:backBtn('#roster-'+id,tname(id)),crestHtml:crest(t,56),bannerBg:teamBannerBg(t),pri:col(t.c1,'#555555'),
     acts:`<a class="btn" href="#roster-${esc(id)}">Roster</a><button class="btn" data-act="teamPrint" data-id="${esc(id)}">${ICO.printer}Printable roster (PDF)</button>`,
     status:`<p class="small mute" style="margin:0">${roster(id).filter(pActive).length} players${(t.inducements||[]).length?' · inducements listed below':''}</p>`});
 }

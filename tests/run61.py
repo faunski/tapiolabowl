@@ -209,8 +209,22 @@ with sync_playwright() as p:
     page.click('#dsub'); page.wait_for_timeout(350)
     page.wait_for_function('document.querySelector(".teamhead.has-bpic .thbg-img")?.src?.startsWith("data:image/")')
 
-    # Player portrait photo
+    # Verify banner photo also displays on Teams page, Stat block, Profile, and My Team sidebar
+    go(page, 'teams')
+    page.wait_for_function('document.querySelector(".tcard.has-bpic .thbg-img")?.src?.startsWith("data:image/")')
+    page.screenshot(path=OUT + '/s3-teams-banner-dark.png')
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(80)
+    page.screenshot(path=OUT + '/s3-teams-banner-light.png')
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(80)
+    assert page.locator('#side .steam.has-bpic .thbg-img').count() >= 1
+    go(page, 'teamblock-orcs')
+    page.wait_for_function('document.querySelector(".sbhead.has-bpic .thbg-img")?.src?.startsWith("data:image/")')
+    go(page, 'profile')
+    page.wait_for_function('document.querySelector(".tbanner-row.has-bpic .thbg-img")?.src?.startsWith("data:image/")')
+
+    # Player portrait photo + team banner background on player header
     go(page, 'player-p1')
+    page.wait_for_function('document.querySelector(".teamhead.has-bpic .thbg-img")?.src?.startsWith("data:image/")')
     page.click('[data-act="playerPhoto"]')
     page.wait_for_selector('dialog[open] #ppPrev')
     page.set_input_files('#ppFile', [{'name': 'grimfang.png', 'mimeType': 'image/png', 'buffer': img_hero}])
