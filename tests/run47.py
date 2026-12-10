@@ -262,10 +262,10 @@ with sync_playwright() as p:
     assert page.locator('#app .lv .plfold:visible').count() == 0
     assert page.locator('#app .big.live [data-act=wxChange]:visible').count() == 0
     assert 'Reikland Reavers' in page.locator('#app .lv:visible h3').inner_text()
-    # Single-line Turn + RR bar fits on one row at 390px
-    m_turn = page.locator('#app .lv:visible .lv-turn').bounding_box()
-    m_rr = page.locator('#app .lv:visible .rrbox').bounding_box()
-    assert same_row(m_turn, m_rr), (m_turn, m_rr)
+    # Active-turn HUD on 390px gives wide, easy-to-hit End turn and Use RR buttons with breathing room
+    m_end = page.locator('#app .lv:visible [data-act=endTurn]').bounding_box()
+    m_use = page.locator('#app .lv:visible [data-act=rrUse]').bounding_box()
+    assert m_end['width'] >= 120 and m_use['width'] >= 100, (m_end, m_use)
 
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(250)
     page.screenshot(path=OUT + '/lv47-live-mobile-390.png')
