@@ -30,10 +30,19 @@ function lfxRosterEntries(m,s){
   }
   return out;
 }
+function liveStatPills(st){
+  if(!st)return '';
+  const bits=[];
+  if(st.td)bits.push(`<span class="pill grn">${st.td} TD</span>`);
+  if(st.cas)bits.push(`<span class="pill gold">${st.cas} CAS</span>`);
+  if(st.cp)bits.push(`<span class="pill">${st.cp} CP</span>`);
+  if(st.int)bits.push(`<span class="pill">${st.int} INT</span>`);
+  return bits.length?' '+bits.join(' '):'';
+}
 function lfxPlRow(p,extra=null){
   const dead=!!extra?.dead,out=!dead&&!!extra?.out,sent=!!extra?.sent,off=dead||out||sent;
   const sk=skCell(p.skBase,(p.skExtra||[]).map(s=>[String(s).trim(),'P']));
-  return `<div class="plr${off?' off':''}" data-pid="${esc(p.pid)}"><span class="pln">${esc(p.num)}</span><span class="plm"><b>${esc(p.name)}</b><span class="plp">${esc(p.pos)}${p.star?' <span class="pill gold">Star</span>':''}${dead?' <span class="pill red">Dead</span>':out?' <span class="pill red">Injured</span>':''}${sent?' <span class="pill red">Sent off</span>':''}</span></span><span class="plst">${[['MA',p.ma],['ST',p.st],['AG',p.ag!=null?tgt(p.ag):'–'],['PA',p.pa!=null?tgt(p.pa):'–'],['AV',p.av!=='–'?p.av+'+':'–']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>${sk?`<span class="plsk">${sk}</span>`:''}</div>`;
+  return `<div class="plr${off?' off':''}" data-pid="${esc(p.pid)}"><span class="pln">${esc(p.num)}</span><span class="plm"><b>${esc(p.name)}</b><span class="plp">${esc(p.pos)}${p.star?' <span class="pill gold">Star</span>':''}${liveStatPills(extra?.st)}${dead?' <span class="pill red">Dead</span>':out?' <span class="pill red">Injured</span>':''}${sent?' <span class="pill red">Sent off</span>':''}</span></span><span class="plst">${[['MA',p.ma],['ST',p.st],['AG',p.ag!=null?tgt(p.ag):'–'],['PA',p.pa!=null?tgt(p.pa):'–'],['AV',p.av!=='–'?p.av+'+':'–']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>${sk?`<span class="plsk">${sk}</span>`:''}</div>`;
 }
 async function patch(colName,id,obj){if(!S.db)throw {code:'unavailable'};await withRetry(()=>S.db.doc(colName+'/'+id).update(obj))}
 const WEATHER=['Sweltering Heat','Very Sunny','Perfect Conditions','Pouring Rain','Blizzard'];
@@ -158,7 +167,7 @@ const whoName=()=>memberOf(S.me.id)?.name||(S.me.owner?'Commissioner':'');
 function plRow(p,extra=null){   // one read-only player row in the collapsible pre-game / live roster
   const st=pStats(p),mng=pst(p.id).mng,dead=!!extra?.dead,out=!dead&&!!extra?.out,sent=!!extra?.sent,off=mng||dead||out||sent;
   const sk=skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]));
-  return `<div class="plr${off?' off':''}" data-pid="${esc(p.id)}"><span class="pln">${esc(p.num??'')}</span><span class="plm"><b>${esc(p.name||'Unnamed')}</b><span class="plp">${esc(p.pos||'')}${mng?' <span class="pill red">MNG</span>':''}${dead?' <span class="pill red">Dead</span>':out?' <span class="pill red">Injured</span>':''}${sent?' <span class="pill red">Sent off</span>':''}${p.journeyman?' <span class="pill gold">Journeyman</span>':''}</span></span><span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>${sk?`<span class="plsk">${sk}</span>`:''}</div>`;
+  return `<div class="plr${off?' off':''}" data-pid="${esc(p.id)}"><span class="pln">${esc(p.num??'')}</span><span class="plm"><b>${esc(p.name||'Unnamed')}</b><span class="plp">${esc(p.pos||'')}${liveStatPills(extra?.st)}${mng?' <span class="pill red">MNG</span>':''}${dead?' <span class="pill red">Dead</span>':out?' <span class="pill red">Injured</span>':''}${sent?' <span class="pill red">Sent off</span>':''}${p.journeyman?' <span class="pill gold">Journeyman</span>':''}</span></span><span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>${sk?`<span class="plsk">${sk}</span>`:''}</div>`;
 }
 function flowBar(m,ph,score,right=''){   // phones & portrait tablets (CSS): replaces the site header on the pre-game, live and post-game pages
   const lfx=isLfx(m),st=['pre','live','post'],i=st.indexOf(ph);
@@ -188,7 +197,7 @@ function vPre(id){
     <div class="hero" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))"><div class="tile"><div class="v">${fmtK(X.ctv)}</div><div class="k">Current team value${X.jm?' incl. journeymen':''}</div></div><div class="tile"><div class="v">${X.avail.length}</div><div class="k">Players available</div></div><div class="tile"><div class="v">${fmtK(X.$m.treasury)}</div><div class="k">${COIN}Treasury</div></div></div>
     ${X.jm?`<div class="note small row between" style="margin-top:12px"><span>Needs <b>${X.jm} journeym${X.jm===1?'an':'en'}</b> to reach 11 players${X.jp?` (${esc(X.jp.n)}, free for this game, with Loner (4+))`:''}. They count towards current team value.</span>${ed&&X.jp?`<button class="btn sm pri" data-act="addJourney" data-id="${esc(id)}" data-k="${s}">Add ${X.jm} journeym${X.jm===1?'an':'en'}</button>`:''}</div>`:''}
     <div class="row between" style="margin:16px 0 6px"><h4 style="margin:0">Fans</h4>${ed&&!d3?'<span class="pill gold">Roll before kick-off</span>':''}</div>
-    <div class="row"><span class="small">Dedicated fans <b>${X.df}</b> + D3</span><select id="pre-d3${s}" data-pre="d3${S_}" style="width:auto"${d3Dis} aria-label="D3 result"><option value="">D3…</option>${[1,2,3].map(v=>`<option${d3===v?' selected':''}>${v}</option>`).join('')}</select>${ed&&!d3Locked?`<button class="btn sm" data-act="preRoll" data-id="${esc(id)}" data-k="d3${S_}">Roll D3</button>`:''}<span class="small">Fan factor: <b>${ff??'—'}</b></span>${ed&&adm&&lk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="d3${S_}" title="Admins only: clear this roll">Reset</button>`:''}</div>
+    <div class="row">${ed?`<span class="small">Dedicated fans <b>${X.df}</b> + D3</span><select id="pre-d3${s}" data-pre="d3${S_}" style="width:auto"${d3Dis} aria-label="D3 result"><option value="">D3…</option>${[1,2,3].map(v=>`<option${d3===v?' selected':''}>${v}</option>`).join('')}</select>${!d3Locked?`<button class="btn sm" data-act="preRoll" data-id="${esc(id)}" data-k="d3${S_}">Roll D3</button>`:''}<span class="small">Fan factor: <b>${ff??'—'}</b></span>${adm&&lk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="d3${S_}" title="Admins only: clear this roll">Reset</button>`:''}`:`<span class="small">Dedicated fans <b>${X.df}</b> · D3: <span class="ro-val">${d3||'Waiting…'}</span> · Fan factor: <b>${ff??'—'}</b></span>`}</div>
     <h4 style="margin:16px 0 6px">Inducements</h4>
     <p class="small" style="margin:0 0 8px">${role==='fav'?`Favourite: may spend from the treasury first. Every gold piece spent becomes extra petty cash for ${esc(I[I.dog].t.name)}.`:role==='dog'?`Underdog: gets petty cash to buy inducements. Unspent petty cash is lost after the game.`:'Current team values are equal, so neither team may spend treasury gold on inducements.'}</p>
     ${role==='dog'?(()=>{const left=Math.max(0,I.petty-I.pettySpent),pct=I.petty?Math.round(left/I.petty*100):0,trLeft=Math.max(0,50-I.dogTreasury);
@@ -210,15 +219,15 @@ function vPre(id){
     ${!canOwn?`<p class="pre-strip-d">${obj?.name?`${ICO.lock} Secret objective drawn · hidden until revealed`:'Not drawn yet.'}</p>`
       :obj?.name&&objLocked?`<div class="obj-got"><b>${ICO.lock} ${esc(obj.name)}</b>${obj.roll?`<span class="pill">D16: ${int0(obj.roll)}</span>`:''}${lockTag}</div>${obj.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`
       :`<select id="pre-obj${s}" data-pre="obj${S_}"${!ed||objLocked?' disabled':''} aria-label="Secret objective for ${esc(X.t.name)}"><option value="">Not drawn…</option>${SECRET_OBJS.map(([n,nm])=>`<option value="${esc(nm)}"${obj?.name===nm?' selected':''}>${n}. ${esc(nm)}</option>`).join('')}</select>${obj?.name&&lockTag?lockTag:''}${obj?.desc?`<p class="pre-strip-d">${esc(obj.desc)}</p>`:''}`}</div>`};
-  return `${flowBar(m,'pre')}<p class="nofl"><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
-  <div class="prehead"><div class="nofl prehl"><h2 class="crh">Pre-game: ${crest(T(m.home),30)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),30)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><div class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</div></div>${ed?`<div class="row preact flowact"><button class="btn pri" data-act="startLive" data-id="${esc(id)}"${needFF?' disabled title="Roll the fan factor (D3) for both teams before starting the live match"':''}>${m.live&&m.live.on?'Back to the live match':'Kick off: start live match'}</button><button class="btn" data-act="savePre" data-id="${esc(id)}">Save pre-game</button><a class="btn ghost" href="#match-${esc(id)}">Skip, enter the result later</a>${preOn(m)?`<button class="btn dng" data-act="cancelPre" data-id="${esc(id)}">Cancel pre-game</button>`:''}</div>`:''}</div>
+  return `${flowBar(m,'pre')}
+  <div class="prehead"><div class="nofl prehl"><div class="row prehl-top"><a href="#match-${esc(id)}" class="btn sm back">← Match</a><h2 class="crh">Pre-game: ${crest(T(m.home),26)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),26)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><span class="mute small">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></div></div>${ed?`<div class="row preact flowact"><button class="btn pri" data-act="startLive" data-id="${esc(id)}"${needFF?' disabled title="Roll the fan factor (D3) for both teams before starting the live match"':''}>${m.live&&m.live.on?'Back to the live match':'Kick off: start live match'}</button><button class="btn" data-act="savePre" data-id="${esc(id)}">Save pre-game</button><a class="btn ghost" href="#match-${esc(id)}">Skip, enter the result later</a>${preOn(m)?`<button class="btn dng" data-act="cancelPre" data-id="${esc(id)}">Cancel pre-game</button>`:''}</div>`:''}</div>
   ${m.status==='played'?'<div class="note sec small">This match already has a result.</div>':''}
   <section class="card sec pre-cond">
     <div class="pre-cond-top"><div><h3>${hico('whistle','Match setup')}</h3><p class="tiny mute" style="margin:2px 0 0">${I.fav?`<b>${esc(I[I.fav].t.name)}</b> are the favourites by ${fmtK(I.diff)}.`:'Both teams have the same current team value.'}</p></div>
-    <div class="pre-togs"><label class="pre-tog"><input type="checkbox" data-pre="useSt"${P.useSt?' checked':''}${stTogDis}><span>Stadium rules</span></label><label class="pre-tog"><input type="checkbox" data-pre="useObj"${P.useObj?' checked':''}${objTogDis}><span>Secret objectives</span></label></div></div>
+    ${ed?`<div class="pre-togs"><label class="pre-tog"><input type="checkbox" data-pre="useSt"${P.useSt?' checked':''}${stTogDis}><span>Stadium rules</span></label><label class="pre-tog"><input type="checkbox" data-pre="useObj"${P.useObj?' checked':''}${objTogDis}><span>Secret objectives</span></label></div>`:(P.useSt||P.useObj?`<div class="pre-togs">${P.useSt?'<span class="pill">Stadium rules</span>':''}${P.useObj?'<span class="pill gold">Secret objectives</span>':''}</div>`:'')}</div>
     <div class="pre-env">
-      <div class="pre-strip">${wxIcon(P.weather,34)}<div class="pre-strip-b"><div class="pre-strip-r"><b>Weather</b><select id="pre-wxsel" data-pre="wxSel"${wxDis}><option value="">Not set</option>${WXT.map(w=>`<option${w.n===P.weather?' selected':''}>${w.n}</option>`).join('')}<option value="__other"${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?' selected':''}>Something else…</option></select>${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?`<input id="pre-weather" data-pre="weather" value="${esc(P.weather)}" placeholder="Type the weather" style="max-width:190px"${wxDis}>`:''}${ed&&!wxLocked?`<button class="btn sm" data-act="preWx" data-id="${esc(id)}">Roll 2D6</button>`:''}${ed&&adm&&wxLk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="wx" title="Admins only: clear weather so it can be rolled again">Reset</button>`:''}</div>${P.wxRoll?`<p class="pre-strip-d">Rolled ${esc(P.wxRoll)}${wxLk?.name?' · '+esc(wxLk.name):''}</p>`:wxLk?`<p class="pre-strip-d">${wxLk.how==='entered'?'Entered':'Rolled'}${wxLk.name?' by '+esc(wxLk.name):''}</p>`:''}</div></div>
-      ${P.useSt?`<div class="pre-strip"><div class="pre-strip-b"><div class="pre-strip-r"><b>Stadium</b><select id="pre-stadium" data-pre="stadium"${stDis}><option value="">Standard pitch (none)</option>${STADIUMS.map(st=>`<option value="${esc(st.n)}"${st.n===P.stadium?' selected':''}>${st.lo}. ${esc(st.n)}</option>`).join('')}</select>${ed&&!stLocked?`<button class="btn sm" data-act="preStRoll" data-id="${esc(id)}">Roll 2D6</button>`:''}${ed&&adm&&stLk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="st" title="Admins only: clear stadium so it can be rolled again">Reset</button>`:''}</div>${P.stRoll||stLk?`<p class="pre-strip-d">${P.stRoll?'Rolled '+esc(P.stRoll):stLk.how==='entered'?'Entered':'Rolled'}${stLk?.name?' by '+esc(stLk.name):''}</p>`:''}${stInf?`<p class="pre-strip-d">${esc(stInf.d)}</p>`:''}</div></div>`:''}
+      <div class="pre-strip">${wxIcon(P.weather,34)}<div class="pre-strip-b"><div class="pre-strip-r"><b>Weather</b>${ed?`<select id="pre-wxsel" data-pre="wxSel"${wxDis}><option value="">Not set</option>${WXT.map(w=>`<option${w.n===P.weather?' selected':''}>${w.n}</option>`).join('')}<option value="__other"${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?' selected':''}>Something else…</option></select>${P.weather&&!WXT.some(w=>w.n===P.weather)||P.wxOther?`<input id="pre-weather" data-pre="weather" value="${esc(P.weather)}" placeholder="Type the weather" style="max-width:190px"${wxDis}>`:''}${!wxLocked?`<button class="btn sm" data-act="preWx" data-id="${esc(id)}">Roll 2D6</button>`:''}${adm&&wxLk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="wx" title="Admins only: clear weather so it can be rolled again">Reset</button>`:''}`:`<span class="ro-val">${esc(P.weather||'Not set yet')}</span>`}</div>${P.wxRoll?`<p class="pre-strip-d">Rolled ${esc(P.wxRoll)}${wxLk?.name?' · '+esc(wxLk.name):''}</p>`:wxLk?`<p class="pre-strip-d">${wxLk.how==='entered'?'Entered':'Rolled'}${wxLk.name?' by '+esc(wxLk.name):''}</p>`:''}</div></div>
+      ${P.useSt?`<div class="pre-strip"><div class="pre-strip-b"><div class="pre-strip-r"><b>Stadium</b>${ed?`<select id="pre-stadium" data-pre="stadium"${stDis}><option value="">Standard pitch (none)</option>${STADIUMS.map(st=>`<option value="${esc(st.n)}"${st.n===P.stadium?' selected':''}>${st.lo}. ${esc(st.n)}</option>`).join('')}</select>${!stLocked?`<button class="btn sm" data-act="preStRoll" data-id="${esc(id)}">Roll 2D6</button>`:''}${adm&&stLk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="st" title="Admins only: clear stadium so it can be rolled again">Reset</button>`:''}`:`<span class="ro-val">${esc(P.stadium||'Standard pitch (none)')}</span>`}</div>${P.stRoll||stLk?`<p class="pre-strip-d">${P.stRoll?'Rolled '+esc(P.stRoll):stLk.how==='entered'?'Entered':'Rolled'}${stLk?.name?' by '+esc(stLk.name):''}</p>`:''}${stInf?`<p class="pre-strip-d">${esc(stInf.d)}</p>`:''}</div></div>`:''}
     </div>
     ${P.useObj?`<div class="pre-obj">${objBox('h')}${objBox('a')}</div>`:''}
   </section>
@@ -340,7 +349,8 @@ function liveResOf(m,s){
 }
 function liveApoChip(m,s,ed){
   const R=liveResOf(m,s);if(!R.hasApo)return '';
-  return `<button type="button" class="reschip${R.apoUsed?' used':''}" data-act="apoTog" data-id="${esc(m.id)}" data-s="${s}"${ed?'':' disabled'} title="Toggle Apothecary used">${R.apoUsed?'Apo used':'Apo ready'}</button>`;
+  if(!ed)return `<span class="reschip${R.apoUsed?' used':''}" title="Apothecary status">${R.apoUsed?'Apo used':'Apo ready'}</span>`;
+  return `<button type="button" class="reschip${R.apoUsed?' used':''}" data-act="apoTog" data-id="${esc(m.id)}" data-s="${s}" title="Toggle Apothecary used">${R.apoUsed?'Apo used':'Apo ready'}</button>`;
 }
 function liveRrBox(m,s,ed){
   const R=liveResOf(m,s),id=esc(m.id),a=(act,txt,cls='',dis='',title='')=>`<button type="button" class="btn ${cls}" data-act="${act}" data-id="${id}" data-s="${s}"${dis}${title?` title="${esc(title)}"`:''}>${txt}</button>`;
@@ -543,10 +553,12 @@ async function undoCommittedEvent(id,ev){
 }
 const liveUi={};   // UI state for #live-<id> and live #lfx-<id>: focused mobile side, collapsible roster state, sliding drawer, automatic turnover prompt
 function liveRosterFold(m,s,list,{open=false,attr='data-lvfold',idPre='lvfold',title='Roster',withCrest=false}={}){
-  const deadSet=new Set(),outSet=new Set(),sentSet=new Set();
+  const deadSet=new Set(),outSet=new Set(),sentSet=new Set(),stMap=new Map();
+  const addSt=(pid,k)=>{if(!pid)return;const x=stMap.get(pid)||{td:0,cas:0,cp:0,int:0};x[k]++;stMap.set(pid,x)};
   for(const e of list){
     if((e.t==='cas'||e.t==='inj'||e.t==='ccas')&&e.vpid){if(e.out==='dead')deadSet.add(e.vpid);else if(e.out)outSet.add(e.vpid)}
     else if((e.t==='sent'||(e.t==='foul'&&e.sent))&&e.pid)sentSet.add(e.pid);
+    if(e.pid&&['td','cas','cp','int'].includes(e.t))addSt(e.pid,e.t);
   }
   if(isLfx(m)){
     const X=mSide(m,s),entries=lfxRosterEntries(m,s);
@@ -554,7 +566,7 @@ function liveRosterFold(m,s,list,{open=false,attr='data-lvfold',idPre='lvfold',t
     let outN=0,fitN=0;
     for(const p of entries){const dead=deadSet.has(p.pid),out=!dead&&outSet.has(p.pid),sent=sentSet.has(p.pid);if(dead||out||sent)outN++;else fitN++}
     return `<details class="plfold" id="${idPre}-${s}" ${attr}="${s}"${open?' open':''}><summary><h4>${withCrest?X.crest(18):''}${esc(title)}</h4><span class="plfold-sum"><span class="pill">${fitN} fit</span>${outN?`<span class="pill red">${outN} out</span>`:''}</span></summary>
-    ${entries.length?`<div class="plist" role="list" aria-label="Roster for ${esc(X.name)}">${entries.map(p=>lfxPlRow(p,{dead:deadSet.has(p.pid),out:outSet.has(p.pid),sent:sentSet.has(p.pid)})).join('')}</div>`:'<p class="mute small" style="padding:10px 12px;margin:0">No players on this team list.</p>'}</details>`;
+    ${entries.length?`<div class="plist" role="list" aria-label="Roster for ${esc(X.name)}">${entries.map(p=>lfxPlRow(p,{dead:deadSet.has(p.pid),out:outSet.has(p.pid),sent:sentSet.has(p.pid),st:stMap.get(p.pid)})).join('')}</div>`:'<p class="mute small" style="padding:10px 12px;margin:0">No players on this team list.</p>'}</details>`;
   }
   const tid=tidOf(m,s),t=T(tid);if(!t)return '';
   const act=roster(tid).filter(pActive);
@@ -564,7 +576,7 @@ function liveRosterFold(m,s,list,{open=false,attr='data-lvfold',idPre='lvfold',t
     if(mng)mngN++;if(dead||out||sent)outN++;if(!mng&&!dead&&!out&&!sent)fitN++;if(p.journeyman)jmN++;
   }
   return `<details class="plfold" id="${idPre}-${s}" ${attr}="${s}"${open?' open':''}><summary><h4>${withCrest?crest(t,18):''}${esc(title)}</h4><span class="plfold-sum"><span class="pill">${fitN} fit</span>${outN?`<span class="pill red">${outN} out</span>`:''}${mngN?`<span class="pill red">${mngN} MNG</span>`:''}${jmN?`<span class="pill gold">${jmN} JM</span>`:''}</span></summary>
-  ${act.length?`<div class="plist" role="list" aria-label="Roster for ${esc(t.name)}">${act.map(p=>plRow(p,{dead:deadSet.has(p.id),out:outSet.has(p.id),sent:sentSet.has(p.id)})).join('')}</div>`:'<p class="mute small" style="padding:10px 12px;margin:0">No players on the roster.</p>'}</details>`;
+  ${act.length?`<div class="plist" role="list" aria-label="Roster for ${esc(t.name)}">${act.map(p=>plRow(p,{dead:deadSet.has(p.id),out:outSet.has(p.id),sent:sentSet.has(p.id),st:stMap.get(p.id)})).join('')}</div>`:'<p class="mute small" style="padding:10px 12px;margin:0">No players on the roster.</p>'}</details>`;
 }
 function canTtm(m,s){
   const sks=[];
@@ -594,15 +606,109 @@ function canTtm(m,s){
   }
   return hasThrow&&hasRight;
 }
+const lvFantasyOn=()=>{try{return localStorage.getItem('bb.lvskin')==='fantasy'}catch{return false}};
+function loadFantasyFonts(){if(document.getElementById('lvFantasyFonts'))return;const lk=document.createElement('link');lk.id='lvFantasyFonts';lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Pirata+One&family=MedievalSharp&family=Crimson+Pro:ital,wght@0,500;0,600;0,700;1,500&display=swap';document.head.appendChild(lk)}
+function liveMatchInfoStrip(m){
+  const lfx=isLfx(m),pre=m.pre||{},chips=[];
+  if(pre.weather){
+    const wxRow=(typeof QR_WX!=='undefined'?QR_WX:[]).find(w=>w[1].toLowerCase()===String(pre.weather).toLowerCase());
+    if(wxRow)chips.push(`<div class="lv-info-chip">${wxIcon(pre.weather,22)}<span><b>Weather · ${esc(pre.weather)}</b>${esc(wxRow[2])}</span></div>`);
+  }
+  if(pre.stadium){
+    const st=stInfo(pre.stadium);
+    chips.push(`<div class="lv-info-chip"><span><b>Stadium · ${esc(pre.stadium)}</b>${esc(st?.d||'Special stadium rule in effect.')}</span></div>`);
+  }
+  if(!lfx&&(int0(pre.ffH)||int0(pre.ffA))){
+    const fh=int0(pre.ffH),fa=int0(pre.ffA);
+    chips.push(`<div class="lv-info-chip"><span><b>Attendance · ${fh+fa}</b>${esc(mSideName(m,'h'))} FF ${fh} vs ${esc(mSideName(m,'a'))} FF ${fa}</span></div>`);
+  }
+  if(!lfx){
+    const indBits=['h','a'].map(s=>{
+      const t=T(tidOf(m,s)),L=(t?.inducements||[]).filter(x=>!x.mid||x.mid===m.id);
+      if(!L.length)return '';
+      return `<b>${esc(t.name)}:</b> ${L.map(x=>(int0(x.qty)>1?int0(x.qty)+'× ':'')+esc(x.name)).join(', ')}`;
+    }).filter(Boolean);
+    if(indBits.length)chips.push(`<div class="lv-info-chip"><span><b>Inducements</b>${indBits.join(' · ')}</span></div>`);
+    const objBits=['h','a'].map(s=>{
+      const S_=s.toUpperCase(),ob=pre['obj'+S_];if(!ob?.name)return '';
+      const show=!ob.hidden||canTeam(tidOf(m,s));
+      return `${esc(mSideName(m,s))}: ${show?(ob.done?'✓ ':'')+esc(ob.name):'Secret objective set'}`;
+    }).filter(Boolean);
+    if(objBits.length)chips.push(`<div class="lv-info-chip"><span><b>Secret objectives</b>${objBits.join(' · ')}</span></div>`);
+  }
+  const when=[m.date?fmtDate(m.date):'',m.time||'',m.venue||''].filter(Boolean).join(' · ');
+  if(when)chips.push(`<div class="lv-info-chip"><span><b>Match details</b>${esc(mLabel(m).replace(/<[^>]+>/g,''))} · ${esc(when)}</span></div>`);
+  return chips.length?`<div class="lv-info" aria-label="Match conditions and details">${chips.join('')}</div>`:'';
+}
+function liveStatsCard(m,list){
+  const lfx=isLfx(m),H=mSide(m,'h'),A=mSide(m,'a'),L=m.live||{},c_=cfg();
+  if(!lfx&&(!H.t||!A.t))return '';
+  const tot=evTotals(list),rH=liveResOf(m,'h'),rA=liveResOf(m,'a');
+  const sC={h:{cp:0,int:0,ttm:0,land:0,to:0,spp:0},a:{cp:0,int:0,ttm:0,land:0,to:0,spp:0}};
+  const injs={h:[],a:[]},pMap={h:new Map(),a:new Map()};
+  const addP=(s,pid,k)=>{if(!pid)return;const pm=pMap[s],x=pm.get(pid)||{td:0,cas:0,cp:0,int:0,ttm:0,land:0};x[k]++;pm.set(pid,x)};
+  for(const e of list){
+    if(e.t==='lore'||e.t==='dice'||e.t==='turn')continue;
+    const s=e.team==='a'?'a':'h',o=other(s);
+    if(e.t==='td'){addP(s,e.pid,'td')}
+    else if(e.t==='cas'){if(e.pid&&(lfx||e.spp!==false))addP(s,e.pid,'cas');if(e.vpid&&e.out)injs[o].push({pid:e.vpid,kind:e.out})}
+    else if(e.t==='inj'||e.t==='ccas'){if(e.vpid&&e.out)injs[s].push({pid:e.vpid,kind:e.out});if(e.to)sC[s].to++}
+    else if(e.t==='cp'){sC[s].cp++;addP(s,e.pid,'cp')}
+    else if(e.t==='int'){sC[s].int++;addP(s,e.pid,'int');if(e.to)sC[o].to++}
+    else if(e.t==='ttm'){sC[s].ttm++;addP(s,e.pid,'ttm');if(e.land){sC[s].land++;addP(s,e.tpid,'land')}if(e.to)sC[s].to++}
+    else if(e.t==='to'){sC[s].to++}
+    else if((e.t==='foul'&&e.sent&&e.to)||(e.t==='sent'&&e.to)){sC[s].to++}
+  }
+  const sppFor=(s,st)=>{if(lfx)return 0;const br=!!T(tidOf(m,s))?.brutes;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land};
+  for(const s of ['h','a'])for(const st of pMap[s].values())sC[s].spp+=sppFor(s,st);
+  const injHtml=s=>{
+    const arr=injs[s];if(!arr.length)return '<span class="mute">None</span>';
+    const chips=arr.slice(0,4).map(j=>{const nm=lfx?j.pid:(P(j.pid)?.name||'Unknown');return `<span class="tp-inj${j.kind==='dead'?' dead':''}" title="${esc(nm+' — '+(INJ[j.kind]||j.kind))}">${esc(nm)} <b>${esc(INJ_SHORT[j.kind]||j.kind)}</b></span>`}).join('');
+    return `<span class="tp-injs${s==='a'?' r':''}">${chips}${arr.length>4?`<span class="tp-sub">+${arr.length-4}</span>`:''}</span>`;
+  };
+  const row=(l,hv,av)=>`<div class="tape-row"><span class="tv h">${hv}</span><span class="tl">${l}</span><span class="tv a">${av}</span></div>`;
+  const rows=[
+    row('Touchdowns',tot.hs,tot.as),
+    row('Casualties caused',tot.hcas,tot.acas),
+    row('Completed passes',sC.h.cp,sC.a.cp),
+    (sC.h.int||sC.a.int)?row('Interceptions',sC.h.int,sC.a.int):'',
+    (sC.h.ttm||sC.a.ttm)?row('Throw team-mate',`${sC.h.ttm}${sC.h.land?` (${sC.h.land} landed)`:''}`,`${sC.a.ttm}${sC.a.land?` (${sC.a.land} landed)`:''}`):'',
+    row('Turnovers',sC.h.to,sC.a.to),
+    row('Re-rolls used',`${rH.rrUsed} <span class="tp-sub">(${rH.rr} left)</span>`,`<span class="tp-sub">(${rA.rr} left)</span> ${rA.rrUsed}`),
+    (tot.hfoul||tot.afoul)?row('Fouls',tot.hfoul,tot.afoul):'',
+    (tot.hsent||tot.asent)?row('Sent off',tot.hsent,tot.asent):'',
+    (tot.hsurf||tot.asurf)?row('Crowd surfs',tot.hsurf,tot.asurf):'',
+    (tot.hpray||tot.apray)?row('Prayers to Nuffle',tot.hpray,tot.apray):'',
+    row('Injuries suffered',injHtml('h'),injHtml('a')),
+    !lfx?row('SPP earned',`${sC.h.spp} SPP`,`${sC.a.spp} SPP`):'',
+  ].filter(Boolean).join('');
+  const hasK=k=>[...pMap.h.values(),...pMap.a.values()].some(st=>int0(st[k])>0);
+  const keys=['td','cas',...['cp','int','ttm','land'].filter(hasK)];
+  const colLbl=k=>k==='land'?'Lnd':STATLBL[k];
+  const pBox=s=>{
+    const X=s==='h'?H:A;
+    const entries=[...pMap[s].entries()].map(([pid,st])=>({pid,st,spp:sppFor(s,st)})).sort((x,y)=>y.spp-x.spp||y.st.td-x.st.td||y.st.cas-x.st.cas);
+    const body=entries.length
+      ?`<div class="scroll"><table><thead><tr><th>Player</th>${keys.map(k=>`<th class="n">${colLbl(k)}</th>`).join('')}${lfx?'':'<th class="n">SPP</th>'}</tr></thead><tbody>${entries.map(({pid,st,spp})=>`<tr><td>${lfx?`<b>${esc(pid)}</b>`:(P(pid)?plink(pid):esc(pid))}</td>${keys.map(k=>`<td class="n">${int0(st[k])||''}</td>`).join('')}${lfx?'':`<td class="n"><b>${spp||''}</b></td>`}</tr>`).join('')}</tbody></table></div>`
+      :'<p class="tiny mute" style="margin:4px 0 0">No individual player actions logged yet.</p>';
+    return `<div class="lv-pbox"><div class="lv-pbox-h"><span>${X.crest(18)}${esc(X.name)}</span><span class="tiny mute">${entries.length} active</span></div>${body}</div>`;
+  };
+  const on=isAnyLive(m.id);
+  const sub=on?`${int0(L.half)===2?'2nd half':'1st half'} · Turn ${liveTurnOf(L,L.active||'')}/8`:(mPhase(m)==='post'?'Post-game':'Finished');
+  return `<section class="card sec tape lv-stats"><div class="row between"><h3>${hico('scales','Live match statistics')}</h3><span class="pill">${esc(sub)}</span></div>
+  <div class="tape-head"><span class="tape-side">${H.crest(24)}<span>${esc(H.name)}</span></span><span class="tiny mute">STATS</span><span class="tape-side r"><span>${esc(A.name)}</span>${A.crest(24)}</span></div>
+  <div class="tape-rows">${rows}</div>
+  <div class="grid g2 lv-pstats">${pBox('h')}${pBox('a')}</div></section>`;
+}
 function vLive(id){
   const m=MA(id);if(!m)return `<div class="empty">This match doesn't exist. <a class="btn sm" href="#fixtures">Back to fixtures</a></div>`;
-  const lfx=isLfx(m),L=m.live||{},on=lfx?lfxLive(m):!!L.on,ed=canAnyMatch(m)&&on,list=evList(),pendBuf=ed?turnBufOf(m):[],allEv=evAll(m),tot=evTotals(allEv),feed=list.filter(e=>e.t!=='lore'),loreN=loreItems().length;
+  const lfx=isLfx(m),L=m.live||{},on=lfx?lfxLive(m):!!L.on,ed=canAnyMatch(m)&&on,watch=!ed&&on,list=evList(),pendBuf=ed?turnBufOf(m):[],allEv=evAll(m),tot=evTotals(allEv),feed=list.filter(e=>e.t!=='lore'),loreN=loreItems().length,fanOn=lvFantasyOn();
   if(!on&&!list.length)return `<p><a href="#${lfx?'fixtures':'match-'+esc(id)}" class="btn sm back">← ${lfx?'Matches':'Match'}</a></p><div class="empty">This match isn't being played live right now.${!lfx&&canMatch(m)&&m.status!=='played'?` <a href="#pre-${esc(id)}">Start the pre-game</a>.`:''}</div>`;
   const u=liveUi[id]||(liveUi[id]={});
   const curAct=L.active||'';
   if(curAct&&curAct!==u.lastActive){u.mSide=curAct;u.lastActive=curAct}
   else if(!curAct&&u.lastActive)u.lastActive='';
-  const canSide=s=>lfx?(mSide(m,s).L?.ownerId===S.me.id):canTeam(tidOf(m,s));
+  const canSide=s=>lfx?(!!S.me.id&&mSide(m,s).L?.ownerId===S.me.id):canTeam(tidOf(m,s));
   const defSide=L.active||(!canSide('h')&&canSide('a')?'a':'h');
   const mSide_=u.mSide||defSide;
   const ccasSide=L.active?other(L.active):mSide_;
@@ -612,15 +718,15 @@ function vLive(id){
   const feedN=feed.length+pendBuf.length+loreN;
   const fRight=`<button type="button" class="btn sm fbact" data-act="lvDrawer" data-id="${esc(id)}" data-tab="roster" data-tog="1" aria-controls="lvDrawer" aria-expanded="${!!u.drawer&&u.dTab==='roster'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 18.5c.4-3 2.6-4.5 5.5-4.5s5.1 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M16.5 14c2.1.2 3.8 1.4 4.2 4.5"/></svg><span>Roster</span></button><button type="button" class="btn sm fbact" data-act="lvDrawer" data-id="${esc(id)}" data-tab="menu" data-tog="1" aria-controls="lvDrawer" aria-expanded="${!!u.drawer&&u.dTab!=='roster'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>Menu</span></button>`;
   const poss=n=>/s$/i.test(n)?n+'’':n+'’s';
-  const tp=on&&u.toPrompt?`<div class="to-prompt sec" role="alert" aria-live="assertive"><div class="to-prompt-main">${evIcon('to')}<div class="to-prompt-txt"><b>Turnover! ${u.toPrompt.nextTeam?`Turn advanced to ${esc(u.toPrompt.nextTeam)}`:`End of the ${u.toPrompt.half===2?'match':'half'}`}</b><span>${esc(u.toPrompt.why)} ended ${esc(poss(u.toPrompt.prevTeam))} turn.${u.toPrompt.nextTeam?` Now <b>${esc(u.toPrompt.nextTeam)} · Turn ${int0(u.toPrompt.nextTurn)}/8</b>.`:''}</span></div></div><button type="button" class="btn sm" data-act="toPromptOff" data-id="${esc(id)}">Got it</button></div>`:'';
-  const mtabs=on?`<div class="lv-mtabs" role="tablist" aria-label="Team actions">${['h','a'].map(s=>{const X=mSide(m,s);return `<button type="button" class="btn" role="tab" data-act="lvTab" data-id="${esc(id)}" data-s="${s}" aria-pressed="${mSide_===s}" aria-selected="${mSide_===s}">${X.crest(18)}<span class="lv-mt-nm">${esc(X.name)}</span>${L.active===s?'<span class="lv-dot" title="Active turn" aria-label="Active turn"></span>':''}</button>`}).join('')}</div>`:'';
+  const tp=ed&&u.toPrompt?`<div class="to-prompt sec" role="alert" aria-live="assertive"><div class="to-prompt-main">${evIcon('to')}<div class="to-prompt-txt"><b>Turnover! ${u.toPrompt.nextTeam?`Turn advanced to ${esc(u.toPrompt.nextTeam)}`:`End of the ${u.toPrompt.half===2?'match':'half'}`}</b><span>${esc(u.toPrompt.why)} ended ${esc(poss(u.toPrompt.prevTeam))} turn.${u.toPrompt.nextTeam?` Now <b>${esc(u.toPrompt.nextTeam)} · Turn ${int0(u.toPrompt.nextTurn)}/8</b>.`:''}</span></div></div><button type="button" class="btn sm" data-act="toPromptOff" data-id="${esc(id)}">Got it</button></div>`:'';
+  const mtabs=ed?`<div class="lv-mtabs" role="tablist" aria-label="Team actions">${['h','a'].map(s=>{const X=mSide(m,s);return `<button type="button" class="btn" role="tab" data-act="lvTab" data-id="${esc(id)}" data-s="${s}" aria-pressed="${mSide_===s}" aria-selected="${mSide_===s}">${X.crest(18)}<span class="lv-mt-nm">${esc(X.name)}</span>${L.active===s?'<span class="lv-dot" title="Active turn" aria-label="Active turn"></span>':''}</button>`}).join('')}</div>`:'';
   const slideDir=u.slideDir||'';if(slideDir)u.slideDir='';
   const sideTitle=s=>{const X=mSide(m,s);if(!lfx)return tl(X.id,28);const inner=`${X.crest(28)}<span>${esc(X.name)}${X.race?` <span class="trace">(${esc(X.race)})</span>`:''}</span>`;return X.href?`<a class="tlink crh" href="${esc(X.href)}">${inner}</a>`:`<span class="tlink crh">${inner}</span>`};
-  const mQuick=on?`<div class="lv-mquick">${isCoach()?`<button type="button" class="btn lv-mq-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${ed?undoBtn('btn lv-undo'):''}<button type="button" class="btn" data-act="lvDrawer" data-id="${esc(id)}" data-tab="feed"><span>Feed${feedN?` (${feedN})`:''}</span></button>${lfx&&ed?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div>`:'';
+  const mQuick=ed?`<div class="lv-mquick">${isCoach()?`<button type="button" class="btn lv-mq-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn lv-undo')}<button type="button" class="btn" data-act="lvDrawer" data-id="${esc(id)}" data-tab="feed"><span>Feed${feedN?` (${feedN})`:''}</span></button>${lfx?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div>`:'';
   const side=s=>{const X=mSide(m,s),S_=s.toUpperCase(),ttmOk=canTtm(m,s);
     const prayers=allEv.filter(e=>e.t==='prayer'&&e.team===s);
-    const sc=mSide_===s&&slideDir?` lv-slide-${slideDir}`:'';
-    return `<section class="card lv${mSide_!==s?' m-hide':''}${sc}" data-side="${s}"><div class="row between lv-head"><h3>${sideTitle(s)}</h3><span class="row lv-badges">${liveApoChip(m,s,ed)}<span class="pill">${s==='h'?'Home':'Away'}</span></span></div>
+    const sc=!watch&&mSide_===s&&slideDir?` lv-slide-${slideDir}`:'';
+    return `<section class="card lv${watch?' lv-watch':mSide_!==s?' m-hide':''}${sc}" data-side="${s}"><div class="row between lv-head"><h3>${sideTitle(s)}</h3><span class="row lv-badges">${liveApoChip(m,s,ed)}<span class="pill">${s==='h'?'Home':'Away'}</span></span></div>
     <div class="turn lv-hud${L.active===s?' on':''}"><div class="lv-turn"><span>${L.active===s?'<b class="tnow">Their turn</b><span class="tsep"> · </span>':''}Turn <b data-mnum="lv-turn-${s}">${int0(L['turn'+S_])}</b>/8</span>${ed&&L.active===s?`<span class="row lv-tbtns"><button class="btn sm" data-act="turnBack" data-id="${esc(id)}" title="Roll back this turn (events from this turn won’t be logged)" aria-label="Previous turn">↶</button><button class="btn sm pri" data-act="endTurn" data-id="${esc(id)}">End turn</button></span>`:''}</div>${liveRrBox(m,s,ed)}</div>
     ${liveResExtra(m,s,ed)}
     ${prayers.length?`<div class="lv-prayers">${prayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">${ICO.pray} ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
@@ -637,10 +743,10 @@ function vLive(id){
     const rSides=mSide_==='a'?['a','h']:['h','a'];
     const body=dTab==='roster'?rSides.map(s=>liveRosterFold(m,s,allEv,{open:u['dRoOpen'+s.toUpperCase()]??(s===mSide_),attr:'data-lvdfold',idPre:'lvdfold',title:`${mSideName(m,s)} roster`,withCrest:true})).join(''):
       dTab==='feed'?`${loreSection(m,'live')}<section><div class="row between"><h3>Match feed</h3>${ed?undoBtn('btn sm lv-undo'):''}</div>${feedHtml}</section>`:
-      `${ed||isCoach()?`<div class="lvdraw-sec"><h4>Match actions</h4><div class="lvdraw-tools">${isCoach()?`<button type="button" class="btn pri" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${ed?undoBtn('btn lv-undo'):''}${ed?`<button type="button" class="btn" data-act="wxChange" data-id="${esc(id)}">Change weather</button><button type="button" class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="${mSide_}">${evIcon('note')}<span>Add note</span></button>`:''}${lfx&&ed?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div></div>`:''}
-      <div class="lvdraw-sec"><h4>Reference &amp; odds</h4><div class="lvdraw-tools"><button type="button" class="btn" data-act="passChart">${ICO.ball}Quick reference</button><button type="button" class="btn" data-act="oddsCalc">${ICO.dice}Odds</button></div></div>
-      <div class="lvdraw-sec"><h4>Dice roller</h4><div class="lvdraw-dice">${['d3','d6','2d6','d8','d16'].map(k=>`<button type="button" class="btn" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}</div>${ed?`<button type="button" class="btn ccas lvdraw-ccas" data-act="ev" data-id="${esc(id)}" data-k="ccas" data-s="${ccasSide}" title="Log a casualty caused by the crowd (no SPP, no turnover)">${evIcon('cas')}<span>Crowd casualty</span></button>`:''}<span class="dice">${esc(diceLast[id]||'')}</span></div>
-      ${ed?`<div class="lvdraw-danger">${lfx?'':fullTime(m)?'':`<button type="button" class="btn dng" data-act="forfeit" data-id="${esc(id)}">Forfeit…</button>`}<button type="button" class="btn dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button></div>`:''}`;
+      `${ed?`<div class="lvdraw-sec"><h4>Match actions</h4><div class="lvdraw-tools">${isCoach()?`<button type="button" class="btn pri" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn lv-undo')}<button type="button" class="btn" data-act="wxChange" data-id="${esc(id)}">Change weather</button><button type="button" class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="${mSide_}">${evIcon('note')}<span>Add note</span></button>${lfx?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div></div>`:''}
+      <div class="lvdraw-sec"><h4>Reference &amp; theme</h4><div class="lvdraw-tools"><button type="button" class="btn" data-act="passChart">${ICO.ball}Quick reference</button><button type="button" class="btn" data-act="oddsCalc">${ICO.dice}Odds</button><button type="button" class="btn lv-skin-btn${fanOn?' on':''}" data-act="lvSkin" data-id="${esc(id)}" aria-pressed="${fanOn}">⚔ ${fanOn?'Standard look':'Fantasy mode'}</button></div></div>
+      ${ed?`<div class="lvdraw-sec"><h4>Dice roller</h4><div class="lvdraw-dice">${['d3','d6','2d6','d8','d16'].map(k=>`<button type="button" class="btn" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}</div><button type="button" class="btn ccas lvdraw-ccas" data-act="ev" data-id="${esc(id)}" data-k="ccas" data-s="${ccasSide}" title="Log a casualty caused by the crowd (no SPP, no turnover)">${evIcon('cas')}<span>Crowd casualty</span></button><span class="dice">${esc(diceLast[id]||'')}</span></div>
+      <div class="lvdraw-danger">${lfx?'':fullTime(m)?'':`<button type="button" class="btn dng" data-act="forfeit" data-id="${esc(id)}">Forfeit…</button>`}<button type="button" class="btn dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button></div>`:''}`;
     drawerHtml=`<div class="lvdraw-back" data-act="lvDrawer" data-id="${esc(id)}" data-tab="close" aria-hidden="true"></div>
     <aside id="lvDrawer" class="lvdraw" role="dialog" aria-modal="true" aria-label="Match roster and menu">
       <div class="lvdraw-h"><div class="lvdraw-tabs" role="tablist"><button type="button" class="btn" role="tab" data-act="lvDrawer" data-id="${esc(id)}" data-tab="roster" aria-selected="${dTab==='roster'}">Roster</button><button type="button" class="btn" role="tab" data-act="lvDrawer" data-id="${esc(id)}" data-tab="menu" aria-selected="${dTab==='menu'}">Menu</button><button type="button" class="btn" role="tab" data-act="lvDrawer" data-id="${esc(id)}" data-tab="feed" aria-selected="${dTab==='feed'}">Feed${feedN?` (${feedN})`:''}</button></div><button type="button" class="btn lvdraw-x" data-act="lvDrawer" data-id="${esc(id)}" data-tab="close" aria-label="Close drawer">✕</button></div>
@@ -651,15 +757,23 @@ function vLive(id){
   const headSide=(s,right)=>{const X=mSide(m,s),e=X.crest(34),tag=lfx?(X.race?`<span class="trace">(${esc(X.race)})</span>`:''):raceFormTag(X.id);
     const inner=(right?'':e)+`<span class="tnn">${esc(X.name)}${tag}</span>`+(right?e:'');
     return X.href?`<a class="tn${right?' r':''}" href="${esc(X.href)}">${inner}</a>`:`<span class="tn${right?' r':''}">${inner}</span>`};
-  return `${flowBar(m,'live',`${tot.hs}–${tot.as}`,fRight)}<p class="nofl"><a href="#${lfx?'fixtures':'match-'+esc(id)}" class="btn sm back">← ${lfx?'Matches':'Match'}</a></p>
+  const backBtn=`<a href="#${lfx?'fixtures':'match-'+esc(id)}" class="btn sm back">← ${lfx?'Matches':'Match'}</a>`;
+  const skinBtn=`<button type="button" class="btn sm lv-skin-btn${fanOn?' on':''}" data-act="lvSkin" data-id="${esc(id)}" aria-pressed="${fanOn}" title="Toggle medieval Fantasy Tavern theme">⚔ ${fanOn?'Standard':'Fantasy'}</button>`;
+  const endBtn=lfx?`<button class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`;
+  const topBar=ed?`<div class="row nofl lvtop lvtools">${backBtn}${isCoach()?`<button class="btn lv-tool-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn sm lv-undo')}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="h">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<button type="button" class="btn sm ccas" data-act="ev" data-id="${esc(id)}" data-k="ccas" data-s="${ccasSide}" title="Log a casualty caused by the crowd (no SPP, no turnover)">${evIcon('cas')}<span>Crowd casualty</span></button><span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span class="row lvtop-end">${skinBtn}${endBtn}</span></div>`:`<div class="row nofl lvtop">${backBtn}<button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row lvtop-end">${skinBtn}</span></div>`;
+  const watchCtx=watch&&!lfx?(()=>{const tpCard=matchPreviewCard(m),h2=h2hCard(m);return tpCard||h2?`<details class="card sec scout-fold lv-ctx"><summary><span>Matchup, scouting &amp; head-to-head</span><span class="tiny mute">Expand</span></summary><div class="lv-ctx-in">${tpCard}${h2}</div></details>`:''})():'';
+  return `${flowBar(m,'live',`${tot.hs}–${tot.as}`,fRight)}${topBar}
   <div class="big mhead live night${lfx?' lfxhead':''}" data-mk="${lfx?'lists':kindOf(m)}"${wxk?` data-wx="${wxk}"`:''}><span class="dsc" data-sc="h">${tot.hs}</span>${headSide('h',true)}<span class="sc tbd">vs</span>${headSide('a',false)}<span class="dsc" data-sc="a">${tot.as}</span>
-  <div class="meta row" style="justify-content:center;gap:10px">${mkTag(m)}${on?'<span class="livepill">Live</span>':''}<span>${int0(L.half)===2?'2nd half':'1st half'} · casualties ${tot.hcas}–${tot.acas}${on?'':' · Finished'}</span>${wxBadge(m.pre?.weather)}${stBadge(m.pre?.stadium)}${ed?`<button class="btn sm" data-act="wxChange" data-id="${esc(id)}">Change weather</button>`:''}</div></div>
+  <div class="meta row" style="justify-content:center;gap:8px">${mkTag(m)}${on?'<span class="livepill">Live</span>':''}<span>${int0(L.half)===2?'2nd half':'1st half'} · casualties ${tot.hcas}–${tot.acas}${on?'':' · Finished'}</span>${wxBadge(m.pre?.weather)}${stBadge(m.pre?.stadium)}${ed?`<button class="btn sm" data-act="wxChange" data-id="${esc(id)}">Change weather</button>`:''}</div></div>
+  ${watch?liveMatchInfoStrip(m):''}
   ${ed?kickPrompt(m,allEv):''}${ed?turnPrompt(m):''}${tp}${mtabs}
-  ${ed?`<div class="row sec lvtools">${isCoach()?`<button class="btn lv-tool-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn sm lv-undo')}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="h">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart">${ICO.ball}Quick reference</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<button type="button" class="btn sm ccas" data-act="ev" data-id="${esc(id)}" data-k="ccas" data-s="${ccasSide}" title="Log a casualty caused by the crowd (no SPP, no turnover)">${evIcon('cas')}<span>Crowd casualty</span></button><span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span style="flex:1"></span>${lfx?`<button class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`}</div>`:''}
-  ${on?`<div class="grid g2 sec lvgrid">${side('h')}${side('a')}</div>`:''}
-  <div class="grid g2 sec feedlore${on?' lv-on':''}"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
+  ${on?`<div class="grid g2 sec lvgrid${watch?' lv-watch':''}">${side('h')}${side('a')}</div>`:''}
+  ${watch||(!on&&list.length)?matchTimelineCard(m,{live:true}):''}
+  ${watch||(!on&&list.length)?liveStatsCard(m,list):''}
+  <div class="grid g2 sec feedlore${on?' lv-on':''}${watch?' lv-watch':''}"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
   ${feedHtml}</section>
   ${loreSection(m,'live')}</div>
+  ${watchCtx}
   ${!canAnyMatch(m)&&on?'<p class="tiny mute sec">You’re watching. This page updates by itself as the coaches log the game.</p>':''}${drawerHtml}`;
 }
 const isLiveRoute=r=>r.v==='live'||(r.v==='lfx'&&lfxLive(S.lfx.get(r.id)));
@@ -959,7 +1073,7 @@ function loreSection(m,where){   // the lore log: what happened, in words and pi
   const tm=e=>e.at?new Date(num(e.at)).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
   return `<section class="lore${where==='match'?' sec':''}"><div class="row between"><h3>${LORE_ICON}Lore log</h3>${add?`<button class="btn sm pri" data-act="loreAdd" data-id="${esc(m.id)}">Add to the lore</button>`:''}</div>
   ${items.length?`<div class="lorelist">${items.slice().reverse().map(e=>{const pics=Array.isArray(e.pics)?e.pics:[],h=int0(e.half),tn=int0(e.turn);return `<article class="card loreit">
-    <div class="row between"><span class="tiny mute">${h?`<span class="pill gold lore-turn">H${h} · ${tn?`T${tn}`:'KO'}</span>`:''}${esc(e.name||'')}${h?` · half ${h}${tn?`, turn ${tn}`:''}`:''}${tm(e)?' · '+esc(tm(e)):''}</span>${isAdm()||e.by===S.me.id?`<button class="btn sm ghost" data-act="loreDel" data-id="${esc(m.id)}" data-i="${esc(e.id)}">Delete</button>`:''}</div>
+    <div class="row between"><span class="tiny mute">${h?`<span class="pill gold lore-turn">H${h} · ${tn?`T${tn}`:'KO'}</span>`:''}${esc(e.name||'')}${h?` · half ${h}${tn?`, turn ${tn}`:''}`:''}${tm(e)?' · '+esc(tm(e)):''}</span>${isAdm()||(isCoach()&&!!S.me.id&&e.by===S.me.id)?`<button class="btn sm ghost" data-act="loreDel" data-id="${esc(m.id)}" data-i="${esc(e.id)}">Delete</button>`:''}</div>
     ${e.text?`<div class="ntext">${paras(e.text)}</div>`:''}
     ${pics.length?`<div class="ngal">${pics.map(id=>`<button type="button" class="ngb" data-act="picView" data-id="${esc(id)}" aria-label="Show picture larger">${picImg(id)}</button>`).join('')}</div>`:''}</article>`}).join('')}</div>`
   :`<div class="empty" style="margin-top:10px">${where==='live'?`No lore yet.${add?' Write what happened and add pictures, for anyone following the game.':''}`:'No lore was written during this match.'}</div>`}</section>`;
@@ -1158,7 +1272,7 @@ function vPost(id){
   if(m.post&&m.post.done){const p=m.post;return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Post-game: done</h2><div class="card sec small">${['h','a'].map(s=>`<p class="tl2" style="flex-wrap:wrap">${crest(T(tidOf(m,s)),22)}<b>${esc(tname(tidOf(m,s)))}</b>${raceTag(tidOf(m,s))}: winnings ${fmtK(s==='h'?m.winH:m.winA)}${p.fans?.[s]?`, dedicated fans ${sign(p.fans[s])}`:''}${p.em?.[s]?`, ${esc(EMN[p.em[s].out]||'')}${p.em[s].loss?` (−${fmtK(p.em[s].loss)})`:''}`:''}.</p>`).join('')}<p class="mute">Recorded ${esc(new Date(p.at).toLocaleString())}. Change anything else by hand on the team pages.</p></div>`}
   if(!EV.ready&&!(m.status==='played'))return '<p class="mute">Loading the match…</p>';
   const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),ed=canMatch(m),dis=ed?'':' disabled',src=D.src,u=postUi[m.id]||(postUi[m.id]={}),c_=cfg();
-  const num_=(k,v,a='')=>`<input id="po-${k}" type="number" min="0" data-po="${k}" value="${esc(v)}" style="max-width:110px"${dis}${a}>`;
+  const num_=(k,v,a='')=>ed?`<input id="po-${k}" type="number" min="0" data-po="${k}" value="${esc(v)}" style="max-width:110px"${dis}${a}>`:`<span class="ro-val">${int0(v)}</span>`;
   const team=s=>esc(tname(tidOf(m,s)));
   const matchSpp=p=>{const st=src.stats[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;if(O.pen&&tidOf(m,D.conc==='home'?'h':'a')===p.teamId)return 0;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land};
   const already=m.status==='played'?(p=>{const st=(m.stats||{})[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land+int0(st.mvp)*c_.spp.mvp}):()=>0;
@@ -1179,8 +1293,9 @@ function vPost(id){
       const hits=['td','cas','cp','int','ttm','land'].filter(k=>int0(mSt[k])).map(k=>`${int0(mSt[k])} ${SH[k]}`).join(', ');
       const injs=injMap.get(pid)||[],dead=pDead(p)||injs.includes('dead'),mng=!dead&&(injs.some(k=>MNG_KINDS.has(k))||pst(pid).mng);
       const sk=skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]));
-      return `<label class="plr mvp-r${inWin?' mvp-win':on?' on':''}${lk?' lk':''}${cap?' mvp-cap':''}${dead||mng?' dim':''}" data-pid="${esc(pid)}"${cap?' title="Maximum 6 players nominated — untick another player first"':''}><input type="checkbox" data-nom="${s}" value="${esc(pid)}"${on?' checked':''}${lk||cap?' disabled':dis} aria-label="Nominate #${esc(p.num??'')} ${esc(p.name||'Player')} (${esc(p.pos||'')})"><span class="pln">${esc(p.num??'')}</span><span class="plm"><span class="mvp-nm"><b>${esc(p.name||'Unnamed')}</b>${on&&ni<6?` <span class="pill" title="D6 number ${ni+1}">D6: ${ni+1}</span>`:''}${inWin?' <span class="pill gold">MVP</span>':''}</span><span class="plp">${esc(p.pos||'Position not set')}${hits?` · <span class="mvp-hits">${hits}</span>`:''}${p.journeyman?' <span class="pill gold">Journeyman</span>':''}${dead?' <span class="pill red">Dead</span>':mng?' <span class="pill red">MNG</span>':''}</span></span><span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}<span class="spp" title="Unspent SPP${gSpp?` (incl. +${gSpp} this game)`:''}"><i>SPP</i>${sppNow}</span></span>${sk?`<span class="plsk">${sk}</span>`:''}</label>`};
-    return `${lk?'':`<p class="tiny mute" style="margin:0">Pick up to 6 players, then roll D6 or enter real dice.${n===2?' The opponent conceded, so this team gets two MVPs.':''}</p>`}
+      const inner=`${ed?`<input type="checkbox" data-nom="${s}" value="${esc(pid)}"${on?' checked':''}${lk||cap?' disabled':dis} aria-label="Nominate #${esc(p.num??'')} ${esc(p.name||'Player')} (${esc(p.pos||'')})">`:''}<span class="pln">${esc(p.num??'')}</span><span class="plm"><span class="mvp-nm"><b>${esc(p.name||'Unnamed')}</b>${on&&ni<6?` <span class="pill" title="D6 number ${ni+1}">D6: ${ni+1}</span>`:''}${inWin?' <span class="pill gold">MVP</span>':''}</span><span class="plp">${esc(p.pos||'Position not set')}${hits?` · <span class="mvp-hits">${hits}</span>`:''}${p.journeyman?' <span class="pill gold">Journeyman</span>':''}${dead?' <span class="pill red">Dead</span>':mng?' <span class="pill red">MNG</span>':''}</span></span><span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}<span class="spp" title="Unspent SPP${gSpp?` (incl. +${gSpp} this game)`:''}"><i>SPP</i>${sppNow}</span></span>${sk?`<span class="plsk">${sk}</span>`:''}`;
+      return ed?`<label class="plr mvp-r${inWin?' mvp-win':on?' on':''}${lk?' lk':''}${cap?' mvp-cap':''}${dead||mng?' dim':''}" data-pid="${esc(pid)}"${cap?' title="Maximum 6 players nominated — untick another player first"':''}>${inner}</label>`:`<div class="plr${inWin?' mvp-win':on?' on':''}${dead||mng?' dim':''}" data-pid="${esc(pid)}">${inner}</div>`};
+    return `${lk?'':`<p class="tiny mute" style="margin:0">${ed?`Pick up to 6 players, then roll D6 or enter real dice.${n===2?' The opponent conceded, so this team gets two MVPs.':''}`:`Waiting for the coach to nominate players and roll for MVP.${n===2?' This team gets two MVPs.':''}`}</p>`}
     <details class="plfold mvpfold" id="mvpfold-${s}" data-mvpfold="${s}"${u['mvpOpen'+S_]?' open':''}><summary><h4>Roster &amp; nominees</h4><span class="plfold-sum"><span class="pill${noms.length?' grn':''}">${noms.length}/6 nominated</span><span class="pill">${parts.length} played</span></span></summary>
     <div class="plist" role="group" aria-label="MVP nominations for ${team(s)}">${parts.map(rowHtml).join('')}</div></details>
     ${!lk&&noms.length?`<div class="mvp-chips" aria-label="Nominated players">${noms.map((pid,i)=>{const p=P(pid);return `<span class="mvp-chip"><span class="pill" title="D6 number ${i+1}">${i+1}</span><b>#${esc(p.num??'')} ${esc(p.name||'?')}</b>${p.pos?`<span class="mvp-cpos">${esc(p.pos)}</span>`:''}</span>`}).join('')}</div>`:''}
@@ -1195,7 +1310,7 @@ function vPost(id){
     if(!E)return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><span class="tiny mute">${COIN}${fmtK(O['tr'+s])} · under 100k, no roll</span></div></div>`;
     const band=E.col===5?'600k+':`${100*(E.col+1)}k–${100*(E.col+1)+95}k`;
     return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><span class="tiny mute">${COIN}<b>${fmtK(E.base)}</b> (${band})</span></div>
-    <div class="po-srow-ctrl">${rollSel('em'+S_,'d6')} ${E.out?`<b class="small">${EMN[E.out]}</b>`:''}${E.out&&E.out!=='av'?`<span class="small">${E.loss==null?'Roll to see how much is lost.':`Loses <b>${fmtK(E.loss)}</b>.`}</span>`:''}</div>
+    <div class="po-srow-ctrl">${rollSel('em'+S_,'d6')} ${E.out?`<b class="small">${EMN[E.out]}</b>`:''}${E.out&&E.out!=='av'?`<span class="small">${E.loss==null?(ed?'Roll to see how much is lost.':'Waiting for loss roll.'):`Loses <b>${fmtK(E.loss)}</b>.`}</span>`:''}</div>
     ${E.out==='mi'?`<div class="po-srow-ctrl small">Lose D3 × 10k: ${rollSel('emSub'+S_,'d3')}</div>`:E.out==='ca'?`<div class="po-srow-ctrl small">Keep 2D6 × 10k: ${rollSel('emSub'+S_,'2d6')}</div>`:''}</div>`};
   const adv=s=>{const list=Object.keys(src.stats).map(P).filter(p=>p&&p.teamId===tidOf(m,s)),mv=D['mvp'+s.toUpperCase()];
     const must=list.filter(p=>pSppFree(p)-already(p)+matchSpp(p)+(mv.includes(p.id)?c_.spp.mvp:0)>=num((c_.adv.rc||[])[Math.min((p.adv||[]).length,5)]));
@@ -1206,26 +1321,28 @@ function vPost(id){
     const badge=ob.done?'<span class="pill grn">✓ Achieved</span>':ob.hidden?`<span class="pill">${ICO.lock} Hidden</span>`:'<span class="pill gold">Revealed</span>';
     return `<div class="po-obj-card${ob.done?' done':''}"><div class="po-obj-h"><span class="tgn">${crest(T(tid),20)}${team(s)}</span>${badge}</div><div class="po-obj-body">${seeObj?`<b>${esc(ob.name)}</b>${ob.desc?`<div class="tiny mute" style="margin-top:2px">${esc(ob.desc)}</div>`:''}`:`<p class="tiny mute" style="margin:0">${ICO.lock} Hidden until revealed by ${team(s)}.</p>`}</div>${ed&&canObj?`<div class="po-obj-act"><button type="button" class="btn sm" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="vis">${ob.hidden?'Reveal':'Hide'}</button><button type="button" class="btn sm${ob.done?' pri':''}" data-act="objToggle" data-id="${esc(id)}" data-k="${s}" data-m="done">${ob.done?'✓ Achieved':'Achieved'}</button></div>`:''}</div>`;
   }).filter(Boolean).join('');
-  const postObjCard=objCards?`<section class="card sec po-objs"><h3>Secret objectives</h3><p class="tiny mute" style="margin:-4px 0 8px">Reveal your secret objective and mark whether it was achieved before saving the match.</p><div class="po-obj-grid">${objCards}</div></section>`:'';
-  const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()?' (re-rolls cost double now)':''}, hire any journeymen you want to keep, and temporarily retire players if needed.</p>${adv('h')}${adv('a')}
-   ${(()=>{const J=jmOf(id);return J.length?`<div class="jmkeep"><p class="small" style="margin:8px 0 4px"><b>Journeymen:</b> tick the ones to hire permanently, for their current value (Loner goes). The others leave the team when you save.</p>${J.map(p=>`<label class="c small"><input type="checkbox" data-jmkeep="${esc(p.id)}"${(D.keepJ||[]).includes(p.id)?' checked':''}${dis}><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · hire for ${fmtK(pValue(p))}</span></label>`).join('')}</div>`:''})()}
-   <label class="c small" style="margin-top:4px"><input type="checkbox" data-po="clearInd"${D.clearInd?' checked':''}${dis}> Clear both teams' inducements (they last one game)</label>`;
+  const postObjCard=objCards?`<section class="card sec po-objs"><h3>Secret objectives</h3><p class="tiny mute" style="margin:-4px 0 8px">${ed?'Reveal your secret objective and mark whether it was achieved before saving the match.':'Secret objectives drawn for this match (shown once revealed).'}</p><div class="po-obj-grid">${objCards}</div></section>`:'';
+  const advH=adv('h'),advA=adv('a'),jmL=jmOf(id);
+  const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()?' (re-rolls cost double now)':''}, hire any journeymen you want to keep, and temporarily retire players if needed.</p>${advH}${advA}
+   ${jmL.length?`<div class="jmkeep"><p class="small" style="margin:8px 0 4px"><b>Journeymen:</b> ${ed?'tick the ones to hire permanently, for their current value (Loner goes). The others leave the team when you save.':'journeymen eligible to be hired permanently after this match.'}</p>${jmL.map(p=>ed?`<label class="c small"><input type="checkbox" data-jmkeep="${esc(p.id)}"${(D.keepJ||[]).includes(p.id)?' checked':''}${dis}><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · hire for ${fmtK(pValue(p))}</span></label>`:`<div class="c small"><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · ${fmtK(pValue(p))}${(D.keepJ||[]).includes(p.id)?' <span class="pill grn">Hired</span>':''}</span></div>`).join('')}</div>`:''}
+   ${ed?`<label class="c small" style="margin-top:4px"><input type="checkbox" data-po="clearInd"${D.clearInd?' checked':''}${dis}> Clear both teams' inducements (they last one game)</label>`:''}`;
   return `${flowBar(m,'post',`${int0(D.hs)}–${int0(D.as)}`)}<div class="postpage">
-  <p class="nofl po-top"><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p>
+  <div class="po-head nofl"><div class="row po-head-l"><a href="#match-${esc(id)}" class="btn sm back">← Match</a><h2 class="crh">Post-game: ${crest(T(m.home),26)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),26)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2></div><span class="mute small">${src.kind==='live'?'Filled in from the live match':src.kind==='report'?'Filled in from the match report':ed?'No live data: enter the score below':'No live data yet'}</span></div>
   ${mPhase(m)==='post'&&canMatch(m)?`<div class="note small row between postnote"><span>The live match has ended, so nothing more can be logged.</span><button class="btn sm" data-act="backToLive" data-id="${esc(id)}">Back to the live match</button></div>`:''}
-  <div class="po-head nofl"><h2 class="crh">Post-game: ${crest(T(m.home),28)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),28)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2><span class="mute small">${src.kind==='live'?'Filled in from the live match':src.kind==='report'?'Filled in from the match report':'No live data: enter the score below'}</span></div>
   <section class="card sec"><h3>1. Outcome</h3>
    <div class="po-out">
     <div class="tgrid"><span></span><span class="tgh">Touchdowns</span><span class="tgh">Casualties caused</span>
      ${['h','a'].map(s=>`<span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span>${num_(s+'s',D[s+'s'],` aria-label="${team(s)} touchdowns"`)}${num_(s+'cas',D[s+'cas'],` aria-label="${team(s)} casualties caused"`)}`).join('')}</div>
     <div class="po-out-meta">
-     <label class="f">Date played<input id="po-date" type="date" data-po="date" value="${esc(D.date)}"${dis}></label>
-     <label class="f">Did a team concede?<select id="po-conc" data-po="conc"${dis}><option value="">No</option><option value="home"${D.conc==='home'?' selected':''}>${team('h')} conceded</option><option value="away"${D.conc==='away'?' selected':''}>${team('a')} conceded</option></select></label>
+     ${ed?`<label class="f">Date played<input id="po-date" type="date" data-po="date" value="${esc(D.date)}"${dis}></label>
+     <label class="f">Did a team concede?<select id="po-conc" data-po="conc"${dis}><option value="">No</option><option value="home"${D.conc==='home'?' selected':''}>${team('h')} conceded</option><option value="away"${D.conc==='away'?' selected':''}>${team('a')} conceded</option></select></label>`
+     :`<div class="f"><span class="tiny mute">Date played</span><span class="ro-val">${esc(D.date?fmtDate(D.date):'—')}</span></div>
+     <div class="f"><span class="tiny mute">Conceded</span><span class="ro-val">${D.conc==='home'?team('h')+' conceded':D.conc==='away'?team('a')+' conceded':'No'}</span></div>`}
     </div>
    </div>
    ${D.conc||pr?`<div class="po-out-extra">
-    ${D.conc?`<label class="c"><input type="checkbox" id="po-concFree" data-po="concFree"${D.concFree?' checked':''}${dis}> Conceded without penalty (couldn't put three players on the line of scrimmage)</label>`:''}
-    ${pr?`<label class="f" style="max-width:340px">Drawn playoff game: who advances?<select id="po-winner" data-po="winner"${dis}><option value="">Choose</option><option value="${esc(m.home)}"${D.winner===m.home?' selected':''}>${team('h')}</option><option value="${esc(m.away)}"${D.winner===m.away?' selected':''}>${team('a')}</option></select></label>`:''}
+    ${D.conc?(ed?`<label class="c"><input type="checkbox" id="po-concFree" data-po="concFree"${D.concFree?' checked':''}${dis}> Conceded without penalty (couldn't put three players on the line of scrimmage)</label>`:(D.concFree?'<p class="small mute" style="margin:0">Conceded without penalty (couldn\'t put three players on the line of scrimmage).</p>':'')):''}
+    ${pr?(ed?`<label class="f" style="max-width:340px">Drawn playoff game: who advances?<select id="po-winner" data-po="winner"${dis}><option value="">Choose</option><option value="${esc(m.home)}"${D.winner===m.home?' selected':''}>${team('h')}</option><option value="${esc(m.away)}"${D.winner===m.away?' selected':''}>${team('a')}</option></select></label>`:`<div class="small">Playoff tie-break winner: <b>${D.winner?esc(tname(D.winner)):'Not decided yet'}</b></div>`):''}
     ${D.conc&&O.pen?`<p class="note small" style="margin:0">Conceding: the winner takes it 2–0 (or more if they had already scored more). The conceding team gets no winnings, loses the SPP its players earned this game, loses D3 dedicated fans, and each of its players with three or more advancements rolls a D6: on 1–3 they leave the team. Do those player rolls and remove anyone who leaves on the team page.</p>`:''}
    </div>`:''}</section>
   ${postObjCard}
@@ -1235,12 +1352,12 @@ function vPost(id){
    <div class="po-win fr">
     ${['h','a'].map(s=>`<div class="po-win-row"><span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span><div class="po-win-amt"><b>${COIN}${fmtK(O.win[s].k)}</b><span>${esc(O.win[s].f)}</span></div></div>`).join('')}
    </div>
-   ${!O.winD3?'<p class="small err" style="margin:8px 0 0">Roll the shared D3 for friendly winnings.</p>':''}`
+   ${!O.winD3?(ed?'<p class="small err" style="margin:8px 0 0">Roll the shared D3 for friendly winnings.</p>':'<p class="small mute" style="margin:8px 0 0">Waiting for the shared D3 winnings roll.</p>'):''}`
    :`<div class="po-win${O.pen?' no-stall':''}">
     <span></span><span class="po-win-h">Fan factor (DF + D3)</span>${O.pen?'':'<span class="po-win-h">Stalling</span>'}<span class="po-win-h r">Winnings</span>
-    ${['h','a'].map(s=>`<div class="po-win-row"><span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span><div class="po-win-ff">${rollSel('ff'+s.toUpperCase(),'ff')}</div>${O.pen?'':`<div class="po-win-st"><label class="c small" title="A ${team(s)} player was Stalling"><input type="checkbox" data-po="stall${s.toUpperCase()}"${D['stall'+s.toUpperCase()]?' checked':''}${dis} aria-label="A ${team(s)} player was Stalling"> Player stalled</label></div>`}<div class="po-win-amt"><b>${COIN}${fmtK(O.win[s].k)}</b><span>${esc(O.win[s].f)}</span></div></div>`).join('')}
+    ${['h','a'].map(s=>`<div class="po-win-row"><span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span><div class="po-win-ff">${rollSel('ff'+s.toUpperCase(),'ff')}</div>${O.pen?'':`<div class="po-win-st">${ed?`<label class="c small" title="A ${team(s)} player was Stalling"><input type="checkbox" data-po="stall${s.toUpperCase()}"${D['stall'+s.toUpperCase()]?' checked':''}${dis} aria-label="A ${team(s)} player was Stalling"> Player stalled</label>`:`<span class="small mute">${D['stall'+s.toUpperCase()]?'Player stalled':'No stalling'}</span>`}</div>`}<div class="po-win-amt"><b>${COIN}${fmtK(O.win[s].k)}</b><span>${esc(O.win[s].f)}</span></div></div>`).join('')}
    </div>
-   ${!int0(D.ffH)||!int0(D.ffA)?'<p class="small err" style="margin:8px 0 0">Roll both fan factors (dedicated fans + D3; usually done in the pre-game).</p>':''}`}</section>
+   ${!int0(D.ffH)||!int0(D.ffA)?(ed?'<p class="small err" style="margin:8px 0 0">Roll both fan factors (dedicated fans + D3; usually done in the pre-game).</p>':'<p class="small mute" style="margin:8px 0 0">Waiting for both fan factor rolls.</p>'):''}`}</section>
   ${O.isFr?'<section class="card sec"><h3>3. MVP</h3><p class="small mute" style="margin:0">Friendly games do not have an MVP roll.</p></section>':`<div class="grid g2 sec po-mvpg">${['h','a'].map(s=>`<section class="card"><h3 class="crh">3. MVP: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${mvpBlock(s)}</section>`).join('')}</div>`}
   <div class="grid g2 sec"><section class="card"><h3>4. Dedicated fans</h3><div class="po-split">${fanRow('h')}${fanRow('a')}</div></section><section class="card"><h3>5. Expensive mistakes</h3><div class="po-split">${emRow('h')}${emRow('a')}</div></section></div>
   ${ed?`<div class="grid g2 sec"><section class="card">${afterBody}</section><section class="card po-story"><h3>7. Match story <span class="mute small" style="font-weight:500">(optional)</span></h3>
@@ -1248,7 +1365,7 @@ function vPost(id){
    <div class="fields"><label class="f full">Headline<input id="po-storyTitle" data-story="storyTitle" maxlength="120" value="${esc(D.storyTitle||'')}" placeholder="e.g. ${esc(tname(m.home))} and ${esc(tname(m.away))} trade blows in the rain"></label>
    <label class="f full">The story<textarea id="po-storyText" data-story="storyText" maxlength="6000" rows="3" placeholder="Match highlights, big plays, casualties…">${esc(D.storyText||'')}</textarea></label>
    <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple data-storypics hidden></label> <span class="tiny mute">Up to ${MAXPICS}.</span> <span class="small" id="poPicMsg">${esc(D.picMsg||'')}</span>
-   <div class="thumbs">${(D.pics||[]).map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-act="poPicDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove picture">✕</button></span>`).join('')}</div></div></div></section></div>`:`<section class="card sec">${afterBody}</section>`}
+   <div class="thumbs">${(D.pics||[]).map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-act="poPicDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove picture">✕</button></span>`).join('')}</div></div></div></section></div>`:(advH||advA||jmL.length?`<section class="card sec">${afterBody}</section>`:'')}
   </div>${ed?`<div class="row sec flowact"><button class="btn pri" data-act="postSave" data-id="${esc(id)}">Save result and post-game</button><a class="btn ghost" href="#match-${esc(id)}">Cancel</a></div>`:'<p class="tiny mute sec">You’re watching the post-game live. Rolls and selections update automatically.</p>'}
   <p class="tiny mute sec" style="margin-top:10px">${O.isFr?'Post-game steps follow the friendly game house rule: winnings are one shared D3 × 10k + 10k for both teams (+10k for the winner, not tied to fan factor) and there is no MVP roll; dedicated fans and expensive mistakes follow the Third Season league rules.':'Post-game steps follow the Third Season league rules: winnings are (fan attendance ÷ 2 + touchdowns + 1 if nobody stalled) × 10k; dedicated fans change on a D6 after a win or loss; expensive mistakes apply from 100k in the treasury.'}</p>`;
 }
@@ -1353,12 +1470,13 @@ const MD_ACT={
     const m=MA(id);if(id&&m&&canAnyMatch(m)&&isAnyLive(id)){const L=m.live||{},s=L.active||'h';put('matches/'+id+'/events',uid(),{t:'dice',text:txt,team:s,half:int0(L.half)||1,turn:int0(L['turn'+s.toUpperCase()]),at:Date.now(),by:S.me.id||''}).catch(fail)}},
   ev:(id,el)=>evForm(id,el.dataset.k,el.dataset.s),
   lvTab(id,el){const u=liveUi[id]||(liveUi[id]={}),next=el.dataset.s==='a'?'a':'h';if(u.mSide&&u.mSide!==next)u.slideDir=next==='a'?'l':'r';u.mSide=next;schedule()},
+  lvSkin(){const next=lvFantasyOn()?'':'fantasy';try{if(next)localStorage.setItem('bb.lvskin',next);else localStorage.removeItem('bb.lvskin')}catch{}if(next)loadFantasyFonts();schedule();toast(next?'Fantasy Tavern mode enabled!':'Standard layout restored.')},
   lvDrawer(id,el){const u=liveUi[id]||(liveUi[id]={}),tab=el.dataset.tab||'close';
     const closeSmooth=()=>{const d=$('#lvDrawer'),b=document.querySelector('.lvdraw-back');if(d&&!calmMotion()){d.classList.add('closing');b?.classList.add('closing');setTimeout(()=>{u.drawer=false;schedule()},120);return}u.drawer=false;schedule()};
     if(tab==='close'){closeSmooth();return}
     if(el.dataset.tog&&u.drawer&&u.dTab===tab){closeSmooth();return}
     u.drawer=true;u.dTab=tab;
-    if(tab==='roster'){const m=MA(id),L=m?.live||{},canS=s=>isLfx(m)?(mSide(m,s).L?.ownerId===S.me.id):canTeam(tidOf(m,s)),ms=u.mSide||L.active||(!canS('h')&&canS('a')?'a':'h');u.dRoOpenH=ms==='h';u.dRoOpenA=ms==='a'}
+    if(tab==='roster'){const m=MA(id),L=m?.live||{},canS=s=>isLfx(m)?(!!S.me.id&&mSide(m,s).L?.ownerId===S.me.id):canTeam(tidOf(m,s)),ms=u.mSide||L.active||(!canS('h')&&canS('a')?'a':'h');u.dRoOpenH=ms==='h';u.dRoOpenA=ms==='a'}
     schedule()},
   toPromptOff(id){if(liveUi[id]){liveUi[id].toPrompt=null;schedule()}},
   async turnover(id,el){const m=MA(id);if(!isAnyLive(id))return;const L=m.live||{},s=el.dataset.s==='a'?'a':'h';if(L.active!==s)return toast(`It isn't ${mSideName(m,s)}'s turn.`);
@@ -1505,7 +1623,7 @@ const MD_ACT={
   postSave:id=>postSave(id),
 };
 const isLive=id=>mPhase(M(id))==='live';
-const MD_PERM={backToLive:id=>canMatch(M(id))&&mPhase(M(id))==='post',poPicDel:id=>canMatch(M(id)),preWx:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preStRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preObjRoll:(id,el)=>{const m=M(id);return canMatch(m)&&mPhase(m)==='pre'&&canTeam(tidOf(m,el.dataset.k))},objToggle:(id,el)=>{const m=M(id);return canMatch(m)&&!(m?.post&&m.post.done)&&canTeam(tidOf(m,el.dataset.k))},preReset:()=>adminUI(),wxChange:id=>canAnyMatch(MA(id))&&isAnyLive(id),kickoff:id=>canAnyMatch(MA(id))&&isAnyLive(id),preRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preInd:(id,el)=>{const m=M(id);return canMatch(m)&&canTeam(tidOf(m,el.dataset.k))},savePre:id=>canMatch(M(id))&&mPhase(M(id))==='pre',cancelPre:id=>canMatch(M(id))&&preOn(M(id)),startLive:id=>canMatch(M(id))&&['pre','live'].includes(mPhase(M(id))),dice:()=>true,lvTab:()=>true,lvDrawer:()=>true,toPromptOff:()=>true,ev:id=>canAnyMatch(MA(id))&&isAnyLive(id),turnover:id=>canAnyMatch(MA(id))&&isAnyLive(id),evDel:id=>canAnyMatch(MA(id))&&isAnyLive(id),lvUndo:id=>canAnyMatch(MA(id))&&isAnyLive(id),endTurn:id=>canAnyMatch(MA(id))&&isAnyLive(id),turnBack:id=>canAnyMatch(MA(id))&&isAnyLive(id),half:id=>canAnyMatch(MA(id))&&isAnyLive(id),rrUse:id=>canAnyMatch(MA(id))&&isAnyLive(id),rrAdd:id=>canAnyMatch(MA(id))&&isAnyLive(id),apoTog:id=>canAnyMatch(MA(id))&&isAnyLive(id),bribeUse:id=>canAnyMatch(MA(id))&&isAnyLive(id),endLive:id=>canMatch(M(id))&&['live','post'].includes(mPhase(M(id))),forfeit:id=>canMatch(M(id))&&isLive(id),addJourney:id=>canMatch(M(id))&&mPhase(M(id))==='pre',loreAdd:id=>{const m=MA(id);return isCoach()&&(m?.status==='played'||(isLfx(m)?lfxLive(m):['live','post'].includes(mPhase(m))))},loreDel:(id,el)=>{const e=EV.list.get(el.dataset.i);return !!e&&(isAdm()||e.by===S.me.id)},tlEdit:()=>isCoach(),tlLore:id=>{const m=MA(id);return isCoach()&&(m?.status==='played'||(isLfx(m)?lfxLive(m):['live','post'].includes(mPhase(m))))},cancelLive:id=>{const m=MA(id);return canAnyMatch(m)&&(isLfx(m)?lfxLive(m):mPhase(m)!=='done')},poRoll:(id,el)=>canMatch(M(id))&&mPhase(M(id))!=='done'&&ownRoll(M(id),el.dataset.k),poReset:()=>adminUI(),mvpRoll:id=>canMatch(M(id))&&kindOf(M(id))!=='friendly',mvpEnter:id=>canMatch(M(id))&&kindOf(M(id))!=='friendly',mvpClear:()=>adminUI(),ffRoll:id=>canMatch(M(id)),postSave:id=>canMatch(M(id))};
+const MD_PERM={backToLive:id=>canMatch(M(id))&&mPhase(M(id))==='post',poPicDel:id=>canMatch(M(id)),preWx:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preStRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preObjRoll:(id,el)=>{const m=M(id);return canMatch(m)&&mPhase(m)==='pre'&&canTeam(tidOf(m,el.dataset.k))},objToggle:(id,el)=>{const m=M(id);return canMatch(m)&&!(m?.post&&m.post.done)&&canTeam(tidOf(m,el.dataset.k))},preReset:()=>adminUI(),wxChange:id=>canAnyMatch(MA(id))&&isAnyLive(id),kickoff:id=>canAnyMatch(MA(id))&&isAnyLive(id),preRoll:id=>canMatch(M(id))&&mPhase(M(id))==='pre',preInd:(id,el)=>{const m=M(id);return canMatch(m)&&canTeam(tidOf(m,el.dataset.k))},savePre:id=>canMatch(M(id))&&mPhase(M(id))==='pre',cancelPre:id=>canMatch(M(id))&&preOn(M(id)),startLive:id=>canMatch(M(id))&&['pre','live'].includes(mPhase(M(id))),dice:()=>true,lvTab:()=>true,lvSkin:()=>true,lvDrawer:()=>true,toPromptOff:()=>true,ev:id=>canAnyMatch(MA(id))&&isAnyLive(id),turnover:id=>canAnyMatch(MA(id))&&isAnyLive(id),evDel:id=>canAnyMatch(MA(id))&&isAnyLive(id),lvUndo:id=>canAnyMatch(MA(id))&&isAnyLive(id),endTurn:id=>canAnyMatch(MA(id))&&isAnyLive(id),turnBack:id=>canAnyMatch(MA(id))&&isAnyLive(id),half:id=>canAnyMatch(MA(id))&&isAnyLive(id),rrUse:id=>canAnyMatch(MA(id))&&isAnyLive(id),rrAdd:id=>canAnyMatch(MA(id))&&isAnyLive(id),apoTog:id=>canAnyMatch(MA(id))&&isAnyLive(id),bribeUse:id=>canAnyMatch(MA(id))&&isAnyLive(id),endLive:id=>canMatch(M(id))&&['live','post'].includes(mPhase(M(id))),forfeit:id=>canMatch(M(id))&&isLive(id),addJourney:id=>canMatch(M(id))&&mPhase(M(id))==='pre',loreAdd:id=>{const m=MA(id);return isCoach()&&(m?.status==='played'||(isLfx(m)?lfxLive(m):['live','post'].includes(mPhase(m))))},loreDel:(id,el)=>{const e=EV.list.get(el.dataset.i);return !!e&&(isAdm()||(isCoach()&&!!S.me.id&&e.by===S.me.id))},tlEdit:()=>isCoach(),tlLore:id=>{const m=MA(id);return isCoach()&&(m?.status==='played'||(isLfx(m)?lfxLive(m):['live','post'].includes(mPhase(m))))},cancelLive:id=>{const m=MA(id);return canAnyMatch(m)&&(isLfx(m)?lfxLive(m):mPhase(m)!=='done')},poRoll:(id,el)=>canMatch(M(id))&&mPhase(M(id))!=='done'&&ownRoll(M(id),el.dataset.k),poReset:()=>adminUI(),mvpRoll:id=>canMatch(M(id))&&kindOf(M(id))!=='friendly',mvpEnter:id=>canMatch(M(id))&&kindOf(M(id))!=='friendly',mvpClear:()=>adminUI(),ffRoll:id=>canMatch(M(id)),postSave:id=>canMatch(M(id))};
 function liveBanner(){
   const lv=[...S.data.matches.values()].filter(m=>m.live&&m.live.on&&T(m.home)&&T(m.away));
   const lfxLv=[...S.lfx.values()].filter(lfxLive);

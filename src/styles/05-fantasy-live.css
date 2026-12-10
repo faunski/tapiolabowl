@@ -1,0 +1,655 @@
+/* ---------- Optional Medieval Fantasy / Goblin Dugout skin for Live Match (toggled via html[data-lvskin="fantasy"]) ---------- */
+/* Native look for the toggle button when Fantasy mode is OFF */
+.lv-skin-btn{border-color:color-mix(in srgb,var(--brass) 45%,var(--line));background:color-mix(in srgb,var(--brass) 10%,var(--glass-hi));color:var(--ink);font-weight:700;white-space:nowrap}
+.lv-skin-btn:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 20%,var(--glass-hi))}
+.lvtop-end{gap:5px;flex-wrap:nowrap}
+
+/* ===== FANTASY TAVERN & GOBLIN SHACK LIVE SKIN ===== */
+html[data-lvskin="fantasy"]{
+  --fn-head:"Cinzel Decorative","Palatino Linotype",Georgia,serif;
+  --fn-sign:"Pirata One","MedievalSharp",Georgia,serif;
+  --fn-hand:"MedievalSharp","Crimson Pro",Georgia,serif;
+  --fn-body:"Crimson Pro",Georgia,"Times New Roman",serif;
+  --fn-ink:#241509;
+  --fn-ink2:#573b21;
+  --fn-gold:#f3c860;
+  --fn-amber:#ffaa3b;
+  --fn-wax:#9e1f1c;
+  --fn-wood:#2a190d;
+  --fn-iron:#1a1512;
+  color-scheme:dark;
+}
+html[data-lvskin="fantasy"] body{
+  background:#120b06 url('fantasy-stadium.webp') center top / cover fixed no-repeat!important;
+  font-family:var(--fn-body);
+  color:#f5e6c8;
+}
+/* Torchlit stadium vignette over the goblin dugout backdrop */
+html[data-lvskin="fantasy"] .bgart{
+  opacity:1!important;
+  background:
+    radial-gradient(ellipse 65% 42% at 15% 18%,rgba(255,148,42,.22),transparent 65%),
+    radial-gradient(ellipse 60% 42% at 85% 22%,rgba(255,134,36,.18),transparent 65%),
+    radial-gradient(ellipse 95% 85% at 50% 50%,rgba(14,8,4,.36),rgba(9,5,3,.78))!important;
+}
+html[data-lvskin="fantasy"] .bgart .bgs{display:none!important}
+
+/* Dark charred-oak tavern beam header */
+html[data-lvskin="fantasy"] header.top{
+  background:linear-gradient(180deg,rgba(26,15,8,.95),rgba(17,10,5,.96)),url('fantasy-wood.webp') center/cover!important;
+  border-bottom:3px solid #593b1f!important;
+  box-shadow:0 4px 18px rgba(0,0,0,.7),inset 0 -1px 0 rgba(243,200,96,.35)!important;
+}
+html[data-lvskin="fantasy"] header.top nav.tabs a{
+  font-family:var(--fn-hand);
+  font-size:15px;
+  color:#d7bc92;
+  letter-spacing:.02em;
+}
+html[data-lvskin="fantasy"] header.top nav.tabs a[aria-current=page],
+html[data-lvskin="fantasy"] header.top nav.tabs a:hover{color:#ffe194;text-shadow:0 0 10px rgba(255,176,60,.45)}
+
+/* Top wooden tavern sign bar */
+html[data-lvskin="fantasy"] .lvtop{
+  padding:7px 9px;
+  border-radius:10px;
+  background:linear-gradient(180deg,rgba(28,16,8,.88),rgba(18,10,5,.92)),url('fantasy-wood.webp') center/cover;
+  border:2px solid #5e3e20;
+  box-shadow:0 6px 20px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,212,130,.28),inset 0 0 18px rgba(0,0,0,.6);
+}
+html[data-lvskin="fantasy"] main .lvtop .btn{
+  font-family:var(--fn-sign);
+  font-size:16px;
+  letter-spacing:.03em;
+  color:#f7e4bc;
+  text-shadow:0 2px 3px rgba(0,0,0,.85);
+  background:linear-gradient(180deg,rgba(82,50,24,.9),rgba(46,27,13,.96)),url('fantasy-wood.webp') center/cover;
+  border:2px solid #7d582e;
+  border-radius:6px 9px 7px 8px/8px 6px 9px 7px;
+  box-shadow:0 3px 0 #190d05,0 5px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,220,145,.3);
+}
+@media(max-width:1280px){
+  html[data-lvskin="fantasy"] main .lvtop{gap:4px;padding:6px 7px}
+  html[data-lvskin="fantasy"] main .lvtop .btn{font-size:13.5px;padding:0 7px}
+  html[data-lvskin="fantasy"] main .lvtop .dicebar .btn:not(.ccas){padding:0 5px;min-width:27px}
+}
+html[data-lvskin="fantasy"] main .lvtop .btn:hover{
+  border-color:var(--fn-gold);
+  color:#fff2cc;
+  transform:translateY(-1px);
+  box-shadow:0 4px 0 #190d05,0 7px 14px rgba(0,0,0,.55),0 0 12px rgba(255,176,62,.3),inset 0 1px 0 rgba(255,235,175,.45);
+}
+html[data-lvskin="fantasy"] main .lvtop .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #190d05}
+/* Parchment scroll Lore & Photo button */
+html[data-lvskin="fantasy"] main .lvtop .lv-tool-lore,
+html[data-lvskin="fantasy"] .lv-mquick .lv-mq-lore{
+  background:linear-gradient(180deg,rgba(244,225,184,.96),rgba(216,184,130,.96)),url('fantasy-parchment.webp') center/cover!important;
+  color:#2b1507!important;
+  text-shadow:0 1px 0 rgba(255,245,220,.65)!important;
+  border:2px solid #8c261f!important;
+  box-shadow:0 3px 0 #3f130c,0 5px 12px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,240,200,.5)!important;
+}
+/* Blood-iron Crowd casualty */
+html[data-lvskin="fantasy"] main .lvtop .btn.ccas{
+  background:linear-gradient(180deg,#5d1816,#350c0b)!important;
+  border-color:#a53c34!important;
+  color:#ffd9c9!important;
+}
+/* Glowing brass Fantasy toggle */
+html[data-lvskin="fantasy"] main .lvtop .lv-skin-btn.on,
+html[data-lvskin="fantasy"] .lv-skin-btn.on{
+  background:linear-gradient(180deg,#b87d22,#6e430b)!important;
+  border-color:#ffe08a!important;
+  color:#fff7dc!important;
+  box-shadow:0 3px 0 #2b1704,0 0 14px rgba(255,190,70,.4)!important;
+}
+/* Royal wax-seal End Game button */
+html[data-lvskin="fantasy"] main .lvtop .btn.pri{
+  background:linear-gradient(180deg,#2c6b35,#163c1c)!important;
+  border-color:#c8a44d!important;
+  color:#fff5d1!important;
+}
+
+/* ===== GOBLIN SHACK ROOF + IRON-BOUND OAK SCOREBOARD ===== */
+html[data-lvskin="fantasy"] .big.mhead.live{
+  position:relative;
+  margin-top:96px;
+  padding:16px 20px 14px!important;
+  background:linear-gradient(180deg,rgba(22,12,6,.48),rgba(14,8,4,.66)),url('fantasy-wood.webp') center/cover!important;
+  border:4px solid #3f2814!important;
+  border-radius:10px 12px 9px 11px!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.78),0 0 0 2px #140b05,inset 0 0 28px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,210,120,.28)!important;
+  overflow:visible!important;
+}
+/* Crooked Goblin Shack Roof Awning with glowing lantern & hanging spiked ball! */
+html[data-lvskin="fantasy"] .big.mhead.live::before{
+  content:'';
+  position:absolute;
+  left:-10px;right:-10px;top:-94px;height:102px;
+  background:
+    linear-gradient(180deg,rgba(14,8,4,.1) 0%,rgba(14,8,4,0) 32%,rgba(16,9,5,.72) 100%),
+    url('fantasy-shack.webp') center 66% / cover no-repeat;
+  border-radius:14px 14px 4px 4px;
+  border:3px solid #3a2311;
+  border-bottom:4px solid #1e1107;
+  box-shadow:0 10px 24px rgba(0,0,0,.75),inset 0 2px 0 rgba(255,195,105,.25);
+  z-index:1;
+  pointer-events:none;
+}
+html[data-lvskin="fantasy"] .big.mhead.live::after{
+  box-shadow:inset 0 0 42px rgba(255,152,42,.18);
+}
+html[data-lvskin="fantasy"] .big.mhead.live .tn{
+  font-family:var(--fn-head);
+  font-weight:900;
+  font-size:clamp(18px,2.1vw,27px)!important;
+  color:#fde5a6!important;
+  text-shadow:0 3px 0 #1b0d05,0 5px 14px rgba(0,0,0,.9),0 0 18px rgba(255,165,48,.32);
+  letter-spacing:.02em;
+}
+html[data-lvskin="fantasy"] .big.mhead.live .tn .trace{
+  font-family:var(--fn-hand);
+  font-size:.62em;
+  color:#d8b786;
+  font-weight:600;
+}
+/* Hand-nailed wooden flip-plaque score tiles */
+html[data-lvskin="fantasy"] .big.mhead.live .dsc{
+  position:relative;
+  font-family:var(--fn-sign)!important;
+  font-size:clamp(44px,5vw,64px)!important;
+  min-width:1.35em;
+  padding:6px 14px 4px!important;
+  color:#fff2c6!important;
+  text-shadow:0 3px 0 #1c0c04,0 0 16px rgba(255,176,64,.45);
+  background:linear-gradient(180deg,rgba(48,27,13,.96),rgba(24,13,6,.98)),url('fantasy-wood.webp') center/cover!important;
+  border:3px solid #9e7436!important;
+  border-radius:8px 10px 7px 9px!important;
+  box-shadow:0 6px 14px rgba(0,0,0,.75),inset 0 0 12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,228,158,.45)!important;
+}
+html[data-lvskin="fantasy"] .big.mhead.live .dsc[data-sc="h"]{transform:rotate(-2deg)}
+html[data-lvskin="fantasy"] .big.mhead.live .dsc[data-sc="a"]{transform:rotate(2deg)}
+/* Brass nail heads on score plaques */
+html[data-lvskin="fantasy"] .big.mhead.live .dsc::before,
+html[data-lvskin="fantasy"] .big.mhead.live .dsc::after{
+  content:'';position:absolute;top:5px;width:6px;height:6px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ffe59d,#6e4c1b);
+  box-shadow:0 1px 2px rgba(0,0,0,.85);
+}
+html[data-lvskin="fantasy"] .big.mhead.live .dsc::before{left:6px}
+html[data-lvskin="fantasy"] .big.mhead.live .dsc::after{right:6px}
+/* Wax-sealed brass VS medallion */
+html[data-lvskin="fantasy"] .big.mhead.live .sc.tbd{
+  font-family:var(--fn-head)!important;
+  font-size:17px!important;
+  padding:8px 12px!important;
+  border-radius:50%!important;
+  background:radial-gradient(circle at 35% 30%,#c9362d,#7a1612 68%,#450a08)!important;
+  color:#ffe7a8!important;
+  border:2px solid #d4a648!important;
+  box-shadow:0 4px 10px rgba(0,0,0,.7),inset 0 1px 2px rgba(255,205,140,.45)!important;
+}
+html[data-lvskin="fantasy"] .big.mhead.live .meta{
+  font-family:var(--fn-hand);
+  font-size:14.5px;
+  color:#edd7ae;
+}
+html[data-lvskin="fantasy"] .big.mhead.live .mktag{
+  font-family:var(--fn-head);
+  color:#f5c961;
+  text-shadow:0 1px 3px #000;
+}
+html[data-lvskin="fantasy"] .big.mhead.live .livepill{
+  font-family:var(--fn-sign);
+  font-size:14px;
+  letter-spacing:.08em;
+  background:radial-gradient(circle at 30% 30%,#d43528,#821610)!important;
+  border:1.5px solid #f0be5b;
+  box-shadow:0 0 12px rgba(235,64,40,.6);
+}
+html[data-lvskin="fantasy"] .big.mhead.live [data-act=wxChange]{
+  font-family:var(--fn-sign);
+  font-size:15px;
+  background:linear-gradient(180deg,#523217,#2c190a)!important;
+  border:1.5px solid #9d7337!important;
+  color:#f6e2b6!important;
+}
+
+/* ===== GOBLIN NOTICE-BOARD KICK-OFF BANNER ===== */
+html[data-lvskin="fantasy"] .kickbar{
+  background:linear-gradient(180deg,rgba(46,27,12,.94),rgba(27,15,7,.96)),url('fantasy-wood.webp') center/cover!important;
+  border:3px solid #8a5e27!important;
+  border-left:8px solid #d49b35!important;
+  border-radius:8px 11px 9px 10px!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,216,134,.3)!important;
+  color:#faebc9!important;
+}
+html[data-lvskin="fantasy"] .kickbar .lt b{
+  font-family:var(--fn-sign);
+  font-size:21px;
+  letter-spacing:.03em;
+  color:#ffdf8b;
+  text-shadow:0 2px 3px rgba(0,0,0,.85);
+}
+html[data-lvskin="fantasy"] .kickbar .lt .small{
+  font-family:var(--fn-body);
+  font-size:15px;
+  color:#d9be92;
+}
+html[data-lvskin="fantasy"] .kickbar .btn.pri{
+  font-family:var(--fn-sign);
+  font-size:20px;
+  letter-spacing:.04em;
+  background:linear-gradient(180deg,#2e7c3a,#194921)!important;
+  border:2px solid #e3b952!important;
+  color:#fff6d6!important;
+  text-shadow:0 2px 3px rgba(0,0,0,.85);
+  box-shadow:0 4px 0 #0e2812,0 6px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,240,180,.35)!important;
+}
+
+/* ===== PARCHMENT DUGOUT LEDGERS (TEAM CARDS) ===== */
+html[data-lvskin="fantasy"] .card.lv{
+  position:relative;
+  background:linear-gradient(180deg,rgba(246,232,199,.84),rgba(232,208,162,.86)),url('fantasy-parchment.webp') center/cover!important;
+  border:4px solid #3c2411!important;
+  border-radius:9px 12px 10px 8px!important;
+  box-shadow:0 14px 32px rgba(0,0,0,.72),0 0 0 2px #160c05,inset 0 0 28px rgba(102,62,22,.34)!important;
+  color:var(--fn-ink)!important;
+  overflow:hidden;
+}
+/* Dark iron-bound wooden dugout beam at the top of each parchment card */
+html[data-lvskin="fantasy"] .card.lv .lv-head{
+  margin:-10px -12px 8px;
+  padding:9px 14px;
+  background:linear-gradient(180deg,rgba(42,24,11,.94),rgba(24,13,6,.96)),url('fantasy-wood.webp') center/cover;
+  border-bottom:3px solid #8a602a;
+  box-shadow:0 4px 10px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,214,132,.28);
+}
+html[data-lvskin="fantasy"] .card.lv .lv-head h3,
+html[data-lvskin="fantasy"] .card.lv .lv-head a,
+html[data-lvskin="fantasy"] .card.lv .lv-head .tlink{
+  font-family:var(--fn-head);
+  font-size:19px;
+  color:#fce2a2!important;
+  text-shadow:0 2px 3px rgba(0,0,0,.9);
+}
+html[data-lvskin="fantasy"] .card.lv .lv-head .trace{
+  font-family:var(--fn-hand);
+  color:#d7b785!important;
+  font-size:13px;
+}
+html[data-lvskin="fantasy"] .card.lv .lv-badges .pill{
+  font-family:var(--fn-sign);
+  font-size:13.5px;
+  letter-spacing:.05em;
+  background:linear-gradient(180deg,#8b221c,#55120f)!important;
+  color:#ffe9b6!important;
+  border:1.5px solid #d1a34b!important;
+}
+html[data-lvskin="fantasy"] .card.lv .reschip{
+  font-family:var(--fn-sign);
+  font-size:14px;
+  letter-spacing:.03em;
+  background:linear-gradient(180deg,#256330,#143a1a)!important;
+  border:1.5px solid #d6aa4c!important;
+  color:#fff2ca!important;
+}
+html[data-lvskin="fantasy"] .card.lv .reschip.used{
+  background:rgba(30,18,9,.65)!important;
+  border-color:#694c2c!important;
+  color:#a88f6c!important;
+}
+
+/* Leather-and-brass Turn + Re-rolls HUD stamped on parchment */
+html[data-lvskin="fantasy"] .card.lv .turn.lv-hud{
+  background:linear-gradient(180deg,rgba(120,78,34,.18),rgba(92,56,22,.26))!important;
+  border:2px solid #7d5629!important;
+  border-radius:8px!important;
+  box-shadow:inset 0 2px 6px rgba(60,34,10,.22)!important;
+  color:var(--fn-ink)!important;
+}
+html[data-lvskin="fantasy"] .card.lv .turn.lv-hud.on{
+  background:linear-gradient(180deg,rgba(44,110,48,.22),rgba(130,88,30,.22))!important;
+  border-color:#26632c!important;
+  box-shadow:inset 0 0 0 1.5px rgba(38,99,44,.55),0 0 14px rgba(48,130,54,.2)!important;
+}
+html[data-lvskin="fantasy"] .card.lv .lv-turn{
+  font-family:var(--fn-head);
+  font-weight:700;
+  color:var(--fn-ink)!important;
+}
+html[data-lvskin="fantasy"] .card.lv .lv-turn b{font-family:var(--fn-sign);font-size:21px;color:#6e1712}
+html[data-lvskin="fantasy"] .card.lv .lv-turn .tnow{font-family:var(--fn-sign);font-size:16px;color:#1d5e24!important;letter-spacing:.03em}
+html[data-lvskin="fantasy"] .card.lv .rrbox,
+html[data-lvskin="fantasy"] .card.lv .brbox{
+  background:linear-gradient(180deg,rgba(52,31,15,.94),rgba(30,17,8,.96)),url('fantasy-wood.webp') center/cover!important;
+  border:2px solid #8a622e!important;
+  color:#f7e4ba!important;
+  box-shadow:0 3px 8px rgba(0,0,0,.35)!important;
+}
+html[data-lvskin="fantasy"] .card.lv .rrnum b{font-family:var(--fn-sign)!important;font-size:28px!important;color:#ffd86b!important;text-shadow:0 2px 2px #000}
+html[data-lvskin="fantasy"] .card.lv .rrnum span,
+html[data-lvskin="fantasy"] .card.lv .rrmeta{font-family:var(--fn-hand);color:#d7bd93!important}
+html[data-lvskin="fantasy"] .card.lv .resbar.lv-res-ex{
+  background:transparent!important;
+  border:0!important;
+  padding:0!important;
+}
+html[data-lvskin="fantasy"] .card.lv .lv-hud .btn,
+html[data-lvskin="fantasy"] .card.lv .brbox .btn{
+  font-family:var(--fn-sign);
+  font-size:15.5px;
+  letter-spacing:.03em;
+  background:linear-gradient(180deg,#6e441d,#3f240e)!important;
+  border:2px solid #b88b44!important;
+  color:#fff2ce!important;
+  text-shadow:0 1px 2px #000;
+  box-shadow:0 2px 0 #1c0e04!important;
+}
+html[data-lvskin="fantasy"] .card.lv .lv-hud .btn.pri,
+html[data-lvskin="fantasy"] .card.lv .lv-hud .rruse{
+  background:linear-gradient(180deg,#2c7036,#18431e)!important;
+  border-color:#d8b052!important;
+}
+
+/* ===== CHUNKY CARVED WOODEN TAVERN SIGN ACTION BUTTONS (.evb) ===== */
+html[data-lvskin="fantasy"] .evb{gap:8px}
+html[data-lvskin="fantasy"] .evb .btn{
+  position:relative;
+  font-family:var(--fn-sign)!important;
+  font-size:19px!important;
+  letter-spacing:.03em;
+  min-height:72px!important;
+  color:#faebc6!important;
+  text-shadow:0 2px 3px rgba(0,0,0,.92);
+  background:linear-gradient(180deg,rgba(82,50,24,.9),rgba(44,25,11,.96)),url('fantasy-wood.webp') center/cover!important;
+  border:2.5px solid #8a602c!important;
+  border-radius:7px 10px 8px 9px/9px 7px 10px 8px!important;
+  box-shadow:0 4px 0 #211106,0 7px 14px rgba(32,16,4,.48),inset 0 1px 0 rgba(255,222,148,.35),inset 0 0 14px rgba(0,0,0,.4)!important;
+  transition:transform .12s ease,box-shadow .12s ease,border-color .15s ease;
+}
+/* Brass corner rivets on every wooden action sign! */
+html[data-lvskin="fantasy"] .evb .btn::before,
+html[data-lvskin="fantasy"] .evb .btn::after{
+  content:'';position:absolute;top:6px;width:5px;height:5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ffdf8c,#6d4a19);
+  box-shadow:0 1px 1px rgba(0,0,0,.8);
+}
+html[data-lvskin="fantasy"] .evb .btn::before{left:7px}
+html[data-lvskin="fantasy"] .evb .btn::after{right:7px}
+html[data-lvskin="fantasy"] .evb .btn:hover:not(:disabled){
+  transform:translateY(-2px);
+  border-color:#f3ca66!important;
+  color:#fff8e0!important;
+  box-shadow:0 6px 0 #211106,0 10px 18px rgba(24,12,3,.58),0 0 14px rgba(255,188,72,.35),inset 0 1px 0 rgba(255,238,185,.5)!important;
+}
+html[data-lvskin="fantasy"] .evb .btn:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:0 1px 0 #211106,0 3px 6px rgba(0,0,0,.45)!important;
+}
+html[data-lvskin="fantasy"] .evb .btn .evi{width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
+/* Emerald Heraldic Touchdown Sign */
+html[data-lvskin="fantasy"] .evb .btn[data-k="td"]{
+  background:linear-gradient(180deg,rgba(36,104,47,.9),rgba(18,58,25,.96)),url('fantasy-wood.webp') center/cover!important;
+  border-color:#d8b252!important;
+  color:#fff6d4!important;
+}
+/* Blood-Iron Casualty Sign */
+html[data-lvskin="fantasy"] .evb .btn[data-k="cas"]{
+  background:linear-gradient(180deg,rgba(130,30,26,.92),rgba(70,14,12,.97)),url('fantasy-wood.webp') center/cover!important;
+  border-color:#c96c45!important;
+  color:#ffe3d4!important;
+}
+html[data-lvskin="fantasy"] .evb .btn:disabled{
+  opacity:.48!important;
+  filter:sepia(.5) brightness(.75)!important;
+  box-shadow:0 2px 0 #211106!important;
+}
+
+/* Wax-sealed crimson Turnover timber bar */
+html[data-lvskin="fantasy"] .torow .btn.tobtn{
+  font-family:var(--fn-head)!important;
+  font-size:17px!important;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  background:linear-gradient(180deg,#8f1d18,#4f0d0a)!important;
+  border:2.5px solid #e0a748!important;
+  color:#ffebb8!important;
+  text-shadow:0 2px 3px #000;
+  box-shadow:0 4px 0 #2b0705,0 6px 14px rgba(0,0,0,.45)!important;
+}
+
+/* Goblin wooden slat secondary actions (Foul / Sent off / Crowd surf) */
+html[data-lvskin="fantasy"] .evb-sub{
+  border-top:2px dashed rgba(94,58,24,.45)!important;
+  margin-top:8px!important;
+  padding-top:8px!important;
+}
+html[data-lvskin="fantasy"] .evb-sub .btn{
+  font-family:var(--fn-sign)!important;
+  font-size:16.5px!important;
+  letter-spacing:.03em;
+  background:linear-gradient(180deg,rgba(70,45,22,.88),rgba(42,25,11,.94)),url('fantasy-wood.webp') center/cover!important;
+  border:2px solid #79542b!important;
+  color:#f2ddaf!important;
+  text-shadow:0 1px 2px #000;
+  box-shadow:0 3px 0 #1e1005!important;
+}
+html[data-lvskin="fantasy"] .evb-sub .btn:hover{border-color:#e5b957!important;color:#fff4d4!important}
+
+/* Parchment inked Roster Ledger */
+html[data-lvskin="fantasy"] .card.lv .plfold{
+  background:rgba(128,84,36,.12)!important;
+  border:2px solid #7d5628!important;
+  border-radius:8px!important;
+}
+html[data-lvskin="fantasy"] .card.lv .plfold>summary{color:var(--fn-ink)!important}
+html[data-lvskin="fantasy"] .card.lv .plfold>summary h4{font-family:var(--fn-head);font-size:15.5px;color:#2c180a}
+html[data-lvskin="fantasy"] .card.lv .plfold .pill{background:rgba(48,28,12,.85)!important;color:#f7e2b2!important;border-color:#8d6530!important;font-family:var(--fn-hand)}
+html[data-lvskin="fantasy"] .card.lv .plfold .pill.red{background:#8c1d19!important;color:#ffe6d6!important}
+html[data-lvskin="fantasy"] .card.lv .plr{
+  background:rgba(255,244,218,.48)!important;
+  border-top-color:rgba(110,68,26,.35)!important;
+  color:var(--fn-ink)!important;
+}
+html[data-lvskin="fantasy"] .card.lv .plr.off{background:rgba(130,90,46,.22)!important;opacity:.72}
+html[data-lvskin="fantasy"] .card.lv .pln{font-family:var(--fn-sign);font-size:21px;color:#731c17!important}
+html[data-lvskin="fantasy"] .card.lv .plm b{font-family:var(--fn-head);font-size:14.5px;color:#231307}
+html[data-lvskin="fantasy"] .card.lv .plp,
+html[data-lvskin="fantasy"] .card.lv .plsk{color:#593c21!important;font-family:var(--fn-body);font-size:14px}
+html[data-lvskin="fantasy"] .card.lv .plst span{
+  background:rgba(56,33,14,.14)!important;
+  border:1px solid rgba(98,62,25,.38);
+  color:#231307!important;
+  font-family:var(--fn-sign);
+  font-size:16px;
+}
+html[data-lvskin="fantasy"] .card.lv .plst i{color:#6a4622!important;font-family:var(--fn-hand)}
+
+/* ===== MATCH FEED & LORE CHRONICLE SCROLLS ===== */
+html[data-lvskin="fantasy"] .feedlore>section{
+  background:linear-gradient(180deg,rgba(246,232,199,.88),rgba(230,204,156,.9)),url('fantasy-parchment.webp') center/cover!important;
+  border:4px solid #3c2411!important;
+  border-radius:10px!important;
+  padding:0 14px 14px!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.68),inset 0 0 26px rgba(98,58,20,.32)!important;
+  color:var(--fn-ink)!important;
+  overflow:hidden;
+}
+html[data-lvskin="fantasy"] .feedlore>section>.row.between{
+  margin:0 -14px 10px;
+  padding:9px 14px;
+  background:linear-gradient(180deg,rgba(42,24,11,.94),rgba(24,13,6,.96)),url('fantasy-wood.webp') center/cover;
+  border-bottom:3px solid #8a602a;
+}
+html[data-lvskin="fantasy"] .feedlore>section>.row.between h3{
+  font-family:var(--fn-head);
+  font-size:18px;
+  color:#fce2a2!important;
+  text-shadow:0 2px 3px #000;
+  margin:0;
+}
+html[data-lvskin="fantasy"] .feedlore .card.feed,
+html[data-lvskin="fantasy"] .feedlore .loreit{
+  background:rgba(255,246,224,.55)!important;
+  border:1.5px solid rgba(112,72,30,.4)!important;
+  color:var(--fn-ink)!important;
+  box-shadow:none!important;
+}
+html[data-lvskin="fantasy"] .feedlore .fe{
+  border-bottom-color:rgba(112,72,30,.28)!important;
+  font-family:var(--fn-body);
+  font-size:16px;
+  color:var(--fn-ink)!important;
+}
+html[data-lvskin="fantasy"] .feedlore .fe b{color:#5e1510}
+html[data-lvskin="fantasy"] .feedlore .mute,
+html[data-lvskin="fantasy"] .feedlore .tiny{color:#664527!important}
+html[data-lvskin="fantasy"] .feedlore .btn.ghost{color:#6e241b!important;font-family:var(--fn-hand)}
+html[data-lvskin="fantasy"] .feedlore .lore-turn{
+  font-family:var(--fn-sign);
+  font-size:13.5px;
+  background:radial-gradient(circle at 30% 30%,#a82620,#681310)!important;
+  color:#ffeab8!important;
+  border:1px solid #d9ab4e!important;
+}
+html[data-lvskin="fantasy"] .feedlore .ngb{
+  border:3px solid #4d2e14!important;
+  border-radius:6px!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.4)!important;
+}
+html[data-lvskin="fantasy"] .feedlore .empty{
+  background:rgba(255,244,218,.45)!important;
+  border:1.5px dashed rgba(112,72,30,.45)!important;
+  color:#5b3c20!important;
+  font-family:var(--fn-body);
+  font-style:italic;
+}
+
+/* Live Match Timeline, Statistics & Info Strip parchment scrolls in Fantasy mode */
+html[data-lvskin="fantasy"] .mtimeline,
+html[data-lvskin="fantasy"] .lv-stats,
+html[data-lvskin="fantasy"] .lv-ctx{
+  background:linear-gradient(180deg,rgba(246,232,199,.9),rgba(230,204,156,.92)),url('fantasy-parchment.webp') center/cover!important;
+  border:4px solid #3c2411!important;
+  border-radius:10px!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.68),inset 0 0 26px rgba(98,58,20,.32)!important;
+  color:var(--fn-ink)!important;
+}
+html[data-lvskin="fantasy"] .lv-info-chip{
+  background:linear-gradient(180deg,rgba(246,232,199,.9),rgba(230,204,156,.92)),url('fantasy-parchment.webp') center/cover!important;
+  border:2px solid #593b1f!important;
+  color:var(--fn-ink)!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.45)!important;
+}
+html[data-lvskin="fantasy"] .lv-info-chip b{color:#6a4622!important;font-family:var(--fn-hand)}
+html[data-lvskin="fantasy"] .mtimeline .mtl-top h3,
+html[data-lvskin="fantasy"] .lv-stats h3,
+html[data-lvskin="fantasy"] .lv-ctx>summary{font-family:var(--fn-head);color:#2c180a!important}
+html[data-lvskin="fantasy"] .mtimeline .mtl-side,
+html[data-lvskin="fantasy"] .mtimeline .mtl-hlbl,
+html[data-lvskin="fantasy"] .mtimeline .mtl-hint,
+html[data-lvskin="fantasy"] .lv-stats .tape-row .tl,
+html[data-lvskin="fantasy"] .lv-stats .mute,
+html[data-lvskin="fantasy"] .lv-stats .tiny{color:#593c21!important}
+html[data-lvskin="fantasy"] .lv-stats .tape-row{border-bottom-color:rgba(112,72,30,.28)!important}
+html[data-lvskin="fantasy"] .lv-stats .tape-rows{border-top-color:rgba(112,72,30,.32)!important}
+html[data-lvskin="fantasy"] .lv-stats .lv-pstats{border-top-color:rgba(112,72,30,.32)!important}
+html[data-lvskin="fantasy"] .lv-stats table th,
+html[data-lvskin="fantasy"] .lv-stats table td{color:var(--fn-ink)!important;border-color:rgba(112,72,30,.25)!important}
+html[data-lvskin="fantasy"] .lv-stats a{color:#5e1510!important}
+html[data-lvskin="fantasy"] .mtimeline .mtl-node{background:rgba(48,28,12,.85);color:#f7e2b2;border-color:#8d6530}
+html[data-lvskin="fantasy"] .mtimeline .mtl-top .pill,
+html[data-lvskin="fantasy"] .lv-stats .pill{background:rgba(48,28,12,.85)!important;color:#f7e2b2!important;border-color:#8d6530!important}
+
+/* Dialogs while in Fantasy mode become Parchment & Oak Scrolls */
+html[data-lvskin="fantasy"] dialog#dlg{
+  background:linear-gradient(180deg,rgba(246,232,199,.96),rgba(232,208,162,.96)),url('fantasy-parchment.webp') center/cover!important;
+  border:4px solid #3c2411!important;
+  color:var(--fn-ink)!important;
+  box-shadow:0 20px 60px rgba(0,0,0,.85)!important;
+}
+html[data-lvskin="fantasy"] dialog#dlg .dh,
+html[data-lvskin="fantasy"] dialog#dlg .df{
+  background:linear-gradient(180deg,rgba(42,24,11,.96),rgba(24,13,6,.98)),url('fantasy-wood.webp') center/cover!important;
+  border-color:#8a602a!important;
+  color:#fce2a2!important;
+}
+html[data-lvskin="fantasy"] dialog#dlg .dh h3{font-family:var(--fn-head);color:#fce2a2!important}
+html[data-lvskin="fantasy"] dialog#dlg .db label,
+html[data-lvskin="fantasy"] dialog#dlg .db p{color:var(--fn-ink)!important}
+html[data-lvskin="fantasy"] dialog#dlg input,
+html[data-lvskin="fantasy"] dialog#dlg select,
+html[data-lvskin="fantasy"] dialog#dlg textarea{
+  background:rgba(255,248,232,.86)!important;
+  border:2px solid #7d5628!important;
+  color:#231307!important;
+  font-family:var(--fn-body)!important;
+}
+
+/* ===== MOBILE & PORTRAIT TABLET FANTASY STYLING (<= 820px) ===== */
+@media(max-width:820px){
+  html[data-lvskin="fantasy"] .fbar{
+    background:linear-gradient(180deg,rgba(36,20,10,.96),rgba(20,11,5,.98)),url('fantasy-wood.webp') center/cover!important;
+    border-bottom:3px solid #7e5627!important;
+  }
+  html[data-lvskin="fantasy"] .fbk,
+  html[data-lvskin="fantasy"] .fbacts .fbact{
+    background:linear-gradient(180deg,#59361a,#2e1a0b)!important;
+    border:1.5px solid #9e7438!important;
+    color:#f7e2b5!important;
+    font-family:var(--fn-hand);
+  }
+  html[data-lvskin="fantasy"] .fbt{font-family:var(--fn-head);color:#fce4aa}
+  html[data-lvskin="fantasy"] .fsc{background:#7e1915!important;border:1px solid #d9ac4e;color:#fff0c2!important;font-family:var(--fn-sign)}
+  html[data-lvskin="fantasy"] .big.mhead.live{margin-top:46px!important;padding:8px 8px 7px!important}
+  html[data-lvskin="fantasy"] .big.mhead.live::before{top:-46px;height:52px;left:-4px;right:-4px;background-position:center 66%}
+  html[data-lvskin="fantasy"] .big.mhead.live .tn{font-size:14px!important}
+  html[data-lvskin="fantasy"] .big.mhead.live .dsc{font-size:28px!important;padding:3px 9px 1px!important}
+  html[data-lvskin="fantasy"] .big.mhead.live .dsc::before,
+  html[data-lvskin="fantasy"] .big.mhead.live .dsc::after{top:3px;width:4px;height:4px}
+  html[data-lvskin="fantasy"] .big.mhead.live .dsc::before{left:3px}
+  html[data-lvskin="fantasy"] .big.mhead.live .dsc::after{right:3px}
+  html[data-lvskin="fantasy"] .lv-mtabs .btn{
+    font-family:var(--fn-head);
+    font-size:14px!important;
+    background:linear-gradient(180deg,rgba(46,27,12,.92),rgba(26,15,7,.95))!important;
+    border:2px solid #6b4822!important;
+    color:#d8be92!important;
+  }
+  html[data-lvskin="fantasy"] .lv-mtabs .btn[aria-pressed=true]{
+    background:linear-gradient(180deg,rgba(244,225,184,.96),rgba(218,188,136,.96))!important;
+    border-color:#d8aa4d!important;
+    color:#261408!important;
+    box-shadow:0 3px 10px rgba(0,0,0,.45)!important;
+  }
+  html[data-lvskin="fantasy"] .card.lv .lv-head{margin:-9px -8px 6px;padding:7px 10px;flex-wrap:nowrap}
+  html[data-lvskin="fantasy"] .card.lv .lv-head h3,
+  html[data-lvskin="fantasy"] .card.lv .lv-head a,
+  html[data-lvskin="fantasy"] .card.lv .lv-head .tlink{font-size:15px!important}
+  html[data-lvskin="fantasy"] .card.lv .lv-badges{gap:4px}
+  html[data-lvskin="fantasy"] .card.lv .reschip{font-size:12.5px;padding:2px 8px;min-height:28px}
+  html[data-lvskin="fantasy"] .card.lv .lv-badges .pill{font-size:12px;padding:2px 7px}
+  html[data-lvskin="fantasy"] .lv-mquick .btn{
+    font-family:var(--fn-sign)!important;
+    font-size:16px!important;
+    background:linear-gradient(180deg,#59361a,#2e1a0b)!important;
+    border:2px solid #8a602c!important;
+    color:#f7e4bc!important;
+    text-shadow:0 1px 2px #000;
+  }
+  html[data-lvskin="fantasy"] .lv-mquick .btn.pri{
+    background:linear-gradient(180deg,#2c6b35,#163c1c)!important;
+    border-color:#d4ab4e!important;
+  }
+  html[data-lvskin="fantasy"] .lvdraw{
+    background:linear-gradient(180deg,rgba(246,232,199,.97),rgba(230,204,156,.97)),url('fantasy-parchment.webp') center/cover!important;
+    border-left:4px solid #3c2411!important;
+    color:var(--fn-ink)!important;
+  }
+  html[data-lvskin="fantasy"] .lvdraw-h{
+    background:linear-gradient(180deg,rgba(42,24,11,.96),rgba(24,13,6,.98)),url('fantasy-wood.webp') center/cover!important;
+    border-bottom:3px solid #8a602a!important;
+  }
+  html[data-lvskin="fantasy"] .lvdraw-sec h4{font-family:var(--fn-head);color:#5c3416!important}
+}
