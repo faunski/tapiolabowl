@@ -81,7 +81,7 @@ function vProfile(){
 const PIC_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/,picCache=new Map(),MAXPICS=6;
 function photoData(file){
   return new Promise((res,rej)=>{
-    if(!file||!/^image\//.test(file.type))return rej(new Error('Choose picture files (JPG, PNG, WebP…).'));
+    if(!file||(file.type&&!/^image\//.test(file.type)))return rej(new Error('Choose picture files (JPG, PNG, WebP…).'));
     if(file.size>25e6)return rej(new Error('That picture is over 25 MB. Pick a smaller one.'));
     const url=URL.createObjectURL(file),img=new Image();
     img.onload=()=>{URL.revokeObjectURL(url);let max=1600,q=.82,out='';
