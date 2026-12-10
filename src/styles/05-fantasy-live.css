@@ -526,6 +526,21 @@ html[data-lvskin="fantasy"] .feedlore .empty{
   font-style:italic;
 }
 
+/* Live Match Timeline parchment scroll in Fantasy mode */
+html[data-lvskin="fantasy"] .mtimeline{
+  background:linear-gradient(180deg,rgba(246,232,199,.9),rgba(230,204,156,.92)),url('fantasy-parchment.webp') center/cover!important;
+  border:4px solid #3c2411!important;
+  border-radius:10px!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.68),inset 0 0 26px rgba(98,58,20,.32)!important;
+  color:var(--fn-ink)!important;
+}
+html[data-lvskin="fantasy"] .mtimeline .mtl-top h3{font-family:var(--fn-head);color:#2c180a!important}
+html[data-lvskin="fantasy"] .mtimeline .mtl-side,
+html[data-lvskin="fantasy"] .mtimeline .mtl-hlbl,
+html[data-lvskin="fantasy"] .mtimeline .mtl-hint{color:#593c21!important}
+html[data-lvskin="fantasy"] .mtimeline .mtl-node{background:rgba(48,28,12,.85);color:#f7e2b2;border-color:#8d6530}
+html[data-lvskin="fantasy"] .mtimeline .mtl-top .pill{background:rgba(48,28,12,.85)!important;color:#f7e2b2!important;border-color:#8d6530!important}
+
 /* Dialogs while in Fantasy mode become Parchment & Oak Scrolls */
 html[data-lvskin="fantasy"] dialog#dlg{
   background:linear-gradient(180deg,rgba(246,232,199,.96),rgba(232,208,162,.96)),url('fantasy-parchment.webp') center/cover!important;

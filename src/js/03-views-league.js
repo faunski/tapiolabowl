@@ -191,7 +191,7 @@ function vRace(k){   // a race: short background, how the team plays, its rules 
 }
 function vMatch(id){
   const m=S.data.matches.get(id);if(!m)return `<div class="empty">This match doesn't exist (it may have been deleted). <a class="btn sm" href="#fixtures">Back to fixtures</a></div>`;
-  const played=m.status==='played',lv=!played&&m.live&&m.live.on,w=played?mWinner(m):null;
+  const played=m.status==='played',ph=mPhase(m),lv=!played&&ph==='live',postOn=!played&&ph==='post',w=played?mWinner(m):null;
   const statTable=tid=>{
     const rows=Object.entries(m.stats||{}).filter(([pid])=>P(pid)?.teamId===tid);
     const inj=(m.injuries||[]).filter(j=>P(j.pid)?.teamId===tid);
@@ -202,28 +202,33 @@ function vMatch(id){
     ${inj.length?`<h4 style="margin-top:10px">${hico('bandage','Injuries','blood-i')}</h4><ul class="small">${inj.map(j=>`<li>${plink(j.pid)}: ${esc(INJ[j.kind]||j.kind)}</li>`).join('')}</ul>`:''}`;
   };
   const side=(tid,sc,cas,win,label)=>{
-    const sKey=tid===m.home?'h':'a',S_=sKey.toUpperCase(),ex=m.extras||{};
+    const sKey=tid===m.home?'h':'a',S_=sKey.toUpperCase(),ex=m.extras||{},tm=T(tid);
     const mvps=Object.entries(m.stats||{}).filter(([pid,s])=>P(pid)?.teamId===tid&&int0(s.mvp)>0).map(([pid])=>plink(pid));
     const sm=k=>ICO[k].replace(/width="18" height="18"/,'width="13" height="13"');
     const obj=m.pre?.['obj'+S_];
     const objShow=obj&&obj.name&&(played||!obj.hidden||canTeam(tid));
+    const inds=!played&&(tm?.inducements||[]).filter(x=>!x.mid||x.mid===m.id)||[];
     const chips=[
       int0(ex[sKey+'foul'])?`<span class="pill">Fouls ${int0(ex[sKey+'foul'])}</span>`:'',
       int0(ex[sKey+'sent'])?`<span class="pill red">Sent off ${int0(ex[sKey+'sent'])}</span>`:'',
       int0(ex[sKey+'surf'])?`<span class="pill">Crowd surfs ${int0(ex[sKey+'surf'])}</span>`:'',
       ...(Array.isArray(m.prayers)?m.prayers.filter(p=>p.team===sKey).map(p=>`<span class="pill gold" title="${esc(p.desc||p.name)}">${ICO.pray} ${esc(p.name)}</span>`):[]),
+      ...inds.map(x=>`<span class="pill" title="${esc(x.name)}">${int0(x.qty)>1?int0(x.qty)+'× ':''}${esc(x.name)}</span>`),
       objShow?`<span class="pill${obj.done?' grn':' gold'}" title="${esc(obj.desc||obj.name)}">${obj.done?'✓ ':''}Objective: ${esc(obj.name)}</span>`:obj&&obj.name?`<span class="pill">${ICO.lock} Secret objective set</span>`:''
     ].filter(Boolean).join('');
-    return `<div class="card glass"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(T(tid),28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>`:''}${chips?`<div class="mextras">${chips}</div>`:''}${played?statTable(tid):''}</div>`;
+    const roHtml=!played&&tm?liveRosterFold(m,sKey,lv||postOn?evList():[],{open:false,attr:'data-mro',idPre:'mro',title:'Roster'}):'';
+    return `<div class="card glass"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(tm,28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>`:''}${chips?`<div class="mextras">${chips}</div>`:''}${played?statTable(tid):roHtml}</div>`;
   };
-  const stPill=played?'<span class="sb-st final">Final</span>':lv?'<span class="sb-st live">Live</span>':'<span class="sb-st up">Upcoming</span>';
-  const mPri=[canMatch(m)&&mPhase(m)==='pre'?`<a class="btn pri" href="#pre-${esc(m.id)}">${ICO.whistle}${preOn(m)?'Back to the pre-game':'Pre-game &amp; play live'}</a>`:'',canMatch(m)&&preOn(m)?`<button class="btn dng" data-act="cancelPre" data-id="${esc(m.id)}">Cancel pre-game</button>`:'',mPhase(m)==='live'?`<a class="btn pri" href="#live-${esc(m.id)}">${ICO.whistle}${canMatch(m)?'Back to the live match':'Watch live'}</a>`:'',canMatch(m)&&mPhase(m)==='post'?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Continue the post-game</a>`:'',canMatch(m)&&played&&!(m.post&&m.post.done)?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Post-game sequence</a>`:'',!played&&canMatch(m)?`<button class="btn${lv?' pri':''}" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Enter result by hand</button>`:'',played?`<button class="btn" data-act="copyResult" data-id="${esc(m.id)}">${ICO.copy}Copy result for group chat</button><button class="btn" data-act="recapPng" data-id="${esc(m.id)}">${ICO.camera}Recap image</button>`:''].filter(Boolean).join('');
+  const stPill=played?'<span class="sb-st final">Final</span>':lv?'<span class="sb-st live">Live</span>':postOn?'<span class="sb-st live">Post-game</span>':'<span class="sb-st up">Upcoming</span>';
+  const showSc=played||lv||postOn;
+  const scH=played?int0(m.hs):int0(m.live?.hs),scA=played?int0(m.as):int0(m.live?.as);
+  const mPri=[canMatch(m)&&ph==='pre'?`<a class="btn pri" href="#pre-${esc(m.id)}">${ICO.whistle}${preOn(m)?'Back to the pre-game':'Pre-game &amp; play live'}</a>`:'',canMatch(m)&&preOn(m)?`<button class="btn dng" data-act="cancelPre" data-id="${esc(m.id)}">Cancel pre-game</button>`:'',ph==='live'?`<a class="btn pri" href="#live-${esc(m.id)}">${ICO.whistle}${canMatch(m)?'Back to the live match':'Watch live'}</a>`:'',ph==='post'?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}${canMatch(m)?'Continue the post-game':'Watch post-game'}</a>`:'',canMatch(m)&&played&&!(m.post&&m.post.done)?`<a class="btn pri" href="#post-${esc(m.id)}">${ICO.scroll}Post-game sequence</a>`:'',!played&&canMatch(m)?`<button class="btn${lv?' pri':''}" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Enter result by hand</button>`:'',played?`<button class="btn" data-act="copyResult" data-id="${esc(m.id)}">${ICO.copy}Copy result for group chat</button><button class="btn" data-act="recapPng" data-id="${esc(m.id)}">${ICO.camera}Recap image</button>`:''].filter(Boolean).join('');
   const mSec=[!played&&canMatch(m)?`<button class="btn sm" data-act="schedMatch" data-id="${esc(m.id)}">${ICO.pin}${m.date||m.venue?'Date &amp; place':'Schedule date &amp; place'}</button>`:'',!played&&isDate(m.date)?calBtn('m:'+m.id,'Add to calendar','btn sm'):'',played&&canMatch(m)?`<button class="btn sm" data-act="report" data-id="${esc(m.id)}">${ICO.edit}Edit result</button><button class="btn sm" data-act="unplay" data-id="${esc(m.id)}">Clear result</button>`:'',adminUI()?`${played&&canMatch(m)||(!played&&(isDate(m.date)||canMatch(m)))?'<span class="tbar-sep" aria-hidden="true"></span>':''}<button class="btn sm" data-act="editMatch" data-id="${esc(m.id)}">${ICO.edit}Edit fixture</button><button class="btn sm dng" data-act="delMatch" data-id="${esc(m.id)}">${ICO.trash}Delete match</button>`:''].filter(Boolean).join('');
-  const metaBits=[played?'':'Not played yet',m.archived?esc(m.archived):'',m.date?esc(fmtDate(m.date)):'',!played&&m.time?esc(m.time):'',!played&&m.venue?esc(m.venue):''].filter(Boolean).join(' · ');
+  const metaBits=[played?'':lv?'In progress':postOn?'Post-game':'Not played yet',m.archived?esc(m.archived):'',m.date?esc(fmtDate(m.date)):'',!played&&m.time?esc(m.time):'',!played&&m.venue?esc(m.venue):''].filter(Boolean).join(' · ');
   return `${backBtn('#fixtures','Matches')}
-  <div class="big mhead" data-mk="${kindOf(m)}">${played?`<span class="dsc">${int0(m.hs)}</span>`:'<span class="dsc none"></span>'}<a class="tn r" href="#team-${esc(m.home)}"><span class="tnn">${esc(tname(m.home))}${raceFormTag(m.home)}</span>${crest(T(m.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(m.away)}">${crest(T(m.away),34)}<span class="tnn">${esc(tname(m.away))}${raceFormTag(m.away)}</span></a>${played?`<span class="dsc">${int0(m.as)}</span>`:'<span class="dsc none"></span>'}
+  <div class="big mhead" data-mk="${kindOf(m)}">${showSc?`<span class="dsc">${scH}</span>`:'<span class="dsc none"></span>'}<a class="tn r" href="#team-${esc(m.home)}"><span class="tnn">${esc(tname(m.home))}${raceFormTag(m.home)}</span>${crest(T(m.home),34)}</a><span class="sc tbd">vs</span><a class="tn" href="#team-${esc(m.away)}">${crest(T(m.away),34)}<span class="tnn">${esc(tname(m.away))}${raceFormTag(m.away)}</span></a>${showSc?`<span class="dsc">${scA}</span>`:'<span class="dsc none"></span>'}
   <div class="meta">${mkTag(m)}${stPill}<span>${metaBits}${played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&int0(m.hs)===int0(m.as)&&w?` · ${esc(tname(w))} win the tie-break`:''}</span>${m.pre?.weather?wxBadge(m.pre.weather):''}${m.pre?.stadium?stBadge(m.pre.stadium):''}</div></div>
-  ${m.live&&m.live.on?`<a class="livebar sec" href="#live-${esc(m.id)}"><span class="livepill">Live</span><span class="lt"><b>This match is being played now</b><span class="mute small">${m.live.last?esc(m.live.last):'Follow it live'}</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:!played&&m.phase==='pre'?`<a class="livebar sec" href="#pre-${esc(m.id)}"><span class="pill gold">Pre-game</span><span class="lt"><b>Pre-game has started</b><span class="mute small">Follow the pre-game rolls and line-ups live</span></span><span class="btn sm">Open pre-game</span></a>`:''}
+  ${m.live&&m.live.on?`<a class="livebar sec" href="#live-${esc(m.id)}"><span class="livepill">Live</span><span class="lt"><b>This match is being played now</b><span class="mute small">${m.live.last?esc(m.live.last):'Follow it live'}</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:postOn?`<a class="livebar sec" href="#post-${esc(m.id)}"><span class="pill gold">Post-game</span><span class="lt"><b>Post-game is in progress</b><span class="mute small">Follow winnings, MVP and fan rolls live</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:!played&&m.phase==='pre'?`<a class="livebar sec" href="#pre-${esc(m.id)}"><span class="pill gold">Pre-game</span><span class="lt"><b>Pre-game has started</b><span class="mute small">Follow the pre-game rolls and line-ups live</span></span><span class="btn sm">Open pre-game</span></a>`:''}
   ${m.post&&m.post.done?`<p class="small sec" style="margin-top:12px">Post-game sequence done. <a href="#post-${esc(m.id)}">See what changed</a>.</p>`:''}
   ${mPri||mSec?`<div class="tbar">${mPri?`<div class="tbar-pri">${mPri}</div>`:''}${mSec?`<div class="tbar-sec">${mSec}</div>`:''}</div>`:''}
   ${played?matchCurrentStatsCard(m):matchPreviewCard(m)}
@@ -231,8 +236,8 @@ function vMatch(id){
   <div class="grid g2 sec">${side(m.home,int0(m.hs),int0(m.hcas),m.winH,'Home')}${side(m.away,int0(m.as),int0(m.acas),m.winA,'Away')}</div>
   ${played?matchTimelineCard(m):''}
   ${m.notes?`<div class="sec card"><h3>Match notes</h3><p class="pre">${esc(m.notes)}</p></div>`:''}
-  ${mPhase(m)==='live'?'':loreSection(m,'match')}
-  ${(()=>{const f=evList().filter(e=>e.t!=='lore');return f.length&&mPhase(m)!=='live'?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${f.length} entr${f.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${f.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:''})()}
+  ${ph==='live'?'':loreSection(m,'match')}
+  ${(()=>{const f=evList().filter(e=>e.t!=='lore');return f.length&&ph!=='live'?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${f.length} entr${f.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${f.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:''})()}
   ${(()=>{const st=newsList().filter(n=>n.mid===m.id);return st.length||(played&&isCoach())?`<section class="sec"><div class="row between" style="margin-bottom:10px"><h3>Match story</h3>${played&&isCoach()?`<button class="btn sm" data-act="newsWrite" data-mid="${esc(m.id)}">${ICO.edit}${st.length?'Add another story':'Add a story or pictures'}</button>`:''}</div>${st.length?`<div class="nlist">${st.map(n=>newsCard(n,true)).join('')}</div>`:'<p class="small mute">No match report yet.</p>'}</section>`:''})()}`;
 }
 const SCOUT_THREATS=[
@@ -432,13 +437,13 @@ function matchCurrentStatsCard(m){
   </div></section>`;
 }
 const tlEdit={};
-function matchTimelineCard(m){
-  if(m.status!=='played'||EV.mid!==m.id)return '';
+function matchTimelineCard(m,opts={}){
+  if((!opts.live&&m.status!=='played')||EV.mid!==m.id)return '';
   const lfx=isLfx(m),H=mSide(m,'h'),A=mSide(m,'a');
   if(!lfx&&(!H.t||!A.t))return '';
   const items=evList().filter(e=>e.t!=='dice'&&e.t!=='turn').sort((a,b)=>num(a.tlAt??a.at)-num(b.tlAt??b.at)||num(a.at)-num(b.at)||String(a.id).localeCompare(String(b.id)));
   if(!items.length)return '';
-  const canEd=isCoach(),edOn=canEd&&!!tlEdit[m.id];
+  const canEd=isCoach()&&!opts.live,edOn=canEd&&!!tlEdit[m.id];
   const maxHalf=Math.min(3,Math.max(1,int0(m.live?.half),...items.map(e=>Math.max(1,int0(e.half)||1))));
   const pn=id=>lfx?(id?esc(id):''):(id&&P(id)?plink(id):'');
   const injT=out=>out?`<span class="mtl-tag bad" title="${esc(INJ[out]||out)}">${esc(INJ_SHORT[out]||INJ[out]||out)}</span>`:'';
@@ -465,7 +470,7 @@ function matchTimelineCard(m){
       body=`<b class="mtl-k">Note</b> <span>${esc(e.text||'')}</span>`;lbl='Note';
     }else if(e.t==='lore'){
       cls='is-lore';ico=evIcon('lore');
-      const Lt=e.team==='h'?H:e.team==='a'?A:null,pics=Array.isArray(e.pics)?e.pics:[],canDel=isAdm()||e.by===S.me.id;
+      const Lt=e.team==='h'?H:e.team==='a'?A:null,pics=Array.isArray(e.pics)?e.pics:[],canDel=isAdm()||(isCoach()&&!!S.me.id&&e.by===S.me.id);
       ec=Lt?Lt.col:'var(--gold)';
       teamHtml=`<span class="mtl-team">Lore log${e.name?' · '+esc(e.name):''}</span>`;
       body=`<b class="mtl-k">Lore entry</b>${canDel&&edOn?` <button type="button" class="btn sm ghost" data-act="loreDel" data-id="${esc(m.id)}" data-i="${esc(e.id)}">Delete</button>`:''}`;

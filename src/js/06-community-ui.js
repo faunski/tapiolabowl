@@ -800,10 +800,11 @@ function applyMotionAfter(app,same,hadLast,snap){
     if(!ok||!e.changedTouches.length)return;ok=false;
     const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
     if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.5)return;
-    const r=route();if(r.v!=='live')return;
-    const m=M(r.id);if(!m||!m.live?.on)return;
+    const r=route();if(!isLiveRoute(r))return;
+    const m=MA(r.id);if(!m||!isAnyLive(r.id)||!canAnyMatch(m))return;
     const u=liveUi[r.id]||(liveUi[r.id]={});
-    const cur=u.mSide||m.live.active||(!canTeam(m.home)&&canTeam(m.away)?'a':'h');
+    const canS=s=>isLfx(m)?(!!S.me.id&&mSide(m,s).L?.ownerId===S.me.id):canTeam(tidOf(m,s));
+    const cur=u.mSide||m.live?.active||(!canS('h')&&canS('a')?'a':'h');
     const next=dx<0?'a':'h';
     if(next!==cur){u.mSide=next;u.slideDir=dx<0?'l':'r';schedule()}
   },{passive:true});

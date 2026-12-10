@@ -430,8 +430,11 @@ html[data-flow] .reschip{min-height:34px;padding:4px 11px;font-size:13px}
   html[data-flow="live"] .lv-mtabs .btn[aria-pressed=true]{background:var(--card);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
   html[data-flow="live"] .lv-mtabs .lv-mt-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   html[data-flow="live"] .lv-mtabs .lv-dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
-  html[data-flow="live"] .lv.m-hide,html[data-flow="live"] .lv .plfold,html[data-flow="live"] .lvtools,html[data-flow="live"] .feedlore.lv-on{display:none!important}
+  html[data-flow="live"] .lv.m-hide,html[data-flow="live"] .lv:not(.lv-watch) .plfold,html[data-flow="live"] .lvtools,html[data-flow="live"] .feedlore.lv-on:not(.lv-watch){display:none!important}
   html[data-flow="live"] .lvgrid{margin-top:6px;gap:0}
+  html[data-flow="live"] .lvgrid.lv-watch{gap:6px}
+  html[data-flow="live"] .lv.lv-watch .plfold{display:block!important;margin-top:6px}
+  html[data-flow="live"] .feedlore.lv-on.lv-watch{display:grid!important;gap:10px;margin-top:8px}
   html[data-flow="live"] .lv-head{gap:4px 8px}
   html[data-flow="live"] .lv-head h3{font-size:17px}
   html[data-flow="live"] .lv-head .crest{width:22px;height:22px}
