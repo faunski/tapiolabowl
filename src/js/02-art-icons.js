@@ -267,6 +267,7 @@ const ICO={
   staff:ico('<rect x="4.5" y="4.5" width="15" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8 9.4l2.4 2.4m0-2.4L8 11.8"/><circle cx="15.4" cy="10.6" r="1.4"/><path d="M8.2 17.2c1.6-2.4 4.2-3 7.4-2.2m0 0-1.9-1.6m1.9 1.6-1.9 1.6"/>'),
   crowd:ico('<circle cx="12" cy="8" r="2.8"/><path d="M7.5 19.5v-1.2a4.5 4.5 0 0 1 9 0v1.2"/><circle cx="5.8" cy="10" r="2"/><path d="M2.5 19.5v-1a3.2 3.2 0 0 1 3.8-3.1"/><circle cx="18.2" cy="10" r="2"/><path d="M21.5 19.5v-1a3.2 3.2 0 0 0-3.8-3.1"/>'),
   reroll:ico('<path d="M20 11a8 8 0 0 0-14.3-4.8L4 8m0-4v4h4M4 13a8 8 0 0 0 14.3 4.8L20 16m0 4v-4h-4"/>'),
+  undo:ico('<path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>'),
   printer:ico('<path d="M6.5 9V4h11v5M6.5 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1.5"/><rect x="6.5" y="14" width="11" height="6" rx="1"/>'),
   userPlus:ico('<circle cx="9.5" cy="8" r="3.2"/><path d="M3.5 19.5v-1.3a5.5 5.5 0 0 1 11 0v1.3M18.5 8v6M15.5 11h6"/>'),
   award:ico('<circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.8 7.5 21l4.5-2.3L16.5 21l-1.3-7.2"/>'),

@@ -508,10 +508,12 @@ function matchTimelineCard(m){
         body=`<b class="mtl-k">Sent off</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.reason?`<span class="mtl-tag bad">${esc(e.reason)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
         lbl=`Sent off ${Tm.name}`;
       }else if(e.t==='rr'){
-        ico=evIcon('rr');body=`<b class="mtl-k">Re-roll</b><span>${e.kind==='add'?'Gained a re-roll':'Used a re-roll'}${e.reason?' · '+esc(e.reason):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
+        const n=Math.max(1,int0(e.count)||1);
+        ico=evIcon('rr');body=`<b class="mtl-k">Re-roll</b><span>${e.kind==='add'?(n>1?`Gained ${n} re-rolls`:'Gained a re-roll'):(n>1?`Used ${n} re-rolls`:'Used a re-roll')}${e.reason?' · '+esc(e.reason):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
         lbl=`Re-roll ${Tm.name}`;
       }else if(e.t==='bribe'){
-        ico=evIcon('bribe');body=`<b class="mtl-k">Bribe</b><span>Used a bribe${e.text?' · '+esc(e.text):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
+        const n=Math.max(1,int0(e.count)||1);
+        ico=evIcon('bribe');body=`<b class="mtl-k">Bribe</b><span>${n>1?`Used ${n} bribes`:'Used a bribe'}${e.text?' · '+esc(e.text):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
         lbl=`Bribe ${Tm.name}`;
       }else if(e.t==='apo'){
         ico=evIcon('apo');body=`<b class="mtl-k">Apothecary</b><span>Used the apothecary</span>`;lbl=`Apothecary ${Tm.name}`;

@@ -150,11 +150,12 @@ with sync_playwright() as p:
     page.click('#dsub'); page.wait_for_timeout(300)
     assert page.evaluate('document.getElementById("dlg").open') is False
 
-    # Verify event logged: no turnover (still Home T2), no casualty count inflation, Dead badge on Orc roster
+    # Verify event staged mid-turn: no turnover (still Home T2), no casualty count inflation, Dead badge on Orc roster
     assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 2
     assert page.locator('.to-prompt').count() == 0
     assert M1(page)['live'].get('hcas', 0) == 0 and M1(page)['live'].get('acas', 0) == 0
-    ev_last = evs(page)[-1]
+    assert not [e for e in evs(page) if e['t'] == 'ccas'], 'Mid-turn crowd casualty should wait for turn end to commit'
+    ev_last = M1(page)['live']['turnBuf'][-1]
     assert ev_last['t'] == 'ccas' and ev_last['team'] == 'a' and ev_last['vpid'] == 'o2' and ev_last['out'] == 'dead' and 'to' not in ev_last, ev_last
     assert 'Crowd casualty' in page.inner_text('#app .feed') and 'Skarsnik' in page.inner_text('#app .feed') and 'Dead' in page.inner_text('#app .feed')
     assert '1 out' in page.inner_text('#lvfold-a summary')
@@ -192,6 +193,8 @@ with sync_playwright() as p:
 
     # ---------- 5. Verify post-game inherits Crowd casualty injuries with 0 SPP & saves to match ----------
     as_user(page, 'own', True, 'live-m1')
+    page.click('[data-act=endTurn]'); page.wait_for_timeout(250)
+    assert any(e['t'] == 'ccas' and e.get('vpid') == 'o2' for e in evs(page)), 'Crowd casualty should commit on turn end'
     put(page, 'matches/m1', {**M1(page), 'phase': 'post', 'live': {**M1(page)['live'], 'on': False}})
     go(page, 'post-m1')
     page.wait_for_timeout(250)

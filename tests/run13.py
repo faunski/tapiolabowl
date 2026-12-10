@@ -88,14 +88,15 @@ with sync_playwright() as p:
     page.evaluate('window.__r=Math.random;Math.random=()=>0.8'); page.click('#casRollBtn'); page.evaluate('Math.random=window.__r')
     assert page.input_value('#dlgForm [name=out]') == 'li-ag' and 'D16: 13' in page.inner_text('#casOut') and 'Neck Injury' in page.inner_text('#casOut'), page.inner_text('#casOut')
     fill(page, {'pid': 'b11', 'vpid': 'r2'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
-    c = [e for e in ev() if e['t'] == 'cas'][-1]; assert c['out'] == 'li-ag' and 'Neck Injury' in c['dice'], c
+    assert not [e for e in ev() if e['t'] == 'cas'], 'Mid-turn casualty should not commit to events before turn ends'
+    c = [e for e in L().get('turnBuf', []) if e['t'] == 'cas'][-1]; assert c['out'] == 'li-ag' and 'Neck Injury' in c['dice'], c
     assert 'D16: 13' in text(page)
     # rolled, then changed by hand: the roll is not stored
     page.click('[data-act=ev][data-k=cas][data-s=a]'); page.wait_for_timeout(120)
     page.evaluate('window.__r=Math.random;Math.random=()=>0.0'); page.click('#casRollBtn'); page.evaluate('Math.random=window.__r')
     assert page.input_value('#dlgForm [name=out]') == 'bh'
     fill(page, {'pid': '', 'vpid': 'r3', 'out': 'dead'}); submit(page)
-    c = [e for e in ev() if e['t'] == 'cas'][-1]; assert c['out'] == 'dead' and 'dice' not in c, c
+    c = [e for e in L().get('turnBuf', []) if e['t'] == 'cas'][-1]; assert c['out'] == 'dead' and 'dice' not in c, c
     # own injury dialog has the roll too; 15-16 is Dead
     page.click('[data-act=ev][data-k=inj][data-s=h]'); page.wait_for_timeout(120)
     page.evaluate('window.__r=Math.random;Math.random=()=>0.99'); page.click('#casRollBtn'); page.evaluate('Math.random=window.__r')

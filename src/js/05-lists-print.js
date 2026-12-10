@@ -385,16 +385,21 @@ const LFX_ACT={
   lfxEdit(id){const m=S.lfx.get(id);if(m)lfxForm(m)},
   async lfxStart(id){const m=S.lfx.get(id);if(!m||m.status!=='scheduled')return;
     const hr=liveResOf(m,'h').baseRR,ar=liveResOf(m,'a').baseRR,now=Date.now();
-    try{await patch('matches',id,{status:'live',ev:[],hs:0,as:0,hcas:0,acas:0,date:m.date||today(),startedAt:now,updatedAt:now,pre:{weather:m.pre?.weather||''},live:{on:true,startedAt:now,half:1,turnH:0,turnA:0,active:'',rrH:hr,rrMaxH:hr,rrUsedH:0,rrA:ar,rrMaxA:ar,rrUsedA:0,hs:0,as:0,hcas:0,acas:0,updatedAt:now}});logEv(`Started team-list friendly ${lfxSide(m,'home').name} v ${lfxSide(m,'away').name}`,'#lfx-'+id)}catch(e){fail(e)}},
+    const initL={on:true,startedAt:now,half:1,turnH:0,turnA:0,active:'',rrH:hr,rrMaxH:hr,rrUsedH:0,rrA:ar,rrMaxA:ar,rrUsedA:0,hs:0,as:0,hcas:0,acas:0,turnBuf:[],updatedAt:now};
+    initL.turnSnap=snapTurnRes(m,initL);
+    try{await patch('matches',id,{status:'live',ev:[],hs:0,as:0,hcas:0,acas:0,date:m.date||today(),startedAt:now,updatedAt:now,pre:{weather:m.pre?.weather||''},live:initL});logEv(`Started team-list friendly ${lfxSide(m,'home').name} v ${lfxSide(m,'away').name}`,'#lfx-'+id)}catch(e){fail(e)}},
   async lfxEnd(id){const m=S.lfx.get(id);if(!m||!lfxLive(m))return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
-    const list=EV.mid===id?evList():[],tot=list.length?evTotals(list):{hs:int0(m.hs),as:int0(m.as),hcas:int0(m.hcas),acas:int0(m.acas),hfoul:0,afoul:0,hsent:0,asent:0,hsurf:0,asurf:0,hpray:0,apray:0};
-    if(!await confirmDlg('End the game',`End the game at ${h} ${tot.hs} – ${tot.as} ${a}? Match stats, timeline and lore log are kept on the match page (no SPP or roster changes).`,'End the game'))return;closeDlg();
-    const comp=list.length?lfxCompileFromEvents(list.filter(e=>e.t!=='lore'&&e.t!=='dice'&&e.t!=='turn')):{stats:{h:{},a:{}},injs:{h:[],a:[]}};
-    const ev=list.length?list.filter(e=>e.t==='td'||e.t==='cas').map(e=>({t:e.t,s:e.team==='a'?'a':'h',p:e.pid||'',at:e.at||Date.now()})):lfxEvs(m);
-    const extras={hfoul:tot.hfoul,afoul:tot.afoul,hsent:tot.hsent,asent:tot.asent,hsurf:tot.hsurf,asurf:tot.asurf,hpray:tot.hpray,apray:tot.apray};
-    const prayers=list.filter(e=>e.t==='prayer').map(e=>({team:e.team,name:e.name||'',desc:e.desc||'',text:e.text||''}));
-    const now=Date.now();
-    try{delete liveUi[id];await patch('matches',id,{status:'played',hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,prayers,lfxStats:comp.stats,lfxInjs:comp.injs,live:{...(m.live||{}),on:false,endedAt:now,updatedAt:now,...tot},endedAt:now,updatedAt:now});logEv(`Team-list friendly ${h} ${tot.hs} – ${tot.as} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
+    const preList=EV.mid===id?evAll(m):[],preTot=preList.length?evTotals(preList):{hs:int0(m.hs),as:int0(m.as),hcas:int0(m.hcas),acas:int0(m.acas),hfoul:0,afoul:0,hsent:0,asent:0,hsurf:0,asurf:0,hpray:0,apray:0};
+    if(!await confirmDlg('End the game',`End the game at ${h} ${preTot.hs} – ${preTot.as} ${a}? Match stats, timeline and lore log are kept on the match page (no SPP or roster changes).`,'End the game'))return;closeDlg();
+    try{
+      const fl=await commitTurn(id,{nextLive:{active:''}});
+      const m2=S.lfx.get(id)||m,list=fl.list.length?fl.list:(EV.mid===id?evList():[]),tot=list.length?evTotals(list):preTot;
+      const comp=list.length?lfxCompileFromEvents(list.filter(e=>e.t!=='lore'&&e.t!=='dice'&&e.t!=='turn')):{stats:{h:{},a:{}},injs:{h:[],a:[]}};
+      const ev=list.length?list.filter(e=>e.t==='td'||e.t==='cas').map(e=>({t:e.t,s:e.team==='a'?'a':'h',p:e.pid||'',at:e.at||Date.now()})):lfxEvs(m2);
+      const extras={hfoul:tot.hfoul,afoul:tot.afoul,hsent:tot.hsent,asent:tot.asent,hsurf:tot.hsurf,asurf:tot.asurf,hpray:tot.hpray,apray:tot.apray};
+      const prayers=list.filter(e=>e.t==='prayer').map(e=>({team:e.team,name:e.name||'',desc:e.desc||'',text:e.text||''}));
+      const now=Date.now();
+      delete liveUi[id];await patch('matches',id,{status:'played',hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,prayers,lfxStats:comp.stats,lfxInjs:comp.injs,live:{...(m2.live||{}),on:false,active:'',turnBuf:[],endedAt:now,updatedAt:now,...tot},endedAt:now,updatedAt:now});logEv(`Team-list friendly ${h} ${tot.hs} – ${tot.as} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
   lfxCopy(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home'),a=lfxSide(m,'away');
     const lines=[`${h.name} ${int0(m.hs)} – ${int0(m.as)} ${a.name}`,`Casualties: ${int0(m.hcas)} – ${int0(m.acas)}${m.date?' · '+fmtDate(m.date):''}`];
     const comp=lfxStatsFor(m);
