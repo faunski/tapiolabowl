@@ -160,23 +160,46 @@ with sync_playwright() as p:
     ])
     page.wait_for_timeout(700)
     assert page.locator('dialog[open] .tp-card').count() == 2
-    # Set photo #1 as banner background & pick framing
+    # Set photo #1 as banner background & test interactive alignment editor (drag, sliders, zoom, presets)
     page.locator('dialog[open] .tp-card').first.locator('[data-ban]').click()
-    page.wait_for_timeout(100)
+    page.wait_for_timeout(120)
     assert 'On team banner' in page.locator('dialog[open] .tp-card').first.inner_text()
-    page.select_option('dialog[open] select[name="bannerPos"]', 'center')
+    assert page.locator('dialog[open] #tpBanPrev').is_visible()
+    # Test Top preset then pointer drag + Zoom slider
+    page.click('dialog[open] [data-bp="top"]'); page.wait_for_timeout(60)
+    assert page.input_value('#tpBy') == '0'
+    page.click('dialog[open] [data-bp="reset"]'); page.wait_for_timeout(60)
+    assert page.input_value('#tpBx') == '50' and page.input_value('#tpBy') == '50' and page.input_value('#tpBz') == '100'
+    bb = page.locator('#tpBanPrev').bounding_box()
+    page.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
+    page.mouse.down()
+    page.mouse.move(bb['x'] + bb['width'] / 2 - 40, bb['y'] + bb['height'] / 2 + 25, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(80)
+    bx_after = int(page.input_value('#tpBx'))
+    by_after = int(page.input_value('#tpBy'))
+    assert bx_after > 50 and by_after < 50, (bx_after, by_after)
+    page.evaluate("""() => {
+      const z = document.getElementById('tpBz');
+      z.value = '125'; z.dispatchEvent(new Event('input', {bubbles:true}));
+    }""")
+    page.wait_for_timeout(80)
+    assert page.inner_text('#tpBzVal') == '125%'
     page.locator('dialog[open]').screenshot(path=OUT + '/s3-team-photos-dlg.png')
     page.click('#dsub')
     page.wait_for_timeout(450)
 
     t_orcs = store(page, 'teams')['orcs']
-    assert len(t_orcs['photos']) == 2 and t_orcs['bannerPic'] == t_orcs['photos'][0] and t_orcs['bannerPos'] == 'center', t_orcs
+    assert len(t_orcs['photos']) == 2 and t_orcs['bannerPic'] == t_orcs['photos'][0], t_orcs
+    assert t_orcs['bannerX'] == bx_after and t_orcs['bannerY'] == by_after and t_orcs['bannerZoom'] == 125, t_orcs
     pics = store(page, 'pics')
     for pid in t_orcs['photos']:
         assert pid in pics and pics[pid]['team'] == 'orcs' and pics[pid]['by'] == 'own' and pics[pid]['data'].startswith('data:image/jpeg;base64,')
 
-    # Verify banner overlay loaded & gallery rendered
+    # Verify banner overlay loaded with saved --bx/--by/--bz & gallery rendered
     page.wait_for_function('document.querySelector(".teamhead.has-bpic .thbg-img")?.src?.startsWith("data:image/")')
+    thbg_style = page.get_attribute('.teamhead.has-bpic .thbg', 'style') or ''
+    assert f'--bx:{bx_after}%' in thbg_style and f'--by:{by_after}%' in thbg_style and '--bz:1.25' in thbg_style, thbg_style
     assert page.locator('.tgal .tgal-it').count() == 2
     assert 'banner' in page.locator('.tgal .tgal-it').first.inner_text().lower()
 

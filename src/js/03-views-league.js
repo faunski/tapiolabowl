@@ -797,17 +797,41 @@ function rankBadge(n){   // the team's place in the league table, at the right o
   const t=n<=3?TROPHY[n-1]:'';
   return `<div class="thrank${t?' medal':''}"${t?` style="--medal:${t}"`:''} title="${ord(n)} in the league table">${t?trophySvg(t,44):''}<div><b>${ord(n)}</b><span>in the league</span></div></div>`;
 }
+function teamBannerPos(t){
+  const legY=t?.bannerPos==='top'?0:t?.bannerPos==='bottom'?100:50;
+  const x=t?.bannerX!=null&&isFinite(Number(t.bannerX))?Math.max(0,Math.min(100,Math.round(Number(t.bannerX)))):50;
+  const y=t?.bannerY!=null&&isFinite(Number(t.bannerY))?Math.max(0,Math.min(100,Math.round(Number(t.bannerY)))):legY;
+  const z=t?.bannerZoom!=null&&isFinite(Number(t.bannerZoom))?Math.max(100,Math.min(200,Math.round(Number(t.bannerZoom)))):100;
+  return {x,y,z};
+}
 function teamPhotosForm(id){
   const t=T(id);if(!t)return;
   const orig=[...(Array.isArray(t.photos)?t.photos:[])];
   const items=orig.map(pid=>({k:'id:'+pid,pid,data:null}));
   let ban=t.bannerPic&&orig.includes(t.bannerPic)?'id:'+t.bannerPic:'';
-  let bpos=['top','center','bottom'].includes(t.bannerPos)?t.bannerPos:'center';
+  const bp0=teamBannerPos(t);
+  let bx=bp0.x,by=bp0.y,bz=bp0.z;
   let busy=false,seq=0;
-  openDlg('Team photos & banner background',`<p class="small">Upload up to ${MAXPICS} photos of your painted miniatures or team. You can also place any photo behind your team's banner — toggle it off at any time if you'd rather keep the plain banner.</p>
+  const raceLbl=TEAMS[t.raceKey]?`${raceEmblem(t.raceKey,16)}${esc(TEAMS[t.raceKey].n)}`:esc(t.race||'');
+  openDlg('Team photos & banner background',`<p class="small">Upload up to ${MAXPICS} photos of your painted miniatures or team. You can also place any photo behind your team's banner, drag to align it, and toggle it off at any time.</p>
   <div class="row" style="margin-bottom:8px"><label class="btn sm pri">${ICO.camera}Upload photos<input type="file" accept="image/*" multiple id="tpFiles" hidden></label><span class="tiny mute" id="tpCnt"></span></div>
   <div id="tpGrid" class="tpgrid"></div>
-  <div class="fields" id="tpBanOpts" style="margin-top:12px">${sel('Banner photo framing','bannerPos',[['top','Top'],['center','Center'],['bottom','Bottom']],bpos,'full')}</div>`,{submit:'Save photos',wide:true,handler:async g=>{
+  <div class="tpban" id="tpBanOpts" hidden>
+    <div class="tpban-head"><b>Banner photo alignment</b><div class="tpban-presets"><button type="button" class="btn sm" data-bp="top">Top</button><button type="button" class="btn sm" data-bp="center">Center</button><button type="button" class="btn sm" data-bp="bottom">Bottom</button><button type="button" class="btn sm ghost" data-bp="reset">Reset</button></div></div>
+    <div id="tpBanPrev" class="teamhead has-bpic tpban-prev" tabindex="0" role="application" aria-label="Drag to align banner photo, or use arrow keys" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">
+      <div class="thbg" id="tpBanBg" aria-hidden="true"></div>
+      <div class="tpban-grid" aria-hidden="true"></div>
+      <span class="tpban-hint">Drag to align</span>
+      ${crest(t,52)}
+      <div class="tpban-meta">${raceLbl?`<span class="racelink">${raceLbl}</span>`:''}<div class="tpban-nm">${esc(t.name)}</div>${t.coach?`<div class="sub">Coach ${esc(t.coach)}</div>`:''}</div>
+    </div>
+    <div class="tpban-ctrls">
+      <label class="tpban-sl"><span>Horizontal <b id="tpBxVal">${bx}%</b></span><input type="range" id="tpBx" name="bannerX" min="0" max="100" step="1" value="${bx}"></label>
+      <label class="tpban-sl"><span>Vertical <b id="tpByVal">${by}%</b></span><input type="range" id="tpBy" name="bannerY" min="0" max="100" step="1" value="${by}"></label>
+      <label class="tpban-sl"><span>Zoom <b id="tpBzVal">${bz}%</b></span><input type="range" id="tpBz" name="bannerZoom" min="100" max="200" step="1" value="${bz}"></label>
+    </div>
+    <p class="tiny mute" style="margin:6px 0 0">Drag the preview (or use the sliders / arrow keys) to frame your photo. Zoom in slightly if you want more room to shift left or right.</p>
+  </div>`,{submit:'Save photos',wide:true,handler:async()=>{
     if(busy)bad('Wait for the photos to finish preparing.');
     const cur=T(id);if(!cur)bad('This team no longer exists.');
     const idMap=new Map(),photos=[];
@@ -816,16 +840,37 @@ function teamPhotosForm(id){
       else{const pid=uid();await put('pics',pid,{data:it.data,by:S.me.id,team:id,at:Date.now()});picCache.set(pid,it.data);photos.push(pid);idMap.set(it.k,pid)}
     }
     const finalBan=ban&&idMap.has(ban)?idMap.get(ban):'';
-    const finalPos=['top','center','bottom'].includes(g('bannerPos'))?g('bannerPos'):'center';
-    await saveTeam(cur,{photos,bannerPic:finalBan,bannerPos:finalPos});
+    const finalX=Math.max(0,Math.min(100,Math.round(bx))),finalY=Math.max(0,Math.min(100,Math.round(by))),finalZ=Math.max(100,Math.min(200,Math.round(bz)));
+    const finalPos=finalY<=20?'top':finalY>=80?'bottom':'center';
+    await saveTeam(cur,{photos,bannerPic:finalBan,bannerPos:finalPos,bannerX:finalX,bannerY:finalY,bannerZoom:finalZ});
     for(const pid of orig)if(!photos.includes(pid))del('pics',pid).catch(()=>{});
     logEv(`${cur.name}: updated team photos${finalBan?' (banner background set)':''}`,'#team-'+id);
     toast(finalBan?'Team photos and banner background saved.':'Team photos saved.');
   }});
+  const syncBan=()=>{
+    const bg=$('#tpBanBg');if(!bg)return;
+    bg.style.setProperty('--bx',bx+'%');
+    bg.style.setProperty('--by',by+'%');
+    bg.style.setProperty('--bz',(bz/100).toFixed(2));
+    const ix=$('#tpBx'),iy=$('#tpBy'),iz=$('#tpBz');
+    if(ix)ix.value=String(bx);if(iy)iy.value=String(by);if(iz)iz.value=String(bz);
+    const vx=$('#tpBxVal'),vy=$('#tpByVal'),vz=$('#tpBzVal');
+    if(vx)vx.textContent=bx+'%';if(vy)vy.textContent=by+'%';if(vz)vz.textContent=bz+'%';
+  };
+  let lastBanKey='';
   const draw=()=>{
-    const g=$('#tpGrid'),cnt=$('#tpCnt'),opt=$('#tpBanOpts');if(!g)return;
+    const g=$('#tpGrid'),cnt=$('#tpCnt'),opt=$('#tpBanOpts'),bg=$('#tpBanBg'),pr=$('#tpBanPrev');if(!g)return;
     cnt.textContent=`${items.length} of ${MAXPICS} photos`;
     if(opt)opt.hidden=!ban;
+    if(pr)pr.classList.toggle('has-bpic',!!ban);
+    if(ban&&bg){
+      const curIt=items.find(x=>x.k===ban);
+      if(curIt&&lastBanKey!==ban){
+        bg.innerHTML=curIt.pid?picImg(curIt.pid,'thbg-img'):`<img class="thbg-img" src="${curIt.data}" alt="">`;
+        lastBanKey=ban;
+      }
+      syncBan();
+    }else{if(bg)bg.innerHTML='';lastBanKey=''}
     if(!items.length){g.innerHTML='<p class="small mute" style="grid-column:1/-1;margin:6px 0">No photos yet. Press “Upload photos” to add your miniatures.</p>';return}
     g.innerHTML=items.map((it,i)=>{const isBan=ban===it.k;const im=it.pid?picImg(it.pid,''):`<img src="${it.data}" alt="Team photo">`;
       return `<div class="tp-card${isBan?' is-ban':''}"><div class="tp-img">${im}<button type="button" class="tp-del" data-del="${i}" aria-label="Remove photo">✕</button></div><div class="tp-foot"><button type="button" class="btn sm${isBan?' pri':''}" data-ban="${esc(it.k)}">${isBan?'✓ On team banner':'Use on banner'}</button></div></div>`}).join('');
@@ -836,6 +881,44 @@ function teamPhotosForm(id){
     if(d){const i=int0(d.dataset.del),rm=items.splice(i,1)[0];if(rm&&ban===rm.k)ban='';draw();return}
     const b=e.target.closest('[data-ban]');
     if(b){ban=ban===b.dataset.ban?'':b.dataset.ban;draw()}
+  });
+  $('#tpBanOpts').addEventListener('click',e=>{
+    const p=e.target.closest('[data-bp]');if(!p)return;
+    const k=p.dataset.bp;
+    if(k==='top'){by=0}else if(k==='center'){bx=50;by=50}else if(k==='bottom'){by=100}else if(k==='reset'){bx=50;by=50;bz=100}
+    syncBan();
+  });
+  $('#tpBx').addEventListener('input',e=>{bx=Math.max(0,Math.min(100,int0(e.target.value)));syncBan()});
+  $('#tpBy').addEventListener('input',e=>{by=Math.max(0,Math.min(100,int0(e.target.value)));syncBan()});
+  $('#tpBz').addEventListener('input',e=>{bz=Math.max(100,Math.min(200,int0(e.target.value)));syncBan()});
+  const prev=$('#tpBanPrev');
+  let drag=null;
+  prev.addEventListener('pointerdown',e=>{
+    if(e.button>0)return;
+    e.preventDefault();prev.focus({preventScroll:true});
+    prev.setPointerCapture?.(e.pointerId);
+    const r=prev.getBoundingClientRect();
+    drag={pid:e.pointerId,x0:e.clientX,y0:e.clientY,bx0:bx,by0:by,w:Math.max(120,r.width),h:Math.max(80,r.height)};
+    prev.classList.add('dragging');
+  });
+  prev.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.pid)return;
+    const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+    bx=Math.max(0,Math.min(100,Math.round(drag.bx0-(dx/drag.w)*100)));
+    by=Math.max(0,Math.min(100,Math.round(drag.by0-(dy/drag.h)*100)));
+    syncBan();
+  });
+  const endDrag=e=>{if(!drag||e.pointerId!==drag.pid)return;drag=null;prev.classList.remove('dragging')};
+  prev.addEventListener('pointerup',endDrag);
+  prev.addEventListener('pointercancel',endDrag);
+  prev.addEventListener('keydown',e=>{
+    const step=e.shiftKey?1:5;
+    if(e.key==='ArrowLeft'){e.preventDefault();bx=Math.max(0,bx-step);syncBan()}
+    else if(e.key==='ArrowRight'){e.preventDefault();bx=Math.min(100,bx+step);syncBan()}
+    else if(e.key==='ArrowUp'){e.preventDefault();by=Math.max(0,by-step);syncBan()}
+    else if(e.key==='ArrowDown'){e.preventDefault();by=Math.min(100,by+step);syncBan()}
+    else if(e.key==='+'||e.key==='='){e.preventDefault();bz=Math.min(200,bz+step);syncBan()}
+    else if(e.key==='-'){e.preventDefault();bz=Math.max(100,bz-step);syncBan()}
   });
   $('#tpFiles').addEventListener('change',async e=>{
     const files=[...(e.target.files||[])];e.target.value='';if(!files.length)return;
@@ -897,9 +980,9 @@ function vTeam(id,tab='team'){
   led.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||num(b.at)-num(a.at));
   const pos=d.table.findIndex(r=>r.id===id);
   const pics=Array.isArray(t.photos)?t.photos:[];
-  const bpic=t.bannerPic&&(!pics.length||pics.includes(t.bannerPic))?t.bannerPic:'';
+  const bpic=t.bannerPic&&(!pics.length||pics.includes(t.bannerPic))?t.bannerPic:'',bp=teamBannerPos(t);
   const top=`${backBtn('#teams','Teams')}
-  <div class="teamhead th${bpic?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${bpic?`<div class="thbg" aria-hidden="true" style="--bpos:${esc(t.bannerPos||'center')}">${picImg(bpic,'thbg-img')}</div>`:''}${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${mottoBox('team',t,canTeam(id))}${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
+  <div class="teamhead th${bpic?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')}">${bpic?`<div class="thbg" aria-hidden="true" style="--bx:${bp.x}%;--by:${bp.y}%;--bz:${(bp.z/100).toFixed(2)}">${picImg(bpic,'thbg-img')}</div>`:''}${canTeam(id)?`<button type="button" class="crestbtn" data-act="logo" data-id="${esc(id)}" title="Change the team logo" aria-label="Change the team logo">${crest(t,64)}<span>Edit</span></button>`:crest(t,64)}<div class="thmain">${TEAMS[t.raceKey]?`<a class="racelink" href="#race-${esc(t.raceKey)}" aria-label="About the ${esc(TEAMS[t.raceKey].n)} race: background and positions">${raceEmblem(t.raceKey,18)}${esc(TEAMS[t.raceKey].n)}<span aria-hidden="true">›</span></a>`:`<span class="racelink">${esc(t.race||'Race not set')}</span>`}${t.brutes?'<span class="tag">Brawlin’ Brutes</span>':''}<h1 style="margin:8px 0 4px">${esc(t.name)}</h1><div class="sub">${t.coach?'Coach '+esc(t.coach)+' · ':''}${x.w}-${x.d}-${x.l} (W-D-L)${t.retired?' · Retired':''}</div>${x.form.length?`<div class="thform"><span class="tiny mute">League form</span>${formChips(x.form)}<b class="st${streakOf(x.form).r}">${esc(streakText(streakOf(x.form)))}</b></div>`:''}</div>${mottoBox('team',t,canTeam(id))}${pos>=0&&x.p>0?rankBadge(pos+1):''}</div>
   <div class="tbar">${canTeam(id)?`<div class="tbar-pri"><button class="btn pri" data-act="addPlayer" data-id="${esc(id)}">${ICO.userPlus}Hire player</button>${adminUI()?`<button class="btn" data-act="addLedger" data-id="${esc(id)}">${COIN}Treasury entry</button>`:''}</div>`:''}<div class="tbar-sec">${canTeam(id)?`<button class="btn sm" data-act="editTeam" data-id="${esc(id)}">${ICO.edit}Edit team</button><button class="btn sm" data-act="logo" data-id="${esc(id)}">${ICO.palette}Logo</button><button class="btn sm" data-act="teamPhotos" data-id="${esc(id)}">${ICO.camera}Photos${pics.length?` (${pics.length})`:''}</button><span class="tbar-sep" aria-hidden="true"></span>`:''}${calBtn(id,'Calendar','btn sm')}<a class="btn sm" href="#teamblock-${esc(id)}">${ICO.table}Stat block</a><button class="btn sm" data-act="teamPrint" data-id="${esc(id)}" title="Download printable roster PDF">${ICO.printer}Roster PDF</button><button class="btn sm" data-act="copyRoster" data-id="${esc(id)}" title="Copy roster as plain text">${ICO.copy}Copy text</button>${adminUI()?`<span class="tbar-sep" aria-hidden="true"></span><button class="btn sm dng" data-act="resetTeam" data-id="${esc(id)}" title="Reset team to a fresh starting roster (keeps name, logo, motto &amp; notes; purges players, matches &amp; treasury)">${ICO.reroll}Reset</button><button class="btn sm dng" data-act="delTeam" data-id="${esc(id)}">${ICO.trash}Delete</button>`:''}</div></div>
   ${teamTabs(id,tab)}`;
   if(tab==='roster')return top+vRoster(id,act,gone);
