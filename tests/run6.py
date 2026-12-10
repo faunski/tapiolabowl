@@ -122,7 +122,7 @@ try:
         go(page, 'team-' + tid['Reds'])
         for _ in range(11):
             page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150); page.click('#nameGen'); page.wait_for_timeout(30)
-            fill(page, {'pay': False}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+            submit(page); assert not dlg(page), page.inner_text('#dmsg')
         reds = [v for v in store(page, 'players').values() if v['teamId'] == tid['Reds']]
         assert len(reds) == 11 and all(v['name'] for v in reds), reds
         go(page, 'league'); assert page.locator('[data-act=editLeague]').count() == 0 and page.locator('[data-act=importData]').count() == 0

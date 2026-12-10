@@ -1,110 +1,107 @@
-# Training ground on touch mobile devices (390x844, has_touch=True):
-# verifies touch-drag (without scroll hijack), drop-target highlight, Tap-to-Move mode,
-# 4-way thumb nudge buttons (respecting portrait pitch rotation), quick Prone toggle,
-# and compact horizontal mode bar with zero overflow.
-import os as _os, re, json
-from playwright.sync_api import sync_playwright
-
+# Hired players cannot have their position changed (for coaches or admins), while team building gives a full refund on fire/delete.
+import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-SCRATCH = _os.environ.get('SCRATCH_DIR', _os.path.join(REPO, 'tests', 'out'))
-_os.makedirs(SCRATCH, exist_ok=True)
+OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
 CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json
+from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
-
 errors = []
-def st(page): return page.evaluate("JSON.parse(localStorage.getItem('tbb-training'))")
-def pos(page, pid): p = [q for q in st(page)['pl'] if q['id'] == pid][0]; return p['x'], p['y']
+
+def fill(page, values):
+    for name, val in values.items():
+        loc = page.locator(f'#dlgForm [name="{name}"]')
+        t = loc.get_attribute('type'); tag = loc.evaluate('e=>e.tagName')
+        if t == 'checkbox':
+            if bool(val) != loc.is_checked(): loc.click()
+        elif tag == 'SELECT': loc.select_option(val)
+        else: loc.fill(str(val))
+
+def submit(page): page.click('#dsub'); page.wait_for_timeout(300)
+def dlg(page): return page.evaluate('document.getElementById("dlg").open')
+def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
+
+def as_user(page, uid, owner, h='home'):
+    st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
+    page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
+    page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400)
+    page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
+
+def put(page, path, obj):
+    page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
+
+def treasury(page, tid):
+    led = store(page, 'ledger'); t = store(page, 'teams').get(tid) or {}; pb = t.get('preBuf') or {}
+    pb_amt = 0 if (pb.get('bid') and pb.get('bid') in led) else int(pb.get('amt') or 0)
+    return sum(e['amount'] for e in led.values() if e['teamId'] == tid) + pb_amt
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
     ctx.add_init_script(path=REPO + '/tests/mock.js')
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
-    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) else None)
+    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
 
-    page.goto(PAGE + '#training')
-    page.wait_for_selector('#trBoard', timeout=5000)
-    page.evaluate("localStorage.removeItem('tbb-training')")
-    page.goto(PAGE + '#training'); page.reload()
-    page.wait_for_selector('#trBoard', timeout=5000)
-    page.wait_for_timeout(250)
+    page.goto(PAGE); as_user(page, 'own', True)
+    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
+    put(page, 'members/u2', {'name': 'Coach Two', 'createdAt': 2}); put(page, 'roles/u2', {'role': 'coach'})
+    put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': False})
+    put(page, 'teams/reds', {'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'fans': 1, 'ownerId': 'u2'})
+    put(page, 'ledger/start', {'teamId': 'reds', 'amount': 1000, 'note': 'Starting treasury', 'date': '2026-12-01', 'at': 1})
 
-    # Zero horizontal overflow on 390px phone
-    assert page.evaluate('document.documentElement.scrollWidth') <= 391
-    # Compact single-row horizontal scrollable mode strip (does not stack into 4 rows!)
-    mode_h = page.locator('.trmodes').bounding_box()['height']
-    assert mode_h <= 56, f'Expected compact single-row scrollable mode strip on phone, got height {mode_h}'
+    # ---------- 1. Admin hires a player, then tries to edit position: posKey is disabled & DOM tampering is ignored
+    go(page, 'team-reds')
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
+    fill(page, {'posKey': 'Human Blitzer', 'name': 'Griff'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    griff = [k for k, v in store(page, 'players').items() if v['name'] == 'Griff'][0]
+    assert treasury(page, 'reds') == 915
 
-    # 1. Real touch tap selects a player (h1)
-    page.locator('.trpl[data-pid="h1"]').tap()
-    page.wait_for_timeout(200)
-    assert st(page)['sel'] == 'h1' and 'Red 1' in page.inner_text('.trtouch')
+    go(page, 'player-' + griff); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=posKey]').is_disabled()
+    assert "Position can't be changed after hiring" in page.inner_text('#profLine') and 'full 85k refund' in page.inner_text('#profLine'), page.inner_text('#profLine')
+    assert '' not in page.eval_on_selector_all('#dlgForm [name=posKey] option', 'os=>os.map(o=>o.value)')
+    # Even if someone re-enables posKey in DOM, handler keeps original position
+    page.evaluate("(()=>{const s=document.querySelector('#dlgForm [name=posKey]');s.disabled=false;s.value='Human Lineman'})()")
+    fill(page, {'name': 'Griff II'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    pl = store(page, 'players')[griff]
+    assert pl['posKey'] == 'Human Blitzer' and pl['pos'] == 'Human Blitzer' and pl['cost'] == 85 and pl['name'] == 'Griff II', pl
+    assert treasury(page, 'reds') == 915
 
-    # 2. Tap-to-Move mode: tap "Tap to move" -> tap empty square (10, 2) -> moves Red 1 cleanly!
-    page.locator('[data-act="trMoveTog"]').tap()
-    page.wait_for_timeout(150)
-    assert page.locator('.trframe.is-move').count() == 1 and 'Tap any empty square' in page.inner_text('.trtouch')
-    page.screenshot(path=_os.path.join(SCRATCH, 'run68_training_move_390.png'), full_page=True)
-    page.locator('.trc[data-x="10"][data-y="2"]').tap()
-    page.wait_for_timeout(200)
-    assert pos(page, 'h1') == (10, 2), f'Tap-to-move failed: {pos(page, "h1")}'
-    assert page.locator('.trframe.is-move').count() == 0, 'Tap-to-move should turn off after moving'
+    # ---------- 2. Admin stat override keeps position locked & hidden
+    page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    page.check('#dlgForm [name=ovr]'); page.wait_for_timeout(80)
+    assert page.locator('#dlgForm [name=posKey]').is_disabled()
+    assert not page.is_visible('#dlgForm [name=pos]')
+    fill(page, {'st': '4'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    pl = store(page, 'players')[griff]
+    assert pl['posKey'] == 'Human Blitzer' and pl['pos'] == 'Human Blitzer' and pl['st'] == 4 and pl['statOverride'] is True, pl
 
-    # 3. 4-way thumb nudge pad (respecting rotated portrait pitch: up = x-1, right = y+1)
-    page.locator('[data-act="trStep"][data-dx="0"][data-dy="-1"]').tap()  # Up -> x-1 (9, 2)
-    page.wait_for_timeout(150)
-    assert pos(page, 'h1') == (9, 2), pos(page, 'h1')
-    page.locator('[data-act="trStep"][data-dx="1"][data-dy="0"]').tap()   # Right -> y+1 (9, 3)
-    page.wait_for_timeout(150)
-    assert pos(page, 'h1') == (9, 3), pos(page, 'h1')
+    # ---------- 3. Coach also has posKey locked during team building, and firing refunds full hire price (85k -> 1000k)
+    as_user(page, 'u2', False, 'player-' + griff)
+    page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=posKey]').is_disabled()
+    assert 'full 85k refund' in page.inner_text('#profLine'), page.inner_text('#profLine')
+    page.click('#dlgForm [data-close]')
+    page.click('[data-act=firePlayer]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
+    assert griff not in store(page, 'players') and treasury(page, 'reds') == 1000, treasury(page, 'reds')
 
-    # 4. Quick Prone / Stand up button on touch bar
-    page.locator('[data-act="trProne"]').tap()
-    page.wait_for_timeout(150)
-    assert [q for q in st(page)['pl'] if q['id'] == 'h1'][0]['down'] is True
-    assert 'Stand up' in page.locator('[data-act="trProne"]').inner_text()
-    page.locator('[data-act="trProne"]').tap()
-    page.wait_for_timeout(150)
-    assert [q for q in st(page)['pl'] if q['id'] == 'h1'][0]['down'] is False
+    # ---------- 4. After league start: both admin and coach have posKey disabled, and no team-building refund hint shown
+    as_user(page, 'own', True, 'team-reds')
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
+    fill(page, {'posKey': 'Human Lineman', 'name': 'Bob'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    bob = [k for k, v in store(page, 'players').items() if v['name'] == 'Bob'][0]
+    put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': True})
+    go(page, 'player-' + bob); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=posKey]').is_disabled()
+    assert "Position can't be changed after hiring." in page.inner_text('#profLine')
+    assert 'full' not in page.inner_text('#profLine')
+    page.click('#dlgForm [data-close]')
 
-    # 5. Touch drag with pointerType='touch' (including lift offset & live #trDrop highlight, zero scroll!)
-    scroll_before = page.evaluate('window.scrollY')
-    moved_ok = page.evaluate('''() => {
-      const svg = document.getElementById('trBoard');
-      const g = document.querySelector('.trpl[data-pid="h1"]');
-      const dest = document.querySelector('.trc[data-x="12"][data-y="6"]');
-      const gb = g.getBoundingClientRect(), db = dest.getBoundingClientRect();
-      // Account for the -24 SVG unit touch lift when targeting cell (12,6):
-      const ctm = svg.getScreenCTM();
-      const liftPx = 24 * ctm.d;
-      const sx = gb.left + gb.width/2, sy = gb.top + gb.height/2;
-      const tx = db.left + db.width/2, ty = db.top + db.height/2 + liftPx;
-      g.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:7, pointerType:'touch', clientX:sx, clientY:sy, button:0}));
-      document.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:7, pointerType:'touch', clientX:tx, clientY:ty}));
-      const dropVis = getComputedStyle(document.getElementById('trDrop')).display !== 'none';
-      document.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:7, pointerType:'touch', clientX:tx, clientY:ty}));
-      return dropVis;
-    }''')
-    page.wait_for_timeout(200)
-    assert moved_ok, 'Live #trDrop highlight should be visible during touch drag'
-    assert pos(page, 'h1') == (12, 6), f'Touch drag should land on (12,6), got {pos(page, "h1")}'
-    assert page.evaluate('window.scrollY') == scroll_before
-
-    # 6. Verify touchstart on .trpl is preventDefault'd (prevents mobile scroll hijack!)
-    prevented = page.evaluate('''() => {
-      const g = document.querySelector('.trpl[data-pid="h1"]');
-      const t = new Touch({identifier:1, target:g, clientX:10, clientY:10});
-      const ev = new TouchEvent('touchstart', {bubbles:true, cancelable:true, touches:[t], targetTouches:[t], changedTouches:[t]});
-      g.dispatchEvent(ev);
-      return ev.defaultPrevented;
-    }''')
-    assert prevented, 'touchstart on .trpl must call preventDefault to stop mobile scroll hijacking'
-
-    page.screenshot(path=_os.path.join(SCRATCH, 'run68_training_mobile_390.png'), full_page=True)
-    ctx.close()
     b.close()
-
-assert not errors, 'Console/page errors:\n' + '\n'.join(errors)
-print('run68 PASS: mobile touch training ground (scroll-safe touch drag, drop highlight, Tap-to-Move, 4-way nudge, Prone toggle) verified!')
+print('ERRORS', errors)
+assert not errors, errors

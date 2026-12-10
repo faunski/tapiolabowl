@@ -87,17 +87,17 @@ with sync_playwright() as p:
     assert store(page, 'teams')[tid['Reikland Reavers']]['rerolls'] == 2
 
     # players for Reavers and Orcs
-    def hire(team, pdata, pay=True):
+    def hire(team, pdata):
         page.goto(PAGE + '#team-' + tid[team]); page.wait_for_timeout(150)
         page.click('[data-act=addPlayer]'); page.wait_for_timeout(100)
-        fill_dialog(page, {**pdata, 'pay': pay})
+        fill_dialog(page, pdata)
         submit(page)
         assert not dlg_open(page), page.inner_text('#dmsg')
     hire('Reikland Reavers', {'posKey': 'Human Blitzer', 'name': 'Griff'})
     hire('Reikland Reavers', {'posKey': 'Human Thrower', 'name': 'Pass-man'})
     hire('Reikland Reavers', {'posKey': 'Human Lineman', 'name': 'Linus'})
     hire('Bad Moon Brawlers', {'posKey': 'Big Un Blocker', 'name': 'Grak'})
-    hire('Bad Moon Brawlers', {'posKey': 'Orc Lineman', 'name': 'Snik'}, pay=False)
+    hire('Bad Moon Brawlers', {'posKey': 'Orc Lineman', 'name': 'Snik'})
     pl = store(page, 'players'); pid = {v['name']: k for k, v in pl.items()}
     assert pl[pid['Grak']]['pa'] == 6 and pl[pid['Grak']]['cost'] == 95
     page.goto(PAGE + '#team-' + tid['Reikland Reavers']); page.wait_for_timeout(200)

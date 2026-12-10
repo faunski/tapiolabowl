@@ -193,10 +193,11 @@ with sync_playwright() as p:
         fill(page, vals); submit(page); page.wait_for_timeout(250)
         assert not dlg(page), page.inner_text('#dmsg')
 
-    # Safe landing -> NO turnover
+    # Safe landing -> NO turnover (staged in turnBuf until turn ends)
     log_ev('ttm', 'h', {'pid': 'r3', 'tpid': 'r2', 'land': True})
-    ev_last = evs(page)[-1]
+    ev_last = M1(page)['live']['turnBuf'][-1]
     assert ev_last['t'] == 'ttm' and ev_last['land'] is True and 'to' not in ev_last, ev_last
+    assert not [e for e in evs(page) if e['t'] == 'ttm']
     assert M1(page)['live']['active'] == 'h' and page.locator('.to-prompt').count() == 0
     assert '(landed)' in page.inner_text('#app .feed') and '(turnover)' not in page.inner_text('#app .feed')
     assert page.evaluate('document.getElementById("lvfold-h").open') is True   # roster fold state persists across events!

@@ -272,8 +272,8 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .tcard,.steam,.sbhead.has-bpic,.tbanner-row,.mfprev{position:relative;overflow:hidden}
 :is(.teamhead,.tcard,.steam,.sbhead,.tbanner-row,.mfprev)>*:not(.thbg){position:relative;z-index:1}
 :is(.teamhead,.tcard,.steam,.sbhead,.tbanner-row,.mfprev).has-bpic .thbg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-:is(.teamhead,.tcard,.steam,.sbhead,.tbanner-row,.mfprev).has-bpic .thbg-img{width:100%;height:100%;object-fit:cover;object-position:center var(--bpos,center);display:block;opacity:.48;filter:saturate(1.06) contrast(1.04);transition:transform .28s ease,opacity .2s ease}
-.tcard.has-bpic:hover .thbg-img{transform:scale(1.03);opacity:.56}
+:is(.teamhead,.tcard,.steam,.sbhead,.tbanner-row,.mfprev).has-bpic .thbg-img{width:100%;height:100%;object-fit:cover;object-position:var(--bx,50%) var(--by,50%);transform:scale(var(--bz,1));transform-origin:var(--bx,50%) var(--by,50%);display:block;opacity:.48;filter:saturate(1.06) contrast(1.04);transition:transform .28s ease,opacity .2s ease}
+.tcard.has-bpic:hover .thbg-img{transform:scale(calc(var(--bz,1) * 1.03));opacity:.56}
 :is(.teamhead,.sbhead,.mfprev).has-bpic .thbg::after{content:"";position:absolute;inset:0;background:linear-gradient(102deg,color-mix(in srgb,var(--card) 86%,transparent) 0%,color-mix(in srgb,var(--card) 54%,transparent) 48%,color-mix(in srgb,var(--card) 74%,transparent) 100%),radial-gradient(circle at 85% 50%,color-mix(in srgb,var(--pri,var(--brass)) 14%,transparent),transparent 65%)}
 :is(.tcard,.steam,.tbanner-row).has-bpic .thbg::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,color-mix(in srgb,var(--card) 88%,transparent) 0%,color-mix(in srgb,var(--card) 58%,transparent) 52%,color-mix(in srgb,var(--card) 78%,transparent) 100%),radial-gradient(circle at 85% 30%,color-mix(in srgb,var(--pri,var(--brass)) 14%,transparent),transparent 65%)}
 .teamhead.has-bpic h1,.teamhead.has-bpic .motto .mq,.tcard.has-bpic h3,.tcard.has-bpic .tmeta,.steam.has-bpic b,.sbhead.has-bpic h1,.tbanner-row.has-bpic b{text-shadow:0 1px 10px color-mix(in srgb,var(--card) 92%,transparent)}
@@ -294,6 +294,27 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .tp-del{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.68);color:#fff;font:700 13px/1 Barlow,sans-serif;cursor:pointer}
 .tp-foot{padding:6px;display:flex;justify-content:center}
 .tp-foot .btn{width:100%;justify-content:center;min-height:30px;padding:0 8px;font-size:12.5px}
+.tpban{margin-top:14px;padding:12px;border-radius:11px;border:1px solid var(--line);background:var(--soft)}
+.tpban-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tpban-head b{font-size:13.5px}
+.tpban-presets{display:flex;gap:5px;flex-wrap:wrap}
+.tpban-presets .btn{min-height:28px;padding:3px 9px;font-size:12px}
+.tpban-prev{display:flex;align-items:center;gap:14px;min-height:132px;padding:16px 18px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;transition:box-shadow .15s,border-color .15s}
+.tpban-prev:focus-visible{box-shadow:0 0 0 2px var(--acc)}
+.tpban-prev.dragging{cursor:grabbing;border-color:var(--gold)}
+.tpban-prev .tpban-meta{pointer-events:none;min-width:0}
+.tpban-prev .tpban-nm{font:800 clamp(20px,3vw,26px)/1.05 'Saira Condensed',sans-serif;letter-spacing:.01em;margin:4px 0 2px;text-shadow:0 1px 10px color-mix(in srgb,var(--card) 92%,transparent)}
+.tpban-prev .crest{flex:none;pointer-events:none}
+.teamhead.tpban-prev .tpban-hint{position:absolute;top:8px;right:10px;z-index:2;pointer-events:none;font:700 11px/1 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:4px 8px;border-radius:99px;background:rgba(12,18,14,.74);color:#efeae0;border:1px solid rgba(255,255,255,.16);transition:opacity .15s}
+.teamhead.tpban-prev.dragging .tpban-hint{opacity:.45}
+.teamhead.tpban-prev .tpban-grid{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .15s;background:linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.22) 33.33%,transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.22) 66.66%,transparent calc(66.66% + .5px)),linear-gradient(to bottom,transparent calc(50% - .5px),rgba(255,255,255,.26) 50%,transparent calc(50% + .5px))}
+.teamhead.tpban-prev.dragging .tpban-grid,.teamhead.tpban-prev:focus-visible .tpban-grid{opacity:1}
+.tpban-ctrls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin-top:10px}
+@media(max-width:560px){.tpban-ctrls{grid-template-columns:1fr}}
+.tpban-sl{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute)}
+.tpban-sl span{display:flex;justify-content:space-between;align-items:center}
+.tpban-sl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tpban-sl input[type="range"]{width:100%;min-height:24px;margin:0;accent-color:var(--acc);cursor:pointer}
 /* team identity & opponent scouting */
 .tid-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--soft) 52%,transparent)}
 .tid-item{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -405,3 +426,9 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .slot .act{padding:6px 10px;border-top:1px dashed var(--line);font-size:13px}
 .champ{border:2px solid var(--gold);border-radius:14px;padding:18px;text-align:center;background:radial-gradient(circle at 50% 20%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--gold) 12%,var(--card)),var(--card));box-shadow:0 6px 20px var(--shad),inset 0 0 0 1px color-mix(in srgb,var(--gold) 30%,transparent)}
 .champ .cond{font-size:28px;font-weight:800}
+/* database maintenance dialogs */
+.dbtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.dbtools input[type=search]{flex:1 1 200px;min-width:160px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.dbtbl{width:100%;border-collapse:collapse}.dbtbl th,.dbtbl td{vertical-align:top;padding:8px 8px}.dbchk{width:30px;text-align:center}.dbchk input{width:16px;height:16px;accent-color:var(--red);cursor:pointer}
+.dbid{display:inline-block;font:11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);background:color-mix(in srgb,var(--ink) 6%,transparent);padding:1px 5px;border-radius:4px;margin-top:2px;word-break:break-all}
+.dbflags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.dbsum{margin:8px 0 0;padding-left:18px}.dbsum li{margin:4px 0}
+
