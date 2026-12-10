@@ -97,13 +97,28 @@ try:
         assert not any(re.match(r'^/(training|roster-pdf)\.', x) for x in requested), requested
         assert 'Rules' in page.locator('#app').inner_text()
 
-        # 3. Lazy-load Training (#training) + interactive action
+        # 3. Lazy-load Training (#training) + full interactive checks (player select, skill editor/skPlain, scenarios, all 8 modes, drag)
         page.goto(f'http://127.0.0.1:{port}/#training')
         page.wait_for_selector('#trBoard', timeout=5000)
         assert any(re.match(r'^/training\.[0-9a-f]{10}\.js$', x) for x in requested), requested
-        page.click('[data-act="trMode"][data-id="dodge"]')
+        page.click('.trpl[data-pid="a3"]')
+        page.wait_for_selector('#app [data-tr="down"]', timeout=3000)
+        assert page.locator('#app [data-trsk]').count() > 0, 'Skill checkboxes missing in player editor'
+        page.uncheck('#app [data-tr="down"]')
         page.wait_for_timeout(150)
-        assert page.locator('[data-act="trMode"][data-id="dodge"][aria-selected="true"]').count() == 1
+        assert 'Red 3 (by Blue 3)' in page.inner_text('#app .trexp')
+        for scen in ('dodge', 'block', 'pass', 'jump', 'foul', 'pickup'):
+            page.select_option('#trScen', scen)
+            page.wait_for_timeout(120)
+            assert page.locator('#trBoard .trpl').count() > 0 and page.locator('#app .trexp').count() == 1
+        for mode in ('tz', 'dodge', 'jump', 'block', 'push', 'pass', 'foul', 'pickup'):
+            page.click(f'[data-act="trMode"][data-id="{mode}"]')
+            page.wait_for_timeout(100)
+            assert page.locator(f'[data-act="trMode"][data-id="{mode}"][aria-selected="true"]').count() == 1
+        page.select_option('#trScen', 'dodge')
+        page.wait_for_timeout(150)
+        page.click('[data-act="trAdd"][data-id="h"]')
+        page.wait_for_timeout(150)
         page.screenshot(path=OUT + '/site62-training-dark.png')
 
         # 4. Lazy-load Roster PDF (teamPrint)

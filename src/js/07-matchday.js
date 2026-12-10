@@ -1338,7 +1338,7 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
     if(S.dl){try{await S.dl.save({filename:safeName(cfg().name||'league')+' backup '+today()+'.json',data:txt});toast('Backup saved.');bkMark();return}catch{}}
     try{await navigator.clipboard.writeText(txt);toast('Backup copied to the clipboard.');bkMark()}catch{bkMark();openDlg('Backup',`<p class="small">Copy this text and keep it somewhere safe.</p><textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
 };
-window.__BB={$,esc,int0,skInfo,passBand,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM};
+window.__BB={$,esc,int0,skInfo,skPlain,passBand,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM};
 /*@TRAINING@*/
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!document.body.contains(b))return;const f=ACT[b.dataset.act];if(!f)return;e.preventDefault();
   const ok=(PERM[b.dataset.act]||MD_PERM[b.dataset.act]||LFX_PERM[b.dataset.act]||isAdm)(b.dataset.id,b);
