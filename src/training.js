@@ -51,14 +51,14 @@ const TR_SCEN={
   pickup:{g:'Edge cases',n:'Pick-up vs Secure the Ball (3rd Season)',mode:'pickup',sel:'h1',sq:[8,5],pl:[trP('h1','h',5,5,{ag:3,sk:['Sure Hands']}),trP('a1','a',10,4),trP('a2','a',12,6),trP('h2','h',7,3)]},
   empty:{g:'Sandbox',n:'Empty pitch',mode:'tz',sel:'',pl:[]},
 };
-let trS=null,trDrag=null;
+let trS=null,trDrag=null,trMoveOn=false,trDragEndAt=0;
 function trLoad(){
   if(trS)return trS;
   try{const o=JSON.parse(localStorage.getItem('tbb-training')||'null');if(o&&Array.isArray(o.pl)){for(const p of o.pl)if(!p.av)p.av=9;trS={rain:false,blitz:false,...o};return trS}}catch{}
   trSet('tz');return trS;
 }
 function trSave(){try{localStorage.setItem('tbb-training',JSON.stringify(trS))}catch{}}
-function trSet(k){const s=TR_SCEN[k]||TR_SCEN.tz;trS={scen:k,mode:s.mode,sel:s.sel||'',ed:s.sel||'',tgt:s.tgt||'',sq:s.sq?s.sq.slice():null,blitz:false,rain:false,pl:JSON.parse(JSON.stringify(s.pl))};trSave()}
+function trSet(k){const s=TR_SCEN[k]||TR_SCEN.tz;trMoveOn=false;trS={scen:k,mode:s.mode,sel:s.sel||'',ed:s.sel||'',tgt:s.tgt||'',sq:s.sq?s.sq.slice():null,blitz:false,rain:false,pl:JSON.parse(JSON.stringify(s.pl))};trSave()}
 
 /* ---- board geometry & helpers ---- */
 const trAt=(x,y)=>trS.pl.find(p=>p.x===x&&p.y===y);
@@ -538,13 +538,14 @@ function trBoard(){
     // Corner danger brackets for Marked (.trmk) — far outside the disc so zero ring collisions!
     const mkSvg=mk?`<path class="trmk" d="M-17.5 -11v-4.5a2 2 0 0 1 2-2h4.5M11 -17.5h4.5a2 2 0 0 1 2 2v4.5M17.5 11v4.5a2 2 0 0 1-2 2h-4.5M-11 17.5h-4.5a2 2 0 0 1-2-2v-4.5"/>`:'';
     return `<g class="trpl${p.down?' down':''}${isSel?' sel':isEd?' ed':''}${isTgt?' tgt':''}" data-pid="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(lab)}" transform="translate(${cx} ${cy})"><title>${esc(lab)}</title>`+
+      `<rect class="trhit" x="-20" y="-20" width="40" height="40" fill="transparent" pointer-events="all"/>`+
       `${p.down?'':'<ellipse class="trsh" cx="0" cy="4" rx="13.5" ry="11.5"/>'}${mkSvg}`+
       `<circle class="trb" r="13.5" fill="url(#trG${p.team})"/><circle class="trrim" r="13.5"/>`+
       `<text class="trt" y="5">${esc(p.id.slice(1))}</text>`+
       `${p.down?'<path class="trdown" d="M-9.5 -9.5L9.5 9.5M9.5 -9.5L-9.5 9.5"/>':''}</g>`;
   }).join('');
 
-  return `<svg class="trboard" id="trBoard" viewBox="0 0 ${W} ${H}" role="group" aria-label="Training pitch, ${TR_W} by ${TR_H} squares"><defs>
+  return `<svg class="trboard${trMoveOn?' is-move':''}" id="trBoard" viewBox="0 0 ${W} ${H}" role="group" aria-label="Training pitch, ${TR_W} by ${TR_H} squares"><defs>
     <pattern id="trBoth" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="rgba(52,118,238,.44)"/><rect width="5" height="10" fill="rgba(220,62,54,.44)"/></pattern>
     <radialGradient id="trGh" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e34a43"/><stop offset="100%" stop-color="${TR_SIDE.h.c2}"/></radialGradient>
     <radialGradient id="trGa" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#4882f2"/><stop offset="100%" stop-color="${TR_SIDE.a.c2}"/></radialGradient>
@@ -552,7 +553,7 @@ function trBoard(){
     <marker id="trArrG" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#ffd85a"/></marker>
     <marker id="trArrR" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#ff5a60"/></marker>
   </defs>
-  <rect class="trpitch" width="${W}" height="${H}"/>${bg.join('')}${cells.join('')}${marks.join('')}${over.join('')}${pls}<g class="trtags" pointer-events="none">${tags.join('')}</g></svg>`;
+  <rect class="trpitch" width="${W}" height="${H}"/>${bg.join('')}${cells.join('')}${marks.join('')}${over.join('')}<rect id="trDrop" class="trdrop" x="0" y="0" width="${C-4}" height="${C-4}" rx="8" style="display:none"/>${pls}<g class="trtags" pointer-events="none">${tags.join('')}</g></svg>`;
 }
 
 /* ---- explanations ---- */
@@ -710,21 +711,37 @@ function vTraining(){
     g[1].push([k,s.n]);
   }
 
+  const activeP=trS.pl.find(p=>p.id===(trS.ed||trS.sel))||trS.pl.find(p=>p.id===trS.sel)||null;
+  if(!activeP)trMoveOn=false;
+  const touchBar=`<div class="trtouch${trMoveOn?' is-move':''}" aria-label="Player move controls">
+    <div class="trtouch-top"><div class="trtouch-who">${activeP?`<span class="trdot" style="background:${TR_SIDE[activeP.team].c}"></span><b>${esc(trName(activeP))}</b>${trMoveOn?'<span class="trtouch-hint">Tap any empty square</span>':''}`:'<span class="mute small">Tap a player to select or move</span>'}</div>${activeP?`<button type="button" class="btn sm${activeP.down?' pri':''}" data-act="trProne" aria-pressed="${!!activeP.down}">${activeP.down?'Stand up':'Prone'}</button>`:''}</div>
+    ${activeP?`<div class="trtouch-acts">
+      <button type="button" class="btn sm trtouch-mv${trMoveOn?' pri':''}" data-act="trMoveTog" aria-pressed="${trMoveOn}">${trMoveOn?'Cancel move':'Tap to move'}</button>
+      <div class="trpad" role="group" aria-label="Move ${esc(trName(activeP))} one square">
+        <button type="button" class="btn sm" data-act="trStep" data-dx="-1" data-dy="0" aria-label="Move left">←</button>
+        <button type="button" class="btn sm" data-act="trStep" data-dx="0" data-dy="-1" aria-label="Move up">↑</button>
+        <button type="button" class="btn sm" data-act="trStep" data-dx="0" data-dy="1" aria-label="Move down">↓</button>
+        <button type="button" class="btn sm" data-act="trStep" data-dx="1" data-dy="0" aria-label="Move right">→</button>
+      </div>
+    </div>`:''}
+  </div>`;
+
   return `<div class="rhead"><div><h2>${typeof hico==='function'?hico('whistle','Training ground'):'Training ground'}</h2>
-  <p class="mute small" style="max-width:72ch;margin:4px 0 0">Interactive practice pitch for Third Season rules &amp; edge cases. Drag players around, toggle skills (names appear right above each player), and test Tackle Zones, Dodges, Jumps/Leaps, Blocks, Pushbacks, Passing Rulers, Fouls, and Pick-ups.</p></div>
+  <p class="mute small" style="max-width:72ch;margin:4px 0 0">Interactive practice pitch for Third Season rules &amp; edge cases. Drag players, tap to move, toggle skills (names appear right above each player), and test Tackle Zones, Dodges, Jumps/Leaps, Blocks, Pushbacks, Passing Rulers, Fouls, and Pick-ups.</p></div>
   <label class="f trscen">Practice scenario<select id="trScen">${scenGroups.map(([gn,items])=>`<optgroup label="${esc(gn)}">${items.map(([k,n])=>`<option value="${k}"${trS.scen===k?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select></label></div>
-  <div class="trmodes" role="tablist">${TR_MODES.map(([k,n])=>`<button type="button" role="tab" class="btn sm${trS.mode===k?' pri':''}" aria-selected="${trS.mode===k}" data-act="trMode" data-id="${k}">${n}</button>`).join('')}
+  <div class="trmodes-wrap"><div class="trmodes" role="tablist">${TR_MODES.map(([k,n])=>`<button type="button" role="tab" class="btn sm${trS.mode===k?' pri':''}" aria-selected="${trS.mode===k}" data-act="trMode" data-id="${k}">${n}</button>`).join('')}</div>
     ${trS.mode==='block'||trS.mode==='push'?`<label class="c trtog"><input type="checkbox" id="trBlitz"${trS.blitz?' checked':''}> It's a blitz</label>`:''}
     ${trS.mode==='pass'||trS.mode==='pickup'?`<label class="c trtog"><input type="checkbox" id="trRain"${trS.rain?' checked':''}> Pouring Rain (−1)</label>`:''}</div>
   <div class="trwrap"><div class="trleft">
-    <div class="trframe">${trBoard()}</div>
+    <div class="trframe${trMoveOn?' is-move':''}">${trBoard()}</div>
+    ${touchBar}
     <div class="trleg" aria-label="Pitch key">
       <span><i class="trl sel"></i>Acting</span>
       <span><i class="trl tgt"></i>Target</span>
       <span><i class="trl ed"></i>Editing</span>
       <span><i class="trl mk"></i>Marked</span>
       <span><i class="trl sk"></i>Skill tab</span>
-      <span class="mute">· Drag players or use arrow keys</span>
+      <span class="mute">· Drag, tap to move, or use arrows</span>
     </div>
     <div class="row trtools"><button type="button" class="btn sm" data-act="trAdd" data-id="h"><span class="trdot" style="background:${TR_SIDE.h.c}"></span>Add a Red</button><button type="button" class="btn sm" data-act="trAdd" data-id="a"><span class="trdot" style="background:${TR_SIDE.a.c}"></span>Add a Blue</button><button type="button" class="btn sm" data-act="trReset">Reset scenario</button><button type="button" class="btn sm" data-act="oddsCalc">${typeof ICO!=='undefined'?ICO.dice:''}Odds calculator</button>${trS.mode==='pass'?`<button type="button" class="btn sm" data-act="passChart">${typeof ICO!=='undefined'?ICO.ball:''}Open range chart</button>`:''}</div></div>
     <div class="trright"><section class="card glass trexp" aria-live="polite">${trExplain()}${rLink?`<p class="tiny trrule"><a class="rlink" href="${rLink[0]}">Read full ${esc(rLink[1])} rules →</a></p>`:''}</section><section class="card glass treditor">${trEditor()}</section></div></div>
@@ -734,6 +751,7 @@ function vTraining(){
 /* ---- interaction ---- */
 function trTap(p){
   const sel=trS.pl.find(x=>x.id===trS.sel),again=trS.ed===p.id;trS.ed=p.id;
+  if(trMoveOn){trSave();schedule();return}
   if(trS.mode==='tz'||!sel){trS.sel=p.id;trS.tgt='';trS.sq=null}
   else if(p===sel){if(again){trS.sel='';trS.tgt='';trS.sq=null}}
   else if((trS.mode==='block'||trS.mode==='push')&&p.team!==sel.team&&trAdj(sel,p)&&trUp(p)){trS.tgt=p.id;trS.sq=null}
@@ -746,18 +764,47 @@ function trTap(p){
   trSave();schedule();
 }
 function trMove(p,x,y){if(!trIn(x,y)||trAt(x,y))return false;p.x=x;p.y=y;if(trS.mode==='dodge'||trS.mode==='jump')trS.sq=null;trSave();schedule();return true}
-function trCell(e){const svg=$('#trBoard');if(!svg)return null;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());let X=Math.floor(q.x/TR_C),Y=Math.floor(q.y/TR_C);if(trNarrow())[X,Y]=[Y,X];return [X,Y]}
+function trSvgPt(clientX,clientY){const svg=$('#trBoard');if(!svg)return null;const ctm=svg.getScreenCTM();if(!ctm)return null;const pt=svg.createSVGPoint();pt.x=clientX;pt.y=clientY;return pt.matrixTransform(ctm.inverse())}
+function trCellFromPt(q){if(!q)return null;let X=Math.floor(q.x/TR_C),Y=Math.floor(q.y/TR_C);if(trNarrow())[X,Y]=[Y,X];return [X,Y]}
+function trCell(e,lift=0){const q=trSvgPt(e.clientX,e.clientY);if(!q)return null;return trCellFromPt({x:q.x,y:q.y+lift})}
+function trUpdateDrop(q,p){
+  const drop=$('#trDrop');if(!drop||!q)return;
+  const c=trCellFromPt(q);
+  if(!c||!trIn(c[0],c[1])){drop.style.display='none';return}
+  const occ=trAt(c[0],c[1]),bad=!!(occ&&occ.id!==p.id);
+  const [gx,gy]=trXY(c[0],c[1]);
+  drop.setAttribute('x',gx*TR_C+2);drop.setAttribute('y',gy*TR_C+2);
+  drop.classList.toggle('bad',bad);drop.style.display='';
+}
+/* Non-passive touchstart/touchmove listeners stop iOS Safari & Android Chrome from hijacking player drags into page scroll */
+document.addEventListener('touchstart',e=>{if(e.touches.length===1&&e.target.closest?.('.trpl'))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(trDrag)e.preventDefault()},{passive:false});
 document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('.trpl');if(!g||e.button>0)return;const p=trLoad().pl.find(x=>x.id===g.dataset.pid);if(!p)return;
-  e.preventDefault();g.setPointerCapture?.(e.pointerId);trDrag={p,g,pid:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false}});
+  e.preventDefault();const svg=$('#trBoard');try{svg?.setPointerCapture?.(e.pointerId)}catch{}
+  trDrag={p,g,svg,pid:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false,lift:e.pointerType==='touch'?-24:0}});
 document.addEventListener('pointermove',e=>{const D=trDrag;if(!D||e.pointerId!==D.pid)return;if(!D.moved&&Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<6)return;D.moved=true;
-  const svg=$('#trBoard');if(!svg)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
-  D.g.setAttribute('transform',`translate(${q.x} ${q.y})`);D.g.classList.add('drag');
-  for(const tg of svg.querySelectorAll(`.trtag[data-tag-pid="${D.p.id}"]`))tg.style.opacity='0'});
-const trEnd=e=>{const D=trDrag;if(!D||e.pointerId!==D.pid)return;trDrag=null;
+  const q=trSvgPt(e.clientX,e.clientY);if(!q)return;
+  const vx=q.x,vy=q.y+D.lift;
+  D.g.setAttribute('transform',`translate(${vx} ${vy})`);D.g.classList.add('drag');
+  trUpdateDrop({x:vx,y:vy},D.p);
+  const svg=D.svg||$('#trBoard');
+  if(svg)for(const tg of svg.querySelectorAll(`.trtag[data-tag-pid="${D.p.id}"]`))tg.style.opacity='0'});
+const trEnd=e=>{const D=trDrag;if(!D||e.pointerId!==D.pid)return;
+  try{D.svg?.releasePointerCapture?.(e.pointerId)}catch{}
+  trDrag=null;
+  const drop=$('#trDrop');if(drop)drop.style.display='none';
   if(!D.moved){trTap(D.p);return}
-  const c=trCell(e);if(!c||!trMove(D.p,c[0],c[1]))schedule()};
-document.addEventListener('pointerup',trEnd);document.addEventListener('pointercancel',e=>{if(trDrag&&e.pointerId===trDrag.pid){trDrag=null;schedule()}});
-document.addEventListener('click',e=>{const r=e.target.closest?.('.trc');if(!r||trDrag)return;const x=+r.dataset.x,y=+r.dataset.y,sel=trS?.pl.find(p=>p.id===trS.sel);
+  trDragEndAt=Date.now();
+  const c=trCell(e,D.lift);trS.ed=D.p.id;
+  if(!c||!trMove(D.p,c[0],c[1]))schedule()};
+document.addEventListener('pointerup',trEnd);document.addEventListener('pointercancel',e=>{if(trDrag&&e.pointerId===trDrag.pid){try{trDrag.svg?.releasePointerCapture?.(e.pointerId)}catch{}const drop=$('#trDrop');if(drop)drop.style.display='none';trDrag=null;schedule()}});
+document.addEventListener('click',e=>{const r=e.target.closest?.('.trc');if(!r||trDrag||Date.now()-trDragEndAt<320)return;const x=+r.dataset.x,y=+r.dataset.y;
+  if(trMoveOn){
+    const mp=trS?.pl.find(p=>p.id===(trS.ed||trS.sel))||trS?.pl.find(p=>p.id===trS.sel);
+    if(mp&&trMove(mp,x,y)){trMoveOn=false;return}
+    return;
+  }
+  const sel=trS?.pl.find(p=>p.id===trS.sel);
   if(trS.mode==='pass'&&sel&&!(sel.x===x&&sel.y===y)){trS.sq=[x,y];trSave();schedule()}
   else if((trS.mode==='dodge'||trS.mode==='jump')&&sel){trS.sq=[x,y];trSave();schedule()}
   else if(trS.mode==='pickup'){trS.sq=[x,y];trSave();schedule()}});
@@ -776,26 +823,57 @@ document.addEventListener('change',e=>{const el=e.target;if(!trS)return;
 matchMedia('(max-width:620px)').addEventListener?.('change',()=>{if(location.hash==='#training')schedule()});
 
 const TR_ACT={
-  trMode(k){trLoad();trS.mode=TR_MODES.some(m=>m[0]===k)?k:'tz';trS.sq=k==='pickup'?[Math.floor(TR_W/2),Math.floor(TR_H/2)]:null;trS.tgt='';trSave();schedule()},
+  trMode(k){trLoad();trMoveOn=false;trS.mode=TR_MODES.some(m=>m[0]===k)?k:'tz';trS.sq=k==='pickup'?[Math.floor(TR_W/2),Math.floor(TR_H/2)]:null;trS.tgt='';trSave();schedule()},
+  trMoveTog(){trLoad();const p=trS.pl.find(x=>x.id===(trS.ed||trS.sel))||trS.pl.find(x=>x.id===trS.sel);if(!p){trMoveOn=false;return toast('Tap a player first.')}trMoveOn=!trMoveOn;schedule()},
+  trStep(id,el){trLoad();const p=trS.pl.find(x=>x.id===(trS.ed||trS.sel))||trS.pl.find(x=>x.id===trS.sel);if(!p)return;let dx=Number(el.dataset.dx)||0,dy=Number(el.dataset.dy)||0;if(trNarrow())[dx,dy]=[dy,dx];if(!trMove(p,p.x+dx,p.y+dy))toast('Square blocked or off the pitch.')},
+  trProne(){trLoad();const p=trS.pl.find(x=>x.id===(trS.ed||trS.sel))||trS.pl.find(x=>x.id===trS.sel);if(!p)return;p.down=!p.down;trSave();schedule()},
   trMakeAct(id){trLoad();if(trS.pl.some(p=>p.id===id)){trS.sel=id;trS.ed=id;trS.tgt='';if(trS.mode!=='pickup')trS.sq=null;trSave();schedule()}},
   trAdd(team){trLoad();const t=team==='a'?'a':'h',n=1+Math.max(0,...trS.pl.filter(p=>p.team===t).map(p=>int0(p.id.slice(1))));
     const cols=t==='h'?[...Array(TR_W).keys()]:[...Array(TR_W).keys()].reverse(),mid=[5,4,6,3,7,2,8,1,9,0,10];
     for(const x of cols)for(const y of mid)if(!trAt(x,y)){trS.pl.push(trP(t+n,t,x,y));trS.sel=t+n;trS.ed=t+n;trSave();schedule();return}
     toast('The pitch is full.')},
-  trDel(){trLoad();const id=trS.ed||trS.sel;trS.pl=trS.pl.filter(p=>p.id!==id);if(trS.sel===id)trS.sel='';if(trS.tgt===id)trS.tgt='';trS.ed='';trSave();schedule()},
+  trDel(){trLoad();trMoveOn=false;const id=trS.ed||trS.sel;trS.pl=trS.pl.filter(p=>p.id!==id);if(trS.sel===id)trS.sel='';if(trS.tgt===id)trS.tgt='';trS.ed='';trSave();schedule()},
   trReset(){trSet(trLoad().scen||'tz');schedule()},
 };
 const TR_PERM=Object.fromEntries(Object.keys(TR_ACT).map(k=>[k,()=>true]));
 
 const TR_CSS=`
-.trmodes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:14px 0 12px}.trtog{min-height:0;margin-left:6px;padding:5px 10px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:13.5px}
-@media(max-width:540px){.trmodes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.trmodes .btn{justify-content:center}.trtog{grid-column:1/-1;margin-left:0}}
+.trmodes-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 10px}
+.trmodes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+.trtog{min-height:0;padding:5px 10px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:13.5px}
+@media(max-width:620px){
+  .trmodes-wrap{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0 8px;width:100%;max-width:100%;min-width:0}
+  .trmodes{display:flex;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 4px;gap:6px}
+  .trmodes::-webkit-scrollbar{display:none}
+  .trmodes .btn{flex:none;white-space:nowrap;min-height:38px;padding:0 12px}
+  .trtog{align-self:flex-start}
+}
 .trscen{width:min(100%,300px);flex:0 1 300px}
 .trwrap{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(290px,1fr);gap:18px;align-items:start}
 @media(max-width:940px){.trwrap{grid-template-columns:1fr}}
-.trframe{padding:6px;border-radius:14px;background:linear-gradient(165deg,#192b1f,#0f1a13);border:1.5px solid color-mix(in srgb,var(--brass,#c49a3a) 48%,#223528);box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,244,210,.12)}
-@media(max-width:620px){.trframe{max-width:440px;margin:0 auto}}
-.trboard{width:100%;height:auto;display:block;border-radius:9px;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:#29693a}
+.trframe{padding:6px;border-radius:14px;background:linear-gradient(165deg,#192b1f,#0f1a13);border:1.5px solid color-mix(in srgb,var(--brass,#c49a3a) 48%,#223528);box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,244,210,.12);transition:border-color .16s,box-shadow .16s}
+.trframe.is-move{border-color:var(--acc,#2ea062);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc,#2ea062) 32%,transparent),0 10px 24px rgba(0,0,0,.22)}
+@media(max-width:620px){.trframe{max-width:440px;margin:0 auto;padding:4px}}
+.trboard{width:100%;height:auto;display:block;border-radius:9px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#29693a}
+.trboard.is-move .trc{fill:rgba(110,240,164,.05);stroke:rgba(160,255,200,.28)}
+.trdrop{fill:rgba(92,224,148,.34);stroke:#ffd44c;stroke-width:2.8;stroke-dasharray:6 3;pointer-events:none}
+.trdrop.bad{fill:rgba(220,53,69,.32);stroke:#ff6b6b}
+.trtouch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:11px;background:var(--glass,var(--card));border:1px solid var(--glass-bd,var(--line))}
+.trtouch.is-move{border-color:var(--acc,#2ea062);background:color-mix(in srgb,var(--acc,#2ea062) 10%,var(--glass,var(--card)))}
+.trtouch-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1 1 auto;min-width:0}
+.trtouch-who{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:14.5px}
+.trtouch-hint{font-size:12.5px;color:var(--acc);font-weight:600;margin-left:4px}
+.trtouch-acts{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin-left:auto}
+.trpad{display:inline-flex;align-items:center;gap:4px;flex:none}
+.trpad .btn{min-width:38px;min-height:38px;padding:0;justify-content:center;font-size:16px;font-weight:700}
+@media(max-width:620px){
+  .trtouch{padding:7px 8px;gap:7px}
+  .trtouch-top{flex:1 1 100%}
+  .trtouch-acts{width:100%;margin-left:0;justify-content:space-between}
+  .trtouch-mv{flex:1 1 auto;justify-content:center}
+  .trtouch .btn{min-height:42px}
+  .trpad .btn{min-width:42px;min-height:42px}
+}
 .trpitch{fill:#29693a}.trchalk line,.trchalk circle{fill:none;stroke:rgba(255,255,255,.22);stroke-width:1.4}
 .trc{fill:transparent;stroke:rgba(255,255,255,.16);stroke-width:1;cursor:pointer;transition:fill .1s}.trc:hover{fill:rgba(255,255,255,.08)}
 .trtzp{fill:rgba(16,26,20,.72);pointer-events:none}.trn{font:700 11.5px "Saira Condensed",Barlow,sans-serif;fill:#f7f3e8;text-anchor:middle;pointer-events:none}
