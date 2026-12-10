@@ -138,7 +138,7 @@ function playerForm(tid,p,initPos){
   if(n&&count>=c.rosterMax)return toast(`The roster is full: ${count} of ${c.rosterMax} players. Fire someone first to hire a new player.`);
   if(n&&RT){const f=(initPos&&RT.p.find(x=>x.n===initPos&&!why(x)))||RT.p.find(x=>!why(x));if(!f)return toast('Every position on this roster is full.');Object.assign(p,{posKey:f.n,pos:f.n,ma:f.ma,st:f.st,ag:f.ag,pa:f.pa,av:f.av,cost:f.cost,skills:f.sk,pri:f.pri,sec:f.sec})}
   openDlg(n?'Hire player':'Edit player',`${n&&count>=c.rosterMax?`<p class="note warn small">This roster already has ${count} players (limit ${c.rosterMax}).</p>`:''}<div class="fields">
-  ${RT?`<label class="f full">${esc(RT.n)} position<select name="posKey">${RT.p.map(x=>`<option value="${esc(x.n)}"${x.n===p.posKey?' selected':''}${why(x)?' disabled':''}>${esc(x.n)} — ${x.cost}k (${why(x)||`${posCount(x.n)}/${x.max} on roster`})${x.bg?' · Big Guy':''}</option>`).join('')}${!n&&(isAdm()||!p.posKey)?`<option value=""${!p.posKey?' selected':''}>Custom player (not on the roster list)</option>`:''}</select></label>
+  ${RT?`<label class="f full">${esc(RT.n)} position<select name="posKey">${RT.p.map(x=>`<option value="${esc(x.n)}"${x.n===p.posKey?' selected':''}${why(x)?' disabled':''}>${esc(x.n)} — ${x.cost}k (${why(x)||`${posCount(x.n)}/${x.max} on roster`})${x.bg?' · Big Guy':''}</option>`).join('')}${!n&&!p.posKey?`<option value="" selected>Custom player (not on the roster list)</option>`:''}</select></label>
   <div class="full profline" id="profLine"></div>`:''}
   ${fld('Number','num',p.num,'type="number" min="1" max="99" inputmode="numeric"')}<label class="f w2">Name<span class="inrow"><input name="name" value="${esc(p.name??'')}" required maxlength="60"><button type="button" class="btn ico" id="nameGen" title="Random name for this race and position" aria-label="Random name">${DIE}</button></span></label>${fld('Position','pos',p.pos,'maxlength="60" placeholder="e.g. Blitzer"')}
   ${fld('MA — Movement Allowance','ma',p.ma,'type="number" min="1" max="9" inputmode="numeric"')}${fld('ST — Strength','st',p.st,'type="number" min="1" max="8" inputmode="numeric"')}${fld('AG — Agility (target, e.g. 3 for 3+)','ag',p.ag,'type="number" min="1" max="6" inputmode="numeric"')}${fld('PA — Passing Ability (target; blank for –)','pa',p.pa??'','type="number" min="1" max="6" inputmode="numeric"')}${fld('AV — Armour Value (target, e.g. 9 for 9+)','av',p.av,'type="number" min="3" max="11" inputmode="numeric"')}
@@ -153,7 +153,7 @@ function playerForm(tid,p,initPos){
   <p class="tiny mute">${RT?'Picking a position fills in its Third Season stats, skills, cost and skill access. ':''}Skill access letters: G General, A Agility, S Strength, P Passing, M Mutation, D Devious. Advancements and lasting injuries are applied on top automatically.${!n&&isAdm()?' Use the SPP adjustment for SPP earned before this site, or other corrections.':''} Roster positions use their Third Season profile, which can't be edited; stats stay within the rules (MA 1–9, ST 1–8, AG/PA 1+ to 6+, AV 3+ to 11+).</p>`,{handler:async(g,fd)=>{
     const name=g('name');if(!name)bad('Give the player a name.');
     const cur=n?null:(P(p.id)||p);
-    const pkIn=dform.posKey&&dform.posKey.disabled?(cur?.posKey||''):g('posKey');
+    const pkIn=!n&&cur?.posKey?cur.posKey:(dform.posKey&&dform.posKey.disabled?(cur?.posKey||''):g('posKey'));
     const pk=RT&&RT.p.find(x=>x.n===pkIn)?pkIn:'';
     if(RT&&!pk&&!isAdm()&&(n||cur.posKey))bad('Pick a position from the roster.');
     const st=g('status')||'active',onRoster=n||st==='active';
@@ -174,7 +174,7 @@ function playerForm(tid,p,initPos){
     const pa=g('pa');
     const prof=ovr&&!isAdm()?{pos:cur.pos,ma:cur.ma,st:cur.st,ag:cur.ag,pa:cur.pa??null,av:cur.av,cost:cur.cost,skills:cur.skills||'',pri:cur.pri||'',sec:cur.sec||''}   // a coach can't undo an admin's hand-set stats
       :def&&!ovr?{pos:def.n,ma:def.ma,st:def.st,ag:def.ag,pa:def.pa??null,av:def.av,cost:def.cost,skills:def.sk,pri:def.pri,sec:def.sec}
-      :{pos:g('pos')||def?.n||'',ma:clampStat('ma',g('ma')),st:clampStat('st',g('st')),ag:clampStat('ag',g('ag')),pa:pa===''?null:clampStat('pa',pa),av:clampStat('av',g('av')),cost,skills:g('skills'),pri:lett(g('pri')),sec:lett(g('sec'))};
+      :{pos:def?def.n:(g('pos')||''),ma:clampStat('ma',g('ma')),st:clampStat('st',g('st')),ag:clampStat('ag',g('ag')),pa:pa===''?null:clampStat('pa',pa),av:clampStat('av',g('av')),cost,skills:g('skills'),pri:lett(g('pri')),sec:lett(g('sec'))};
     const o={...(n?{}:strip(cur)),teamId:tid,num:number,name,posKey:pk,...prof,notes:g('notes'),adv:n?[]:(cur.adv||[]),updatedAt:Date.now()};
     if(def){if(ovr)o.statOverride=true;else delete o.statOverride}else delete o.statOverride;
     if(!n){o.status=st;if(isAdm())o.sppAdj=Math.max(-200,Math.min(200,Math.trunc(num(g('sppAdj')))))}else{o.status='active';o.sppAdj=0;o.createdAt=Date.now();o.paid=fd.has('pay')?o.cost:0}
@@ -201,15 +201,16 @@ function playerForm(tid,p,initPos){
   if(RT)dform.posKey.addEventListener('change',()=>{playerForm.ok=false;dmsg('');const f=RT.p.find(x=>x.n===dform.posKey.value);if(!f)return;
     for(const [k,v] of [['pos',f.n],['ma',f.ma],['st',f.st],['ag',f.ag],['pa',f.pa??''],['av',f.av],['cost',f.cost],['skills',f.sk],['pri',f.pri],['sec',f.sec]])dform[k].value=v;
     if(lastGen&&dform.name.value===lastGen)gen()});
-  // roster positions use their fixed profile; a hired player's position can only be changed by the commissioner
+  // roster positions use their fixed profile; a hired player's position cannot be changed
   const PROF=['pos','ma','st','ag','pa','av','cost','skills','pri','sec'];
-  const lock=()=>{const f0=RT&&RT.p.find(x=>x.n===dform.posKey.value),hand=!dform.ovr&&p.statOverride&&f0&&f0.n===p.posKey,f=dform.ovr?.checked?null:hand?{...f0,ma:p.ma,st:p.st,ag:p.ag,pa:p.pa,av:p.av,cost:p.cost,sk:p.skills||'',pri:p.pri||'',sec:p.sec||''}:f0;for(const k of PROF){dform[k].readOnly=!!f;dform[k].closest('label').hidden=!!f}
+  const lock=()=>{const f0=RT&&RT.p.find(x=>x.n===dform.posKey.value),hand=!dform.ovr&&p.statOverride&&f0&&f0.n===p.posKey,f=dform.ovr?.checked?null:hand?{...f0,ma:p.ma,st:p.st,ag:p.ag,pa:p.pa,av:p.av,cost:p.cost,sk:p.skills||'',pri:p.pri||'',sec:p.sec||''}:f0;for(const k of PROF){dform[k].readOnly=!!f||(k==='pos'&&!n&&!!p.posKey);dform[k].closest('label').hidden=!!f||(k==='pos'&&!n&&!!p.posKey)}
     const pl=$('#profLine');if(!pl)return;pl.hidden=!f;if(!f)return;
     const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${v}</b></span>`;
+    const posNote=!n&&p.posKey?`<p class="tiny mute" style="margin:4px 0 0">Position can't be changed after hiring.${!started()&&pActive(p)?` During team building you can fire or delete this player${paidFor(p)?` for a full ${fmtK(paidFor(p))} refund`:''} and hire a different position.`:''}</p>`:'';
     pl.innerHTML=`<div class="pstats">${st('MA','Movement Allowance',f.ma)}${st('ST','Strength',f.st)}${st('AG','Agility',f.ag+'+')}${st('PA','Passing Ability',f.pa?f.pa+'+':'–')}${st('AV','Armour Value',f.av+'+')}<span class="pst"><i>Cost</i><b>${f.cost}k</b></span></div>
-      <p class="small skills" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. ${hand?'Set by an admin.':`Set by the ${esc(RT.n)} roster.`}</p>`;
+      <p class="small skills" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. ${hand?'Set by an admin.':`Set by the ${esc(RT.n)} roster.`}</p>${posNote}`;
     skillPass(pl)};
-  if(RT){dform.posKey.addEventListener('change',lock);dform.ovr?.addEventListener('change',lock);lock();if(!n&&!isAdm()&&p.posKey)dform.posKey.disabled=true}
+  if(RT){dform.posKey.addEventListener('change',lock);dform.ovr?.addEventListener('change',lock);lock();if(!n&&p.posKey)dform.posKey.disabled=true}
 }
 function advForm(p){
   if((p.adv||[]).length>=6)return toast(`${p.name} already has 6 advancements, the most a player can have.`);
