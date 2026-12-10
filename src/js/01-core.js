@@ -109,7 +109,7 @@ async function restoreDocs(list){for(const [c,id,prev] of list){
   else{await del(c,id);if(S.data[c]){S.data[c].delete(id);ver++}}
   if(c==='teams'){clearTimeout(preTimers[id]);delete preTimers[id];if(prev?.preBuf)armPreFlush(id)}
 }schedule()}
-function undoToast(msg,list,what,tid){toast(msg,{tid,undo:async()=>{await restoreDocs(list);toast('Undone.');logEv('Undid: '+(what||msg))}})}
+function undoToast(msg,list,what,tid){const at0=tid?num(T(tid)?.updatedAt):0;toast(msg,{tid,undo:async()=>{if(tid&&at0&&num(T(tid)?.updatedAt)!==at0)return toast("Can't undo: the team changed after this action.");await restoreDocs(list);toast('Undone.');logEv('Undid: '+(what||msg))}})}
 
 /* ---------- writes ---------- */
 async function withRetry(fn){

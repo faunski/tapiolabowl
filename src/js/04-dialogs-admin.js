@@ -75,6 +75,7 @@ const teamOpts=(blank)=>[...(blank?[['',blank]]:[]),...[...S.data.teams.values()
 const DF_COST=10;
 const STARTED_RULES=['Firing a player or removing staff gives no money back.','Re-rolls cost double to buy (team value still counts them at the normal price).','Dedicated fans only change in the post-game.','Coaches can only change their team’s notes; the commissioner can still edit everything.','Only admins can add new teams.','Each team starts with a fresh treasury log at its current balance, and every change is logged straight away.'];   // what changes once the league has started
 const startTr=()=>Math.max(0,Math.min(5000,Math.round(num(cfg().startTr??1000)/5)*5));   // a new team's treasury (k), set in League settings; also what a team gets back after changing race
+const teamBuildCap=t=>Math.max(startTr(),num(t?.redraftCap));   // team-building TV cap: 1,000k (startTr) for new teams, or the team's redraft budget in later seasons
 function teamForm(t){
   const n=!t;t=t||{fans:1,rerollCost:50,c1:'#1b5a35',c2:'#f2f6f0'};
   const locked=!n&&started()&&!isAdm();   // once the league has started a coach can only change the notes; admins can change everything
@@ -109,7 +110,7 @@ function teamForm(t){
     if(!n)o.retired=fd.has('retired');
     if(isAdm()){o.division=g('division');o.ownerId=g('ownerId')}else if(n)o.ownerId=S.me.id;
     if(n){o.createdAt=Date.now();o.retired=false;o.staffPaid={}}
-    if(reset){Object.assign(o,{rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,staffPaid:{},inducements:[]});delete o.preBuf}   // a new race: no staff, re-rolls, extra fans or inducements
+    if(reset){Object.assign(o,{rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,staffPaid:{},inducements:[]});delete o.preBuf;delete o.redraftCap}   // a new race: no staff, re-rolls, extra fans or inducements
     const tr0=reset?teamMoney(curT).treasury-preBufAmt(curT):0;
     await put('teams',id,o);S.data.teams.set(id,{...o,id});ver++;
     if(reset){   // players go (those with match history stay on record as released), and the treasury goes back to 1000k
@@ -134,13 +135,16 @@ function playerForm(tid,p,initPos){
   const count=roster(tid).filter(pActive).length,tm=T(tid),RT=TEAMS[tm?.raceKey];
   const others=roster(tid).filter(x=>pActive(x)&&(n||x.id!==p.id));
   const posCount=nm=>others.filter(x=>x.posKey===nm).length;
-  const bgOn=others.filter(x=>RT&&RT.p.find(q=>q.n===x.posKey)?.bg),full=x=>posCount(x.n)>=x.max&&(n||p.posKey!==x.n),bgFull=x=>x.bg&&RT.bg&&bgOn.length>=RT.bg&&(n||!RT.p.find(q=>q.n===p.posKey)?.bg);
+  const initPk=n?'':(p.posKey||(RT&&RT.p.find(x=>x.n===p.pos)?.n)||'');
+  const initDef=!n&&RT&&initPk?RT.p.find(x=>x.n===initPk):null;
+  const bgOn=others.filter(x=>RT&&RT.p.find(q=>q.n===x.posKey)?.bg),full=x=>posCount(x.n)>=x.max&&(n||initPk!==x.n),bgFull=x=>x.bg&&RT.bg&&bgOn.length>=RT.bg&&(n||!RT.p.find(q=>q.n===initPk)?.bg);
   const why=x=>full(x)?`full: ${posCount(x.n)}/${x.max}`:bgFull(x)?`Big Guy limit reached (${bgOn.length}/${RT.bg})`:'';
   if(n&&count>=c.rosterMax)return toast(`The roster is full: ${count} of ${c.rosterMax} players. Fire someone first to hire a new player.`);
   if(n&&RT){const f=(initPos&&RT.p.find(x=>x.n===initPos&&!why(x)))||RT.p.find(x=>!why(x));if(!f)return toast('Every position on this roster is full.');Object.assign(p,{posKey:f.n,pos:f.n,ma:f.ma,st:f.st,ag:f.ag,pa:f.pa,av:f.av,cost:f.cost,skills:f.sk,pri:f.pri,sec:f.sec})}
+  const tm0=teamMoney(tm),cap0=teamBuildCap(tm);
   openDlg(n?'Hire player':'Edit player',`${n&&count>=c.rosterMax?`<p class="note warn small">This roster already has ${count} players (limit ${c.rosterMax}).</p>`:''}<div class="fields">
-  ${RT?`<label class="f full">${esc(RT.n)} position<select name="posKey">${RT.p.map(x=>`<option value="${esc(x.n)}"${x.n===p.posKey?' selected':''}${why(x)?' disabled':''}>${esc(x.n)} — ${x.cost}k (${why(x)||`${posCount(x.n)}/${x.max} on roster`})${x.bg?' · Big Guy':''}</option>`).join('')}${!n&&!p.posKey?`<option value="" selected>Custom player (not on the roster list)</option>`:''}</select></label>
-  <div class="full profline" id="profLine"></div>`:''}
+  ${RT?`<label class="f full">${esc(RT.n)} position<select name="posKey"${!n?' disabled':''}>${RT.p.map(x=>`<option value="${esc(x.n)}"${x.n===(n?p.posKey:initPk)?' selected':''}${why(x)?' disabled':''}>${esc(x.n)} — ${x.cost}k (${why(x)||`${posCount(x.n)}/${x.max} on roster`})${x.bg?' · Big Guy':''}</option>`).join('')}${!n&&!initDef?`<option value="${esc(initPk)}" selected>${esc(p.pos||initPk||'Custom player')} (locked)</option>`:''}</select></label>
+  <div class="full profline" id="profLine"></div>`:(!n?`<div class="full profline" id="profLine"></div>`:'')}
   ${fld('Number','num',p.num,'type="number" min="1" max="99" inputmode="numeric"')}<label class="f w2">Name<span class="inrow"><input name="name" value="${esc(p.name??'')}" required maxlength="60"><button type="button" class="btn ico" id="nameGen" title="Random name for this race and position" aria-label="Random name">${DIE}</button></span></label>${fld('Position','pos',p.pos,'maxlength="60" placeholder="e.g. Blitzer"')}
   ${fld('MA — Movement Allowance','ma',p.ma,'type="number" min="1" max="9" inputmode="numeric"')}${fld('ST — Strength','st',p.st,'type="number" min="1" max="8" inputmode="numeric"')}${fld('AG — Agility (target, e.g. 3 for 3+)','ag',p.ag,'type="number" min="1" max="6" inputmode="numeric"')}${fld('PA — Passing Ability (target; blank for –)','pa',p.pa??'','type="number" min="1" max="6" inputmode="numeric"')}${fld('AV — Armour Value (target, e.g. 9 for 9+)','av',p.av,'type="number" min="3" max="11" inputmode="numeric"')}
   ${fld('Hire cost (k)','cost',p.cost,'type="number" min="0" max="300" step="5" inputmode="numeric"')}
@@ -148,39 +152,49 @@ function playerForm(tid,p,initPos){
   ${fld('Primary skill access (letters)','pri',p.pri||'','maxlength="6" placeholder="e.g. GA" autocapitalize="characters"')}${fld('Secondary skill access','sec',p.sec||'','maxlength="6" placeholder="e.g. PS" autocapitalize="characters"')}
   ${!n&&(isAdm()||started())?sel('Status','status',[['active','On the roster'],['retired','Retired'],['released','Released / fired'],['dead','Dead']],p.status||'active'):''}
   ${!n&&isAdm()?fld('SPP adjustment (commissioner)','sppAdj',num(p.sppAdj),'type="number" min="-200" max="200" step="1" inputmode="numeric" title="Add or remove SPP by hand, e.g. SPP from before this site"'):''}
-  ${!n&&RT&&isAdm()?`<div class="full ovr">${chk('Edit stats by hand (admins only)','ovr',!!p.statOverride)}<p class="tiny mute" style="margin:2px 0 0 30px">For corrections the rules don't cover. The player keeps their position; the stats you set stay until an admin unticks this.</p></div>`:''}
-  ${n?'<p class="tiny mute full" style="margin:0">The hire cost is taken from the treasury automatically.</p>':''}
+  ${!n&&RT&&initDef&&isAdm()?`<div class="full ovr">${chk('Edit stats by hand (admins only)','ovr',!!p.statOverride)}<p class="tiny mute" style="margin:2px 0 0 30px">For corrections the rules don't cover. The player keeps their position; the stats you set stay until an admin unticks this.</p></div>`:''}
+  ${n?`<p class="tiny mute full" style="margin:0">The hire cost is taken from the treasury automatically.${!started()?` Treasury: <b>${fmtK(tm0.treasury)}</b> · Team value: <b>${fmtK(tm0.tv)}</b> / ${fmtK(cap0)}.`:''}</p>`:''}
   <label class="f full">Notes<textarea name="notes" maxlength="2000">${esc(p.notes||'')}</textarea></label></div>
   <p class="tiny mute">${RT?'Picking a position fills in its Third Season stats, skills, cost and skill access. ':''}Skill access letters: G General, A Agility, S Strength, P Passing, M Mutation, D Devious. Advancements and lasting injuries are applied on top automatically.${!n&&isAdm()?' Use the SPP adjustment for SPP earned before this site, or other corrections.':''} Roster positions use their Third Season profile, which can't be edited; stats stay within the rules (MA 1–9, ST 1–8, AG/PA 1+ to 6+, AV 3+ to 11+).</p>`,{handler:async(g,fd)=>{
     const name=g('name');if(!name)bad('Give the player a name.');
+    await waitPreFlush(tid);
+    const tmLive=T(tid)||tm;
     const cur=n?null:(P(p.id)||p);
-    const pkIn=!n&&cur?.posKey?cur.posKey:(dform.posKey&&dform.posKey.disabled?(cur?.posKey||''):g('posKey'));
-    const pk=RT&&RT.p.find(x=>x.n===pkIn)?pkIn:'';
-    if(RT&&!pk&&!isAdm()&&(n||cur.posKey))bad('Pick a position from the roster.');
-    if(!RT&&!isAdm()&&n)bad('This team needs a roster before hiring players.');
+    // Position is permanently locked once a player has been hired (even for custom/legacy players or admins)
+    const lockedPk=!n?(cur.posKey||(RT&&RT.p.find(x=>x.n===cur.pos)?.n)||''):'';
+    const pkIn=n?g('posKey'):lockedPk;
+    const def=RT&&pkIn?RT.p.find(x=>x.n===pkIn):null;
+    const pk=n?(def?pkIn:''):lockedPk;
+    if(n&&RT&&!def)bad('Pick a position from the roster.');
+    if(n&&!RT&&!isAdm())bad('This team needs a roster before hiring players.');
     const was=!n&&(cur.status||'active')==='active';
     const st=n?'active':(isAdm()||started())?(g('status')||'active'):(cur.status||'active'),onRoster=n||st==='active';
     const number=Math.min(99,Math.max(1,int0(g('num'))||1));
     if(onRoster&&others.some(x=>int0(x.num)===number))bad(`Number ${number} is already taken on this team.`);
     const w=[];
     const who=L=>L.map(x=>`${x.name||'Unnamed'} (${x.pos||x.posKey}${x.num!=null?', #'+x.num:''})`).join(', ');
-    if(pk&&onRoster){const def=RT.p.find(x=>x.n===pk);
-      if((n||cur.posKey!==pk||!was)&&posCount(pk)>=def.max)w.push(`${RT.n} teams may have at most ${def.max} ${pk}${def.max===1?'':'s'}, and the roster already has ${posCount(pk)}: ${who(others.filter(x=>x.posKey===pk))}.`);
-      if(def.bg&&RT.bg&&(n||!RT.p.find(q=>q.n===p.posKey)?.bg||!was)&&bgOn.length>=RT.bg)w.push(`${pk} is a Big Guy, and ${RT.n} teams may have ${RT.bg} Big Guy${RT.bg===1?'':'s'} in total. Already on the roster: ${who(bgOn)}.`)}
+    if(def&&onRoster){
+      if((n||!was)&&posCount(def.n)>=def.max)w.push(`${RT.n} teams may have at most ${def.max} ${def.n}${def.max===1?'':'s'}, and the roster already has ${posCount(def.n)}: ${who(others.filter(x=>x.posKey===def.n))}.`);
+      if(def.bg&&RT.bg&&(n||!was)&&bgOn.length>=RT.bg)w.push(`${def.n} is a Big Guy, and ${RT.n} teams may have ${RT.bg} Big Guy${RT.bg===1?'':'s'} in total. Already on the roster: ${who(bgOn)}.`)}
     if((n||!was)&&onRoster&&count>=c.rosterMax)w.push(`The roster is full: ${count} of ${c.rosterMax} players.`);
-    const def=pk?RT.p.find(x=>x.n===pk):null,ovr=!n&&!!def&&(isAdm()?fd.has('ovr'):!!cur.statOverride),cost=def&&!ovr?def.cost:Math.min(300,Math.round(num(g('cost'))/5)*5);
-    const tmNow=teamMoney(tm);
+    const ovr=!n&&!!def&&(isAdm()?fd.has('ovr'):!!cur.statOverride);
+    const keepCur=!n&&!isAdm()&&(!def||ovr);   // coaches can never edit a player's stored stats/cost/skills
+    const rawCost=Math.max(0,Math.min(300,Math.round(num(g('cost'))/5)*5));
+    const cost=keepCur?num(cur.cost):(def&&!ovr?def.cost:rawCost);
+    const tmNow=teamMoney(tmLive),cap=teamBuildCap(tmLive);
     if(n&&cost>tmNow.treasury)w.push(`Hiring costs ${fmtK(cost)} and the treasury has ${fmtK(tmNow.treasury)}.`);
     if(!n&&!started()&&!was&&onRoster&&num(cur.refunded)>tmNow.treasury)w.push(`Returning ${name} to the roster costs ${fmtK(cur.refunded)} and the treasury has ${fmtK(tmNow.treasury)}.`);
-    const addTv=n?cost:(!was&&onRoster?pValue(cur):0);
-    if(!started()&&!isAdm()&&addTv>0&&tmNow.tv+addTv>startTr())w.push(`During team building a team's value can't go above ${fmtK(startTr())} (currently ${fmtK(tmNow.tv)}).`);
+    const advVal=n?0:(cur.adv||[]).reduce((s,a)=>s+num(a.value),0),newVal=cost+advVal;
+    const addTv=n?cost:(!was&&onRoster?newVal:(was&&onRoster?Math.max(0,newVal-pValue(cur)):0));
+    if(!started()&&addTv>0&&tmNow.tv+addTv>cap)w.push(`During team building a team's value can't go above ${fmtK(cap)} (currently ${fmtK(tmNow.tv)}).`);
     if(w.length)bad(w.join(' '));
     playerForm.ok=false;
     const lett=v=>[...new Set(String(v||'').toUpperCase().replace(/[^GASPMD]/g,''))].join('');
     const pa=g('pa');
-    const prof=ovr&&!isAdm()?{pos:cur.pos,ma:cur.ma,st:cur.st,ag:cur.ag,pa:cur.pa??null,av:cur.av,cost:cur.cost,skills:cur.skills||'',pri:cur.pri||'',sec:cur.sec||''}   // a coach can't undo an admin's hand-set stats
+    const lockedPos=!n?(def?def.n:(cur.pos||lockedPk||'')):(def?def.n:(g('pos')||''));
+    const prof=keepCur?{pos:lockedPos,ma:cur.ma,st:cur.st,ag:cur.ag,pa:cur.pa??null,av:cur.av,cost:cur.cost,skills:cur.skills||'',pri:cur.pri||'',sec:cur.sec||''}
       :def&&!ovr?{pos:def.n,ma:def.ma,st:def.st,ag:def.ag,pa:def.pa??null,av:def.av,cost:def.cost,skills:def.sk,pri:def.pri,sec:def.sec}
-      :{pos:def?def.n:(g('pos')||''),ma:clampStat('ma',g('ma')),st:clampStat('st',g('st')),ag:clampStat('ag',g('ag')),pa:pa===''?null:clampStat('pa',pa),av:clampStat('av',g('av')),cost,skills:g('skills'),pri:lett(g('pri')),sec:lett(g('sec'))};
+      :{pos:lockedPos,ma:clampStat('ma',g('ma')),st:clampStat('st',g('st')),ag:clampStat('ag',g('ag')),pa:pa===''?null:clampStat('pa',pa),av:clampStat('av',g('av')),cost,skills:g('skills'),pri:lett(g('pri')),sec:lett(g('sec'))};
     const o={...(n?{}:strip(cur)),teamId:tid,num:number,name,posKey:pk,...prof,notes:g('notes'),adv:n?[]:(cur.adv||[]),updatedAt:Date.now()};
     if(def){if(ovr)o.statOverride=true;else delete o.statOverride}else delete o.statOverride;
     if(!n){o.status=st;if(isAdm())o.sppAdj=Math.max(-200,Math.min(200,Math.trunc(num(g('sppAdj')))))}else{o.status='active';o.sppAdj=0;o.createdAt=Date.now();o.paid=o.cost}
@@ -204,19 +218,31 @@ function playerForm(tid,p,initPos){
   const taken=roster(tid).filter(x=>n||x.id!==p.id).map(x=>x.name);
   const gen=()=>{lastGen=NG(tm?.raceKey||tm?.race||'',dform.pos.value||dform.posKey?.value||'',taken);dform.name.value=lastGen};
   $('#nameGen').addEventListener('click',e=>{e.preventDefault();gen();dform.name.focus()});
-  if(RT)dform.posKey.addEventListener('change',()=>{playerForm.ok=false;dmsg('');const f=RT.p.find(x=>x.n===dform.posKey.value);if(!f)return;
+  if(RT&&n)dform.posKey.addEventListener('change',()=>{playerForm.ok=false;dmsg('');const f=RT.p.find(x=>x.n===dform.posKey.value);if(!f)return;
     for(const [k,v] of [['pos',f.n],['ma',f.ma],['st',f.st],['ag',f.ag],['pa',f.pa??''],['av',f.av],['cost',f.cost],['skills',f.sk],['pri',f.pri],['sec',f.sec]])dform[k].value=v;
     if(lastGen&&dform.name.value===lastGen)gen()});
   // roster positions use their fixed profile; a hired player's position cannot be changed
   const PROF=['pos','ma','st','ag','pa','av','cost','skills','pri','sec'];
-  const lock=()=>{const f0=RT&&RT.p.find(x=>x.n===dform.posKey.value),hand=!dform.ovr&&p.statOverride&&f0&&f0.n===p.posKey,f=dform.ovr?.checked?null:hand?{...f0,ma:p.ma,st:p.st,ag:p.ag,pa:p.pa,av:p.av,cost:p.cost,sk:p.skills||'',pri:p.pri||'',sec:p.sec||''}:f0;for(const k of PROF){dform[k].readOnly=!!f||(k==='pos'&&!n&&!!p.posKey);dform[k].closest('label').hidden=!!f||(k==='pos'&&!n&&!!p.posKey)}
-    const pl=$('#profLine');if(!pl)return;pl.hidden=!f;if(!f)return;
+  const lock=()=>{
+    const f0=RT&&RT.p.find(x=>x.n===(n?dform.posKey?.value:initPk));
+    const hand=!n&&((!dform.ovr&&p.statOverride&&f0)||(!f0&&!isAdm()));
+    const f=dform.ovr?.checked?null:hand?{n:p.pos||initPk||'Custom',ma:p.ma,st:p.st,ag:p.ag,pa:p.pa,av:p.av,cost:p.cost,sk:p.skills||'',pri:p.pri||'',sec:p.sec||''}:f0;
+    for(const k of PROF){
+      const hid=!!f||(k==='pos'&&!n);
+      dform[k].readOnly=hid;dform[k].closest('label').hidden=hid;
+    }
+    const pl=$('#profLine');if(!pl)return;
+    const posNote=!n?`<p class="tiny mute" style="margin:${f?'4px':'0'} 0 0">Position${!f&&p.pos?` (<b>${esc(p.pos)}</b>)`:''} can't be changed after hiring.${!started()&&pActive(p)?` During team building you can fire or delete this player${paidFor(p)?` for a full ${fmtK(paidFor(p))} refund`:''} and hire a different position.`:''}</p>`:'';
+    if(!f){pl.hidden=!posNote;pl.innerHTML=posNote;return}
+    pl.hidden=false;
     const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${v}</b></span>`;
-    const posNote=!n&&p.posKey?`<p class="tiny mute" style="margin:4px 0 0">Position can't be changed after hiring.${!started()&&pActive(p)?` During team building you can fire or delete this player${paidFor(p)?` for a full ${fmtK(paidFor(p))} refund`:''} and hire a different position.`:''}</p>`:'';
     pl.innerHTML=`<div class="pstats">${st('MA','Movement Allowance',f.ma)}${st('ST','Strength',f.st)}${st('AG','Agility',f.ag+'+')}${st('PA','Passing Ability',f.pa?f.pa+'+':'–')}${st('AV','Armour Value',f.av+'+')}<span class="pst"><i>Cost</i><b>${f.cost}k</b></span></div>
-      <p class="small skills" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. ${hand?'Set by an admin.':`Set by the ${esc(RT.n)} roster.`}</p>${posNote}`;
+      <p class="small skills" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. ${hand&&p.statOverride?'Set by an admin.':RT&&f0?`Set by the ${esc(RT.n)} roster.`:'Locked player profile.'}</p>${posNote}`;
     skillPass(pl)};
-  if(RT){dform.posKey.addEventListener('change',lock);dform.ovr?.addEventListener('change',lock);lock();if(!n&&p.posKey)dform.posKey.disabled=true}
+  if(RT&&n)dform.posKey.addEventListener('change',lock);
+  dform.ovr?.addEventListener('change',lock);
+  lock();
+  if(RT&&!n)dform.posKey.disabled=true;
 }
 function advForm(p){
   if((p.adv||[]).length>=6)return toast(`${p.name} already has 6 advancements, the most a player can have.`);
@@ -240,7 +266,8 @@ function advForm(p){
     const sppOk=()=>{if(spp>free){if(!adm)bad(`That costs ${spp} SPP but ${p.name} only has ${free}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(p.name)} only has ${free}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}return true};
     if(track==='rp'){   // random primary skill: roll two on the chosen table, then the coach picks one
       const cat=g('cat');if(!cats('P').includes(cat))bad('Choose a primary skill category.');const pool=left(cat);if(!pool.length)bad(`${p.name} already has every ${CATN[cat]} skill.`);
-      if(!started()&&!adm&&pActive(p)&&teamMoney(T(p.teamId)).tv+num(c.val.p)>startTr())bad(`During team building a team's value can't go above ${fmtK(startTr())}.`);
+      const tmA=T(p.teamId),capA=teamBuildCap(tmA);
+      if(!started()&&pActive(p)&&teamMoney(tmA).tv+num(c.val.p)>capA)bad(`During team building a team's value can't go above ${fmtK(capA)}.`);
       if(!sppOk())return false;advForm.ok=false;
       const one=()=>{for(let i=0;i<200;i++){const d1=roll(6),d2=roll(6),sk=SKILLS[cat][(d1<=3?0:6)+d2-1];if(!own.has(normSk(sk)))return [sk,`${d1}, ${d2}`]}return [pool[0],'']};
       const [a,b]=[one(),one()],cur=P(p.id)||p,dv=c.val.p;
@@ -266,7 +293,8 @@ function advForm(p){
       if(times>=2)bad(`${nm} has already been improved twice, the most allowed.`);
       if(vt==='ma'&&cur.ma>=9||vt==='st'&&cur.st>=8||vt==='av'&&cur.av>=11||vt==='ag'&&cur.ag<=1||vt==='pa'&&cur.pa!=null&&cur.pa!==''&&num(cur.pa)>0&&num(cur.pa)<=1)bad(`${nm} is already at its best (${{ma:'9',st:'8',ag:'1+',pa:'1+',av:'11+'}[vt]}).`)}
     const value=adm?Math.min(100,Math.max(0,num(g('value')))):num(c.val[vt]);
-    if(!started()&&!adm&&pActive(p)&&teamMoney(T(p.teamId)).tv+value>startTr())bad(`During team building a team's value can't go above ${fmtK(startTr())}.`);
+    const tmA=T(p.teamId),capA=teamBuildCap(tmA),tvInc=!started()?Math.max(value,num(c.val[vt]??0)):value;
+    if(!started()&&pActive(p)&&teamMoney(tmA).tv+tvInc>capA)bad(`During team building a team's value can't go above ${fmtK(capA)}.`);
     if(!sppOk())return false;
     advForm.ok=false;
     const cur=P(p.id)||p;
@@ -312,7 +340,8 @@ function rpChoose(pid){
     const sk=g('sk');if(!pr.skills.includes(sk))bad('Choose one of the two skills.');
     const cur=P(pid);if(!cur?.pendingRoll)bad('This roll has already been used.');
     const vt=ELITE.has(sk)?'pe':'p',value=pr.value!=null?num(pr.value):num(c.val[vt]),o={...strip(cur)};delete o.pendingRoll;
-    if(!started()&&!isAdm()&&pActive(cur)&&teamMoney(T(cur.teamId)).tv+value>startTr())bad(`During team building a team's value can't go above ${fmtK(startTr())}.`);
+    const tmR=T(cur.teamId),capR=teamBuildCap(tmR),tvInc=!started()?Math.max(value,num(c.val[vt]??0)):value;
+    if(!started()&&pActive(cur)&&teamMoney(tmR).tv+tvInc>capR)bad(`During team building a team's value can't go above ${fmtK(capR)}.`);
     await put('players',pid,{...o,adv:[...(cur.adv||[]),{track:'rp',vt,skill:sk,spp:num(pr.spp),value,rolls:pr.skills.join(' / '),mid:pr.mid||advMid(cur),at:Date.now()}],updatedAt:Date.now()});
     logEv(`${p.name}: advancement ${sk} (random, ${num(pr.spp)} SPP)`,'#player-'+pid);
     setTimeout(()=>openDlg('New skill!',`<div class="gained">${skIcon(SKCAT[normSk(sk)]||'T')}<div><b>${skLink(sk)}</b><span>${esc(p.name)} gained a new ${esc(CATN[SKCAT[normSk(sk)]]||'')} skill${ELITE.has(sk)?' (elite)':''}.</span></div></div>`,{submit:''}),80)}});
@@ -471,7 +500,7 @@ function startForm(){
         const oldLed=[...S.data.ledger.values()].filter(e=>e.teamId===curT.id).map(e=>e.id);
         const lid=uid(),le={teamId:curT.id,amount:curTr,note:'Starting treasury',date:d0,at:now};
         await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});
-        const o=strip(curT);delete o.preBuf;delete o.ledgerCut;
+        const o=strip(curT);delete o.preBuf;delete o.ledgerCut;delete o.redraftCap;
         if(winMids.length)o.ledgerSince={at:now,mids:winMids};else delete o.ledgerSince;
         o.updatedAt=now;
         await put('teams',curT.id,o);S.data.teams.set(curT.id,{...o,id:curT.id});
@@ -521,7 +550,7 @@ function seasonForm(){
     for(const b of brs)await put('brackets',b.id,{...strip(b),archived:old});
     if(rd){i=0;for(const t of teams){
       const bud=budgets[t.id];
-      await put('teams',t.id,{...strip(T(t.id)),rerolls:0,assistants:0,cheerleaders:0,apothecary:false,staffPaid:{},inducements:[],updatedAt:Date.now()});
+      await put('teams',t.id,{...strip(T(t.id)),rerolls:0,assistants:0,cheerleaders:0,apothecary:false,staffPaid:{},inducements:[],redraftCap:bud.b,updatedAt:Date.now()});
       if(bud.b-bud.tr)await put('ledger',uid(),{teamId:t.id,amount:bud.b-bud.tr,note:`Redraft budget for ${name}`,date:today(),at:Date.now()});
       for(const p of roster(t.id).filter(pActive))await put('players',p.id,{...strip(P(p.id)),status:'unsigned',resign:pValue(p)+o.fee,updatedAt:Date.now()});
       step(`Redrafting ${++i}/${teams.length}…`)}}
@@ -538,16 +567,29 @@ function resignCard(t){
   <p class="small mute" style="margin:6px 0 10px">Each player from last season can be re-signed for their current value plus the re-sign fee, or let go. Anyone not re-signed doesn't play.</p>
   <div class="scroll"><table><tbody>${L.map(p=>`<tr><td><a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a><div class="tiny mute">${esc(p.pos||'')} · value ${fmtK(pValue(p))}</div></td><td class="n">${fmtK(num(p.resign))}</td><td style="white-space:nowrap;text-align:right">${ed?`<button class="btn sm pri" data-act="resign" data-id="${esc(p.id)}"${num(p.resign)>tr?' disabled title="Not enough in the treasury"':''}>Re-sign</button> <button class="btn sm" data-act="letGo" data-id="${esc(p.id)}">Let go</button>`:''}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
+const resignBusy=new Set();
 async function resignPlayer(id){
-  const p=P(id);if(!p||p.status!=='unsigned')return;const cost=num(p.resign),tr=teamMoney(T(p.teamId)).treasury;
-  if(cost>tr)return toast(`Not enough in the treasury: re-signing ${p.name} costs ${fmtK(cost)} and there's ${fmtK(tr)}.`);
-  const pre=!started()&&cost>0;
-  if(pre)await waitPreFlush(p.teamId);
-  const prev=snap(p),prevT=pre?snap(T(p.teamId)):null,lid=!pre&&cost?uid():null,o={...strip(p),status:'active',paid:cost,updatedAt:Date.now()};delete o.resign;delete o.refunded;
-  await put('players',id,o);S.data.players.set(id,{...o,id});ver++;
-  if(pre)await recordPreBuf(p.teamId,{kind:'pl',pid:id,amt:-cost,name:p.name||'player',pos:p.pos||'',resign:true});
-  else if(lid){const le={teamId:p.teamId,amount:-cost,note:'Re-signed '+(p.name||'player'),date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
-  const what=`${tname(p.teamId)}: re-signed ${p.name} (${fmtK(cost)})`;logEv(what,'#player-'+id);undoToast(`${p.name} re-signed for ${fmtK(cost)}.`,[['players',id,prev],...(pre&&prevT?[['teams',p.teamId,prevT]]:lid?[['ledger',lid,null]]:[])],what,pre?p.teamId:null);
+  if(resignBusy.has(id))return;resignBusy.add(id);
+  try{
+    const p0=P(id);if(!p0||p0.status!=='unsigned')return;
+    const pre=!started();
+    if(pre)await waitPreFlush(p0.teamId);
+    const p=P(id);if(!p||p.status!=='unsigned')return;
+    const t=T(p.teamId),c=cfg(),RT=TEAMS[t?.raceKey],act=roster(p.teamId).filter(pActive),cost=num(p.resign),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t);
+    if(act.length>=c.rosterMax)return toast(`The roster is full: ${act.length} of ${c.rosterMax} players.`);
+    const def=RT&&p.posKey?RT.p.find(x=>x.n===p.posKey):null;
+    if(def){
+      if(act.filter(x=>x.posKey===def.n).length>=def.max)return toast(`${RT.n} teams may have at most ${def.max} ${def.n}${def.max===1?'':'s'}.`);
+      if(def.bg&&RT.bg&&act.filter(x=>RT.p.find(q=>q.n===x.posKey)?.bg).length>=RT.bg)return toast(`${RT.n} teams may have at most ${RT.bg} Big Guy${RT.bg===1?'':'s'}.`);
+    }
+    if(cost>tr)return toast(`Not enough in the treasury: re-signing ${p.name} costs ${fmtK(cost)} and there's ${fmtK(tr)}.`);
+    if(pre&&tm.tv+pValue(p)>cap)return toast(`During team building a team's value can't go above ${fmtK(cap)} (currently ${fmtK(tm.tv)}).`);
+    const prev=snap(p),prevT=pre&&cost>0?snap(t):null,lid=!pre&&cost?uid():null,o={...strip(p),status:'active',paid:cost,updatedAt:Date.now()};delete o.resign;delete o.refunded;
+    await put('players',id,o);S.data.players.set(id,{...o,id});ver++;
+    if(pre&&cost>0)await recordPreBuf(p.teamId,{kind:'pl',pid:id,amt:-cost,name:p.name||'player',pos:p.pos||'',resign:true});
+    else if(lid){const le={teamId:p.teamId,amount:-cost,note:'Re-signed '+(p.name||'player'),date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
+    const what=`${tname(p.teamId)}: re-signed ${p.name} (${fmtK(cost)})`;logEv(what,'#player-'+id);undoToast(`${p.name} re-signed for ${fmtK(cost)}.`,[['players',id,prev],...(pre&&prevT?[['teams',p.teamId,prevT]]:lid?[['ledger',lid,null]]:[])],what,pre&&cost>0?p.teamId:null);
+  }catch(e){fail(e)}finally{resignBusy.delete(id)}
 }
 async function letGo(id){
   const p=P(id);if(!p)return;const prev=snap(p),o={...strip(p),status:'released',updatedAt:Date.now()};delete o.resign;
