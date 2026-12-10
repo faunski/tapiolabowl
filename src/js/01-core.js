@@ -32,27 +32,98 @@ function teamAcronym(name){
   acr=acr.slice(0,6);
   return acr.length>=2&&acr.length<s.length?acr:'';
 }
-function tshort(name,max=18){
-  const s=String(name||'').trim();
-  if(s.length<=max)return s;
-  return teamAcronym(s)||s;
-}
-function tDisp(name,opts){
+function tDisp(name){
   const s=String(name||'').trim();if(!s)return '';
-  const max=opts?.max??24,tight=opts?.tight??0;
   const acr=teamAcronym(s);
-  if(acr&&s.length>max)return `<span class="tacr" title="${esc(s)}" aria-label="${esc(s)}">${esc(acr)}</span>`;
-  if(acr&&tight>0&&s.length>tight)return `<span class="tname-fit" title="${esc(s)}"><span class="tn-full">${esc(s)}</span><span class="tn-acr" aria-hidden="true">${esc(acr)}</span></span>`;
-  return esc(s);
+  if(!acr)return esc(s);
+  return `<span class="tname-fit" aria-label="${esc(s)}"><span class="tn-full">${esc(s)}</span><span class="tn-acr" aria-hidden="true">${esc(acr)}</span></span>`;
 }
-/* team names in the hero "Next:" pill: long multi-word names consolidate into capital-letter acronyms when space is tight; single-word names still flex-shrink cleanly */
+/* team names in the hero "Next:" pill: full names stay visible whenever they fit; fitTeamNames() swaps the longest multi-word name to its acronym only if the pill would clip or wrap */
 const pillNames=(a,b)=>{
-  const disp=[a,b].map(n=>tshort(n,24)),L=disp.map(n=>n.length),long=L[0]>=L[1]?0:1,both=L[0]>12&&L[1]>12;
+  const L=[String(a||'').length,String(b||'').length],long=L[0]>=L[1]?0:1,both=L[0]>12&&L[1]>12;
   return [a,b].map((n,i)=>{
     const hasAcr=!!teamAcronym(n);
-    return `<b style="flex-shrink:${both?1:i===long?1000:0}${L[i]>8&&!hasAcr?';min-width:4em':''}">${tDisp(n,{max:24,tight:14})}</b>`;
+    return `<b style="flex-shrink:${both?1:i===long?1000:0}${L[i]>8&&!hasAcr?';min-width:4em':''}">${tDisp(n)}</b>`;
   });
 };
+function tnLines(fullEl){
+  const rs=fullEl.getClientRects();if(rs.length<=1)return rs.length;
+  let n=1,y=rs[0].top;
+  for(let i=1;i<rs.length;i++)if(rs[i].width>0.5&&Math.abs(rs[i].top-y)>4){n++;y=rs[i].top}
+  return n;
+}
+function tnClips(el){
+  for(let cur=el.parentElement;cur&&cur!==document.body;cur=cur.parentElement){
+    const cs=getComputedStyle(cur);
+    if(cs.display==='inline'||cur.clientWidth<=0)continue;
+    if(cs.overflowX==='hidden'||cs.overflowX==='clip'||cs.textOverflow==='ellipsis'){
+      if(cur.scrollWidth>cur.clientWidth+2)return true;
+      break;
+    }
+    if(cur.matches?.('td,th,a,button,.tm,.cgn,.fxn,.tnn,.rsn,.smvs,.vs,.tl2,.lv-mt-nm'))break;
+  }
+  return false;
+}
+function fitTeamNames(root=document){
+  const fits=[...root.querySelectorAll('.tname-fit')];
+  if(!fits.length)return;
+  const vis=el=>{const cs=getComputedStyle(el);return cs.visibility!=='hidden'&&(el.offsetParent!==null||cs.position==='fixed')};
+  const setAcr=el=>{el.classList.add('is-acr');const f=el.querySelector('.tn-full')?.textContent;if(f)el.title=f};
+  for(const el of fits){el.classList.remove('is-acr');el.removeAttribute('title')}
+  const handled=new Set();
+  const byLen=list=>list.slice().sort((a,b)=>(b.querySelector('.tn-full')?.textContent.length||0)-(a.querySelector('.tn-full')?.textContent.length||0));
+  const collapseGroup=(box,isBad)=>{
+    if(!vis(box))return;
+    const list=[...box.querySelectorAll('.tname-fit')];
+    for(const el of list)handled.add(el);
+    if(!list.length||!isBad())return;
+    for(const el of byLen(list)){
+      setAcr(el);
+      if(!isBad())break;
+    }
+  };
+  // 1. Hero "Next:" single-line pill: collapse longest name first, only if clipping/wrapping/overflowing
+  for(const a of root.querySelectorAll('.heronext'))collapseGroup(a,()=>{
+    const r=a.getBoundingClientRect(),bar=a.parentElement?.getBoundingClientRect();
+    if(bar&&(r.right>bar.right+1||r.left<bar.left-1))return true;
+    if(r.height>44||a.scrollWidth>a.clientWidth+1)return true;
+    for(const b of a.querySelectorAll('b')){const g=document.createRange();g.selectNodeContents(b);if(g.getBoundingClientRect().width>b.getBoundingClientRect().width+0.5)return true}
+    return false;
+  });
+  // 2. Live match top banner: only collapse if the single-line score row overflows or wraps
+  for(const bar of root.querySelectorAll('.livebar'))collapseGroup(bar,()=>{
+    const row=bar.querySelector('.lt > b');
+    return bar.scrollWidth>bar.clientWidth+2||(row&&(row.scrollWidth>row.clientWidth+2||row.getBoundingClientRect().height>40));
+  });
+  // 3. Sidebar "Your upcoming matches": keep full names on one line when they fit
+  for(const vs of root.querySelectorAll('.smine .smvs'))collapseGroup(vs,()=>{
+    if(vs.scrollWidth>vs.clientWidth+2)return true;
+    const ks=[...vs.children].map(c=>c.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+    if(ks.length&&Math.max(...ks.map(r=>r.bottom))-Math.min(...ks.map(r=>r.top))>28)return true;
+    return [...vs.querySelectorAll('.tname-fit:not(.is-acr) .tn-full')].some(f=>tnLines(f)>1);
+  });
+  // 4. Match timeline legend & H2H rows: only collapse if a team name wraps or overflows
+  for(const leg of root.querySelectorAll('.mtl-leg'))collapseGroup(leg,()=>leg.scrollWidth>leg.clientWidth+2||[...leg.querySelectorAll('.tname-fit:not(.is-acr) .tn-full')].some(f=>tnLines(f)>1));
+  for(const a of root.querySelectorAll('.h2list a'))collapseGroup(a,()=>a.scrollWidth>a.clientWidth+2||[...a.querySelectorAll('.tname-fit:not(.is-acr) .tn-full')].some(f=>tnLines(f)>1));
+  // 5. Individual slots: scoreboards (.big.mhead), fixture rows (.fx) and standings (.stand-tbl) comfortably wrap to 2 lines
+  //    and only swap when clipping, overflowing, or stacking to 3+ lines; compact single-row slots swap if clipping or wrapping >1 line
+  for(const el of fits){
+    if(handled.has(el)||!vis(el))continue;
+    const full=el.querySelector('.tn-full');if(!full)continue;
+    const maxL=el.closest('.big.mhead,.fx,.stand-tbl')?2:1;
+    const host=el.closest('.big.mhead,.fx,.cgame,.rsres a,.bracket .tm');
+    const hostOver=host&&host.scrollWidth>host.clientWidth+2;
+    if(tnClips(el)||hostOver||tnLines(full)>maxL)setAcr(el);
+  }
+  // 6. Standings table scroll wrapper: if a table still horizontally overflows, collapse longest team name(s) until it fits
+  for(const tbl of root.querySelectorAll('.stand-tbl')){
+    const sc=tbl.closest('.scroll');if(!sc||!vis(tbl)||sc.scrollWidth<=sc.clientWidth+2)continue;
+    for(const el of byLen([...tbl.querySelectorAll('.tname-fit:not(.is-acr)')])){
+      setAcr(el);
+      if(sc.scrollWidth<=sc.clientWidth+2)break;
+    }
+  }
+}
 const fmtDate=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
 const fmtK=k=>Math.round(num(k)).toLocaleString('en-US')+'k';
 const sign=n=>n>0?'+'+n:String(n);

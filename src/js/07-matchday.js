@@ -1634,7 +1634,7 @@ function liveBanner(){
   const lfxLv=[...S.lfx.values()].filter(lfxLive);
   if(!lv.length&&!lfxLv.length)return '';
   const row=m=>{const lfx=isLfx(m),H=mSide(m,'h'),A=mSide(m,'a'),L=m.live||{},hs=lfx?int0(m.hs):int0(L.hs),as=lfx?int0(m.as):int0(L.as);
-    return `<a class="livebar" href="#${lfx?'lfx':'live'}-${esc(m.id)}" title="${esc(H.name)} v ${esc(A.name)}"><span class="livepill">Live</span>${m.pre?.weather?wxIcon(m.pre.weather,30):''}<span class="lt"><b class="row" style="gap:6px;flex-wrap:nowrap">${H.crest(24)}${tDisp(H.name,{max:18,tight:12})} ${hs} – ${as} ${tDisp(A.name,{max:18,tight:12})}${A.crest(24)}</b><span class="mute small">${int0(L.half)===2?'2nd half':'1st half'}${L.last?' · '+esc(L.last):''}</span></span><span class="btn sm">Watch</span></a>`};
+    return `<a class="livebar" href="#${lfx?'lfx':'live'}-${esc(m.id)}" title="${esc(H.name)} v ${esc(A.name)}"><span class="livepill">Live</span>${m.pre?.weather?wxIcon(m.pre.weather,30):''}<span class="lt"><b class="row" style="gap:6px;flex-wrap:nowrap">${H.crest(24)}${tDisp(H.name)}<span style="white-space:nowrap">${hs} – ${as}</span>${tDisp(A.name)}${A.crest(24)}</b><span class="mute small">${int0(L.half)===2?'2nd half':'1st half'}${L.last?' · '+esc(L.last):''}</span></span><span class="btn sm">Watch</span></a>`};
   return [...lv,...lfxLv].map(row).join('');
 }
 

@@ -1615,7 +1615,7 @@ function render(){
   const by=render.backY;render.backY=null;if(same)window.scrollTo(0,y);else window.scrollTo(0,by??0);
   if(render.goto&&!same){const el=document.getElementById(render.goto);render.goto=null;if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'start'})}}
   if(same&&fid){const el=document.getElementById(fid);if(el){el.focus({preventScroll:true});if(sel0)try{el.setSelectionRange(sel0[0],sel0[1])}catch{}}}
-  render.last=location.hash;hydratePics();abbrPass(app);skillPass(app);if(r.v==='skills'||r.v==='skill')glossFilter();renderCalSide(r);
+  render.last=location.hash;hydratePics();abbrPass(app);skillPass(app);if(r.v==='skills'||r.v==='skill')glossFilter();renderCalSide(r);fitTeamNames();
   applyMotionAfter(app,same,hadLast,mSnap);
 }
 window.addEventListener('hashchange',()=>{if(dlg.open)closeDlg();moreOpen(false);for(const k in liveUi)liveUi[k].drawer=false;schedule()});

@@ -550,7 +550,7 @@ function abbrPass(root){
     if(full){el.title=full;el.classList.add('abbr')}
   }
 }
-document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tacr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;toast(`${a.textContent.trim().split(/\s/)[0]}: ${a.title}`)});
+document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tacr,.tname-fit.is-acr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;const lbl=(a.querySelector('.tn-acr')?.textContent||a.textContent).trim().split(/\s/)[0];toast(`${lbl}: ${a.title}`)});
 /* ---------- rows and cards that light up on hover open their main link when clicked anywhere ---------- */
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0)return;const box=e.target.closest('tbody tr, .ngrid .ncard, .nlist .ncard');if(!box)return;
@@ -700,7 +700,7 @@ function sideOpen(on){
   const el=$('#side'),bk=$('#sideBack');if(!el)return;
   el.classList.toggle('open',!!on);if(bk)bk.classList.toggle('open',!!on);
   const b=$('#myBtn');if(b)b.setAttribute('aria-expanded',on?'true':'false');
-  if(on)el.querySelector('a')?.focus({preventScroll:true});
+  if(on){fitTeamNames(el);el.querySelector('a')?.focus({preventScroll:true})}
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('#myBtn')){sideOpen(!$('#side').classList.contains('open'));return}
@@ -802,7 +802,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#moreSheet a,#moreSheet [data-act]'))moreOpen(false);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#moreSheet')?.classList.contains('open')){moreOpen(false);$('#bnMore')?.focus()}});
-window.addEventListener('resize',()=>{const cur=$('#moreSheet')?.classList.contains('open')?$('#bnMore'):($('#bnav a[aria-current=page]')||$('#bnMore.on'));bnavHiTo(cur,true);syncSegPills(true);syncScrollFades()});
+window.addEventListener('resize',()=>{const cur=$('#moreSheet')?.classList.contains('open')?$('#bnMore'):($('#bnav a[aria-current=page]')||$('#bnMore.on'));bnavHiTo(cur,true);syncSegPills(true);syncScrollFades();fitTeamNames()});
+document.fonts?.ready?.then(()=>fitTeamNames());
 
 /* Swipe-down to dismiss mobile bottom sheets (dialog#dlg & #moreSheet) */
 function wireSheetSwipe(sheetEl,handleSel,onClose){
