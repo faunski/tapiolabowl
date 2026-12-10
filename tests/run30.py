@@ -108,10 +108,10 @@ with sync_playwright() as p:
     page.fill('#l-name', 'Fjord Raiders'); page.wait_for_timeout(1600)
     L = store(page, 'lists'); assert L['l1']['name'] == 'Fjord Raiders' and L[nid]['name'] == 'Fjord Raiders', (L['l1']['name'], L[nid]['name'])
     # edits are never lost when switching quickly: change one variant, switch at once, change the other
-    page.fill('#l-coach', 'Boss A'); page.select_option('#l-variant', nid); page.wait_for_timeout(250)
+    page.fill('#l-vname', 'Euro A'); page.select_option('#l-variant', nid); page.wait_for_timeout(250)
     page.fill('#app [data-lf=notes]', 'Cup notes'); page.wait_for_timeout(1800)
-    L = store(page, 'lists'); assert L['l1']['coach'] == 'Boss A' and L[nid]['notes'] == 'Cup notes', (L['l1']['coach'], L[nid]['notes'])
-    page.fill('#l-coach', 'Boss'); page.wait_for_timeout(1600)
+    L = store(page, 'lists'); assert L['l1']['vname'] == 'Euro A' and L[nid]['notes'] == 'Cup notes', (L['l1'].get('vname'), L[nid]['notes'])
+    page.select_option('#l-variant', 'l1'); page.wait_for_timeout(250); page.fill('#l-vname', 'Euro'); page.wait_for_timeout(1600); page.select_option('#l-variant', nid); page.wait_for_timeout(250)
     # one card per team on the overview and in the side panel, with the variants named
     go(page, 'lists'); cards = page.locator('#app .tcard'); assert cards.count() == 4
     c = page.locator('#app .tcard', has_text='Fjord Raiders'); assert c.count() == 1 and '2 variants' in c.inner_text() and 'Cup build' in c.inner_text(), c.inner_text()
