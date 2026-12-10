@@ -145,6 +145,12 @@ with sync_playwright() as p:
     assert page.locator('#app .lv').count() == 2
     assert page.locator('#app .lv-tool-lore').is_visible()
     assert page.locator('#app .lvtools [data-act=lfxEnd]').is_visible()
+    # Top utility bar: Lore & photo sits beside Back to Matches ABOVE the scoreboard
+    bk_box = page.locator('#app .lvtop .back').bounding_box()
+    lr_box = page.locator('#app .lvtop .lv-tool-lore').bounding_box()
+    sb_box = page.locator('#app .big.mhead.live').bounding_box()
+    assert abs(bk_box['y'] - lr_box['y']) <= 4, (bk_box, lr_box)
+    assert lr_box['y'] + lr_box['height'] <= sb_box['y'] + 2, (lr_box, sb_box)
     # Both sides have their resources from the team list (3 RR + Apo + 1 Bribe vs 2 RR + 2 Bribes)
     assert 'Apo ready' in page.locator('#app .lv').first.inner_text()
     assert 'bribe' in page.locator('#app .lv').first.inner_text().lower()
