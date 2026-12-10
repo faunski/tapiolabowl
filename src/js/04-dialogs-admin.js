@@ -232,7 +232,7 @@ function playerForm(tid,p,initPos){
       dform[k].readOnly=hid;dform[k].closest('label').hidden=hid;
     }
     const pl=$('#profLine');if(!pl)return;
-    const posNote=!n?`<p class="tiny mute" style="margin:${f?'4px':'0'} 0 0">Position${!f&&p.pos?` (<b>${esc(p.pos)}</b>)`:''} can't be changed after hiring.${!started()&&pActive(p)?` During team building you can fire or delete this player${paidFor(p)?` for a full ${fmtK(paidFor(p))} refund`:''} and hire a different position.`:''}</p>`:'';
+    const posNote=!n?`<p class="tiny mute" style="margin:${f?'4px':'0'} 0 0">Position${!f&&p.pos?` (<b>${esc(p.pos)}</b>)`:''} can't be changed after hiring.${!started()&&pActive(p)?` During team building you can fire this player${paidFor(p)?` for a full ${fmtK(paidFor(p))} refund`:''} and hire a different position.`:''}</p>`:'';
     if(!f){pl.hidden=!posNote;pl.innerHTML=posNote;return}
     pl.hidden=false;
     const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${v}</b></span>`;

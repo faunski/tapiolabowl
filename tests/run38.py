@@ -56,7 +56,7 @@ with sync_playwright() as p:
 
     # ---------- player page: buttons in two groups, the motto still on the banner
     go(page, 'player-p1')
-    assert page.locator('#app .tbar .tbar-pri [data-act=addAdv]').count() == 1 and page.locator('#app .tbar .tbar-sec [data-act=delPlayer]').count() == 1
+    assert page.locator('#app .tbar .tbar-pri [data-act=addAdv]').count() == 1 and page.locator('#app .tbar .tbar-sec [data-act=firePlayer]').count() == 1 and page.locator('#app .tbar .tbar-sec [data-act=delPlayer]').count() == 0
     assert page.locator('#app .teamhead .motto .mbtn').count() == 1
     page.screenshot(path=OUT + '/g2-player.png', clip={'x': 0, 'y': 60, 'width': 1280, 'height': 420})
 

@@ -81,8 +81,10 @@ with sync_playwright() as p:
     pl = store(page, 'players')[griff]
     assert pl['posKey'] == 'Human Blitzer' and pl['pos'] == 'Human Blitzer' and pl['st'] == 4 and pl['statOverride'] is True, pl
 
-    # ---------- 3. Coach also has posKey locked during team building, and firing refunds full hire price (85k -> 1000k)
+    # ---------- 3. Coach also has posKey locked during team building, delPlayer is hidden pre-start for both admin & coach, and firing refunds full hire price (85k -> 1000k)
+    assert page.locator('[data-act=delPlayer]').count() == 0, 'delPlayer must be hidden for admin before league starts'
     as_user(page, 'u2', False, 'player-' + griff)
+    assert page.locator('[data-act=delPlayer]').count() == 0, 'delPlayer must be hidden for coach before league starts'
     page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
     assert page.locator('#dlgForm [name=posKey]').is_disabled()
     assert 'full 85k refund' in page.inner_text('#profLine'), page.inner_text('#profLine')
@@ -90,17 +92,21 @@ with sync_playwright() as p:
     page.click('[data-act=firePlayer]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
     assert griff not in store(page, 'players') and treasury(page, 'reds') == 1000, treasury(page, 'reds')
 
-    # ---------- 4. After league start: both admin and coach have posKey disabled, and no team-building refund hint shown
+    # ---------- 4. After league start: both admin and coach have posKey disabled, delPlayer shown ONLY to admins
     as_user(page, 'own', True, 'team-reds')
     page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
     fill(page, {'posKey': 'Human Lineman', 'name': 'Bob'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
     bob = [k for k, v in store(page, 'players').items() if v['name'] == 'Bob'][0]
     put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': True})
-    go(page, 'player-' + bob); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    go(page, 'player-' + bob)
+    assert page.locator('[data-act=delPlayer]').count() == 1, 'delPlayer should be visible to admin after league starts'
+    page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
     assert page.locator('#dlgForm [name=posKey]').is_disabled()
     assert "Position can't be changed after hiring." in page.inner_text('#profLine')
     assert 'full' not in page.inner_text('#profLine')
     page.click('#dlgForm [data-close]')
+    as_user(page, 'u2', False, 'player-' + bob)
+    assert page.locator('[data-act=delPlayer]').count() == 0, 'delPlayer must remain hidden for non-admin coach after league starts'
 
     # ---------- 5. Legacy player with missing posKey (only pos='Human Lineman') stays locked & cannot morph into Ogre for free
     put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': False})
