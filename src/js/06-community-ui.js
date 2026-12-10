@@ -596,6 +596,13 @@ function teamAuditOver(t){
   const total=tm.tv+tm.treasury+fansCost,over=total-cap;
   return {tv:tm.tv,treasury:tm.treasury,extraFans,fansCost,total,cap,over:over>0?over:0};
 }
+function teamReady(t){
+  if(!t||t.retired||started())return false;
+  if(teamIssues(t).length)return false;
+  if(adminUI()&&teamAuditOver(t).over>0)return false;
+  return true;
+}
+const teamReadyMark=()=>'<span class="tready" title="Ready to play" aria-label="Ready to play"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>';
 function checklistCard(t){
   const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t),iss=teamIssues(t);
   const posOk=!RT||(RT.p.every(q=>act.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||act.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
