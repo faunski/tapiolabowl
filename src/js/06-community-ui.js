@@ -429,7 +429,7 @@ function abbrPass(root){
     if(full){el.title=full;el.classList.add('abbr')}
   }
 }
-document.addEventListener('click',e=>{const a=e.target.closest('.abbr');if(!a||a.closest('a,button,tbody tr,.plr'))return;toast(`${a.textContent.trim().split(/\s/)[0]}: ${a.title}`)});
+document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tacr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;toast(`${a.textContent.trim().split(/\s/)[0]}: ${a.title}`)});
 /* ---------- rows and cards that light up on hover open their main link when clicked anywhere ---------- */
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0)return;const box=e.target.closest('tbody tr, .ngrid .ncard, .nlist .ncard');if(!box)return;
@@ -528,7 +528,7 @@ function upcomingSideCard(){
   const mine=sideTeams();if(!mine.length)return '';
   const up=myUpcomingList(mine);
   const row=m=>{const live=m.live&&m.live.on,ph=mPhase(m),href=live?'#live-'+m.id:ph==='post'?'#post-'+m.id:canMatch(m)?'#pre-'+m.id:'#match-'+m.id,b=live?'Watch':ph==='post'?'Post-game':canMatch(m)?'Pre-game':'Open';
-    return `<li><a class="smtop" href="#match-${esc(m.id)}" title="Open the match page"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${esc(tname(m.home))}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${esc(tname(m.away))}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
+    return `<li><a class="smtop" href="#match-${esc(m.id)}" title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${tDisp(tname(m.home),{max:13})}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${tDisp(tname(m.away),{max:13})}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
   return `<section class="sbox smine" aria-label="Your upcoming matches"><div class="sh"><h3>Your upcoming matches</h3><a class="tiny" href="#fixtures">All →</a></div>
   ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:0">No upcoming matches.</p>'}</section>`;
 }
@@ -555,7 +555,7 @@ function renderSide(){
     <div class="slinks"><a href="#block-${esc(L.id)}"${cur('#block-'+L.id)}>Stat block</a><a href="#list-${esc(L.id)}"${cur('#list-'+L.id)}>${canList(L)?'Edit':'Open'}</a></div></div>`};
   const X='<button type="button" class="btn sm sx" id="sideX" aria-label="Close">✕</button>';
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
-    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)}><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${esc(tname(opp))}</span></span><span class="meta">${mine.length>1?esc(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
+    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)} title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${tDisp(tname(opp),{max:18})}</span></span><span class="meta">${mine.length>1?tDisp(tname(ours),{max:16})+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
   const advRow=x=>`<li><span class="adv-todo">${mine.length>1?crest(x.t,16):''}<a class="adv-nm" href="#player-${esc(x.p.id)}">${esc(x.p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${x.free} SPP</span></span><a class="btn xs" href="#player-${esc(x.p.id)}">Advance</a></li>`;
   el.innerHTML=(mine.length?`<section class="sbox" aria-label="My team${mine.length>1?'s':''}"><div class="sh"><h3>My team${mine.length>1?'s':''}</h3>${X}</div>${mine.map(team).join('')}
   ${showMineRight?'':`<h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`}

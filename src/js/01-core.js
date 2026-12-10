@@ -9,8 +9,50 @@ const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,
 const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 /* "30.12." / "12/30": the date without the year, for tight spots on phones */
 const fmtDay=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'numeric'})};
-/* team names in the hero "Next:" pill: when the line is too tight, the longer name gives up the space first, and a short name (12 letters or less) is never cut; two long names both give a little; a long name keeps at least about 4 letters */
-const pillNames=(a,b)=>{const L=[a,b].map(n=>String(n).length),long=L[0]>=L[1]?0:1,both=L[0]>12&&L[1]>12;return [a,b].map((n,i)=>`<b style="flex-shrink:${both?1:i===long?1000:0}${L[i]>8?';min-width:4em':''}">${esc(n)}</b>`)};
+/* team name acronym from capital letters when a multi-word team name is too long for a tight/aligned slot */
+function teamAcronym(name){
+  const s=String(name||'').trim();if(!s)return '';
+  const words=s.split(/\s+/).filter(Boolean);
+  if(words.length<2)return '';
+  const hasLower=/\p{Ll}/u.test(s);
+  let acr='';
+  if(hasLower){
+    for(const w of words){
+      const ups=w.match(/\p{Lu}/gu);
+      if(!ups)continue;
+      if(!/\p{Ll}/u.test(w)&&ups.length>3)acr+=ups[0];
+      else acr+=ups.join('');
+    }
+  }else{
+    acr=words.map(w=>(w.match(/\p{Lu}/u)||[''])[0]).join('');
+  }
+  if(acr.length<2){
+    acr=words.map(w=>(w.match(/\p{L}/u)||[''])[0].toUpperCase()).join('');
+  }
+  acr=acr.slice(0,6);
+  return acr.length>=2&&acr.length<s.length?acr:'';
+}
+function tshort(name,max=18){
+  const s=String(name||'').trim();
+  if(s.length<=max)return s;
+  return teamAcronym(s)||s;
+}
+function tDisp(name,opts){
+  const s=String(name||'').trim();if(!s)return '';
+  const max=opts?.max??24,tight=opts?.tight??0;
+  const acr=teamAcronym(s);
+  if(acr&&s.length>max)return `<span class="tacr" title="${esc(s)}" aria-label="${esc(s)}">${esc(acr)}</span>`;
+  if(acr&&tight>0&&s.length>tight)return `<span class="tname-fit" title="${esc(s)}"><span class="tn-full">${esc(s)}</span><span class="tn-acr" aria-hidden="true">${esc(acr)}</span></span>`;
+  return esc(s);
+}
+/* team names in the hero "Next:" pill: long multi-word names consolidate into capital-letter acronyms when space is tight; single-word names still flex-shrink cleanly */
+const pillNames=(a,b)=>{
+  const disp=[a,b].map(n=>tshort(n,24)),L=disp.map(n=>n.length),long=L[0]>=L[1]?0:1,both=L[0]>12&&L[1]>12;
+  return [a,b].map((n,i)=>{
+    const hasAcr=!!teamAcronym(n);
+    return `<b style="flex-shrink:${both?1:i===long?1000:0}${L[i]>8&&!hasAcr?';min-width:4em':''}">${tDisp(n,{max:24,tight:14})}</b>`;
+  });
+};
 const fmtDate=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
 const fmtK=k=>Math.round(num(k)).toLocaleString('en-US')+'k';
 const sign=n=>n>0?'+'+n:String(n);

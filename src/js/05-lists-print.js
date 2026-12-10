@@ -253,7 +253,7 @@ function listTier(L,rk){
 function lfxRow(m){
   const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away'),lv=lfxLive(m),played=m.status==='played';
   const num=v=>v==null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs">${v}</span>`;
-  const side=(x,home)=>{const e=raceEmblem(x.rk,30),inner=(home?'':e)+`<span class="fxn">${esc(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(home?e:'');return x.L?`<a class="fxt" href="#list-${esc(x.id)}">${inner}</a>`:`<span class="fxt">${inner}</span>`};
+  const side=(x,home)=>{const e=raceEmblem(x.rk,30),inner=(home?'':e)+`<span class="fxn">${tDisp(x.name,{max:24,tight:14})}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(home?e:'');return x.L?`<a class="fxt" href="#list-${esc(x.id)}" title="${esc(x.name)}">${inner}</a>`:`<span class="fxt" title="${esc(x.name)}">${inner}</span>`};
   const hR=h.L&&RULESETS[h.L.rules]?.short||'',aR=a.L&&RULESETS[a.L.rules]?.short||'';
   const sameRule=hR&&hR===aR?hR:'';
   const ev=played?lfxEvs(m):[];

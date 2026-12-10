@@ -66,7 +66,7 @@ with sync_playwright() as p:
         if 'Next:' not in r['text'] or ' v ' not in r['text'] or ('Dec 30, 2026' if 'desktop' in label else '12/30') not in r['text']: errors.append(f'{label}: text {r["text"]!r}')
         if r['title'] != 'mun tiimi v Veikkolan Voimistelijat' and 'Long' not in r['title']: errors.append(f'{label}: title {r["title"]!r}')
         if expect_cut is not None and any(x['cut'] for x in r['bs']) != expect_cut: errors.append(f'{label}: names cut={[x["cut"] for x in r["bs"]]}, expected {expect_cut}')
-        if any(x['w'] < 40 for x in r['bs']): errors.append(f'{label}: a name squeezed to almost nothing {r["bs"]}')
+        if any(x['cut'] and x['w'] < 40 for x in r['bs']): errors.append(f'{label}: a name squeezed to almost nothing {r["bs"]}')
         print(label, round(r['h']), round(r['w']), r['text'])
 
     for theme in ['light', 'dark']:
@@ -75,19 +75,19 @@ with sync_playwright() as p:
         check(f'{theme} desktop', expect_cut=False)
         page.locator('.herowrap').screenshot(path=OUT + f'/hero-next-{theme}.png')
         page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
-        check(f'{theme} phone')
+        check(f'{theme} phone', expect_cut=False)
         if pill(page)['bs'][0]['cut']: errors.append(f'{theme} phone: the short name was cut, the long one should give way first')
         page.locator('.herowrap').screenshot(path=OUT + f'/hero-next-{theme}-phone.png')
         page.set_viewport_size({'width': 430, 'height': 932}); page.wait_for_timeout(150)
         check(f'{theme} big phone', expect_cut=False)
 
-    # very long names: still one line; names shorten with "…" on a phone, but not on desktop
+    # very long multi-word names: consolidate cleanly into capital-letter acronyms so neither desktop nor phone clips
     put(page, 'teams/a', {**store(page, 'teams')['a'], 'name': 'The Long Named Tapiola Grim Gutter Rats Of The North'})
     put(page, 'teams/b', {**store(page, 'teams')['b'], 'name': 'Veikkolan Voimistelijat Ja Muut Pitkät Nimet'})
     page.goto(PAGE + '#home'); page.wait_for_timeout(300)
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(150)
     check('long desktop', expect_cut=False); page.locator('.herowrap').screenshot(path=OUT + '/hero-next-long.png')
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
-    check('long phone', expect_cut=True); page.locator('.herowrap').screenshot(path=OUT + '/hero-next-long-phone.png')
+    check('long phone', expect_cut=False); page.locator('.herowrap').screenshot(path=OUT + '/hero-next-long-phone.png')
     b.close()
 print('ERRORS', errors)
