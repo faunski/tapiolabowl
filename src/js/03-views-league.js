@@ -89,13 +89,15 @@ function roundCard(){
   <ul class="rsres">${r.pl.map(res).join('')}</ul>
   ${r.H.length?`<dl class="rsh">${r.H.map(([k,v,mid])=>`<div><dt>${esc(k)}</dt><dd>${mid?`<a href="#match-${esc(mid)}">${esc(v)}</a>`:esc(v)}</dd></div>`).join('')}</dl>`:''}</section>`;
 }
+const cmpPlayedDesc=(x,y)=>(!x.date)-(!y.date)||String(y.date||'').localeCompare(String(x.date||''))||(pAt(y)-pAt(x))||(num(y.createdAt)-num(x.createdAt))||String(y.id).localeCompare(String(x.id));
 function vHome(){
   const d=derive(),c=d.c,teams=[...S.data.teams.values()].filter(t=>!t.retired);
   const up=d.ms.filter(m=>m.status!=='played').slice(0,6);
   const total=d.ms.filter(m=>kindOf(m)==='league').length,done=d.played.filter(m=>kindOf(m)==='league').length;
-  const lastM=d.played[d.played.length-1];
+  const playedDesc=d.played.slice().sort(cmpPlayedDesc);
+  const lastM=playedDesc[0];
   const showLatest=!!lastM&&!homePrefs().hide.includes('latest');
-  const recent=(showLatest?d.played.filter(m=>m.id!==lastM.id):d.played).slice(-6).reverse();
+  const recent=(showLatest?playedDesc.filter(m=>m.id!==lastM.id):playedDesc).slice(0,6);
   const tdTot=d.played.reduce((s,m)=>s+int0(m.hs)+int0(m.as),0),casTot=d.played.reduce((s,m)=>s+int0(m.hcas)+int0(m.acas),0);
   const dead=Object.entries(d.ps).filter(([id,x])=>x.dead&&P(id)).length;
   let setup='';
@@ -121,12 +123,12 @@ function vHome(){
   };
   return `${liveBanner()}${hero}${roleNote()}${setup}${backupNote()}${installCard()}${homeBlocks(blk)}`;
 }
-function withLfx(up,recent,d){   // one-off friendlies join the home page's "Coming up" and "Latest results" (by date; league games keep their order), not in a past season
+function withLfx(up,recent,d){   // one-off friendlies join the home page's "Coming up" and "Latest results" (by date; newest first for results), not in a past season
   if(d.view||!S.lfx.size)return [up,recent];
-  const mix=(lg,lf,dir)=>{const a=[...lg.map((m,i)=>({m,i,l:0})),...lf.map((m,i)=>({m,i,l:1}))];const key=x=>x.m.date||(dir>0?'9999':'0000');
-    return a.sort((x,y)=>dir*key(x).localeCompare(key(y))||(x.l-y.l)||(x.i-y.i)).map(x=>x.m)};
+  const mixUp=(lg,lf)=>{const a=[...lg.map((m,i)=>({m,i,l:0})),...lf.map((m,i)=>({m,i,l:1}))];const key=x=>x.m.date||'9999';
+    return a.sort((x,y)=>key(x).localeCompare(key(y))||(x.l-y.l)||(x.i-y.i)).map(x=>x.m)};
   const lf=lfxAll(),u=lf.filter(m=>m.status!=='played').reverse(),r=lf.filter(m=>m.status==='played');
-  return [mix(up,u,1).slice(0,6),mix(recent,r,-1).slice(0,6)];
+  return [mixUp(up,u).slice(0,6),[...recent,...r].sort(cmpPlayedDesc).slice(0,6)];
 }
 function vStandings(){
   const d=derive(),c=d.c;
@@ -135,18 +137,19 @@ function vStandings(){
   <p class="mute small" style="margin-top:12px">League games only. ${esc(scoringText(c))}</p>`;
 }
 let fxFilter={team:'',status:'all'};
-function vFixtures(){   // two parts: matches still to play (soonest first) and played matches (newest first), whatever their dates say
+function vFixtures(){   // two parts: matches still to play (soonest first) and all played matches grouped together (newest first), whatever their match type or dates say
   const d=derive(),st=fxFilter.status;
   const ms=d.ms.filter(m=>!fxFilter.team||m.home===fxFilter.team||m.away===fxFilter.team);
   const gkey=m=>kindOf(m)==='league'?'L'+String(int0(m.round)).padStart(4,'0'):kindOf(m)==='playoff'?'P':'F';
   const grpMk=k=>k==='P'?'playoff':k==='F'?'friendly':'league';
-  const newest=(x,y)=>(!x.date)-(!y.date)||-cmpM(x,y);   // played matches: newest first, undated ones last
   const cards=(list,cmp)=>{   // the usual round cards; matches in the given order, the cards in the order of their first match
     const groups=new Map();for(const m of list.slice().sort(cmp)){const k=gkey(m);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
     return [...groups].map(([k,g])=>`<div class="round glass" data-mk="${grpMk(k)}">${g.map(m=>fxRow(m)).join('')}</div>`).join('')};
   const up=ms.filter(m=>m.status!=='played'),past=ms.filter(m=>m.status==='played');
-  const lf=fxFilter.team||d.view?[]:lfxAll(),lfUp=lf.filter(m=>m.status!=='played').sort(cmpM),lfPast=lf.filter(m=>m.status==='played').sort(newest);
+  const lf=fxFilter.team||d.view?[]:lfxAll(),lfUp=lf.filter(m=>m.status!=='played').sort(cmpM),lfPast=lf.filter(m=>m.status==='played');
   const lfBox=L=>L.length?`<div class="round glass lfxbox" data-mk="lists">${L.map(lfxRow).join('')}</div>`:'';
+  const allPast=[...past,...lfPast].sort(cmpPlayedDesc);
+  const pastBox=allPast.length?`<div class="round glass"${roundMk(allPast)}>${allPast.map(m=>m.kind==='lists'?lfxRow(m):fxRow(m)).join('')}</div>`:'<div class="empty">No results yet.</div>';
   const teams=[...S.data.teams.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const none=!ms.length&&!lf.length,hasLg=d.ms.some(m=>kindOf(m)==='league')||started();   // once there's a league schedule, adding single matches is the main button
   const myT=S.me.id?teams.filter(t=>t.ownerId===S.me.id&&!t.retired):[];
@@ -156,7 +159,7 @@ function vFixtures(){   // two parts: matches still to play (soonest first) and 
   ${myT.length===1?`<button type="button" class="btn sm" data-act="fxQuick" data-tm="${esc(myT[0].id)}" aria-pressed="${fxFilter.team===myT[0].id}" style="min-height:44px">${ICO.shield}My matches</button>`:''}</div>
   ${none?`<div class="sec"><div class="empty">No matches here yet.${adminUI()?' Use “Generate schedule” to create a round-robin, or add matches one by one.':''}</div></div>`:''}
   ${!none&&st!=='played'?`<section class="sec fxpart" id="fxUp"><h2 class="fxh">Upcoming matches</h2>${up.length||lfUp.length?cards(up,cmpM)+lfBox(lfUp):'<div class="empty">Nothing left to play.</div>'}</section>`:''}
-  ${!none&&st!=='scheduled'?`<section class="sec fxpart" id="fxPast"><h2 class="fxh">Past matches</h2>${past.length||lfPast.length?cards(past,newest)+lfBox(lfPast):'<div class="empty">No results yet.</div>'}</section>`:''}
+  ${!none&&st!=='scheduled'?`<section class="sec fxpart" id="fxPast"><h2 class="fxh">Past matches</h2>${pastBox}</section>`:''}
   ${adminUI()&&d.ms.some(m=>kindOf(m)==='league'&&m.status!=='played')?'<p class="sec"><button class="btn dng sm" data-act="clearSched">Delete all unplayed league fixtures</button></p>':''}`;
 }
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};
@@ -887,7 +890,7 @@ function vTeam(id,tab='team'){
   const msAll=d.allMs.filter(m=>m.home===id||m.away===id);
   const ms=[
     ...msAll.filter(m=>m.status!=='played').sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)||cmpM(a,b)),
-    ...msAll.filter(m=>m.status==='played').sort((a,b)=>(!a.date)-(!b.date)||-cmpM(a,b))
+    ...msAll.filter(m=>m.status==='played').sort(cmpPlayedDesc)
   ];
   const skipMids=new Set(Array.isArray(t.ledgerSince?.mids)?t.ledgerSince.mids:[]);
   const led=[...S.data.ledger.values()].filter(e=>e.teamId===id).map(e=>({...e,src:'ledger'}));
