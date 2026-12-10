@@ -493,33 +493,34 @@ function matchTimelineCard(m,opts={}){
         lbl=`Casualty ${Tm.name}`;
       }else if(e.t==='inj'){
         cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.inj;
-        body=`<b class="mtl-k">Own injury</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+        body=`<b class="mtl-k mtl-red">Own injury</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag bad">turnover</span>':''}`;
         lbl=`Own injury ${Tm.name}`;
       }else if(e.t==='ccas'){
         cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.cas;
-        body=`<b class="mtl-k">Crowd casualty</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}`;
+        body=`<b class="mtl-k mtl-red">Crowd casualty</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}`;
         lbl=`Crowd casualty ${Tm.name}`;
       }else if(e.t==='cp'){
         ico=evIcon('cp');body=`<b class="mtl-k">Pass</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}`;lbl=`Completed pass ${Tm.name}`;
       }else if(e.t==='int'){
         if(e.to)cls='is-red';ico=evIcon('int');
-        body=`<b class="mtl-k">Interception</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+        body=`<b class="mtl-k${e.to?' mtl-red':''}">Interception</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.to?'<span class="mtl-tag bad">turnover</span>':''}`;
         lbl=`Interception ${Tm.name}`;
       }else if(e.t==='ttm'){
-        if(!e.land&&e.to)cls='is-red';ico=evIcon('ttm');body=`<b class="mtl-k">Throw team-mate</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.tpid)?` <span class="mute">→</span> <span>${pn(e.tpid)}</span>`:''}${e.land?'<span class="mtl-tag">landed</span>':'<span class="mtl-tag bad">failed</span>'}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+        if(!e.land&&e.to)cls='is-red';ico=evIcon('ttm');body=`<b class="mtl-k">Throw team-mate</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.tpid)?` <span class="mute">→</span> <span>${pn(e.tpid)}</span>`:''}${e.land?'<span class="mtl-tag good">landed</span>':'<span class="mtl-tag bad">failed</span>'}${e.to?'<span class="mtl-tag bad">turnover</span>':''}`;
         lbl=`Throw team-mate ${Tm.name}`;
       }else if(e.t==='foul'){
         if(e.sent)cls='is-red';ico=evIcon('foul');
-        body=`<b class="mtl-k">Foul</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">on</span> <span>${pn(e.vpid)}</span>`:''}${e.sent?'<span class="mtl-tag bad">sent off</span>':''}${e.sent&&e.to?'<span class="mtl-tag">turnover</span>':''}${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
+        body=`<b class="mtl-k${e.sent?' mtl-red':''}">Foul</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">on</span> <span>${pn(e.vpid)}</span>`:''}${e.sent?'<span class="mtl-tag bad">sent off</span>':''}${e.sent&&e.to?'<span class="mtl-tag bad">turnover</span>':''}${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
         lbl=`Foul ${Tm.name}`;
       }else if(e.t==='sent'){
         cls='is-red';ico=evIcon('sent');
-        body=`<b class="mtl-k">Sent off</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.reason?`<span class="mtl-tag bad">${esc(e.reason)}</span>`:''}${e.to?'<span class="mtl-tag">turnover</span>':''}`;
+        body=`<b class="mtl-k mtl-red">Sent off</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${e.reason?`<span class="mtl-tag bad">${esc(e.reason)}</span>`:''}${e.to?'<span class="mtl-tag bad">turnover</span>':''}`;
         lbl=`Sent off ${Tm.name}`;
       }else if(e.t==='rr'){
-        const n=Math.max(1,int0(e.count)||1);
-        ico=evIcon('rr');body=`<b class="mtl-k">Re-roll</b><span>${e.kind==='add'?(n>1?`Gained ${n} re-rolls`:'Gained a re-roll'):(n>1?`Used ${n} re-rolls`:'Used a re-roll')}${e.reason?' · '+esc(e.reason):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
-        lbl=`Re-roll ${Tm.name}`;
+        const n=Math.max(1,int0(e.count)||1),add=e.kind==='add';
+        cls=add?'is-grn is-rr-add':'is-red is-rr-use';
+        ico=evIcon('rr');body=`<b class="mtl-k ${add?'mtl-grn':'mtl-red'}">Re-roll</b><span>${add?(n>1?`Gained ${n} re-rolls`:'Gained a re-roll'):(n>1?`Used ${n} re-rolls`:'Used a re-roll')}${e.reason?' · '+esc(e.reason):''}</span><span class="mtl-tag ${add?'good':'bad'}">${add?'+':'−'}${n}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
+        lbl=`Re-roll ${add?'gained':'used'} ${Tm.name}`;
       }else if(e.t==='bribe'){
         const n=Math.max(1,int0(e.count)||1);
         ico=evIcon('bribe');body=`<b class="mtl-k">Bribe</b><span>${n>1?`Used ${n} bribes`:'Used a bribe'}${e.text?' · '+esc(e.text):''}</span><span class="mtl-tag">${int0(e.left)} left</span>`;
@@ -533,9 +534,9 @@ function matchTimelineCard(m,opts={}){
         cls='is-gold';ico=evIcon('prayer');body=`<b class="mtl-k">Prayer</b><span title="${esc(e.desc||e.name||'')}">${esc(e.name||'Prayer')}</span>${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;
         lbl=`Prayer ${Tm.name}`;
       }else if(e.t==='to'){
-        cls='is-to';ico=evIcon('to');body=`<b class="mtl-k">Turnover</b>`;lbl=`Turnover ${Tm.name}`;
+        cls='is-to is-red';ico=evIcon('to');body=`<b class="mtl-k mtl-red">Turnover</b>`;lbl=`Turnover ${Tm.name}`;
       }else if(e.t==='forfeit'){
-        cls='is-red';ico=evIcon('sent');body=`<b class="mtl-k">Forfeit</b><span>Conceded</span>`;lbl=`Forfeit ${Tm.name}`;
+        cls='is-red';ico=evIcon('sent');body=`<b class="mtl-k mtl-red">Forfeit</b><span>Conceded</span>`;lbl=`Forfeit ${Tm.name}`;
       }else{
         body=`<b class="mtl-k">${esc(e.t||'Event')}</b>${e.text?` <span>${esc(e.text)}</span>`:''}`;lbl=e.t||'Event';
       }
@@ -551,20 +552,22 @@ function matchTimelineCard(m,opts={}){
       const pins=slots.get(`${h}:${t}`)||[];
       const edge=gIdx<3?' pos-l':gIdx>=totalSlots-3?' pos-r':'';
       const hTxt=h===1?'1st Half':h===2?'2nd Half':`Half ${h}`,tTip=`${hTxt}, ${t?`Turn ${t}`:'Kick-off'}`;
+      const koCls=t===0?' is-ko':'';
       const nodeEl=canEd
-        ?`<button type="button" class="mtl-node mtl-tbtn${edOn?' ed':''}" data-act="tlLore" data-id="${esc(m.id)}" data-h="${h}" data-t="${t}" title="${esc(tTip)} — click to add a lore entry on this turn">${t||'KO'}</button>`
-        :`<span class="mtl-node" title="${esc(tTip)}">${t||'KO'}</span>`;
+        ?`<button type="button" class="mtl-node mtl-tbtn${koCls}${edOn?' ed':''}" data-act="tlLore" data-id="${esc(m.id)}" data-h="${h}" data-t="${t}" title="${esc(tTip)} — click to add a lore entry on this turn">${t||'KO'}</button>`
+        :`<span class="mtl-node${koCls}" title="${esc(tTip)}">${t||'KO'}</span>`;
       const isCur=liveNow&&h===curH&&t===curT;
       sl.push(`<div class="mtl-slot${pins.length?' has-ev':''}${isCur?' is-cur':''}${edge}" data-h="${h}" data-t="${t}"><div class="mtl-pins">${pins.join('')}</div>${nodeEl}</div>`);
       gIdx++;
     }
-    halves.push(`<div class="mtl-halfgrp"><div class="mtl-slots">${sl.join('')}</div><div class="mtl-hlbl">${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</div></div>`);
+    halves.push(`<div class="mtl-halfgrp"><div class="mtl-slots">${sl.join('')}</div><div class="mtl-hlbl"><span>${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</span></div></div>`);
     if(h<maxHalf)halves.push(`<div class="mtl-ht" aria-hidden="true"><span>${h===1?'HT':'OT'}</span></div>`);
   }
   const edBar=edOn?`<div class="mtl-edbar" role="region" aria-label="Add lore entry to a turn"><p>Click any turn below — or click a turn number on the timeline — to add a lore log entry at that turn.</p>${Array.from({length:maxHalf},(_,i)=>i+1).map(h=>`<div class="mtl-edrow"><span class="mtl-edlbl">${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</span>${Array.from({length:9},(_,t)=>`<button type="button" class="mtl-chip" data-act="tlLore" data-id="${esc(m.id)}" data-h="${h}" data-t="${t}" title="Add lore entry at Half ${h}, ${t?'Turn '+t:'Kick-off'}">${t?'T'+t:'KO'}</button>`).join('')}</div>`).join('')}</div>`:'';
   const hint=items.length?`Tap an icon for details.${canEd?' Click a turn to add lore.':''}`:'Waiting for kick-off — events appear here live as plays are logged.';
-  return `<section class="card sec mtimeline"><div class="row between mtl-top"><h3>Match timeline</h3><span class="mtl-leg"><span class="mtl-side">${H.crest(18)}${esc(H.name)}</span><span class="mtl-side">${A.crest(18)}${esc(A.name)}</span><span class="pill">${items.length} event${items.length===1?'':'s'}</span>${canEd?`<button type="button" class="btn sm${edOn?' pri':''}" data-act="tlEdit" data-id="${esc(m.id)}">${ICO.edit}${edOn?'Done editing':'Edit timeline'}</button>`:''}</span></div>
-  <p class="tiny mute mtl-hint">${hint}</p>
+  const keyHtml=items.length?`<span class="mtl-key" aria-label="Timeline color key"><span class="mtl-ki"><i class="is-td"></i>TD</span><span class="mtl-ki"><i class="is-grn"></i>RR gained</span><span class="mtl-ki"><i class="is-red"></i>Turnover / RR used / CAS</span></span>`:'';
+  return `<section class="card sec mtimeline"><div class="row between mtl-top"><h3>Match timeline</h3><span class="mtl-leg"><span class="mtl-side"><i class="mtl-dot" style="--ec:${H.col}" aria-hidden="true"></i>${H.crest(18)}${esc(H.name)}</span><span class="mtl-side"><i class="mtl-dot" style="--ec:${A.col}" aria-hidden="true"></i>${A.crest(18)}${esc(A.name)}</span><span class="pill">${items.length} event${items.length===1?'':'s'}</span>${canEd?`<button type="button" class="btn sm${edOn?' pri':''}" data-act="tlEdit" data-id="${esc(m.id)}">${ICO.edit}${edOn?'Done editing':'Edit timeline'}</button>`:''}</span></div>
+  <div class="mtl-sub"><p class="tiny mute mtl-hint">${hint}</p>${keyHtml}</div>
   ${edBar}
   <div class="mtl-scroll"><div class="mtl-track">${halves.join('')}</div></div>
   <div class="mtl-stage" aria-live="polite"><div class="mtl-stage-in"></div></div></section>`;

@@ -313,7 +313,7 @@ function evText(e,m){
     e.t==='ttm'?`<b>Throw team-mate</b> ${pn(e.pid)}${e.tpid?' threw '+pn(e.tpid):''}${e.land?' (landed)':' (failed)'}${e.to?' <span class="tiny mute">(turnover)</span>':''}`:
     e.t==='foul'?`<b>Foul</b> ${pn(e.pid)||tn(e.team)}${e.vpid?` on ${pn(e.vpid)}`:''}${e.sent?' <span class="injtag">(sent off)</span>':''}${e.sent&&e.to?' <span class="tiny mute">(turnover)</span>':''}${e.text?` · ${esc(e.text)}`:''}`:
     e.t==='sent'?`<b class="injtag">Sent off</b> ${pn(e.pid)||tn(e.team)}${e.reason?` (${esc(e.reason)})`:''}${e.to?' <span class="tiny mute">(turnover)</span>':''}`:
-    e.t==='rr'?`<b>Re-roll</b> ${tn(e.team)} ${e.kind==='add'?(int0(e.count)>1?`gained ${int0(e.count)} team re-rolls`:'gained a team re-roll'):(int0(e.count)>1?`used ${int0(e.count)} team re-rolls`:'used a team re-roll')}${e.reason?` · ${esc(e.reason)}`:''} <span class="tiny mute">(${int0(e.left)} left)</span>`:
+    e.t==='rr'?`<b class="${e.kind==='add'?'rr-add':'injtag'}">Re-roll</b> ${tn(e.team)} ${e.kind==='add'?(int0(e.count)>1?`gained ${int0(e.count)} team re-rolls`:'gained a team re-roll'):(int0(e.count)>1?`used ${int0(e.count)} team re-rolls`:'used a team re-roll')}${e.reason?` · ${esc(e.reason)}`:''} <span class="tiny mute">(${int0(e.left)} left)</span>`:
     e.t==='bribe'?`<b>Bribe</b> ${tn(e.team)} ${int0(e.count)>1?`used ${int0(e.count)} bribes`:'used a bribe'}${e.text?` · ${esc(e.text)}`:''} <span class="tiny mute">(${int0(e.left)} left)</span>`:
     e.t==='apo'?`<b>Apothecary</b> ${tn(e.team)} used the apothecary`:
     e.t==='surf'?`<b>Crowd surf</b> by ${pn(e.pid)||tn(e.team)}${e.vpid?` on ${pn(e.vpid)}`:''}`:
@@ -1032,7 +1032,7 @@ document.addEventListener('click',e=>{
     for(const o of document.querySelectorAll('.mtl-pin.is-open'))o.classList.remove('is-open');
     if(window.innerWidth<=720){
       if(was){st?.classList.remove('has-ev')}
-      else{pin.classList.add('is-open');const tip=pin.querySelector('.mtl-tip');if(st&&sin&&tip){sin.innerHTML=`<div class="mtl-stage-card" style="--ec:${pin.style.getPropertyValue('--ec')||'var(--acc)'}">${tip.innerHTML}</div>`;st.classList.add('has-ev');hydratePics()}}
+      else{pin.classList.add('is-open');const tip=pin.querySelector('.mtl-tip');if(st&&sin&&tip){const sc=pin.classList.contains('is-red')||pin.classList.contains('is-to')||pin.classList.contains('is-cas')||pin.classList.contains('is-inj')?'var(--red)':pin.classList.contains('is-grn')?'var(--win)':pin.classList.contains('is-td')||pin.classList.contains('is-lore')||pin.classList.contains('is-gold')?'var(--gold)':(pin.style.getPropertyValue('--ec')||'var(--acc)');sin.innerHTML=`<div class="mtl-stage-card" style="--ec:${sc}">${tip.innerHTML}</div>`;st.classList.add('has-ev');hydratePics()}}
     }else if(!was){pin.classList.add('is-open')}
     return;
   }
