@@ -1425,13 +1425,14 @@ function navLabel(h){   // what to call the page at hash h on a back button ('' 
   if(r=m.match(/^(block|teamblock)-(.+)$/))return 'Stat block';
   if(r=m.match(/^skill-(.+)$/))return 'Skill glossary';
   if(r=m.match(/^lfx-(.+)$/))return S.lfx.has(r[1])?'Team-list friendly':'';
+  if(r=m.match(/^coach-(.+)$/))return memberOf(r[1])?.name||'Coach';
   return NAV_NAMES[m||'home']||'';
 }
 function backBtn(href,label){   // back to the page you came from; href/label: where it goes when you arrived here directly
   const prev=navStack[navStack.length-2],cur=navStack[navStack.length-1],l=prev&&navKey(cur.h)===navKey(location.hash||'#home')?navLabel(prev.h):'';
   return `<p><a href="${esc(l?prev.h:href)}" class="btn sm back">← ${esc(l||label)}</a></p>`;
 }
-function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const rl=h.match(/^rule-([a-z0-9-]+)$/);if(rl)return rl[1]==='skills-traits'?{v:'skills'}:{v:'rule',id:rl[1]};/* the old skills chapter is now the glossary */const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
+function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const rl=h.match(/^rule-([a-z0-9-]+)$/);if(rl)return rl[1]==='skills-traits'?{v:'skills'}:{v:'rule',id:rl[1]};const co=h.match(/^coach-([A-Za-z0-9_-]+)$/);if(co)return {v:'coach',id:co[1]};/* the old skills chapter is now the glossary */const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill)-([a-z0-9]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag||homeDrag||rosterDrag||dragSettling||window.__TR?.isDrag?.()){schedule.later=true;return}
   if(homeEdit&&route().v!=='home'){homeEdit=false;homeDraft=null}
@@ -1455,7 +1456,7 @@ function render(){
    if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}
    const sk=fl==='live'&&lvFantasyOn()?'fantasy':'';
    if((document.documentElement.dataset.lvskin||'')!==sk){if(sk){loadFantasyFonts();document.documentElement.dataset.lvskin=sk}else delete document.documentElement.dataset.lvskin}}
-  const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'||r.v==='leaders'||r.v==='stats'||r.v==='stats-skills'||r.v==='stats-teams'?'stats':r.v==='profile'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'?'rules':r.v;
+  const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'||r.v==='leaders'||r.v==='stats'||r.v==='stats-skills'||r.v==='stats-teams'?'stats':r.v==='profile'||r.v==='coach'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'?'rules':r.v;
   for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   fitNav();renderBnav(tab,r,nLive,pend);
   const app=$('#app');
@@ -1468,7 +1469,7 @@ function render(){
   try{
     if(['rule','rules','rules-naf','rules-downloads'].includes(r.v)&&typeof BBRules==='undefined'&&LAZY_MODS.rules)html=lazyView('rules','rules');
     else if(r.v==='training'&&!window.__TR&&LAZY_MODS.training)html=lazyView('training','training pitch');
-    else html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='rule'?BBRules.renderChapter(r.id,backBtn('#rules','Rules Guide')):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='block'?vListBlock(r.id):r.v==='skill'?vSkills(r.id):r.v==='teamblock'?vTeamBlock(r.id):r.v==='lfx'?vLfx(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):
+    else html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='rule'?BBRules.renderChapter(r.id,backBtn('#rules','Rules Guide')):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='block'?vListBlock(r.id):r.v==='skill'?vSkills(r.id):r.v==='teamblock'?vTeamBlock(r.id):r.v==='lfx'?vLfx(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):r.v==='coach'?vCoach(r.id):
       ({news:vNews,profile:vProfile,members:vMembers,home:vHome,standings:vStandings,fixtures:vFixtures,teams:vTeams,playoffs:vPlayoffs,stats:()=>vStats('overview'),'stats-skills':()=>vStats('skills'),'stats-teams':()=>vStats('teams'),leaders:vLeaders,lists:vLists,league:vLeague,skills:vSkills,rules:()=>BBRules.renderGuide(),'rules-naf':()=>BBRules.renderNaf(),'rules-downloads':()=>BBRules.renderDownloads(),training:()=>window.__TR.vTraining()}[r.v]||vHome)();
     if(['home','standings','fixtures','playoffs','stats','stats-skills','stats-teams','leaders'].includes(r.v))html=pastNote()+html;
     if(SA&&S.me.id&&!S.me.owner&&!memberOf(S.me.id)&&!dlg.open){let asked=false;try{asked=sessionStorage.getItem('tbb-asked-'+S.me.id)==='1';sessionStorage.setItem('tbb-asked-'+S.me.id,'1')}catch{}

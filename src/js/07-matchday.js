@@ -1381,7 +1381,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,standToggle:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,standToggle:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,editMember:()=>isAdm(),resetCoachPw:()=>isAdm(),copyEmail:()=>isAdm(),logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
@@ -1524,6 +1524,9 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
     const txt=lines.join('\n');try{await navigator.clipboard.writeText(txt);toast('Roster copied.')}catch{openDlg('Roster',`<textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
   delAccount:()=>delAccountFlow().catch(e=>{closeDlg();fail(e)}),
   delMember:id=>delMemberFlow(id).catch(e=>{closeDlg();fail(e)}),
+  editMember:id=>editMemberForm(id),
+  resetCoachPw:id=>resetCoachPwFlow(id),
+  copyEmail:id=>copyCoachEmail(id),
   logo:id=>logoForm(id),
   teamPhotos:id=>teamPhotosForm(id),
   playerPhoto:id=>playerPhotoForm(id),
@@ -1563,6 +1566,16 @@ document.addEventListener('input',e=>{if(e.target.id==='rulesSearch'&&typeof BBR
 
 /* ---------- boot ---------- */
 
+let memberMetaOff=null;
+function syncMemberMetaSub(){
+  if(!S.db)return;
+  if(isAdm()){
+    if(!memberMetaOff){
+      try{memberMetaOff=S.db.collection('memberMeta').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}S.memberMeta=m;schedule()},()=>{memberMetaOff=null})}
+      catch{memberMetaOff=null}
+    }
+  }else if(memberMetaOff){try{memberMetaOff()}catch{}memberMetaOff=null;S.memberMeta=new Map()}
+}
 render();
 (async()=>{
   const timer=setTimeout(()=>{S.slow=true;schedule()},10000);
@@ -1578,7 +1591,7 @@ render();
       if(c==='matches'){const lf=new Map();for(const [k,v] of m)if(v.kind==='lists'){lf.set(k,v);m.delete(k)}S.lfx=lf}   // team-list friendlies stay out of the league's matches
       S.data[c]=m;S.ready.add(c);ver++;
       if(!snap.metadata?.fromCache&&S.ready.size===COLS.length&&!gotAll){gotAll=true;clearTimeout(timer);S.slow=false}
-      if(S.ready.size===COLS.length)syncPreBufTimers();
+      if(S.ready.size===COLS.length){syncPreBufTimers();syncMemberMetaSub();syncMyMeta()}
       schedule();
     },err=>{console.error(c,err);S.ready.add(c);if(err&&err.code==='revoked'){S.ro=true}clearTimeout(timer);schedule()});
   }

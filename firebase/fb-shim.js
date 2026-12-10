@@ -49,6 +49,7 @@ const fail = (msg) => { console.error(msg); window.__fbResolve({}); };
   const me = () => auth.currentUser;
   const isOwner = () => { const u = me(); return !!u && !!u.emailVerified && !!OWNER && String(u.email || '').toLowerCase() === OWNER; };
   window.__auth.email = first ? (first.email || '') : '';
+  window.__auth.provider = first ? ((first.providerData || []).some(p => p.providerId === 'google.com') ? 'google' : (first.providerData || []).some(p => p.providerId === 'password') ? 'password' : 'other') : '';
 
   const user = {
     id: async () => (me() ? me().uid : null),

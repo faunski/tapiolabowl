@@ -63,12 +63,13 @@ const KINDS={league:'League',playoff:'Playoff',friendly:'Friendly'};
 const COLS=['league','teams','players','matches','ledger','brackets','lists','members','roles'];
 const S={lfx:new Map(),me:{id:null,owner:false},dl:null,db:null,user:null,canWrite:null,admin:null,ro:false,ready:new Set(),failed:false,slow:false,data:{}};
 for(const c of COLS)S.data[c]=new Map();
-S.log=new Map();S.news=new Map();
+S.log=new Map();S.news=new Map();S.memberMeta=new Map();
 let ver=0,D=null,dVer=-1;
 /* roles: the page owner is always an admin; everyone else signs up and is approved (coach) or promoted (admin) */
 const SA=!!(window.__auth&&window.__auth.standalone);
 const live=()=>!S.ro&&!!S.db&&S.canWrite!==false;
 const memberOf=id=>id?S.data.members.get(id):null;
+const memberMetaOf=id=>id?S.memberMeta.get(id):null;
 const roleOf=id=>{if(!id)return 'none';if(id===S.me.id&&S.me.owner)return 'admin';const m=memberOf(id);if(m&&m.owner)return 'admin';const r=S.data.roles.get(id)?.role;return r==='admin'||r==='coach'||r==='removed'?r:(m?'pending':'none')};
 const myRole=()=>S.me.owner?'admin':roleOf(S.me.id);
 const isAdm=()=>live()&&myRole()==='admin';

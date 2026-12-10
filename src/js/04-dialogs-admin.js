@@ -28,6 +28,7 @@ async function wipeMember(uid,self){
   if(self)for(const L of [...S.data.lists.values()].filter(L=>L.ownerId===uid)){clearTimeout(saveTimers[L.id]);dirty[L.id]=false;delete drafts[L.id];await del('lists',L.id)}
   for(const t of [...S.data.teams.values()].filter(t=>t.ownerId===uid))await saveTeam(t,{ownerId:''});
   if(S.data.roles.has(uid))await del('roles',uid);
+  await del('memberMeta',uid).catch(()=>{});
   await del('members',uid);
 }
 function typeToConfirm(title,body,label,go){
