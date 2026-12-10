@@ -241,7 +241,7 @@ function lfxCopyNames(o){for(const k of ['home','away']){const L=S.data.lists.ge
 async function lfxCreate(h,a,date){
   if(!h||!a)bad('Pick both team lists.');if(h===a)bad('A list can\'t play itself.');if(!S.data.lists.has(h)||!S.data.lists.has(a))bad('Pick both team lists.');
   const o=lfxCopyNames({kind:'lists',home:h,away:a,date:date||'',status:'scheduled',hs:0,as:0,hcas:0,acas:0,ev:[],notes:'',by:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});
-  const id=uid();await put('matches',id,o);logEv(`Scheduled team-list friendly ${o.homeName||'?'} v ${o.awayName||'?'}`,'#lfx-'+id);closeDlg();location.hash='#lfx-'+id;toast('Team-list friendly added.');
+  const id=uid();await put('matches',id,o);logEv(`Scheduled team list one-off ${o.homeName||'?'} v ${o.awayName||'?'}`,'#lfx-'+id);closeDlg();location.hash='#lfx-'+id;toast('Team list one-off added.');
 }
 const WC_TIER={44:1,52:2,60:3,66:4,72:5};
 function listTier(L,rk){
@@ -364,10 +364,10 @@ function vLfx(id){
   ${played?loreSection(m,'match'):''}
   ${evFeed.length?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${evFeed.length} entr${evFeed.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${evFeed.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:legacyFeed.length?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${legacyFeed.length} entr${legacyFeed.length===1?'y':'ies'})</span></summary><div class="feed" style="margin-top:8px">${legacyFeed.map(e=>`<div class="fe"><span>${e.t==='td'?'Touchdown':'Casualty'} · ${esc(e.s==='h'?h.name:a.name)}${e.p?' · '+esc(e.p):''}</span></div>`).join('')}</div></details>`:''}`;
 }
-function lfxForm(m){   // edit a team-list friendly: lists, date, result (the result only when it isn't being played)
+function lfxForm(m){   // edit a team list one-off: lists, date, result (the result only when it isn't being played)
   const lv=lfxLive(m),played=m.status==='played',opts=lfxListOpts();
   for(const k of ['home','away'])if(m[k]&&!S.data.lists.has(m[k]))opts.push([m[k],(m[k+'Name']||'Deleted list')+' (deleted)']);
-  openDlg('Edit team-list friendly',`<div class="fields">
+  openDlg('Edit team list one-off',`<div class="fields">
   ${sel('Home team list','home',opts,m.home,'full')}${sel('Away team list','away',opts,m.away,'full')}
   ${fld('Date','date',m.date||'','type="date"')}
   ${lv?'<p class="full tiny mute" style="margin:0">The game is being played: the score is kept on the match page.</p>':`<p class="full tiny mute" style="margin:0">Result: leave the touchdowns empty if the game hasn't been played yet.</p>
@@ -380,7 +380,7 @@ function lfxForm(m){   // edit a team-list friendly: lists, date, result (the re
     if(!lv){const hs=String(g('hs')).trim(),as=String(g('as')).trim();if((hs==='')!==(as===''))bad('Fill in both scores, or leave both empty.');
       const pl=hs!=='';Object.assign(o,{status:pl?'played':'scheduled',hs:pl?Math.min(20,int0(hs)):0,as:pl?Math.min(20,int0(as)):0,hcas:pl?Math.min(30,int0(g('hcas'))):0,acas:pl?Math.min(30,int0(g('acas'))):0});
       if(!pl){o.ev=[];delete o.lfxStats;delete o.lfxInjs;delete o.extras;delete o.prayers;delete o.live}}
-    lfxCopyNames(o);await put('matches',m.id,o);logEv(`Edited team-list friendly ${o.homeName||'?'} v ${o.awayName||'?'}`,'#lfx-'+m.id);closeDlg();toast('Friendly saved.');
+    lfxCopyNames(o);await put('matches',m.id,o);logEv(`Edited team list one-off ${o.homeName||'?'} v ${o.awayName||'?'}`,'#lfx-'+m.id);closeDlg();toast('Match saved.');
   }});
 }
 const LFX_ACT={
@@ -389,7 +389,7 @@ const LFX_ACT={
     const hr=liveResOf(m,'h').baseRR,ar=liveResOf(m,'a').baseRR,now=Date.now();
     const initL={on:true,startedAt:now,half:1,turnH:0,turnA:0,active:'',rrH:hr,rrMaxH:hr,rrUsedH:0,rrA:ar,rrMaxA:ar,rrUsedA:0,hs:0,as:0,hcas:0,acas:0,turnBuf:[],updatedAt:now};
     initL.turnSnap=snapTurnRes(m,initL);
-    try{await patch('matches',id,{status:'live',ev:[],hs:0,as:0,hcas:0,acas:0,date:m.date||today(),startedAt:now,updatedAt:now,pre:{weather:m.pre?.weather||''},live:initL});logEv(`Started team-list friendly ${lfxSide(m,'home').name} v ${lfxSide(m,'away').name}`,'#lfx-'+id)}catch(e){fail(e)}},
+    try{await patch('matches',id,{status:'live',ev:[],hs:0,as:0,hcas:0,acas:0,date:m.date||today(),startedAt:now,updatedAt:now,pre:{weather:m.pre?.weather||''},live:initL});logEv(`Started team list one-off ${lfxSide(m,'home').name} v ${lfxSide(m,'away').name}`,'#lfx-'+id)}catch(e){fail(e)}},
   async lfxEnd(id){const m=S.lfx.get(id);if(!m||!lfxLive(m))return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
     const preList=EV.mid===id?evAll(m):[],preTot=preList.length?evTotals(preList):{hs:int0(m.hs),as:int0(m.as),hcas:int0(m.hcas),acas:int0(m.acas),hfoul:0,afoul:0,hsent:0,asent:0,hsurf:0,asurf:0,hpray:0,apray:0};
     if(!await confirmDlg('End the game',`End the game at ${h} ${preTot.hs} – ${preTot.as} ${a}? Match stats, timeline and lore log are kept on the match page (no SPP or roster changes).`,'End the game'))return;closeDlg();
@@ -401,16 +401,16 @@ const LFX_ACT={
       const extras={hfoul:tot.hfoul,afoul:tot.afoul,hsent:tot.hsent,asent:tot.asent,hsurf:tot.hsurf,asurf:tot.asurf,hpray:tot.hpray,apray:tot.apray};
       const prayers=list.filter(e=>e.t==='prayer').map(e=>({team:e.team,name:e.name||'',desc:e.desc||'',text:e.text||''}));
       const now=Date.now();
-      delete liveUi[id];await patch('matches',id,{status:'played',hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,prayers,lfxStats:comp.stats,lfxInjs:comp.injs,live:{...(m2.live||{}),on:false,active:'',turnBuf:[],endedAt:now,updatedAt:now,...tot},endedAt:now,updatedAt:now});logEv(`Team-list friendly ${h} ${tot.hs} – ${tot.as} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
+      delete liveUi[id];await patch('matches',id,{status:'played',hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,prayers,lfxStats:comp.stats,lfxInjs:comp.injs,live:{...(m2.live||{}),on:false,active:'',turnBuf:[],endedAt:now,updatedAt:now,...tot},endedAt:now,updatedAt:now});logEv(`Team list one-off ${h} ${tot.hs} – ${tot.as} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
   lfxCopy(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home'),a=lfxSide(m,'away');
     const lines=[`${h.name} ${int0(m.hs)} – ${int0(m.as)} ${a.name}`,`Casualties: ${int0(m.hcas)} – ${int0(m.acas)}${m.date?' · '+fmtDate(m.date):''}`];
     const comp=lfxStatsFor(m);
     for(const [s,side] of [['h',h],['a',a]]){const tds=Object.entries((comp.stats||{})[s]||{}).filter(([,v])=>int0(v.td)>0).map(([nm,v])=>v.td>1?`${nm} ×${v.td}`:nm);if(tds.length)lines.push(`${side.name} TD: ${tds.join(', ')}`)}
     copyText(lines.join('\n'),'Result copied.')},
   async lfxDel(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
-    if(!await confirmDlg('Delete friendly',`Delete the team-list friendly ${h} v ${a}?`,'Delete'))return;closeDlg();
+    if(!await confirmDlg('Delete match',`Delete the team list one-off ${h} v ${a}?`,'Delete'))return;closeDlg();
     if(EV.mid===id){for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});if(EV.list.size)await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting').catch(()=>{})}
-    const prev=snap(m);await del('matches',id);if(location.hash==='#lfx-'+id)location.hash='#fixtures';logEv(`Deleted team-list friendly ${h} v ${a}`);undoToast('Friendly deleted.',[['matches',id,prev]],'deleting a team-list friendly')},
+    const prev=snap(m);await del('matches',id);if(location.hash==='#lfx-'+id)location.hash='#fixtures';logEv(`Deleted team list one-off ${h} v ${a}`);undoToast('Match deleted.',[['matches',id,prev]],'deleting a team list one-off')},
 };
 const LFX_PERM={lfxEdit:id=>canLfx(S.lfx.get(id)),lfxDel:id=>canLfx(S.lfx.get(id)),lfxStart:id=>canLfx(S.lfx.get(id)),lfxEnd:id=>canLfx(S.lfx.get(id)),lfxCopy:()=>true};
 /* ---------- reorder a team's roster: drag the ⠿ grip on a player card or table row (mouse or touch), or focus it and use the arrow keys.

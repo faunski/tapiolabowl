@@ -17,7 +17,7 @@ function calWidget(where){   // where: 'edge' (the right edge) or 'blk' (a home 
     cells.push(L.length||ds===calSt.day||add?`<button type="button" class="${cls}" id="cd-${where}-${ds}" data-act="calDay" data-id="${ds}" aria-pressed="${ds===calSt.day}" aria-label="${esc(fmtDate(ds))}: ${L.length} match${L.length===1?'':'es'}">${n}<span class="dots">${dots}</span></button>`:`<span class="${cls}">${n}</span>`)}
   const L=(by.get(calSt.day)||[]),nx=dates.find(x=>x>calSt.day);
   const cOpts=where==='edge'?{max:14}:{max:18,tight:12};
-  const game=m=>{if(m.kind==='lists'){const h=lfxSide(m,'home'),a=lfxSide(m,'away'),sc=lfxScore(m),lv=lfxLive(m);return `<a class="cgame lfx" data-mk="lists" href="#lfx-${esc(m.id)}" title="${esc(h.name)} v ${esc(a.name)}"><span class="cgn h">${tDisp(h.name,cOpts)}${raceEmblem(h.rk,20)}</span><b class="cgs">${lv?`<span class="livepill sm">Live</span>`:sc?`${sc[0]}–${sc[1]}`:'v'}</b><span class="cgn">${raceEmblem(a.rk,20)}${tDisp(a.name,cOpts)}</span><span class="cgm tiny mute">Team-list friendly</span></a>`}
+  const game=m=>{if(m.kind==='lists'){const h=lfxSide(m,'home'),a=lfxSide(m,'away'),sc=lfxScore(m),lv=lfxLive(m);return `<a class="cgame lfx" data-mk="lists" href="#lfx-${esc(m.id)}" title="${esc(h.name)} v ${esc(a.name)}"><span class="cgn h">${tDisp(h.name,cOpts)}${raceEmblem(h.rk,20)}</span><b class="cgs">${lv?`<span class="livepill sm">Live</span>`:sc?`${sc[0]}–${sc[1]}`:'v'}</b><span class="cgn">${raceEmblem(a.rk,20)}${tDisp(a.name,cOpts)}</span><span class="cgm tiny mute">Team list one-off</span></a>`}
     const pl=m.status==='played',lv=!pl&&m.live&&m.live.on;return `<a class="cgame" data-mk="${kindOf(m)}" href="#${lv?'live':'match'}-${esc(m.id)}" title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="cgn h">${tDisp(tname(m.home),cOpts)}${crest(T(m.home),20)}</span><b class="cgs">${pl?`${int0(m.hs)}–${int0(m.as)}`:lv?`<span class="livepill sm">Live</span>`:'v'}</b><span class="cgn">${crest(T(m.away),20)}${tDisp(tname(m.away),cOpts)}</span><span class="cgm tiny mute">${mLabel(m)}</span></a>`};
   const wd=isDate(calSt.day)?(()=>{const [y,m,d]=calSt.day.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})})():'';
   const otherDates=where==='blk'?dates.filter(ds=>ds!==calSt.day&&(ds>=t||(by.get(ds)||[]).some(m=>m.status!=='played'))).slice(0,4):[];
@@ -1556,7 +1556,7 @@ function navLabel(h){   // what to call the page at hash h on a back button ('' 
   if(r=m.match(/^list-(.+)$/))return 'Team list';
   if(r=m.match(/^(block|teamblock)-(.+)$/))return 'Stat block';
   if(r=m.match(/^skill-(.+)$/))return 'Skill glossary';
-  if(r=m.match(/^lfx-(.+)$/))return S.lfx.has(r[1])?'Team-list friendly':'';
+  if(r=m.match(/^lfx-(.+)$/))return S.lfx.has(r[1])?'Team list one-off':'';
   if(r=m.match(/^coach-(.+)$/))return memberOf(r[1])?.name||'Coach';
   return NAV_NAMES[m||'home']||'';
 }

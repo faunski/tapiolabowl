@@ -351,7 +351,7 @@ function matchForm(m,day){   // day: a new match's date (from the calendar)
   m=m||{kind:isAdm()?'league':'friendly',round:isAdm()?defRound:0,date:isDate(day)?day:''};
   const opts=teamOpts('Choose a team');
   if(!n){for(const id of [m.home,m.away])if(T(id)&&!opts.some(o=>o[0]===id))opts.push([id,T(id).name])}
-  const kinds=[...(isAdm()?[['league','League']]:[]),['friendly','Friendly'],...(n?[['lists','Team-list friendly']]:[])];
+  const kinds=[...(isAdm()?[['league','League']]:[]),['friendly','Friendly'],...(n?[['lists','Team list one-off']]:[])];
   const lopts=lfxListOpts();
   openDlg(n?'Add match':'Edit fixture',`<div class="fields">
   ${m.bracket?`<p class="full small mute">Playoff match from a bracket: teams are set by the bracket.</p>`:sel('Type','kind',kinds,isAdm()?kindOf(m):'friendly','full')}

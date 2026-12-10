@@ -83,7 +83,7 @@ with sync_playwright() as p:
     assert doc['kind'] == 'lists' and doc['home'] == 'l1' and doc['away'] == 'l2' and doc['status'] == 'scheduled' and doc['by'] == 'own' and doc['date'] == D(-2), doc
     assert doc['homeName'] == 'Euro Vikings' and doc['awayRace'] == 'goblin' and doc['awayCoach'] == 'Coach One', doc
     t = text(page)
-    for want in ['TEAM-LIST FRIENDLY', 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'Not played yet']: assert want in t, (want, t[:900])
+    for want in ['TEAM LIST ONE-OFF', 'Euro Vikings', 'Cup Gobbos', '(Goblin)', 'Coach One', 'World Cup 2027', 'Not played yet']: assert want in t, (want, t[:900])
     assert "doesn't count for the league" not in t and 'no MVP, injuries' not in t
     assert page.locator('#app .lfxhead .dsc.none').count() == 2 and page.locator('#app [data-act=lfxStart]').count() == 1
     assert page.locator('#app .lfxcard a[href="#block-l1"]').count() == 1   # each side's stat block, one tap away
@@ -124,7 +124,7 @@ with sync_playwright() as p:
     # ---------- in Past matches, grouped together with league results by date
     page.click('#app .back'); page.wait_for_timeout(300); assert page.url.endswith('#fixtures'), page.url
     rows = page.locator('#fxPast .round .fx.lfx'); assert rows.count() == 1
-    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'team-list friendly' in r0.lower(), r0
+    r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'team list one-off' in r0.lower(), r0
     assert page.locator('#fxPast .round').count() == 1 and page.locator('#fxPast [data-act=lfxAdd]').count() == 0
     assert page.locator('#fxPast .round .fx').count() == 2 and page.locator('#fxUp .fx').count() == 1
     bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(179, 134, 20)', bg

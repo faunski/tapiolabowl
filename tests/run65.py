@@ -129,7 +129,7 @@ with sync_playwright() as p:
     as_user(page, 'own', True, 'lfx-f1')
     t = page.inner_text('#app')
     assert "doesn't count for the league" not in t and 'no MVP, injuries' not in t, 'Explanation blurb must be gone'
-    assert 'TEAM-LIST FRIENDLY' in t and 'Nordic Marauders' in t and 'Bog Gobbos' in t
+    assert 'TEAM LIST ONE-OFF' in t and 'Nordic Marauders' in t and 'Bog Gobbos' in t
     assert '3 RR' in t and 'Apo' in t and '1 Bribe' in t
 
     # Start live match

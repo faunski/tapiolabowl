@@ -70,7 +70,7 @@ with sync_playwright() as p:
     assert up_rounds == ['league – round 1', 'league – round 3', 'league – round 2', 'league – round 4'], up_rounds   # the cards follow their matches' dates
     assert page.locator('#fxPast .round').count() == 1, 'all past matches regardless of match type are grouped together in one card'
     past_tags = page.eval_on_selector_all('#fxPast .round .fx .mktag', "es=>es.map(e=>e.innerText.trim().toLowerCase())")
-    assert past_tags == ['league – round 3', 'playoff – final', 'team-list friendly', 'friendly', 'league – round 3', 'league – round 1', 'league – round 1'], past_tags
+    assert past_tags == ['league – round 3', 'playoff – final', 'team list one-off', 'friendly', 'league – round 3', 'league – round 1', 'league – round 1'], past_tags
     page.screenshot(path=OUT + '/fx-split.png', full_page=True)
 
     # ---------- a result moves a match from upcoming to past in strict date order
