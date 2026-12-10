@@ -217,7 +217,8 @@ function vMatch(id){
       objShow?`<span class="pill${obj.done?' grn':' gold'}" title="${esc(obj.desc||obj.name)}">${obj.done?'✓ ':''}Objective: ${esc(obj.name)}</span>`:obj&&obj.name?`<span class="pill">${ICO.lock} Secret objective set</span>`:''
     ].filter(Boolean).join('');
     const roHtml=!played&&tm?liveRosterFold(m,sKey,lv||postOn?evList():[],{open:false,attr:'data-mro',idPre:'mro',title:'Roster'}):'';
-    return `<div class="card glass"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(tm,28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>`:''}${chips?`<div class="mextras">${chips}</div>`:''}${played?statTable(tid):roHtml}</div>`;
+    const miniHud=lv&&m.live?(()=>{const R=liveResOf(m,sKey),act=m.live.active===sKey;return `<div class="lv-mini-hud${act?' on':''}"><span>${act?'<b>Their turn</b> · ':''}Turn <b>${int0(m.live['turn'+S_])}</b>/8</span><span><b>${R.rr}</b> RR left${R.hasApo?` · ${R.apoUsed?'Apo used':'Apo ready'}`:''}${R.bribeMax?` · ${R.bribeLeft} bribe${R.bribeLeft===1?'':'s'}`:''}</span></div>`})():'';
+    return `<div class="card glass"><div class="row between"><h3><a class="tlink crh" href="#team-${esc(tid)}">${crest(tm,28)}<span>${esc(tname(tid))}${raceTag(tid)}</span></a></h3><span class="pill">${label}</span></div>${played?`<div class="mstats"><div class="mstat"><span>${sm('ball')}Touchdowns</span><b>${sc}</b></div><div class="mstat"><span>${sm('skull')}Casualties</span><b>${cas}</b></div><div class="mstat"><span>Winnings</span><b>${COIN}${fmtK(win)}</b></div>${mvps.length?`<div class="mstat mvp"><span>${sm('star')}MVP</span><b>${mvps.join(', ')}</b></div>`:''}</div>`:miniHud}${chips?`<div class="mextras">${chips}</div>`:''}${played?statTable(tid):roHtml}</div>`;
   };
   const stPill=played?'<span class="sb-st final">Final</span>':lv?'<span class="sb-st live">Live</span>':postOn?'<span class="sb-st live">Post-game</span>':'<span class="sb-st up">Upcoming</span>';
   const showSc=played||lv||postOn;
@@ -231,13 +232,15 @@ function vMatch(id){
   ${m.live&&m.live.on?`<a class="livebar sec" href="#live-${esc(m.id)}"><span class="livepill">Live</span><span class="lt"><b>This match is being played now</b><span class="mute small">${m.live.last?esc(m.live.last):'Follow it live'}</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:postOn?`<a class="livebar sec" href="#post-${esc(m.id)}"><span class="pill gold">Post-game</span><span class="lt"><b>Post-game is in progress</b><span class="mute small">Follow winnings, MVP and fan rolls live</span></span><span class="btn sm">${canMatch(m)?'Open':'Watch'}</span></a>`:!played&&m.phase==='pre'?`<a class="livebar sec" href="#pre-${esc(m.id)}"><span class="pill gold">Pre-game</span><span class="lt"><b>Pre-game has started</b><span class="mute small">Follow the pre-game rolls and line-ups live</span></span><span class="btn sm">Open pre-game</span></a>`:''}
   ${m.post&&m.post.done?`<p class="small sec" style="margin-top:12px">Post-game sequence done. <a href="#post-${esc(m.id)}">See what changed</a>.</p>`:''}
   ${mPri||mSec?`<div class="tbar">${mPri?`<div class="tbar-pri">${mPri}</div>`:''}${mSec?`<div class="tbar-sec">${mSec}</div>`:''}</div>`:''}
+  ${lv||postOn?matchTimelineCard(m,{live:true}):''}
+  ${lv||postOn?liveStatsCard(m,evList()):''}
   ${played?matchCurrentStatsCard(m):matchPreviewCard(m)}
   ${h2hCard(m)}
   <div class="grid g2 sec">${side(m.home,int0(m.hs),int0(m.hcas),m.winH,'Home')}${side(m.away,int0(m.as),int0(m.acas),m.winA,'Away')}</div>
   ${played?matchTimelineCard(m):''}
   ${m.notes?`<div class="sec card"><h3>Match notes</h3><p class="pre">${esc(m.notes)}</p></div>`:''}
-  ${ph==='live'?'':loreSection(m,'match')}
-  ${(()=>{const f=evList().filter(e=>e.t!=='lore');return f.length&&ph!=='live'?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${f.length} entr${f.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${f.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:''})()}
+  ${loreSection(m,'match')}
+  ${(()=>{const f=evList().filter(e=>e.t!=='lore');return f.length?`<details class="sec card feedarch"><summary><b>Match feed</b> <span class="small mute">(${f.length} entr${f.length===1?'y':'ies'} logged during the game)</span></summary><div class="feed" style="margin-top:8px">${f.slice().reverse().map(e=>`<div class="fe"><span>${evText(e,m)}</span></div>`).join('')}</div></details>`:''})()}
   ${(()=>{const st=newsList().filter(n=>n.mid===m.id);return st.length||(played&&isCoach())?`<section class="sec"><div class="row between" style="margin-bottom:10px"><h3>Match story</h3>${played&&isCoach()?`<button class="btn sm" data-act="newsWrite" data-mid="${esc(m.id)}">${ICO.edit}${st.length?'Add another story':'Add a story or pictures'}</button>`:''}</div>${st.length?`<div class="nlist">${st.map(n=>newsCard(n,true)).join('')}</div>`:'<p class="small mute">No match report yet.</p>'}</section>`:''})()}`;
 }
 const SCOUT_THREATS=[
@@ -442,8 +445,9 @@ function matchTimelineCard(m,opts={}){
   const lfx=isLfx(m),H=mSide(m,'h'),A=mSide(m,'a');
   if(!lfx&&(!H.t||!A.t))return '';
   const items=evList().filter(e=>e.t!=='dice'&&e.t!=='turn').sort((a,b)=>num(a.tlAt??a.at)-num(b.tlAt??b.at)||num(a.at)-num(b.at)||String(a.id).localeCompare(String(b.id)));
-  if(!items.length)return '';
+  if(!items.length&&!opts.live)return '';
   const canEd=isCoach()&&!opts.live,edOn=canEd&&!!tlEdit[m.id];
+  const liveNow=!!opts.live&&isAnyLive(m.id),curH=liveNow?(int0(m.live?.half)||1):0,curT=liveNow?Math.min(8,liveTurnOf(m.live,m.live?.active||'')):0;
   const maxHalf=Math.min(3,Math.max(1,int0(m.live?.half),...items.map(e=>Math.max(1,int0(e.half)||1))));
   const pn=id=>lfx?(id?esc(id):''):(id&&P(id)?plink(id):'');
   const injT=out=>out?`<span class="mtl-tag bad" title="${esc(INJ[out]||out)}">${esc(INJ_SHORT[out]||INJ[out]||out)}</span>`:'';
@@ -548,15 +552,17 @@ function matchTimelineCard(m,opts={}){
       const nodeEl=canEd
         ?`<button type="button" class="mtl-node mtl-tbtn${edOn?' ed':''}" data-act="tlLore" data-id="${esc(m.id)}" data-h="${h}" data-t="${t}" title="${esc(tTip)} — click to add a lore entry on this turn">${t||'KO'}</button>`
         :`<span class="mtl-node" title="${esc(tTip)}">${t||'KO'}</span>`;
-      sl.push(`<div class="mtl-slot${pins.length?' has-ev':''}${edge}" data-h="${h}" data-t="${t}"><div class="mtl-pins">${pins.join('')}</div>${nodeEl}</div>`);
+      const isCur=liveNow&&h===curH&&t===curT;
+      sl.push(`<div class="mtl-slot${pins.length?' has-ev':''}${isCur?' is-cur':''}${edge}" data-h="${h}" data-t="${t}"><div class="mtl-pins">${pins.join('')}</div>${nodeEl}</div>`);
       gIdx++;
     }
     halves.push(`<div class="mtl-halfgrp"><div class="mtl-slots">${sl.join('')}</div><div class="mtl-hlbl">${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</div></div>`);
     if(h<maxHalf)halves.push(`<div class="mtl-ht" aria-hidden="true"><span>${h===1?'HT':'OT'}</span></div>`);
   }
   const edBar=edOn?`<div class="mtl-edbar" role="region" aria-label="Add lore entry to a turn"><p>Click any turn below — or click a turn number on the timeline — to add a lore log entry at that turn.</p>${Array.from({length:maxHalf},(_,i)=>i+1).map(h=>`<div class="mtl-edrow"><span class="mtl-edlbl">${h===1?'1st Half':h===2?'2nd Half':`Half ${h}`}</span>${Array.from({length:9},(_,t)=>`<button type="button" class="mtl-chip" data-act="tlLore" data-id="${esc(m.id)}" data-h="${h}" data-t="${t}" title="Add lore entry at Half ${h}, ${t?'Turn '+t:'Kick-off'}">${t?'T'+t:'KO'}</button>`).join('')}</div>`).join('')}</div>`:'';
+  const hint=items.length?`Tap an icon for details.${canEd?' Click a turn to add lore.':''}`:'Waiting for kick-off — events appear here live as plays are logged.';
   return `<section class="card sec mtimeline"><div class="row between mtl-top"><h3>Match timeline</h3><span class="mtl-leg"><span class="mtl-side">${H.crest(18)}${esc(H.name)}</span><span class="mtl-side">${A.crest(18)}${esc(A.name)}</span><span class="pill">${items.length} event${items.length===1?'':'s'}</span>${canEd?`<button type="button" class="btn sm${edOn?' pri':''}" data-act="tlEdit" data-id="${esc(m.id)}">${ICO.edit}${edOn?'Done editing':'Edit timeline'}</button>`:''}</span></div>
-  <p class="tiny mute mtl-hint">Tap an icon for details.${canEd?' Click a turn to add lore.':''}</p>
+  <p class="tiny mute mtl-hint">${hint}</p>
   ${edBar}
   <div class="mtl-scroll"><div class="mtl-track">${halves.join('')}</div></div>
   <div class="mtl-stage" aria-live="polite"><div class="mtl-stage-in"></div></div></section>`;
