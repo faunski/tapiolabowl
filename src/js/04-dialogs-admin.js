@@ -650,6 +650,19 @@ async function deleteMany(col,ids,label){
   let i=0;for(const id of ids){await del(col,id);if(S.data[col]){S.data[col].delete(id);ver++}i++;const b=$('#dsub');if(b)b.textContent=`${label} ${i}/${ids.length}…`}
 }
 /* ---------- database audit & purge (admins) ---------- */
+async function dbRefreshLive(){
+  if(!S.db)return;
+  for(const c of ['teams','players','ledger']){
+    try{
+      const sn=await S.db.collection(c).get();
+      if(sn&&Array.isArray(sn.docs)){
+        const m=new Map();
+        for(const d of sn.docs){const v=d.data?.();if(v)m.set(d.id,{...v,id:d.id})}
+        S.data[c]=m;ver++;
+      }
+    }catch{}
+  }
+}
 function teamDbInfo(t){
   const id=t.id;
   const ps=[...S.data.players.values()].filter(p=>p.teamId===id);
@@ -660,13 +673,14 @@ function teamDbInfo(t){
   const brs=[...S.data.brackets.values()].filter(b=>(b.seeds||[]).includes(id));
   const inSeeds=Array.isArray(lg().seeds)&&lg().seeds.includes(id);
   const picSet=new Set([...(Array.isArray(t.photos)?t.photos:[]),...(t.bannerPic?[t.bannerPic]:[]),...ps.map(p=>p.pic).filter(Boolean)]);
+  const hiddenOnLive=!!t.retired||!String(t.name||'').trim();
   const flags=[];
   if(!String(t.name||'').trim())flags.push({lbl:'Unnamed',cls:'red'});
-  if(t.retired)flags.push({lbl:'Retired',cls:'red'});
+  if(t.retired)flags.push({lbl:'Not on Teams page (Retired)',cls:'red'});
   if(!t.raceKey&&!String(t.race||'').trim())flags.push({lbl:'No race',cls:'gold'});
   if(t.ownerId&&!memberOf(t.ownerId))flags.push({lbl:'Missing owner',cls:'gold'});
   if(!ps.length)flags.push({lbl:'0 players',cls:''});
-  return {t,id,ps,actN,ms,playedN,upN,led,brs,inSeeds,pics:[...picSet],flags,suspicious:flags.length>0};
+  return {t,id,ps,actN,ms,playedN,upN,led,brs,inSeeds,pics:[...picSet],hiddenOnLive,flags,suspicious:flags.length>0};
 }
 function playerDbInfo(p){
   const t=p.teamId?T(p.teamId):null;
@@ -691,41 +705,43 @@ function playerDbInfo(p){
 }
 function dbAuditCard(){
   if(!adminUI())return '';
-  const nTeams=S.data.teams.size,nPlayers=S.data.players.size;
-  const nFlagTeams=[...S.data.teams.values()].filter(t=>teamDbInfo(t).suspicious).length;
+  const tInfos=[...S.data.teams.values()].map(teamDbInfo);
+  const nTeams=tInfos.length,nHiddenTeams=tInfos.filter(x=>x.hiddenOnLive).length,nFlagTeams=tInfos.filter(x=>x.suspicious).length;
+  const nPlayers=S.data.players.size;
   const pInfos=[...S.data.players.values()].map(playerDbInfo);
   const nOrphanPlayers=pInfos.filter(x=>x.orphaned).length;
   const nStrayPlayers=pInfos.filter(x=>x.stray).length;
   const nOrphanLed=[...S.data.ledger.values()].filter(e=>!e.teamId||!T(e.teamId)).length;
-  return `<div class="card sec dbcard"><div class="row between"><h3>Database maintenance</h3><div class="row"><button type="button" class="btn sm" data-act="dbTeams">${ICO.table}Inspect teams (${nTeams})</button><button type="button" class="btn sm${nOrphanPlayers?' dng':''}" data-act="dbPlayers">${ICO.helmet}Find stray players${nStrayPlayers?` (${nStrayPlayers})`:''}</button></div></div>
-  <p class="small mute" style="margin:8px 0 0">Inspect raw team and player entries in the database and permanently purge stray or leftover records. Purging a team also deletes all associated players, matches and treasury entries after a double check.</p>
-  <div class="row small" style="margin-top:8px;gap:6px"><span class="pill">${nTeams} team${nTeams===1?'':'s'} in DB</span><span class="pill">${nPlayers} player${nPlayers===1?'':'s'} in DB</span>${nFlagTeams?`<span class="pill gold">${nFlagTeams} flagged team${nFlagTeams===1?'':'s'}</span>`:''}${nOrphanPlayers?`<span class="pill red">${nOrphanPlayers} orphaned player${nOrphanPlayers===1?'':'s'}</span>`:nStrayPlayers?`<span class="pill gold">${nStrayPlayers} stray player${nStrayPlayers===1?'':'s'}</span>`:'<span class="pill grn">No stray players</span>'}${nOrphanLed?`<span class="pill gold">${nOrphanLed} orphaned treasury entr${nOrphanLed===1?'y':'ies'}</span>`:''}</div></div>`;
+  return `<section class="card sec dbcard"><div class="row between"><h3>Database maintenance</h3><div class="row"><button type="button" class="btn sm" data-act="dbTeams">${ICO.table}Inspect teams (${nTeams})</button><button type="button" class="btn sm${nOrphanPlayers?' dng':''}" data-act="dbPlayers">${ICO.helmet}Find stray players${nStrayPlayers?` (${nStrayPlayers})`:''}</button></div></div>
+  <p class="small mute" style="margin:8px 0 0">Check the live database for team entries not showing up on the Teams page, retired/broken teams, or stray players, and purge them cleanly after a double check.</p>
+  <div class="row small" style="margin-top:8px;gap:6px"><span class="pill">${nTeams} team${nTeams===1?'':'s'} in DB</span><span class="pill">${nPlayers} player${nPlayers===1?'':'s'} in DB</span>${nHiddenTeams?`<span class="pill red">${nHiddenTeams} hidden from Teams page</span>`:''}${nFlagTeams&&nFlagTeams>nHiddenTeams?`<span class="pill gold">${nFlagTeams} flagged team${nFlagTeams===1?'':'s'}</span>`:''}${nOrphanPlayers?`<span class="pill red">${nOrphanPlayers} orphaned player${nOrphanPlayers===1?'':'s'}</span>`:nStrayPlayers?`<span class="pill gold">${nStrayPlayers} stray player${nStrayPlayers===1?'':'s'}</span>`:'<span class="pill grn">No stray players</span>'}${nOrphanLed?`<span class="pill gold">${nOrphanLed} orphaned treasury entr${nOrphanLed===1?'y':'ies'}</span>`:''}</div></section>`;
 }
-function dbTeamsDlg(){
+async function dbTeamsDlg(){
   if(!isAdm())return;
-  const all=[...S.data.teams.values()].map(teamDbInfo).sort((a,b)=>(b.suspicious-a.suspicious)||String(a.t.name||'').localeCompare(String(b.t.name||''))||String(a.id).localeCompare(String(b.id)));
-  const nFlag=all.filter(x=>x.suspicious).length;
+  await dbRefreshLive();
+  const all=[...S.data.teams.values()].map(teamDbInfo).sort((a,b)=>(b.hiddenOnLive-a.hiddenOnLive)||(b.suspicious-a.suspicious)||String(a.t.name||'').localeCompare(String(b.t.name||''))||String(a.id).localeCompare(String(b.id)));
+  const nHidden=all.filter(x=>x.hiddenOnLive).length,nFlag=all.filter(x=>x.suspicious).length;
   const orphanPlayers=[...S.data.players.values()].filter(p=>!p.teamId||!T(p.teamId));
   const orphanLed=[...S.data.ledger.values()].filter(e=>!e.teamId||!T(e.teamId));
   let mode='all',q='';
   const selIds=new Set();
   const noteOrph=[orphanPlayers.length?`<b>${orphanPlayers.length}</b> stray player${orphanPlayers.length===1?'':'s'} point to missing teams <button type="button" class="btn sm" id="dbJumpPlayers" style="margin-left:6px">Find stray players</button>`:'',
     orphanLed.length?`<b>${orphanLed.length}</b> orphaned treasury entr${orphanLed.length===1?'y':'ies'} point to missing teams <button type="button" class="btn sm dng" id="dbPurgeOrphLed" style="margin-left:6px">Purge orphaned entries…</button>`:''].filter(Boolean);
-  openDlg('Database teams',`<p class="small">Every entry currently stored in the <code>teams</code> collection (${all.length} total). Purging a team permanently deletes the team, <b>all players associated with it</b>, its matches, photos and treasury entries — after a double check.</p>
+  openDlg('Database teams',`<p class="small">Live snapshot of every entry in the <code>teams</code> collection (${all.length} total; ${all.length-nHidden} shown on the Teams page${nHidden?`, <b>${nHidden} hidden</b>`:''}). Purging a team permanently deletes the team, <b>all players associated with it</b>, its matches, photos and treasury entries — after a double check.</p>
   ${noteOrph.length?`<div class="note warn small" style="margin:0 0 10px">${noteOrph.join('<br>')}</div>`:''}
-  <div class="dbtools"><div class="seg" role="group" aria-label="Filter teams"><button type="button" class="btn sm" data-dbf="all" aria-pressed="true">All (${all.length})</button><button type="button" class="btn sm" data-dbf="flag" aria-pressed="false">Flagged (${nFlag})</button></div><input type="search" id="dbSearch" placeholder="Filter by name, ID, race or coach…" aria-label="Filter database teams"></div>
+  <div class="dbtools"><div class="seg" role="group" aria-label="Filter teams"><button type="button" class="btn sm" data-dbf="all" aria-pressed="true">All (${all.length})</button><button type="button" class="btn sm" data-dbf="hidden" aria-pressed="false">Not on Teams page (${nHidden})</button><button type="button" class="btn sm" data-dbf="flag" aria-pressed="false">Flagged (${nFlag})</button></div><input type="search" id="dbSearch" placeholder="Filter by name, ID, race or coach…" aria-label="Filter database teams"></div>
   <div class="scroll" id="dbTeamWrap" style="max-height:52vh"></div>
   <div class="row between" style="margin-top:10px"><span class="small mute" id="dbSelTxt">Select teams to purge, or use a row’s Purge button.</span><button type="button" class="btn sm dng" id="dbPurgeSel" disabled>Purge selected (0)…</button></div>`,{submit:'',wide:true});
   const wrap=$('#dbTeamWrap'),selTxt=$('#dbSelTxt'),purgeBtn=$('#dbPurgeSel');
-  const visible=()=>{const s=q.trim().toLowerCase();return all.filter(x=>(mode!=='flag'||x.suspicious)&&(!s||`${x.t.name||''} ${x.id} ${x.t.race||''} ${x.t.raceKey||''} ${x.t.coach||''} ${x.t.ownerId?mName(x.t.ownerId):''}`.toLowerCase().includes(s)))};
+  const visible=()=>{const s=q.trim().toLowerCase();return all.filter(x=>(mode==='all'||(mode==='hidden'?x.hiddenOnLive:x.suspicious))&&(!s||`${x.t.name||''} ${x.id} ${x.t.race||''} ${x.t.raceKey||''} ${x.t.coach||''} ${x.t.ownerId?mName(x.t.ownerId):''}`.toLowerCase().includes(s)))};
   const syncSel=()=>{const n=selIds.size;purgeBtn.disabled=!n;purgeBtn.textContent=`Purge selected (${n})…`;selTxt.textContent=n?`${n} team${n===1?'':'s'} selected for purge.`:'Select teams to purge, or use a row’s Purge button.'};
   const paint=()=>{
     const list=visible();
-    if(!list.length){wrap.innerHTML=`<div class="empty">${mode==='flag'?'No flagged teams found.':'No matching teams in the database.'}</div>`;syncSel();return}
+    if(!list.length){wrap.innerHTML=`<div class="empty">${mode==='hidden'?'Every team in the database is currently shown on the Teams page.':mode==='flag'?'No flagged teams found.':'No matching teams in the database.'}</div>`;syncSel();return}
     const allChk=list.length>0&&list.every(x=>selIds.has(x.id));
     wrap.innerHTML=`<table class="dbtbl"><thead><tr><th class="dbchk"><input type="checkbox" id="dbAll"${allChk?' checked':''} aria-label="Select all shown teams"></th><th>Team &amp; DB ID</th><th>Flags</th><th>Associated records</th><th style="text-align:right">Action</th></tr></thead><tbody>${list.map(x=>{
       const nm=String(x.t.name||'').trim(),owner=x.t.ownerId?(memberOf(x.t.ownerId)?mName(x.t.ownerId):`missing (${x.t.ownerId})`):(x.t.coach||'no coach');
-      const flags=x.flags.length?x.flags.map(f=>`<span class="pill${f.cls?' '+f.cls:''}">${esc(f.lbl)}</span>`).join(' '):'<span class="pill grn">Active</span>';
+      const flags=x.flags.length?x.flags.map(f=>`<span class="pill${f.cls?' '+f.cls:''}">${esc(f.lbl)}</span>`).join(' '):'<span class="pill grn">On Teams page</span>';
       const assoc=[`${x.ps.length} player${x.ps.length===1?'':'s'}${x.ps.length&&x.actN!==x.ps.length?` (${x.actN} active)`:''}`,
         x.ms.length?`${x.ms.length} match${x.ms.length===1?'':'es'}${x.playedN?` (${x.playedN} played)`:''}`:'',
         x.led.length?`${x.led.length} treasury`:'',
@@ -835,12 +851,13 @@ async function purgeTeams(ids){
   await deleteMany('teams',ids,'Purging teams');
   const curTid=teamPageOf(route());
   if(curTid&&idSet.has(curTid))location.hash='#teams';
-  logEv(`Purged ${ids.length} team${ids.length===1?'':'s'} (${names.join(', ')}) and ${ps.length} player${ps.length===1?'':'s'}`,'#league');
+  logEv(`Purged ${ids.length} team${ids.length===1?'':'s'} (${names.join(', ')}) and ${ps.length} player${ps.length===1?'':'s'}`,'#profile');
   schedule();
   toast(`Purged ${ids.length} team${ids.length===1?'':'s'}${ps.length?`, ${ps.length} player${ps.length===1?'':'s'}`:''}${ms.length?`, ${ms.length} match${ms.length===1?'':'es'}`:''}${led.length?`, ${led.length} treasury entr${led.length===1?'y':'ies'}`:''}.`);
 }
-function dbPlayersDlg(){
+async function dbPlayersDlg(){
   if(!isAdm())return;
+  await dbRefreshLive();
   const all=[...S.data.players.values()].map(playerDbInfo).sort((a,b)=>(b.orphaned-a.orphaned)||(b.stray-a.stray)||(b.inactive-a.inactive)||String(a.p.name||'').localeCompare(String(b.p.name||''))||String(a.id).localeCompare(String(b.id)));
   const nStray=all.filter(x=>x.stray).length,nOrph=all.filter(x=>x.orphaned).length,nInact=all.filter(x=>x.inactive).length;
   let mode=nStray?'stray':'all',q='';
@@ -903,8 +920,8 @@ async function purgePlayers(ids){
   for(const p of ps)if(p.pic)await del('pics',p.pic).catch(()=>{});
   await deleteMany('players',ps.map(p=>p.id),'Purging players');
   const r=route();
-  if(r.v==='player'&&idSet.has(r.id))location.hash='#league';
-  logEv(`Purged ${ps.length} player${ps.length===1?'':'s'} from the database`,'#league');
+  if(r.v==='player'&&idSet.has(r.id))location.hash='#profile';
+  logEv(`Purged ${ps.length} player${ps.length===1?'':'s'} from the database`,'#profile');
   schedule();
   toast(`Purged ${ps.length} player${ps.length===1?'':'s'} from the database.`);
 }
@@ -914,6 +931,6 @@ function confirmPurgeOrphanLedger(ids){
     `Double-check: purge ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}?`,
     `<p class="note warn small"><b>This permanently deletes ${ids.length} treasury entr${ids.length===1?'y':'ies'} whose team no longer exists in the database.</b> This cannot be undone.</p>`,
     `Purge ${ids.length} entr${ids.length===1?'y':'ies'}`,
-    async()=>{await deleteMany('ledger',ids,'Purging treasury');logEv(`Purged ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}`,'#league');schedule();toast(`Purged ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}.`)}
+    async()=>{await deleteMany('ledger',ids,'Purging treasury');logEv(`Purged ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}`,'#profile');schedule();toast(`Purged ${ids.length} orphaned treasury entr${ids.length===1?'y':'ies'}.`)}
   );
 }
