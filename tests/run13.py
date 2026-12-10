@@ -129,9 +129,16 @@ with sync_playwright() as p:
     assert 'Completed pass' in page.inner_text('.evb') and 'Completion' not in text(page)
     assert page.locator('[data-act=endLive]').count() == 0 and page.locator('[data-act=forfeit]').count() == 1   # ending early isn't offered
     page.click('[data-act=loreAdd]'); page.wait_for_timeout(150)
+    cam_info = page.evaluate("""(()=>{const c=document.querySelector('#lfCam'),f=document.querySelector('#lfFiles'),cl=c.closest('label'),fl=f.closest('label');return {cap:c.getAttribute('capture'),acc:c.getAttribute('accept'),cmul:c.hasAttribute('multiple'),cpri:cl.classList.contains('pri'),fpri:fl.classList.contains('pri'),fmul:f.hasAttribute('multiple'),first:!!(cl.compareDocumentPosition(fl)&Node.DOCUMENT_POSITION_FOLLOWING)}})()""")
+    assert cam_info == {'cap': 'environment', 'acc': 'image/*', 'cmul': False, 'cpri': True, 'fpri': False, 'fmul': True, 'first': True}, cam_info
     submit(page); assert dlg(page) and 'Write something' in page.inner_text('#dmsg')
     fill(page, {'text': 'The Troll ate the ball carrier.\n\nThe crowd went wild.'})
-    page.set_input_files('#lfFiles', files=[{'name': 'pitch.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}]); page.wait_for_timeout(600)
+    page.set_input_files('#lfCam', files=[{'name': 'cam.jpg', 'mimeType': '', 'buffer': buf.getvalue()}]); page.wait_for_timeout(500)
+    assert page.locator('#lfThumbs img').count() == 1
+    page.screenshot(path=OUT + '/lore-cam-dlg.png')
+    page.set_input_files('#lfFiles', files=[{'name': 'pitch.png', 'mimeType': 'image/png', 'buffer': buf.getvalue()}]); page.wait_for_timeout(500)
+    assert page.locator('#lfThumbs img').count() == 2
+    page.click('#lfThumbs button >> nth=1'); page.wait_for_timeout(100)
     assert page.locator('#lfThumbs img').count() == 1
     submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
     ev3 = list(store(page, 'matches/m3/events').values()); lo = [e for e in ev3 if e['t'] == 'lore']

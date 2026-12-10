@@ -764,7 +764,7 @@ function loreForm(mid,opts={}){
   const turnPick=sel('Half','half',[['1','1st Half'],['2','2nd Half']],String(initH))+sel('Turn','turn',[['0','Kick-off'],...Array.from({length:8},(_,i)=>[String(i+1),`Turn ${i+1}`])],String(initT));
   const dlgTitle=pick?`Add lore · Half ${initH}, ${initT?`Turn ${initT}`:'Kick-off'}`:'Add to the lore log';
   openDlg(dlgTitle,`<div class="fields">${turnPick}<label class="f full">What happened?<textarea name="text" maxlength="2000" rows="5" placeholder="The Troll ate the ball carrier. Again."></textarea></label>
-  <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple id="lfFiles" hidden></label> <span class="tiny mute">Up to ${MAXPICS}. They're made smaller to save space.</span><div class="thumbs" id="lfThumbs"></div></div></div>
+  <div class="full"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="btn sm pri">${ICO.camera}Take photo<input type="file" accept="image/*" capture="environment" id="lfCam" hidden></label><label class="btn sm">Choose pictures<input type="file" accept="image/*" multiple id="lfFiles" hidden></label><span class="tiny mute">Up to ${MAXPICS}. They're made smaller to save space.</span></div><div class="thumbs" id="lfThumbs"></div></div></div>
   <p class="tiny mute">${pick?'This entry appears on the match timeline at the chosen turn and in the Lore log.':'Everyone following the match sees it straight away, and it stays on the match page afterwards.'}</p>`,{submit:'Add',wide:true,handler:async g=>{
     if(busy)bad('Wait for the pictures to finish.');const text=String(g('text')||'').trim().slice(0,2000);if(!text&&!add.length)bad('Write something or add a picture.');
     const m=MA(mid),L=m?.live||{},s=L.active||'',ids=[];
@@ -792,7 +792,9 @@ function loreForm(mid,opts={}){
     toast('Added to the lore log.')}});
   const draw=()=>{$('#lfThumbs').innerHTML=add.map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-a="${i}" aria-label="Remove picture">✕</button></span>`).join('')};
   $('#lfThumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;add.splice(int0(b.dataset.a),1);draw()});
-  $('#lfFiles').addEventListener('change',async e=>{busy=true;dmsg('<p class="small">Preparing pictures…</p>');const errs=await addPhotos(e.target.files,add);busy=false;dmsg(errs.length?`<p class="err">${errs.map(esc).join(' ')}</p>`:'');e.target.value='';draw()});
+  const onFiles=async e=>{if(!e.target.files?.length)return;busy=true;dmsg('<p class="small">Preparing pictures…</p>');const errs=await addPhotos(e.target.files,add);busy=false;dmsg(errs.length?`<p class="err">${errs.map(esc).join(' ')}</p>`:'');e.target.value='';draw()};
+  $('#lfCam').addEventListener('change',onFiles);
+  $('#lfFiles').addEventListener('change',onFiles);
 }
 async function loreDelete(mid,eid){const e=EV.list.get(eid);if(!e)return;if(!await confirmDlg('Delete from the lore log','Delete this entry'+((e.pics||[]).length?' and its pictures':'')+'?','Delete'))return;closeDlg();
   try{await del('matches/'+mid+'/events',eid);for(const pid of e.pics||[])del('pics',pid).catch(()=>{});toast('Deleted.')}catch(err){fail(err)}}
