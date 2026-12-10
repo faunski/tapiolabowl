@@ -590,13 +590,23 @@ function teamIssues(t){
   const uns=roster(t.id).filter(p=>p.status==='unsigned').length;if(uns)out.push(`${uns} player${uns===1?' is':'s are'} waiting to be re-signed or let go.`);
   return out;
 }
+function teamAuditOver(t){
+  const tm=teamMoney(t),cap=teamBuildCap(t),extraFans=Math.max(0,(int0(t.fans)||1)-1),fansCost=extraFans*DF_COST;
+  const total=tm.tv+tm.treasury+fansCost,over=total-cap;
+  return {tv:tm.tv,treasury:tm.treasury,extraFans,fansCost,total,cap,over:over>0?over:0};
+}
 function checklistCard(t){
   const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t),iss=teamIssues(t);
   const posOk=!RT||(RT.p.every(q=>act.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||act.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
+  const ov=adminUI()?teamAuditOver(t):null,hasOver=!!(ov&&ov.over>0);
   const row=(ok,txt)=>`<li class="${ok?'ok':'no'}"><span aria-hidden="true">${ok?'✓':'!'}</span><span class="ct">${txt}</span></li>`;
-  const ok=!iss.length,f=cklFold[t.id],open=f&&f.ok===ok?f.open:!ok;   // folded up once everything passes; the coach can open or close it, until it passes or fails anew
-  return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>Team building checklist</h3><span class="pill ${iss.length?'red':'grn'}">${iss.length?iss.length+' to fix':'Ready to play'}</span></summary>
-  <ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tm.tv<=cap,`Team value: <b>${fmtK(tm.tv)}</b> / ${fmtK(cap)}`)}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|Team value is |treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
+  const ok=!iss.length&&!hasOver,f=cklFold[t.id],open=f&&f.ok===ok?f.open:!ok;   // folded up once everything passes; the coach can open or close it, until it passes or fails anew
+  const pill=iss.length?`<span class="row" style="gap:6px"><span class="pill red">${iss.length} to fix</span>${hasOver?`<span class="pill gold">Admin alert: +${fmtK(ov.over)}</span>`:''}</span>`
+    :hasOver?`<span class="pill red">Admin alert: +${fmtK(ov.over)} over ${fmtK(ov.cap)}</span>`
+    :'<span class="pill grn">Ready to play</span>';
+  const alertBox=hasOver?`<div class="note warn small ckl-alert" role="alert" style="margin:8px 0 6px"><b>Admin alert:</b> Team value (${fmtK(ov.tv)}) + treasury (${fmtK(ov.treasury)}) + extra dedicated fans (${fmtK(ov.fansCost)}${ov.extraFans?`, ${ov.extraFans} × ${fmtK(DF_COST)}`:''}) = <b>${fmtK(ov.total)}</b> — <b>${fmtK(ov.over)}</b> over the ${fmtK(ov.cap)} starting treasury.</div>`:'';
+  return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>Team building checklist</h3>${pill}</summary>
+  ${alertBox}<ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tm.tv<=cap,`Team value: <b>${fmtK(tm.tv)}</b> / ${fmtK(cap)}`)}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|Team value is |treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
   <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league, firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></details>`;
 }
 const cklFold={};   // team id → open/closed as the coach left it (this visit only)
