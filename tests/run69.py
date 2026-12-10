@@ -48,6 +48,7 @@ with sync_playwright() as p:
     page.goto(PAGE); as_user(page, 'own', True)
     put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
     put(page, 'members/u2', {'name': 'Coach Two', 'createdAt': 2}); put(page, 'roles/u2', {'role': 'coach'})
+    put(page, 'members/u_adm', {'name': 'Admin Kai', 'createdAt': 3}); put(page, 'roles/u_adm', {'role': 'admin'})
     put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': True, 'seeds': ['reds', 'ghost'], 'byes': {'r1': ['ghost']}})
 
     # Active healthy team
@@ -76,25 +77,47 @@ with sync_playwright() as p:
     put(page, 'players/orp2', {'num': 10, 'name': 'No Team Bob', 'pos': 'Goblin', 'cost': 40, 'status': 'active', 'adv': []})
     put(page, 'ledger/l_orp', {'teamId': 'nope_team', 'amount': 999, 'note': 'Orphan entry', 'date': '2026-12-01', 'at': 2})
 
-    # ---------- 1. Coach cannot see database maintenance tools
-    as_user(page, 'u2', False, 'league')
+    # ---------- 1. Coach cannot see database maintenance tools on #profile, #league, or #teams
+    as_user(page, 'u2', False, 'profile')
+    assert page.locator('[data-act=dbTeams]').count() == 0 and page.locator('[data-act=dbPlayers]').count() == 0
+    go(page, 'league')
     assert page.locator('[data-act=dbTeams]').count() == 0 and page.locator('[data-act=dbPlayers]').count() == 0
     go(page, 'teams')
     assert page.locator('[data-act=dbTeams]').count() == 0
 
-    # ---------- 2. Admin sees Database maintenance card on #league & DB teams button on #teams
-    as_user(page, 'own', True, 'teams')
-    assert page.locator('[data-act=dbTeams]').count() == 1
+    # ---------- 2. Promoted admin sees Database maintenance at the bottom of their own #profile (and NOT on #league/#teams)
+    as_user(page, 'u_adm', False, 'profile')
+    adm_txt = page.inner_text('#app')
+    assert 'Database maintenance' in adm_txt and '2 hidden from Teams page' in adm_txt, adm_txt
+    assert adm_txt.index('Delete my account') < adm_txt.index('Database maintenance'), 'Database maintenance should be at the bottom of #profile'
     go(page, 'league')
-    lg_txt = page.inner_text('#app')
-    assert 'Database maintenance' in lg_txt and '3 teams in DB' in lg_txt and '2 orphaned players' in lg_txt and '1 orphaned treasury entry' in lg_txt, lg_txt
+    assert page.locator('[data-act=dbTeams]').count() == 0 and page.locator('[data-act=dbPlayers]').count() == 0
+    go(page, 'teams')
+    assert page.locator('[data-act=dbTeams]').count() == 0
 
-    # ---------- 3. Open Database teams, filter Flagged, attempt bad confirmation, then purge Ghost FC + Broken
-    page.click('[data-act=dbTeams]'); page.wait_for_timeout(150)
+    # ---------- 3. Commissioner sees Database maintenance at the bottom of #profile (and NOT on #league/#teams)
+    as_user(page, 'own', True, 'teams')
+    assert page.locator('[data-act=dbTeams]').count() == 0
+    go(page, 'league')
+    assert page.locator('[data-act=dbTeams]').count() == 0 and page.locator('[data-act=dbPlayers]').count() == 0
+    go(page, 'profile')
+    pr_txt = page.inner_text('#app')
+    assert 'Database maintenance' in pr_txt and '3 teams in DB' in pr_txt and '2 hidden from Teams page' in pr_txt and '2 orphaned players' in pr_txt and '1 orphaned treasury entry' in pr_txt, pr_txt
+    assert pr_txt.index('Delete my account') < pr_txt.index('Database maintenance')
+
+    # ---------- 4. Open Database teams (triggers live DB refresh), test Not on Teams page & Flagged filters, attempt bad confirmation, then purge Ghost FC + Broken
+    # Inject a direct store-only doc (bypassing live listener) to confirm dbRefreshLive() pulls live DB state on open
+    page.evaluate("window.__store.set('teams/unseen', {name: 'Unseen Retired', raceKey: 'skaven', race: 'Skaven', retired: true})")
+    page.click('[data-act=dbTeams]'); page.wait_for_timeout(200)
     assert dlg(page)
     d_txt = page.inner_text('#dlgForm')
-    assert 'Ghost FC' in d_txt and 'Reds' in d_txt and '(unnamed)' in d_txt and 'Missing owner' in d_txt and 'Retired' in d_txt, d_txt
+    assert 'Ghost FC' in d_txt and 'Reds' in d_txt and '(unnamed)' in d_txt and 'Unseen Retired' in d_txt and 'Missing owner' in d_txt and 'Not on Teams page (Retired)' in d_txt, d_txt
     assert '2 stray players' in d_txt and '1 orphaned treasury entry' in d_txt, d_txt
+
+    # Filter to Not on Teams page (3 hidden: Ghost FC, broken, Unseen Retired; Reds excluded)
+    page.click('#dlgForm [data-dbf="hidden"]'); page.wait_for_timeout(80)
+    h_txt = page.inner_text('#dbTeamWrap')
+    assert 'Ghost FC' in h_txt and '(unnamed)' in h_txt and 'Unseen Retired' in h_txt and 'Reds' not in h_txt, h_txt
 
     # Filter to Flagged only (Reds shouldn't be shown, Ghost FC & broken should)
     page.click('#dlgForm [data-dbf="flag"]'); page.wait_for_timeout(80)
@@ -124,21 +147,21 @@ with sync_playwright() as p:
     # Healthy team and its player untouched
     assert has_doc(page, 'teams/reds') and has_doc(page, 'players/r1')
 
-    # Purge the unnamed broken team via checkbox + Purge selected, and purge orphaned ledger entry
-    page.click('[data-act=dbTeams]'); page.wait_for_timeout(150)
-    page.check('#dbTeamWrap [data-dbid="broken"]'); page.wait_for_timeout(50)
-    assert 'Purge selected (1)' in page.inner_text('#dbPurgeSel')
+    # Purge the unnamed broken team + Unseen Retired via checkboxes + Purge selected, and purge orphaned ledger entry
+    page.click('[data-act=dbTeams]'); page.wait_for_timeout(200)
+    page.check('#dbTeamWrap [data-dbid="broken"]'); page.check('#dbTeamWrap [data-dbid="unseen"]'); page.wait_for_timeout(50)
+    assert 'Purge selected (2)' in page.inner_text('#dbPurgeSel')
     page.click('#dbPurgeSel'); page.wait_for_timeout(150)
     fill(page, {'confirm': 'DELETE'}); submit(page); page.wait_for_timeout(250)
-    assert not has_doc(page, 'teams/broken')
+    assert not has_doc(page, 'teams/broken') and not has_doc(page, 'teams/unseen')
 
-    page.click('[data-act=dbTeams]'); page.wait_for_timeout(150)
+    page.click('[data-act=dbTeams]'); page.wait_for_timeout(200)
     page.click('#dbPurgeOrphLed'); page.wait_for_timeout(150)
     fill(page, {'confirm': 'DELETE'}); submit(page); page.wait_for_timeout(250)
     assert not has_doc(page, 'ledger/l_orp')
 
-    # ---------- 4. Find stray players: detects both orphaned players, Select all orphaned, double-check & purge
-    page.click('[data-act=dbPlayers]'); page.wait_for_timeout(150)
+    # ---------- 5. Find stray players: detects both orphaned players, Select all orphaned, double-check & purge
+    page.click('[data-act=dbPlayers]'); page.wait_for_timeout(200)
     p_txt = page.inner_text('#dbPlWrap')
     assert 'Stray Pete' in p_txt and 'No Team Bob' in p_txt and 'Griff' not in p_txt, p_txt
     assert 'Team missing' in p_txt and 'No team ID' in p_txt, p_txt
@@ -152,15 +175,15 @@ with sync_playwright() as p:
     assert not has_doc(page, 'players/orp1') and not has_doc(page, 'players/orp2') and not has_doc(page, 'pics/pic_orp1')
     assert has_doc(page, 'players/r1')
 
-    # League card now shows clean DB status
-    lg_after = page.inner_text('#app')
-    assert '1 team in DB' in lg_after and '1 player in DB' in lg_after and 'No stray players' in lg_after, lg_after
+    # Profile card now shows clean DB status
+    pr_after = page.inner_text('#app')
+    assert '1 team in DB' in pr_after and '1 player in DB' in pr_after and 'No stray players' in pr_after and 'hidden from Teams page' not in pr_after, pr_after
 
-    # ---------- 5. Mobile 390px viewport sanity check
+    # ---------- 6. Mobile 390px viewport sanity check on #profile
     page.set_viewport_size({'width': 390, 'height': 800})
-    go(page, 'league')
+    go(page, 'profile')
     assert page.evaluate('document.documentElement.scrollWidth') <= 391
-    page.click('[data-act=dbTeams]'); page.wait_for_timeout(150); assert dlg(page)
+    page.click('[data-act=dbTeams]'); page.wait_for_timeout(200); assert dlg(page)
     page.click('#dlgForm [data-close]')
 
     b.close()

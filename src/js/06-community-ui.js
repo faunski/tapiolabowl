@@ -194,7 +194,8 @@ function vProfile(){
   ${themeCard()}
   <div class="grid g2 sec"><section><h3 style="margin-bottom:10px">Your teams</h3>${mine.length?`<div class="round">${mine.map(t=>{const bg=teamBannerBg(t);return `<a class="fx tbanner-row${bg?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="#team-${esc(t.id)}">${bg}<span class="row">${crest(t,26)}<b>${esc(t.name)}</b><span class="mute small">${esc(t.race||'')}</span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`}).join('')}</div>`:`<div class="empty">No teams linked to you yet.${isCoach()?' Create one on the Teams tab, or ask an admin to link an existing one.':''}</div>`}</section>
   <section><h3 style="margin-bottom:10px">Your team lists</h3>${lists.length?`<div class="round">${listGroups(lists).map(([L,...more])=>`<a class="fx" style="grid-template-columns:1fr auto" href="#list-${esc(L.id)}"><span class="row">${raceEmblem(L.race,26)}<b>${esc(L.name||'Untitled')}</b>${more.length?`<span class="tiny mute">${more.length+1} variants</span>`:''}</span><span class="pill">${esc(RULESETS[L.rules]?.short||'')}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section></div>
-  ${m?`<section class="card sec danger"><div class="danger-row"><div><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}${S.me.owner?' You stay the commissioner, because that comes from '+(SA?'the owner email in the site settings':'owning this page')+'.':''}</p></div><button class="btn dng" data-act="delAccount">Delete my account…</button></div></section>`:''}`;
+  ${m?`<section class="card sec danger"><div class="danger-row"><div><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}${S.me.owner?' You stay the commissioner, because that comes from '+(SA?'the owner email in the site settings':'owning this page')+'.':''}</p></div><button class="btn dng" data-act="delAccount">Delete my account…</button></div></section>`:''}
+  ${dbAuditCard()}`;
 }
 /* ---------- league news and match stories ----------
    news/<id>: {title, text, mid?, pics:[ids], by, name, at, updatedAt}; pics/<id>: {data (JPEG data URL), by, news, at}.
@@ -549,7 +550,7 @@ function abbrPass(root){
     if(full){el.title=full;el.classList.add('abbr')}
   }
 }
-document.addEventListener('click',e=>{const a=e.target.closest('.abbr');if(!a||a.closest('a,button,tbody tr,.plr'))return;toast(`${a.textContent.trim().split(/\s/)[0]}: ${a.title}`)});
+document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tacr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;toast(`${a.textContent.trim().split(/\s/)[0]}: ${a.title}`)});
 /* ---------- rows and cards that light up on hover open their main link when clicked anywhere ---------- */
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0)return;const box=e.target.closest('tbody tr, .ngrid .ncard, .nlist .ncard');if(!box)return;
@@ -659,7 +660,7 @@ function upcomingSideCard(){
   const mine=sideTeams();if(!mine.length)return '';
   const up=myUpcomingList(mine);
   const row=m=>{const live=m.live&&m.live.on,ph=mPhase(m),href=live?'#live-'+m.id:ph==='post'?'#post-'+m.id:canMatch(m)?'#pre-'+m.id:'#match-'+m.id,b=live?'Watch':ph==='post'?'Post-game':canMatch(m)?'Pre-game':'Open';
-    return `<li><a class="smtop" href="#match-${esc(m.id)}" title="Open the match page"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${esc(tname(m.home))}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${esc(tname(m.away))}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
+    return `<li><a class="smtop" href="#match-${esc(m.id)}" title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${tDisp(tname(m.home),{max:13})}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${tDisp(tname(m.away),{max:13})}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
   return `<section class="sbox smine" aria-label="Your upcoming matches"><div class="sh"><h3>Your upcoming matches</h3><a class="tiny" href="#fixtures">All →</a></div>
   ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:0">No upcoming matches.</p>'}</section>`;
 }
@@ -686,7 +687,7 @@ function renderSide(){
     <div class="slinks"><a href="#block-${esc(L.id)}"${cur('#block-'+L.id)}>Stat block</a><a href="#list-${esc(L.id)}"${cur('#list-'+L.id)}>${canList(L)?'Edit':'Open'}</a></div></div>`};
   const X='<button type="button" class="btn sm sx" id="sideX" aria-label="Close">✕</button>';
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
-    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)}><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${esc(tname(opp))}</span></span><span class="meta">${mine.length>1?esc(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
+    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)} title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${tDisp(tname(opp),{max:18})}</span></span><span class="meta">${mine.length>1?tDisp(tname(ours),{max:16})+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
   const advRow=x=>`<li><span class="adv-todo">${mine.length>1?crest(x.t,16):''}<a class="adv-nm" href="#player-${esc(x.p.id)}">${esc(x.p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${x.free} SPP</span></span><a class="btn xs" href="#player-${esc(x.p.id)}">Advance</a></li>`;
   el.innerHTML=(mine.length?`<section class="sbox" aria-label="My team${mine.length>1?'s':''}"><div class="sh"><h3>My team${mine.length>1?'s':''}</h3>${X}</div>${mine.map(team).join('')}
   ${showMineRight?'':`<h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`}

@@ -1,110 +1,109 @@
-# Training ground on touch mobile devices (390x844, has_touch=True):
-# verifies touch-drag (without scroll hijack), drop-target highlight, Tap-to-Move mode,
-# 4-way thumb nudge buttons (respecting portrait pitch rotation), quick Prone toggle,
-# and compact horizontal mode bar with zero overflow.
-import os as _os, re, json
-from playwright.sync_api import sync_playwright
-
+# Admin-only "Clear treasury log" button: visibility, permissions, keep-balance mode, full-clear-to-0 mode, match winnings & preBuf handling.
+import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-SCRATCH = _os.environ.get('SCRATCH_DIR', _os.path.join(REPO, 'tests', 'out'))
-_os.makedirs(SCRATCH, exist_ok=True)
 CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
+import re, json
+from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
-
 errors = []
-def st(page): return page.evaluate("JSON.parse(localStorage.getItem('tbb-training'))")
-def pos(page, pid): p = [q for q in st(page)['pl'] if q['id'] == pid][0]; return p['x'], p['y']
+
+def submit(page): page.click('#dsub'); page.wait_for_timeout(300)
+def dlg(page): return page.evaluate('document.getElementById("dlg").open')
+def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
+def store(page, col):
+    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
+    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
+
+def as_user(page, uid, owner, h='home'):
+    st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
+    page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
+    page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400)
+    page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
+
+def put(page, path, obj):
+    page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
     ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
     ctx.add_init_script(path=REPO + '/tests/mock.js')
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
-    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) else None)
+    page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
 
-    page.goto(PAGE + '#training')
-    page.wait_for_selector('#trBoard', timeout=5000)
-    page.evaluate("localStorage.removeItem('tbb-training')")
-    page.goto(PAGE + '#training'); page.reload()
-    page.wait_for_selector('#trBoard', timeout=5000)
-    page.wait_for_timeout(250)
+    page.goto(PAGE); as_user(page, 'own', True)
+    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
+    put(page, 'members/u2', {'name': 'Coach Two', 'createdAt': 2}); put(page, 'roles/u2', {'role': 'coach'})
+    put(page, 'members/u_adm', {'name': 'Admin Kai', 'createdAt': 3}); put(page, 'roles/u_adm', {'role': 'admin'})
+    put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': False})
 
-    # Zero horizontal overflow on 390px phone
+    # Reds: 1000 - 85 - 50 + 60 (m1 winnings) - 50 (preBuf) = 875k
+    now_ms = page.evaluate('Date.now()')
+    put(page, 'teams/reds', {
+        'name': 'Reds', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'fans': 2, 'ownerId': 'u2',
+        'ledgerCut': {'date': '2026-12-01', 'at': 5},
+        'preBuf': {'bid': 'pb_1', 'amt': -50, 'at': now_ms + 60000, 'by': 'u2', 'pl': {'p2': {'amt': -50, 'name': 'Lineman', 'pos': 'Human Lineman'}}, 'st': {}}
+    })
+    put(page, 'teams/blues', {'name': 'Blues', 'raceKey': 'orc', 'race': 'Orc', 'rerollCost': 60, 'fans': 1})
+    put(page, 'ledger/l1', {'teamId': 'reds', 'amount': 1000, 'note': 'Starting treasury', 'date': '2026-12-01', 'at': 1})
+    put(page, 'ledger/l2', {'teamId': 'reds', 'amount': -85, 'note': 'Hired Griff', 'date': '2026-12-02', 'at': 2})
+    put(page, 'ledger/l3', {'teamId': 'reds', 'amount': -50, 'note': 'Team re-roll', 'date': '2026-12-03', 'at': 3})
+    put(page, 'ledger/b1', {'teamId': 'blues', 'amount': 400, 'note': 'Blues start', 'date': '2026-12-01', 'at': 1})
+    put(page, 'matches/m1', {'kind': 'league', 'round': 1, 'home': 'reds', 'away': 'blues', 'status': 'played', 'hs': 2, 'as': 1, 'winH': 60, 'winA': 40, 'date': '2026-12-04', 'createdAt': 20})
+
+    # 1. Coach owning the team cannot see Clear treasury log button (even though they see Consolidate)
+    as_user(page, 'u2', False, 'games-reds')
+    assert page.locator('[data-act=consolidate]').count() == 1
+    assert page.locator('[data-act=clearLedger]').count() == 0
+
+    # 2. Promoted admin sees Clear treasury log button on #games-reds
+    as_user(page, 'u_adm', False, 'games-reds')
+    assert page.locator('[data-act=clearLedger]').count() == 1
+
+    # 3. Commissioner clears treasury log while keeping current balance (875k)
+    as_user(page, 'own', True, 'games-reds')
+    assert page.locator('[data-act=clearLedger]').count() == 1
+    assert '875k' in page.inner_text('#app')
+    page.click('[data-act=clearLedger]'); page.wait_for_timeout(150)
+    assert dlg(page)
+    dtxt = page.inner_text('#dlgForm')
+    assert 'Clear treasury log' in dtxt and '875k' in dtxt and '3 log entries' in dtxt and '1 match winning' in dtxt and 'pending team-building buffer' in dtxt, dtxt
+    assert page.locator('#dlgForm [name="keep"]').is_checked()
+    submit(page)
+    assert not dlg(page)
+
+    # Verify DB & UI after keep-balance clear
+    reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
+    assert len(reds_led) == 1 and reds_led[0]['amount'] == 875 and reds_led[0]['note'] == 'Treasury balance', reds_led
+    # Blues' ledger untouched, match m1 untouched
+    assert 'b1' in store(page, 'ledger') and 'm1' in store(page, 'matches')
+    reds_t = store(page, 'teams')['reds']
+    assert 'preBuf' not in reds_t and 'ledgerCut' not in reds_t
+    assert reds_t.get('ledgerSince', {}).get('mids') == ['m1'], reds_t
+    assert page.locator('#app table.ledger tbody tr').count() == 1
+    assert '875k' in page.inner_text('#app') and 'Treasury balance' in page.inner_text('#app')
+
+    # 4. Mobile 390px check before full clear
+    page.set_viewport_size({'width': 390, 'height': 800})
+    page.wait_for_timeout(100)
     assert page.evaluate('document.documentElement.scrollWidth') <= 391
-    # Compact single-row horizontal scrollable mode strip (does not stack into 4 rows!)
-    mode_h = page.locator('.trmodes').bounding_box()['height']
-    assert mode_h <= 56, f'Expected compact single-row scrollable mode strip on phone, got height {mode_h}'
 
-    # 1. Real touch tap selects a player (h1)
-    page.locator('.trpl[data-pid="h1"]').tap()
-    page.wait_for_timeout(200)
-    assert st(page)['sel'] == 'h1' and 'Red 1' in page.inner_text('.trtouch')
+    # 5. Clear treasury log again with "Keep current treasury balance" UNCHECKED -> completely empty (0k)
+    page.click('[data-act=clearLedger]'); page.wait_for_timeout(150)
+    assert dlg(page)
+    page.locator('#dlgForm [name="keep"]').click()
+    assert not page.locator('#dlgForm [name="keep"]').is_checked()
+    submit(page)
+    assert not dlg(page)
 
-    # 2. Tap-to-Move mode: tap "Tap to move" -> tap empty square (10, 2) -> moves Red 1 cleanly!
-    page.locator('[data-act="trMoveTog"]').tap()
-    page.wait_for_timeout(150)
-    assert page.locator('.trframe.is-move').count() == 1 and 'Tap any empty square' in page.inner_text('.trtouch')
-    page.screenshot(path=_os.path.join(SCRATCH, 'run68_training_move_390.png'), full_page=True)
-    page.locator('.trc[data-x="10"][data-y="2"]').tap()
-    page.wait_for_timeout(200)
-    assert pos(page, 'h1') == (10, 2), f'Tap-to-move failed: {pos(page, "h1")}'
-    assert page.locator('.trframe.is-move').count() == 0, 'Tap-to-move should turn off after moving'
+    reds_led2 = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
+    assert len(reds_led2) == 0, reds_led2
+    assert store(page, 'teams')['reds'].get('ledgerSince', {}).get('mids') == ['m1']
+    app_txt = page.inner_text('#app')
+    assert 'No treasury entries.' in app_txt and '0k' in app_txt, app_txt
+    assert page.locator('[data-act=clearLedger]').count() == 0
 
-    # 3. 4-way thumb nudge pad (respecting rotated portrait pitch: up = x-1, right = y+1)
-    page.locator('[data-act="trStep"][data-dx="0"][data-dy="-1"]').tap()  # Up -> x-1 (9, 2)
-    page.wait_for_timeout(150)
-    assert pos(page, 'h1') == (9, 2), pos(page, 'h1')
-    page.locator('[data-act="trStep"][data-dx="1"][data-dy="0"]').tap()   # Right -> y+1 (9, 3)
-    page.wait_for_timeout(150)
-    assert pos(page, 'h1') == (9, 3), pos(page, 'h1')
-
-    # 4. Quick Prone / Stand up button on touch bar
-    page.locator('[data-act="trProne"]').tap()
-    page.wait_for_timeout(150)
-    assert [q for q in st(page)['pl'] if q['id'] == 'h1'][0]['down'] is True
-    assert 'Stand up' in page.locator('[data-act="trProne"]').inner_text()
-    page.locator('[data-act="trProne"]').tap()
-    page.wait_for_timeout(150)
-    assert [q for q in st(page)['pl'] if q['id'] == 'h1'][0]['down'] is False
-
-    # 5. Touch drag with pointerType='touch' (including lift offset & live #trDrop highlight, zero scroll!)
-    scroll_before = page.evaluate('window.scrollY')
-    moved_ok = page.evaluate('''() => {
-      const svg = document.getElementById('trBoard');
-      const g = document.querySelector('.trpl[data-pid="h1"]');
-      const dest = document.querySelector('.trc[data-x="12"][data-y="6"]');
-      const gb = g.getBoundingClientRect(), db = dest.getBoundingClientRect();
-      // Account for the -24 SVG unit touch lift when targeting cell (12,6):
-      const ctm = svg.getScreenCTM();
-      const liftPx = 24 * ctm.d;
-      const sx = gb.left + gb.width/2, sy = gb.top + gb.height/2;
-      const tx = db.left + db.width/2, ty = db.top + db.height/2 + liftPx;
-      g.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:7, pointerType:'touch', clientX:sx, clientY:sy, button:0}));
-      document.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:7, pointerType:'touch', clientX:tx, clientY:ty}));
-      const dropVis = getComputedStyle(document.getElementById('trDrop')).display !== 'none';
-      document.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:7, pointerType:'touch', clientX:tx, clientY:ty}));
-      return dropVis;
-    }''')
-    page.wait_for_timeout(200)
-    assert moved_ok, 'Live #trDrop highlight should be visible during touch drag'
-    assert pos(page, 'h1') == (12, 6), f'Touch drag should land on (12,6), got {pos(page, "h1")}'
-    assert page.evaluate('window.scrollY') == scroll_before
-
-    # 6. Verify touchstart on .trpl is preventDefault'd (prevents mobile scroll hijack!)
-    prevented = page.evaluate('''() => {
-      const g = document.querySelector('.trpl[data-pid="h1"]');
-      const t = new Touch({identifier:1, target:g, clientX:10, clientY:10});
-      const ev = new TouchEvent('touchstart', {bubbles:true, cancelable:true, touches:[t], targetTouches:[t], changedTouches:[t]});
-      g.dispatchEvent(ev);
-      return ev.defaultPrevented;
-    }''')
-    assert prevented, 'touchstart on .trpl must call preventDefault to stop mobile scroll hijacking'
-
-    page.screenshot(path=_os.path.join(SCRATCH, 'run68_training_mobile_390.png'), full_page=True)
-    ctx.close()
     b.close()
-
-assert not errors, 'Console/page errors:\n' + '\n'.join(errors)
-print('run68 PASS: mobile touch training ground (scroll-safe touch drag, drop highlight, Tap-to-Move, 4-way nudge, Prone toggle) verified!')
+print('ERRORS', errors)
+assert not errors, errors
