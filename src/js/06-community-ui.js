@@ -16,6 +16,25 @@ function authForm(mode){
     try{await window.__auth.call('reset',em);dmsg('<p class="small">If that address has an account, a reset link is on its way.</p>')}catch(x){dmsg(`<p class="err">${esc(authMsg(x))}</p>`)}};
 }
 function authMsg(e){const c=String(e&&e.code||'');return ({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email. Create one instead?','auth/email-already-in-use':'That email already has an account. Sign in instead.','auth/weak-password':'Use a password of at least 6 characters.','auth/invalid-email':"That email address doesn't look right.",'auth/popup-closed-by-user':'The Google window was closed before signing in.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups for this site and try again.','auth/unauthorized-domain':"This site's address isn't on the Firebase list of authorised domains yet (see the setup guide, step 6).",'auth/operation-not-allowed':"This sign-in method isn't switched on in Firebase yet (see the setup guide, step 3).",'auth/too-many-requests':'Too many attempts. Wait a minute and try again.','auth/network-request-failed':"Couldn't reach the sign-in service. Check your connection."})[c]||('Sign-in failed'+(c?' ('+c+')':'')+'.')}
+let myMetaSynced='';
+function syncMyMeta(){
+  if(!S.db||!S.me.id)return;
+  const email=String(window.__auth?.email||'').trim().toLowerCase();
+  const provider=String(window.__auth?.provider||'').trim();
+  if(!email&&!provider)return;
+  const cur=memberMetaOf(S.me.id),sig=`${S.me.id}|${email}|${provider}`;
+  if(myMetaSynced===sig||(cur&&(cur.email||'')===email&&(cur.provider||'')===provider))return;
+  myMetaSynced=sig;
+  const o={email,provider:provider||'password',updatedAt:Date.now()};
+  S.db.doc('memberMeta/'+S.me.id).set(o).then(()=>{S.memberMeta.set(S.me.id,{...o,id:S.me.id})}).catch(()=>{myMetaSynced=''});
+}
+const coachMeta=id=>{
+  const meta=memberMetaOf(id)||{};
+  const selfEmail=id===S.me.id?String(window.__auth?.email||'').trim():'';
+  const selfProv=id===S.me.id?String(window.__auth?.provider||'').trim():'';
+  return {email:String(meta.email||selfEmail||'').trim(),provider:String(meta.provider||selfProv||'').trim()};
+};
+const providerLabel=p=>p==='google'?'Google':p==='password'?'Email & password':p?'Other':'Unknown';
 function signUpForm(){
   const me=memberOf(S.me.id);
   if(!S.me.id){if(SA)return authForm();toast('Sign in to claude.ai to sign up.');return}
@@ -24,8 +43,64 @@ function signUpForm(){
     const o={...(me?strip(me):{createdAt:Date.now()}),name,updatedAt:Date.now()};if(S.me.owner)o.owner=true;
     try{await withRetry(()=>S.db.doc('members/'+S.me.id).set(o))}
     catch(e){if(e&&e.code==='invalid_argument')bad(SA?"Your account couldn't be signed up. Sign out, sign in again and retry.":"Your access to this page is view-only, so you can't sign up yet. Ask the commissioner to share the page with you with edit access, then try again.");throw e}
+    syncMyMeta();
     toast(me||S.me.owner?'Profile saved.':'Signed up. You can start editing once an admin approves you.');
   }});
+}
+function editMemberForm(uid){
+  if(!isAdm())return toast('Only admins can edit coach profiles.');
+  const m=memberOf(uid);if(!m)return toast("This coach profile doesn't exist.");
+  if(m.owner&&!S.me.owner)return toast("Only the commissioner can edit the commissioner's profile.");
+  const meta=coachMeta(uid),isGoogle=meta.provider==='google';
+  const linked=[...S.data.teams.values()].filter(t=>t.ownerId===uid);
+  openDlg(`Edit coach — ${m.name||'Unnamed'}`,`<div class="fields">
+    ${fld('Coach name','name',m.name||'','required maxlength="40"','full')}
+    ${linked.length?`<div class="full">${chk(`Also update the coach name on their ${linked.length} team${linked.length===1?'':'s'} (${linked.map(t=>t.name).join(', ')})`,'syncTeams',true)}</div>`:''}
+    ${isGoogle?`<div class="full note small"><b>Google sign-in</b>${meta.email?` (${esc(meta.email)})`:''} — email and password are managed by Google.</div>`
+      :`${fld('Email address (for admin reference & password resets)','email',meta.email,'type="email" maxlength="120" placeholder="coach@example.com"','full')}
+        ${sel('Sign-in method','provider',[['password','Email & password'],['google','Google'],['','Unknown']],meta.provider||'password','full')}
+        <p class="tiny mute full" style="margin:-4px 0 0">Passwords are encrypted by Firebase and cannot be read. Use “Send password reset” on their profile to let them set a new password.</p>`}
+  </div>`,{submit:'Save changes',handler:async(g,fd)=>{
+    const name=g('name');if(!name)bad('Enter a coach name.');
+    const cur=memberOf(uid);if(!cur)bad('This coach no longer exists.');
+    const o={...strip(cur),name,updatedAt:Date.now()};
+    await put('members',uid,o);S.data.members.set(uid,{...o,id:uid});ver++;
+    if(fd.has('syncTeams')){
+      for(const t of [...S.data.teams.values()].filter(x=>x.ownerId===uid)){
+        if(t.coach!==name)await saveTeam(t,{coach:name});
+      }
+    }
+    if(!isGoogle){
+      const email=g('email').toLowerCase(),prov=g('provider')||'';
+      if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))bad("That email address doesn't look right.");
+      if(email||prov){
+        const mo={email,provider:prov||(email?'password':''),updatedAt:Date.now()};
+        await put('memberMeta',uid,mo);S.memberMeta.set(uid,{...mo,id:uid});
+      }
+    }
+    logEv(`Updated coach profile: ${name}`,'#coach-'+uid);
+    schedule();toast('Coach profile saved.');
+  }});
+}
+async function resetCoachPwFlow(uid){
+  if(!isAdm())return toast('Only admins can send password resets.');
+  const m=memberOf(uid);if(!m)return;
+  const meta=coachMeta(uid);
+  if(meta.provider==='google')return toast('Google accounts manage their password through Google.');
+  if(!meta.email)return toast('No email recorded for this coach yet. Click Edit to add their email first.');
+  if(!await confirmDlg('Send password reset email?',`Send a Firebase password reset link to ${m.name||'this coach'} at ${meta.email}? They will choose a new password from the link in their inbox.`,'Send reset email'))return;
+  closeDlg();
+  try{
+    if(!window.__auth?.call)throw new Error('Password resets require the live Firebase site.');
+    await window.__auth.call('reset',meta.email);
+    logEv(`Sent password reset email to ${m.name||'coach'}`,'#coach-'+uid);
+    toast(`Password reset email sent to ${meta.email}.`);
+  }catch(e){toast(authMsg(e)||e.message||'Could not send password reset email.')}
+}
+async function copyCoachEmail(uid){
+  if(!isAdm())return;
+  const em=coachMeta(uid).email;if(!em)return toast('No email recorded yet.');
+  try{await navigator.clipboard.writeText(em);toast('Email copied.')}catch{toast(em)}
 }
 function setRole(uid,role){
   const cur=roleOf(uid),own=S.me.owner;
@@ -35,20 +110,66 @@ function setRole(uid,role){
   if(uid===S.me.id)return toast("You can't change your own role.");
   return put('roles',uid,{role,by:S.me.id,at:Date.now()}).then(()=>toast(`${mName(uid)} is now: ${ROLEN[role]||role}.`)).catch(fail);
 }
+function memberRoleActs(m){
+  const adm=adminUI(),own=S.me.owner;
+  if(!adm||m.owner||m.id===S.me.id)return '';
+  const b=(r,l,cls='')=>`<button class="btn sm ${cls}" data-act="setRole" data-id="${esc(m.id)}" data-role="${r}">${l}</button>`;
+  if(m.role==='pending'||m.role==='removed')return b('coach','Approve as coach','pri')+(m.role==='pending'?b('removed','Decline','dng'):'');
+  if(m.role==='coach')return (own?b('admin','Make admin'):'')+b('removed','Remove access','dng');
+  if(m.role==='admin')return own?b('coach','Remove admin','dng'):'';
+  return '';
+}
 function vMembers(){
   const ms=[...S.data.members.entries()].map(([id,m])=>({id,...m,role:roleOf(id)})).sort((a,b)=>({admin:0,coach:1,pending:2,removed:3}[a.role]??4)-({admin:0,coach:1,pending:2,removed:3}[b.role]??4)||String(a.name).localeCompare(String(b.name)));
-  const adm=isAdm(),own=S.me.owner,pend=ms.filter(m=>m.role==='pending').length;
+  const adm=adminUI(),own=S.me.owner,pend=ms.filter(m=>m.role==='pending').length;
   const teamsOf=id=>[...S.data.teams.values()].filter(t=>t.ownerId===id);
-  const acts=m=>{if(!adm||m.owner||m.id===S.me.id)return '';const b=(r,l,cls='')=>`<button class="btn sm ${cls}" data-act="setRole" data-id="${esc(m.id)}" data-role="${r}">${l}</button>`;
-    if(m.role==='pending'||m.role==='removed')return b('coach','Approve as coach','pri')+(m.role==='pending'?b('removed','Decline','dng'):'');
-    if(m.role==='coach')return (own?b('admin','Make admin'):'')+b('removed','Remove access','dng');
-    if(m.role==='admin')return own?b('coach','Remove admin','dng'):'';return ''};
   const delB=m=>own&&!m.owner&&m.id!==S.me.id?`<button class="btn sm dng" data-act="delMember" data-id="${esc(m.id)}" title="Delete this coach's profile">Delete…</button>`:'';
+  const accCell=m=>{
+    const meta=coachMeta(m.id),isG=meta.provider==='google';
+    const badge=isG?'<span class="pill">Google</span>':meta.provider==='password'?'<span class="pill grn">Email</span>':'';
+    return `<td class="small">${meta.email?`<span style="word-break:break-all">${esc(meta.email)}</span>`:'<span class="mute">Not recorded yet</span>'}${badge?' '+badge:''}</td>`;
+  };
+  const editB=m=>adm&&(!m.owner||own)?`<button class="btn sm" data-act="editMember" data-id="${esc(m.id)}">Edit</button>`:'';
+  const resetB=m=>{const meta=coachMeta(m.id);return adm&&meta.provider!=='google'&&meta.email?`<button class="btn sm" data-act="resetCoachPw" data-id="${esc(m.id)}" title="Send password reset email">Reset pw</button>`:''};
   return `<div class="row between"><h2>Coaches</h2>${S.me.id&&!memberOf(S.me.id)&&!S.me.owner?'<button class="btn pri" data-act="signUp">Sign up as a coach</button>':''}</div>
   ${adm&&pend?`<div class="note sec small" style="margin-top:12px"><b>${pend} sign-up${pend===1?'':'s'} waiting for approval.</b> Approve people you know; declined people can still view the league.</div>`:''}
-  <div class="card sec" style="padding:6px 14px">${ms.length?`<div class="scroll"><table><thead><tr><th>Coach</th><th>Role</th><th>Teams</th><th>Joined</th>${adm?'<th></th>':''}</tr></thead><tbody>${ms.map(m=>`<tr><td><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="av">${esc(initials(m.name))}</span><b>${esc(m.name||'Unnamed')}</b>${m.id===S.me.id?' <span class="pill">You</span>':''}</span></td><td>${m.owner?'<span class="pill grn">Commissioner</span>':m.role==='admin'?'<span class="pill grn">Admin</span>':m.role==='coach'?'<span class="pill">Coach</span>':m.role==='pending'?'<span class="pill gold">Waiting</span>':'<span class="pill red">Not approved</span>'}</td><td>${teamsOf(m.id).map(t=>tl(t.id)).join('<br>')||'<span class="mute small">—</span>'}</td><td class="small mute" style="white-space:nowrap">${m.createdAt?esc(new Date(m.createdAt).toLocaleDateString()):''}</td>${adm?`<td><div class="row" style="justify-content:flex-end">${acts(m)}${delB(m)}</div></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="margin:10px 0">Nobody has signed up yet.</div>'}</div>
+  <div class="card sec" style="padding:6px 14px">${ms.length?`<div class="scroll"><table><thead><tr><th>Coach</th><th>Role</th>${adm?'<th>Account</th>':''}<th>Teams</th><th>Joined</th>${adm?'<th></th>':''}</tr></thead><tbody>${ms.map(m=>`<tr><td><a class="row" style="gap:8px;flex-wrap:nowrap;text-decoration:none;color:inherit" href="#coach-${esc(m.id)}"><span class="av">${esc(initials(m.name))}</span><b>${esc(m.name||'Unnamed')}</b>${m.id===S.me.id?' <span class="pill">You</span>':''}</a></td><td>${m.owner?'<span class="pill grn">Commissioner</span>':m.role==='admin'?'<span class="pill grn">Admin</span>':m.role==='coach'?'<span class="pill">Coach</span>':m.role==='pending'?'<span class="pill gold">Waiting</span>':'<span class="pill red">Not approved</span>'}</td>${adm?accCell(m):''}<td>${teamsOf(m.id).map(t=>tl(t.id)).join('<br>')||'<span class="mute small">—</span>'}</td><td class="small mute" style="white-space:nowrap">${m.createdAt?esc(new Date(m.createdAt).toLocaleDateString()):''}</td>${adm?`<td><div class="row" style="justify-content:flex-end;gap:5px">${editB(m)}${resetB(m)}${memberRoleActs(m)}${delB(m)}</div></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="margin:10px 0">Nobody has signed up yet.</div>'}</div>
   <div class="card sec small"><h3 style="margin-bottom:8px">Who can do what</h3><ul style="margin:0;padding-left:20px"><li><b>Coaches</b> manage their own teams (players, advancements, staff, inducements, treasury), enter results for games their teams play, add friendlies, and build team lists.</li><li><b>Admins</b> can also edit any team, set fixtures and schedules, run playoff brackets, change league settings and approve coaches.</li><li><b>The commissioner</b> (whoever owns this page) is always an admin and is the only one who can make or remove admins.</li><li>Anyone else can view the league. To take part, sign up and wait for approval.</li></ul>
-  ${adm?'<p class="tiny mute" style="margin-top:10px">To link a coach to a team, open the team and choose them under “Coach account” in Edit team. A coach who creates a team is linked to it automatically.</p>':''}</div>`;
+  ${adm?'<p class="tiny mute" style="margin-top:10px">Click any coach to open their profile, rename them, view their email, or send a password reset link (for non-Google accounts). Emails sync automatically the next time each coach signs in.</p>':''}</div>`;
+}
+function vCoach(uid){
+  const m=memberOf(uid);
+  if(!m)return `${backBtn('#members','Coaches')}<div class="empty">This coach profile doesn't exist.</div>`;
+  const r=roleOf(uid),adm=adminUI(),own=S.me.owner,self=uid===S.me.id;
+  const fullM={id:uid,...m,role:r},meta=adm?coachMeta(uid):{email:'',provider:''},isG=meta.provider==='google';
+  const teams=[...S.data.teams.values()].filter(t=>t.ownerId===uid).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const lists=[...S.data.lists.values()].filter(L=>L.ownerId===uid).sort((a,b)=>num(b.updatedAt)-num(a.updatedAt));
+  const d=derive();
+  const roleBadge=m.owner?'<span class="pill grn">Commissioner</span>':r==='admin'?'<span class="pill grn">Admin</span>':r==='coach'?'<span class="pill">Coach</span>':r==='pending'?'<span class="pill gold">Waiting</span>':'<span class="pill red">Not approved</span>';
+  const delB=own&&!m.owner&&!self?`<button class="btn sm dng" data-act="delMember" data-id="${esc(uid)}">Delete coach…</button>`:'';
+  const adminCard=adm?`<section class="card sec">
+    <div class="row between"><h3>Account &amp; admin controls</h3><span class="pill">${esc(providerLabel(meta.provider))}</span></div>
+    <div class="row sec" style="margin-top:10px;gap:12px 20px;align-items:center">
+      <div><div class="tiny mute">Email address</div><div style="font-weight:600;word-break:break-all">${meta.email?esc(meta.email):'<span class="mute">Not recorded yet (syncs when they sign in, or add via Edit)</span>'}</div></div>
+      <div><div class="tiny mute">Sign-in method</div><div style="font-weight:600">${esc(providerLabel(meta.provider))}</div></div>
+      ${m.createdAt?`<div><div class="tiny mute">Joined</div><div style="font-weight:600">${esc(new Date(m.createdAt).toLocaleDateString())}</div></div>`:''}
+    </div>
+    <div class="row sec" style="margin-top:12px;gap:8px">
+      ${!m.owner||own?`<button class="btn sm pri" data-act="editMember" data-id="${esc(uid)}">${ICO.edit}${isG?'Edit name':'Edit name &amp; email'}</button>`:''}
+      ${meta.email?`<button class="btn sm" data-act="copyEmail" data-id="${esc(uid)}">${ICO.copy}Copy email</button>`:''}
+      ${isG?'':`<button class="btn sm" data-act="resetCoachPw" data-id="${esc(uid)}"${meta.email?'':' disabled title="Add an email address first"'}>Send password reset email</button>`}
+      ${memberRoleActs(fullM)}${delB}
+    </div>
+    <p class="tiny mute" style="margin-top:10px">${isG?'This account uses Google sign-in, so its password is managed by Google and cannot be viewed or reset here.':'Passwords are encrypted one-way by Firebase Authentication and cannot be viewed directly. Use “Send password reset email” so the coach can set a new password safely.'}</p>
+  </section>`:'';
+  return `${backBtn('#members','Coaches')}
+  <div class="row between"><div class="row"><span class="av" style="width:48px;height:48px;font-size:18px">${esc(initials(m.name))}</span><div><h2 style="margin:0">${esc(m.name||'Unnamed')}</h2><div class="row" style="gap:6px;margin-top:4px">${roleBadge}${self?'<span class="pill">You</span>':''}${m.createdAt?`<span class="tiny mute">Joined ${esc(new Date(m.createdAt).toLocaleDateString())}</span>`:''}</div></div></div>
+  ${self?'<button class="btn sm" data-act="signUp">Edit my name</button>':adm&&(!m.owner||own)?`<button class="btn sm" data-act="editMember" data-id="${esc(uid)}">${ICO.edit}Edit coach</button>`:''}</div>
+  ${adminCard}
+  <div class="grid g2 sec">
+    <section><h3 style="margin-bottom:10px">Teams (${teams.length})</h3>${teams.length?`<div class="round">${teams.map(t=>{const x=d.ts[t.id]||{w:0,d:0,l:0},bg=teamBannerBg(t);return `<a class="fx tbanner-row${bg?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="#team-${esc(t.id)}">${bg}<span class="row">${crest(t,26)}<span><b>${esc(t.name)}</b> <span class="mute small">${esc(t.race||'')}</span>${t.retired?' <span class="pill">Retired</span>':''}<br><span class="tiny mute">${x.w}-${x.d}-${x.l} W-D-L</span></span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`}).join('')}</div>`:'<div class="empty">No teams linked to this coach.</div>'}</section>
+    <section><h3 style="margin-bottom:10px">Team lists (${lists.length})</h3>${lists.length?`<div class="round">${listGroups(lists).map(([L,...more])=>`<a class="fx" style="grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="#list-${esc(L.id)}"><span class="row">${raceEmblem(L.race,26)}<b>${esc(L.name||'Untitled')}</b>${more.length?`<span class="tiny mute">${more.length+1} variants</span>`:''}</span><span class="pill">${esc(RULESETS[L.rules]?.short||'')}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section>
+  </div>`;
 }
 function themeCard(){
   const cur=getTheme();
@@ -71,7 +192,7 @@ function vProfile(){
   ${r==='pending'?'<div class="note sec small">Your sign-up is waiting for the commissioner or an admin to approve it. Until then you can view everything but not change anything.</div>':''}
   ${r==='removed'?'<div class="note warn sec small">Your sign-up wasn’t approved, so you can view the league but not change it. Talk to the commissioner if this is a mistake.</div>':''}
   ${themeCard()}
-  <div class="grid g2 sec"><section><h3 style="margin-bottom:10px">Your teams</h3>${mine.length?`<div class="round">${mine.map(t=>`<a class="fx" style="grid-template-columns:1fr auto" href="#team-${esc(t.id)}"><span class="row">${crest(t,26)}<b>${esc(t.name)}</b><span class="mute small">${esc(t.race||'')}</span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`).join('')}</div>`:`<div class="empty">No teams linked to you yet.${isCoach()?' Create one on the Teams tab, or ask an admin to link an existing one.':''}</div>`}</section>
+  <div class="grid g2 sec"><section><h3 style="margin-bottom:10px">Your teams</h3>${mine.length?`<div class="round">${mine.map(t=>{const bg=teamBannerBg(t);return `<a class="fx tbanner-row${bg?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="#team-${esc(t.id)}">${bg}<span class="row">${crest(t,26)}<b>${esc(t.name)}</b><span class="mute small">${esc(t.race||'')}</span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`}).join('')}</div>`:`<div class="empty">No teams linked to you yet.${isCoach()?' Create one on the Teams tab, or ask an admin to link an existing one.':''}</div>`}</section>
   <section><h3 style="margin-bottom:10px">Your team lists</h3>${lists.length?`<div class="round">${listGroups(lists).map(([L,...more])=>`<a class="fx" style="grid-template-columns:1fr auto" href="#list-${esc(L.id)}"><span class="row">${raceEmblem(L.race,26)}<b>${esc(L.name||'Untitled')}</b>${more.length?`<span class="tiny mute">${more.length+1} variants</span>`:''}</span><span class="pill">${esc(RULESETS[L.rules]?.short||'')}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section></div>
   ${m?`<section class="card sec danger"><div class="danger-row"><div><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}${S.me.owner?' You stay the commissioner, because that comes from '+(SA?'the owner email in the site settings':'owning this page')+'.':''}</p></div><button class="btn dng" data-act="delAccount">Delete my account…</button></div></section>`:''}
   ${dbAuditCard()}`;
@@ -429,7 +550,7 @@ function abbrPass(root){
     if(full){el.title=full;el.classList.add('abbr')}
   }
 }
-document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tacr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;toast(`${a.textContent.trim().split(/\s/)[0]}: ${a.title}`)});
+document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tacr,.tname-fit.is-acr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;const lbl=(a.querySelector('.tn-acr')?.textContent||a.textContent).trim().split(/\s/)[0];toast(`${lbl}: ${a.title}`)});
 /* ---------- rows and cards that light up on hover open their main link when clicked anywhere ---------- */
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0)return;const box=e.target.closest('tbody tr, .ngrid .ncard, .nlist .ncard');if(!box)return;
@@ -459,23 +580,41 @@ function logList(n,skip=0){
 }
 /* ---------- team-building checklist ---------- */
 function teamIssues(t){
-  const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),out=[],tr=teamMoney(t).treasury;
+  const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),out=[],tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t);
   if(act.length<11)out.push(`${act.length} player${act.length===1?'':'s'}: a team needs at least 11.`);
   if(act.length>c.rosterMax)out.push(`${act.length} players: the most is ${c.rosterMax}.`);
   if(RT){for(const q of RT.p){const n=act.filter(p=>p.posKey===q.n).length;if(n>q.max)out.push(`${n} × ${q.n}: the most is ${q.max}.`)}
     const bg=act.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length;if(RT.bg&&bg>RT.bg)out.push(`${bg} Big Guys: the most is ${RT.bg}.`);
     if(t.apothecary&&!RT.apo)out.push(`${RT.n} teams can't have an apothecary.`)}
+  if(tm.tv>cap)out.push(`Team value is ${fmtK(tm.tv)}: the limit during team building is ${fmtK(cap)}.`);
   if(tr<0)out.push(`The treasury is ${fmtK(tr)}: more was spent than the team had.`);
   const uns=roster(t.id).filter(p=>p.status==='unsigned').length;if(uns)out.push(`${uns} player${uns===1?' is':'s are'} waiting to be re-signed or let go.`);
   return out;
 }
+function teamAuditOver(t){
+  const tm=teamMoney(t),cap=teamBuildCap(t),extraFans=Math.max(0,(int0(t.fans)||1)-1),fansCost=extraFans*DF_COST;
+  const total=tm.tv+tm.treasury+fansCost,over=total-cap;
+  return {tv:tm.tv,treasury:tm.treasury,extraFans,fansCost,total,cap,over:over>0?over:0};
+}
+function teamReady(t){
+  if(!t||t.retired||started())return false;
+  if(teamIssues(t).length)return false;
+  if(adminUI()&&teamAuditOver(t).over>0)return false;
+  return true;
+}
+const teamReadyMark=()=>'<span class="tready" title="Ready to play" aria-label="Ready to play"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>';
 function checklistCard(t){
-  const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),tr=teamMoney(t).treasury,iss=teamIssues(t);
+  const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t),iss=teamIssues(t);
   const posOk=!RT||(RT.p.every(q=>act.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||act.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
+  const ov=adminUI()?teamAuditOver(t):null,hasOver=!!(ov&&ov.over>0);
   const row=(ok,txt)=>`<li class="${ok?'ok':'no'}"><span aria-hidden="true">${ok?'✓':'!'}</span><span class="ct">${txt}</span></li>`;
-  const ok=!iss.length,f=cklFold[t.id],open=f&&f.ok===ok?f.open:!ok;   // folded up once everything passes; the coach can open or close it, until it passes or fails anew
-  return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>Team building checklist</h3><span class="pill ${iss.length?'red':'grn'}">${iss.length?iss.length+' to fix':'Ready to play'}</span></summary>
-  <ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
+  const ok=!iss.length&&!hasOver,f=cklFold[t.id],open=f&&f.ok===ok?f.open:!ok;   // folded up once everything passes; the coach can open or close it, until it passes or fails anew
+  const pill=iss.length?`<span class="row" style="gap:6px"><span class="pill red">${iss.length} to fix</span>${hasOver?`<span class="pill gold">Admin alert: +${fmtK(ov.over)}</span>`:''}</span>`
+    :hasOver?`<span class="pill red">Admin alert: +${fmtK(ov.over)} over ${fmtK(ov.cap)}</span>`
+    :'<span class="pill grn">Ready to play</span>';
+  const alertBox=hasOver?`<div class="note warn small ckl-alert" role="alert" style="margin:8px 0 6px"><b>Admin alert:</b> Team value (${fmtK(ov.tv)}) + treasury (${fmtK(ov.treasury)}) + extra dedicated fans (${fmtK(ov.fansCost)}${ov.extraFans?`, ${ov.extraFans} × ${fmtK(DF_COST)}`:''}) = <b>${fmtK(ov.total)}</b> — <b>${fmtK(ov.over)}</b> over the ${fmtK(ov.cap)} starting treasury.</div>`:'';
+  return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>Team building checklist</h3>${pill}</summary>
+  ${alertBox}<ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tm.tv<=cap,`Team value: <b>${fmtK(tm.tv)}</b> / ${fmtK(cap)}`)}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|Team value is |treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
   <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league, firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></details>`;
 }
 const cklFold={};   // team id → open/closed as the coach left it (this visit only)
@@ -548,8 +687,8 @@ function renderSide(){
   const ids=new Set(mine.map(t=>t.id)),h=location.hash||'#home',cur=x=>h===x?' aria-current="page"':'';
   const up=derive().allMs.filter(m=>!m.archived&&m.status!=='played'&&(ids.has(m.home)||ids.has(m.away))).sort((a,b)=>((b.live&&b.live.on)?1:0)-((a.live&&a.live.on)?1:0)).slice(0,6);
   const advs=mine.flatMap(t=>roster(t.id).filter(pActive).map(p=>({t,p,free:pSppFree(p),nc:nextAdvCost(p)})).filter(x=>x.nc&&x.free>=x.nc));
-  const team=t=>`<div class="sec" style="margin-top:12px"><a class="steam" href="#team-${esc(t.id)}">${crest(t,36)}<div><b>${esc(t.name)}</b><span>${esc(t.race||'')}</span></div></a>
-    <div class="slinks"><a href="#roster-${esc(t.id)}"${cur('#roster-'+t.id)}>Roster</a><a href="#games-${esc(t.id)}"${cur('#games-'+t.id)}>Games</a><a href="#team-${esc(t.id)}"${cur('#team-'+t.id)}>Overview</a><a href="#teamblock-${esc(t.id)}"${cur('#teamblock-'+t.id)}>Stat block</a></div></div>`;
+  const team=t=>{const bg=teamBannerBg(t);return `<div class="sec" style="margin-top:12px"><a class="steam${bg?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')}" href="#team-${esc(t.id)}">${bg}${crest(t,36)}<div><b>${esc(t.name)}</b><span>${esc(t.race||'')}</span></div></a>
+    <div class="slinks"><a href="#roster-${esc(t.id)}"${cur('#roster-'+t.id)}>Roster</a><a href="#games-${esc(t.id)}"${cur('#games-'+t.id)}>Games</a><a href="#team-${esc(t.id)}"${cur('#team-'+t.id)}>Overview</a><a href="#teamblock-${esc(t.id)}"${cur('#teamblock-'+t.id)}>Stat block</a></div></div>`};
   const list=G=>{const L=G[0],r=checkList(L),t=TEAMS[L.race];
     return `<div class="sec" style="margin-top:12px"><a class="steam" href="#list-${esc(L.id)}">${raceEmblem(L.race,36,t?t.n:'')}<div><b>${esc(L.name||'Untitled list')}</b><span>${G.length>1?esc(vLabel(L))+' · ':''}${esc(RULESETS[L.rules]?.short||'')}${G.length>1?` · ${G.length} variants`:''}${r.ok?'':' · <i class="bad">not legal yet</i>'}</span></div></a>
     <div class="slinks"><a href="#block-${esc(L.id)}"${cur('#block-'+L.id)}>Stat block</a><a href="#list-${esc(L.id)}"${cur('#list-'+L.id)}>${canList(L)?'Edit':'Open'}</a></div></div>`};
@@ -568,7 +707,7 @@ function sideOpen(on){
   const el=$('#side'),bk=$('#sideBack');if(!el)return;
   el.classList.toggle('open',!!on);if(bk)bk.classList.toggle('open',!!on);
   const b=$('#myBtn');if(b)b.setAttribute('aria-expanded',on?'true':'false');
-  if(on)el.querySelector('a')?.focus({preventScroll:true});
+  if(on){fitTeamNames(el);el.querySelector('a')?.focus({preventScroll:true})}
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('#myBtn')){sideOpen(!$('#side').classList.contains('open'));return}
@@ -670,7 +809,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#moreSheet a,#moreSheet [data-act]'))moreOpen(false);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#moreSheet')?.classList.contains('open')){moreOpen(false);$('#bnMore')?.focus()}});
-window.addEventListener('resize',()=>{const cur=$('#moreSheet')?.classList.contains('open')?$('#bnMore'):($('#bnav a[aria-current=page]')||$('#bnMore.on'));bnavHiTo(cur,true);syncSegPills(true);syncScrollFades()});
+window.addEventListener('resize',()=>{const cur=$('#moreSheet')?.classList.contains('open')?$('#bnMore'):($('#bnav a[aria-current=page]')||$('#bnMore.on'));bnavHiTo(cur,true);syncSegPills(true);syncScrollFades();fitTeamNames()});
+document.fonts?.ready?.then(()=>fitTeamNames());
 
 /* Swipe-down to dismiss mobile bottom sheets (dialog#dlg & #moreSheet) */
 function wireSheetSwipe(sheetEl,handleSel,onClose){
@@ -835,7 +975,7 @@ function staffCard(t){
   const ed=canTeam(t.id),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
   const apo=v('apothecary'),apoOk=!(RT&&!RT.apo);
   const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired${started()?'':'; given back in full if removed before the league starts'}`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
-  const row=(k,sub)=>`<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=(STAFF[k].min||0)?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=STAFF[k].max||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`;
+  const row=(k,sub)=>{const mx=!started()&&k==='fans'?6:STAFF[k].max;return `<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=(STAFF[k].min||0)?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=mx||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`};
   return `<section class="card"><h3 style="margin-bottom:4px">${hico('reroll','Re-rolls &amp; sideline staff')}</h3>
   ${row('rerolls',`${fmtK(staffPrice(t,'rerolls'))} to buy now · ${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${started()?(adminUI()?row('fans','Changes in the post-game; commissioner can correct it here'):`<div class="stp"><div><b>Dedicated fans</b><div class="tiny mute">Changes in the post-game</div></div><div class="ctl"><span class="val">${v('fans')}</span></div></div>`):row('fans',`${fmtK(DF_COST)} each while building the team, up to 6 (1 is free)`)}${apoRow}
   <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away. ${started()?'The league has started: re-rolls cost double, and removing staff gives nothing back.':'Until the league starts, re-rolls cost their normal price and removing anything gives back everything that was paid.'}`:''}</p></section>`;
@@ -880,10 +1020,10 @@ async function staffBuy(tid,k){
     const t=T(tid),def=STAFF[k],RT=TEAMS[t?.raceKey];if(!t||!def)return;
     const cur=staffCount(t,k),max=k==='fans'?6:def.max;if(cur>=max)return toast(`${def.n}: ${max} is the most ${k==='fans'?'you can buy when building a team':'a team can have'}.`);
     if(k==='apothecary'&&RT&&!RT.apo)return toast(`${RT.n} teams can't hire an apothecary.`);
-    const price=staffPrice(t,k),tm=teamMoney(t),tr=tm.treasury;
+    const price=staffPrice(t,k),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t);
     if(price>tr)return toast(`Not enough in the treasury: ${aN(k)} costs ${fmtK(price)} and there's ${fmtK(tr)}.`);
     const addTv=k==='fans'?0:(k==='rerolls'?num(t.rerollCost):price);
-    if(!started()&&!isAdm()&&addTv>0&&tm.tv+addTv>startTr())return toast(`During team building a team's value can't go above ${fmtK(startTr())}.`);
+    if(!started()&&addTv>0&&tm.tv+addTv>cap)return toast(`During team building a team's value can't go above ${fmtK(cap)}.`);
     const prev=snap(t),note=k==='apothecary'?'Hired an apothecary':'Bought '+aN(k);
     const pre=!started(),buf=pre?nextPreBuf(t,{kind:'st',k,d:1,amt:-price}):null;
     const lid=await saveTeam(t,{[k]:k==='apothecary'?true:cur+1,staffPaid:{...(t.staffPaid||{}),[k]:[...paidList(t,k),price]},...(pre?{preBuf:buf}:{})},pre?null:{amount:-price,note});

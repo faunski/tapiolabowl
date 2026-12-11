@@ -44,11 +44,16 @@ with sync_playwright() as p:
     assert page.locator('#fxUp').count() == 0 and page.locator('#fxPast').count() == 0 and 'No matches here yet' in text(page)
     T = {'vik': ('Vikings', 'norse', 'Norse'), 'gob': ('Gobbos', 'goblin', 'Goblin'), 'orc': ('Orcs', 'orc', 'Orc'), 'red': ('Reds', 'human', 'Human')}
     for k, (n, rk, r) in T.items(): put(page, f'teams/{k}', {'name': n, 'raceKey': rk, 'race': r, 'rerolls': 0, 'rerollCost': 50, 'fans': 1, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
+    put(page, 'lists/l1', {'name': 'Euro Vikings', 'coach': 'Boss', 'race': 'norse', 'rules': 'eb26', 'players': [], 'ownerId': 'own', 'createdAt': 1, 'updatedAt': 1})
+    put(page, 'lists/l2', {'name': 'Cup Gobbos', 'coach': 'Boss', 'race': 'goblin', 'rules': 'wc27', 'players': [], 'ownerId': 'own', 'createdAt': 2, 'updatedAt': 2})
     P = {'status': 'played', 'hs': 2, 'as': 1}
     put(page, 'matches/p1', {'kind': 'league', 'round': 3, 'date': '2027-03-01', 'home': 'vik', 'away': 'gob', 'createdAt': 1, **P})   # played, but the date says it's months away
     put(page, 'matches/p2', {'kind': 'league', 'round': 1, 'date': '2026-11-01', 'home': 'orc', 'away': 'red', 'createdAt': 2, **P})
     put(page, 'matches/p3', {'kind': 'league', 'round': 1, 'home': 'vik', 'away': 'orc', 'createdAt': 3, **P})   # played, no date
     put(page, 'matches/p4', {'kind': 'friendly', 'date': '2026-11-20', 'home': 'gob', 'away': 'red', 'createdAt': 4, **P})
+    put(page, 'matches/p5', {'kind': 'playoff', 'roundLabel': 'Final', 'date': '2026-12-05', 'home': 'vik', 'away': 'red', 'createdAt': 9, **P})
+    put(page, 'matches/p6', {'kind': 'lists', 'date': '2026-11-25', 'home': 'l1', 'away': 'l2', 'homeName': 'Euro Vikings', 'homeRace': 'norse', 'awayName': 'Cup Gobbos', 'awayRace': 'goblin', 'createdAt': 10, **P})
+    put(page, 'matches/p7', {'kind': 'league', 'round': 3, 'date': '2026-11-10', 'home': 'orc', 'away': 'gob', 'createdAt': 11, **P})   # same round as p1, earlier date: must NOT be pulled up above newer matches
     put(page, 'matches/u1', {'kind': 'league', 'round': 2, 'date': '2026-12-20', 'home': 'gob', 'away': 'orc', 'status': 'scheduled', 'createdAt': 5})
     put(page, 'matches/u2', {'kind': 'league', 'round': 3, 'date': '2026-12-10', 'home': 'red', 'away': 'vik', 'status': 'scheduled', 'createdAt': 6})
     put(page, 'matches/u3', {'kind': 'league', 'round': 4, 'home': 'orc', 'away': 'vik', 'status': 'scheduled', 'createdAt': 7})   # no date yet
@@ -59,25 +64,26 @@ with sync_playwright() as p:
     assert page.locator('#fxUp h2').inner_text().strip() == 'Upcoming matches' and page.locator('#fxPast h2').inner_text().strip() == 'Past matches'
     assert page.evaluate("document.querySelector('#fxUp').compareDocumentPosition(document.querySelector('#fxPast'))&4"), 'upcoming comes first'
     assert order(page, 'fxUp') == ['u4', 'u2', 'u1', 'u3'], order(page, 'fxUp')   # by date, soonest first, undated last
-    assert order(page, 'fxPast') == ['p1', 'p4', 'p2', 'p3'], order(page, 'fxPast')   # every played match, newest first, undated last
+    assert order(page, 'fxPast') == ['p1', 'p5', 'p6', 'p4', 'p7', 'p2', 'p3'], order(page, 'fxPast')   # every played match regardless of type, newest first, undated last
     assert page.locator('#fxUp .round h3, #fxPast .round h3').count() == 0
     up_rounds = page.eval_on_selector_all('#fxUp .round', "es=>es.map(e=>e.querySelector('.mktag').innerText.trim().toLowerCase())")
     assert up_rounds == ['league – round 1', 'league – round 3', 'league – round 2', 'league – round 4'], up_rounds   # the cards follow their matches' dates
-    past_rounds = page.eval_on_selector_all('#fxPast .round', "es=>es.map(e=>e.querySelector('.mktag').innerText.trim().toLowerCase())")
-    assert past_rounds == ['league – round 3', 'friendly', 'league – round 1'], past_rounds
+    assert page.locator('#fxPast .round').count() == 1, 'all past matches regardless of match type are grouped together in one card'
+    past_tags = page.eval_on_selector_all('#fxPast .round .fx .mktag', "es=>es.map(e=>e.innerText.trim().toLowerCase())")
+    assert past_tags == ['league – round 3', 'playoff – final', 'team list one-off', 'friendly', 'league – round 3', 'league – round 1', 'league – round 1'], past_tags
     page.screenshot(path=OUT + '/fx-split.png', full_page=True)
 
-    # ---------- a result moves a match from upcoming to past
+    # ---------- a result moves a match from upcoming to past in strict date order
     put(page, 'matches/u2', {'kind': 'league', 'round': 3, 'date': '2026-12-10', 'home': 'red', 'away': 'vik', 'createdAt': 6, **P}); page.wait_for_timeout(300)
-    assert 'u2' not in order(page, 'fxUp') and order(page, 'fxPast')[:2] == ['p1', 'u2'], order(page, 'fxPast')
+    assert 'u2' not in order(page, 'fxUp') and order(page, 'fxPast')[:3] == ['p1', 'u2', 'p5'], order(page, 'fxPast')
 
     # ---------- the Show and Team filters
     page.select_option('#fxStatus', 'scheduled'); page.wait_for_timeout(200)
     assert page.locator('#fxPast').count() == 0 and order(page, 'fxUp') == ['u4', 'u1', 'u3']
     page.select_option('#fxStatus', 'played'); page.wait_for_timeout(200)
-    assert page.locator('#fxUp').count() == 0 and len(order(page, 'fxPast')) == 5
+    assert page.locator('#fxUp').count() == 0 and len(order(page, 'fxPast')) == 8 and page.locator('#fxPast .round').count() == 1
     page.select_option('#fxStatus', 'all'); page.select_option('#fxTeam', 'red'); page.wait_for_timeout(200)
-    assert order(page, 'fxUp') == [] and 'Nothing left to play' in page.inner_text('#fxUp') and order(page, 'fxPast') == ['u2', 'p4', 'p2'], order(page, 'fxPast')
+    assert order(page, 'fxUp') == [] and 'Nothing left to play' in page.inner_text('#fxUp') and order(page, 'fxPast') == ['u2', 'p5', 'p4', 'p2'], order(page, 'fxPast')
     page.select_option('#fxTeam', ''); page.wait_for_timeout(200)
 
     # ---------- dark and a phone

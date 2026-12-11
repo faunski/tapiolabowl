@@ -31,7 +31,8 @@ function allowed(path, oldD, newD) { // newD null => delete
     if (!oldD) return isCoach && newD.ownerId === uid;
     return isAdmin || (isCoach && oldD.ownerId === uid && newD.ownerId === uid);
   }
-  if (c === 'members') { if (!newD) return isOwner || (!!u && uid === seg[1]); return isOwner || (!!u && uid === seg[1] && newD.owner !== true); }
+  if (c === 'members') { if (!newD) return isOwner || (!!u && uid === seg[1]); return isOwner || (isAdmin && oldD?.owner !== true && newD.owner !== true) || (!!u && uid === seg[1] && newD.owner !== true); }
+  if (c === 'memberMeta') return isAdmin || (!!u && uid === seg[1]);
   if (c === 'roles') { if (!newD) return isOwner || (!!u && uid === seg[1]); return isOwner || (isAdmin && uid !== seg[1] && ['coach', 'removed'].includes(newD.role) && oldD?.role !== 'admin'); }
   return false;
 }

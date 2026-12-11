@@ -73,12 +73,21 @@ service cloud.firestore {
     }
 
     // Coach profiles: everyone signs up themselves (and can delete their own);
-    // nobody else can mark themselves as the commissioner.
+    // admins can rename non-commissioner coaches; nobody else can mark themselves as the commissioner.
     match /members/{uid} {
       allow read: if true;
-      allow create, update: if isOwner()
+      allow create: if isOwner()
+        || (isAdmin() && request.resource.data.get('owner', false) != true)
+        || (signedIn() && request.auth.uid == uid && request.resource.data.get('owner', false) != true);
+      allow update: if isOwner()
+        || (isAdmin() && resource.data.get('owner', false) != true && request.resource.data.get('owner', false) != true)
         || (signedIn() && request.auth.uid == uid && request.resource.data.get('owner', false) != true);
       allow delete: if isOwner() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // Private coach account metadata (email & sign-in method): only admins and the coach themselves can read or write.
+    match /memberMeta/{uid} {
+      allow read, create, update, delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
 
     // Approvals and promotions. Admins can approve or decline coaches;

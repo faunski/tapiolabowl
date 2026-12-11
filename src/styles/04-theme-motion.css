@@ -406,15 +406,19 @@ html[data-flow] .reschip{min-height:34px;padding:4px 11px;font-size:13px}
 .po-story .fields{gap:8px 10px}
 .po-story label.f{font-size:13px;gap:4px}
 /* ---------- Live match v2: single-line Turn+RR HUD, collapsible roster, turnover prompt & mobile/tablet sliding drawer ---------- */
-.lv .turn.lv-hud{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 8px;margin:6px 0;padding:5px 8px}
-.lv-turn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14.5px}
-.lv-tbtns{gap:4px!important}.lv-tbtns .btn{min-height:40px;min-width:38px;padding:0 10px;font-size:14.5px;justify-content:center}
-.lv-hud .rrbox{padding:3px 6px 3px 9px;gap:7px;border-radius:9px;margin-left:auto;flex-wrap:nowrap}
+.lv .turn.lv-hud{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:6px 0;padding:6px 8px}
+.lv-turn{flex:1 1 auto;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:14.5px;min-width:0}
+.lv-tbtns{flex:1 1 auto;display:flex;align-items:center;gap:7px!important;min-width:0}
+.lv-tbtns .btn{min-height:42px;min-width:42px;padding:0 11px;font-size:14.5px;justify-content:center;flex:none}
+.lv-tbtns [data-act=endTurn]{flex:1 1 112px;max-width:196px;padding:0 18px;font-size:15px;font-weight:700}
+.lv-hud .rrbox{flex:1 1 auto;max-width:300px;padding:4px 7px 4px 11px;gap:9px;border-radius:9px;margin-left:auto;flex-wrap:nowrap;justify-content:space-between}
+.lv.lv-watch .lv-hud .rrbox{flex:none;max-width:none}
 .lv-hud .rrnum{gap:4px}.lv-hud .rrnum b{font-size:24px;line-height:1}.lv-hud .rrnum span{font-size:10.5px;letter-spacing:.04em}
 .lv-hud .rrmeta{font-size:11px;line-height:1.15;gap:1px}
-.lv-hud .rrbtns{gap:4px;margin-left:2px;flex-wrap:nowrap}
-.lv-hud .rrbtns .btn{min-height:40px;padding:0 11px;font-size:14px;font-weight:700}
-.lv-hud .rrbtns .rradd{padding:0 9px;min-width:36px;justify-content:center}
+.lv-hud .rrbtns{flex:1 1 auto;display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-left:4px;flex-wrap:nowrap}
+.lv-hud .rrbtns .btn{min-height:42px;padding:0 14px;font-size:14.5px;font-weight:700;justify-content:center}
+.lv-hud .rrbtns .rruse{flex:1 1 88px;max-width:144px;padding:0 18px}
+.lv-hud .rrbtns .rradd{flex:none;padding:0 10px;min-width:40px;justify-content:center}
 .resbar.lv-res-ex{padding:5px 7px;margin:0 0 6px;gap:5px 8px}
 .lv-res-ex .brbox{padding:3px 8px;gap:7px;border-radius:9px}
 .lv-res-ex .brbox .rrnum b{font-size:23px}.lv-res-ex .brbox .rrbtns .btn{min-height:40px;padding:0 11px;font-size:13.5px}
@@ -485,13 +489,26 @@ html[data-flow] .reschip{min-height:34px;padding:4px 11px;font-size:13px}
   html[data-flow="live"] .lv-head h3{font-size:17px}
   html[data-flow="live"] .lv-head .crest{width:22px;height:22px}
   html[data-flow="live"] .lv-head .trace{display:none}
-  html[data-flow="live"] .lv .turn.lv-hud{flex-wrap:nowrap;margin:6px 0;padding:5px 6px;gap:5px}
+  html[data-flow="live"] .lv .turn.lv-hud{flex-wrap:nowrap;margin:6px 0;padding:5px 7px;gap:8px}
   html[data-flow="live"] .lv-hud .tnow,html[data-flow="live"] .lv-hud .tsep,html[data-flow="live"] .lv-hud .rrmeta{display:none}
-  html[data-flow="live"] .lv-turn{gap:4px;font-size:14px}
-  html[data-flow="live"] .lv .turn.lv-hud .btn{min-height:44px;min-width:34px;padding:0 8px;font-size:13.5px}
-  html[data-flow="live"] .lv-hud .rrbox{padding:2px 4px 2px 6px;gap:4px}
-  html[data-flow="live"] .lv-hud .rrnum b{font-size:21px}
-  html[data-flow="live"] .lv-hud .rrnum span{font-size:10px}
+  html[data-flow="live"] .lv-turn{gap:7px;font-size:14.5px}
+  html[data-flow="live"] .lv .turn.lv-hud .btn{min-height:44px;min-width:42px;padding:0 11px;font-size:14.5px}
+  html[data-flow="live"] .lv-tbtns [data-act=endTurn]{flex:1 1 110px;max-width:200px;padding:0 16px;font-size:15px}
+  html[data-flow="live"] .lv-hud .rrbox{padding:3px 6px 3px 9px;gap:8px;max-width:300px}
+  html[data-flow="live"] .lv-hud .rrbtns{gap:7px}
+  html[data-flow="live"] .lv-hud .rrbtns .rruse{flex:1 1 88px;max-width:150px;padding:0 16px;font-size:15px}
+  html[data-flow="live"] .lv-hud .rrnum b{font-size:22px}
+  html[data-flow="live"] .lv-hud .rrnum span{font-size:10.5px}
+  @media(max-width:560px){
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud.on{flex-wrap:wrap;gap:6px;padding:6px 7px}
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud.on .lv-turn{flex:1 1 100%;gap:8px}
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud.on .lv-tbtns{gap:8px!important}
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud.on .lv-tbtns [data-act=endTurn]{flex:1 1 auto;max-width:none}
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud.on .rrbox{flex:1 1 100%;max-width:none;margin-left:0;padding:4px 6px 4px 10px;gap:8px}
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud.on .rrmeta{display:flex;flex-direction:column}
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud .rrbtns{gap:8px}
+    html[data-flow="live"] .lv:not(.lv-watch) .turn.lv-hud .rrbtns .rruse{flex:1 1 auto;max-width:176px}
+  }
   html[data-flow="live"] .resbar.lv-res-ex{padding:4px 6px;margin:0 0 6px}
   html[data-flow="live"] .lv-res-ex .brbox .rrbtns .btn,html[data-flow="live"] .lv-res-ex .btn{min-height:44px;padding:0 11px;font-size:14px}
   html[data-flow="live"] .evb-sub .btn{min-height:46px;font-size:14px;padding:4px 6px}

@@ -113,23 +113,84 @@ with sync_playwright() as p:
     assert dlg(page) and "can't go above 1,000k" in page.inner_text('#dmsg'), page.inner_text('#dmsg')
     page.click('#dlgForm [data-close]')
 
-    # ---------- 5. Pre-start journeymen blocked for coaches
+    # ---------- 5. Pre-start journeymen blocked for coaches AND admins
     put(page, 'teams/short', {'name': 'Shorties', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'fans': 1, 'ownerId': 'u2'})
     put(page, 'matches/mf1', {'kind': 'friendly', 'home': 'short', 'away': 'foes', 'status': 'scheduled', 'createdAt': 50})
     go(page, 'pre-mf1'); page.wait_for_timeout(250)
-    if page.locator('[data-act=preJm]').count():
-        page.click('[data-act=preJm]'); page.wait_for_timeout(250)
-        assert 'once the league has started' in page.inner_text('#toast')
+    assert page.locator('[data-act=addJourney]').count() == 0, 'Pre-start journeymen button must be hidden before league starts'
+    assert 'Journeymen can only be added once the league has started' in page.inner_text('#app')
     assert len([v for v in store(page, 'players').values() if v['teamId'] == 'short']) == 0
 
-    # ---------- 6. Admin cannot re-activate a refunded player without enough treasury
+    # ---------- 6. Admin is ALSO hard-capped at <= 1000k TV during team building (hire, staff, apo, adv, ovr cost edit, checklist)
     as_user(page, 'own', True, 'team-' + tid)
+    # Remove one 50k Lineman so roster has 15/16 players and TV = 950k (with plenty of bonus treasury)
+    page.evaluate("window.claude.use('db').then(db=>db.doc('players/p9').delete())"); page.wait_for_timeout(150)
+    go(page, 'team-' + tid)
+    # Admin cannot hire a 75k Thrower (950 + 75 = 1025k > 1000k TV)
+    page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
+    fill(page, {'posKey': 'Human Thrower', 'name': 'Admin Over Cap'}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and "can't go above 1,000k" in page.inner_text('#dmsg'), page.inner_text('#dmsg')
+    page.click('#dlgForm [data-close]')
+    # Admin CAN buy 1 Re-roll (50k -> 1000k TV), then CANNOT buy a 2nd Re-roll or Apothecary past 1000k TV
+    page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
+    assert store(page, 'teams')[tid].get('rerolls', 0) == 1
+    if not page.locator('.ckl').evaluate('e=>e.open'):
+        page.click('.ckl summary'); page.wait_for_timeout(80)
+    assert 'Team value: 1,000k / 1,000k' in page.inner_text('.ckl'), page.inner_text('.ckl')
+    page.click('[data-act=staff][data-k=rerolls][data-d="1"]'); page.wait_for_timeout(250)
+    assert "can't go above 1,000k" in page.inner_text('#toast') and store(page, 'teams')[tid].get('rerolls', 0) == 1
+    page.click('[data-act=apoToggle]'); page.wait_for_timeout(250)
+    assert "can't go above 1,000k" in page.inner_text('#toast') and not store(page, 'teams')[tid].get('apothecary')
+    # Admin cannot add advancement past 1000k TV (even if attempting to zero out value)
+    go(page, 'player-' + ogre); page.click('[data-act=addAdv]'); page.wait_for_timeout(150)
+    fill(page, {'track': 'cp', 'skill': 'Guard', 'value': '0'}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and "can't go above 1,000k" in page.inner_text('#dmsg'), page.inner_text('#dmsg')
+    page.click('#dlgForm [data-close]')
+    # Admin cannot raise an existing player's cost via statOverride past 1000k TV
+    page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    page.check('#dlgForm [name=ovr]'); page.wait_for_timeout(80)
+    fill(page, {'cost': '200'}); submit(page); page.wait_for_timeout(200)
+    assert dlg(page) and "can't go above 1,000k" in page.inner_text('#dmsg'), page.inner_text('#dmsg')
+    page.click('#dlgForm [data-close]')
+    # Admin cannot re-activate a refunded player without enough treasury (and also blocked by 1000k TV cap)
     put(page, 'players/rel1', {'teamId': tid, 'num': 99, 'name': 'Rel Guy', 'pos': 'Ogre', 'posKey': 'Ogre', 'ma': 5, 'st': 5, 'ag': 4, 'pa': 5, 'av': 10, 'cost': 140, 'status': 'released', 'refunded': 140, 'paid': 140, 'adv': []})
     put(page, 'ledger/drain', {'teamId': tid, 'amount': -1300, 'note': 'Drain', 'date': '2026-12-01', 'at': 200})
     go(page, 'player-rel1'); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
     fill(page, {'status': 'active'}); submit(page); page.wait_for_timeout(200)
-    assert dlg(page) and 'treasury has' in page.inner_text('#dmsg'), page.inner_text('#dmsg')
+    assert dlg(page) and 'treasury has' in page.inner_text('#dmsg') and "can't go above 1,000k" in page.inner_text('#dmsg'), page.inner_text('#dmsg')
     page.click('#dlgForm [data-close]')
+    # Pre-start journeymen also hidden for admin
+    go(page, 'pre-mf1'); page.wait_for_timeout(200)
+    assert page.locator('[data-act=addJourney]').count() == 0
+    # Checklist flags a team seeded over 1000k TV
+    put(page, 'players/over1', {'teamId': tid, 'num': 98, 'name': 'Sneak', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'pri': 'G', 'sec': 'ASD', 'status': 'active', 'paid': 50, 'adv': []})
+    go(page, 'team-' + tid); page.wait_for_timeout(200)
+    assert '1,050k / 1,000k' in page.inner_text('.ckl') and 'to fix' in page.inner_text('.ckl'), page.inner_text('.ckl')
+
+    # ---------- 6b. Admin-only pre-start over-budget alert (TV + treasury + extra dedicated fans > starting treasury)
+    # Exact 1000k team (900k TV + 70k treasury + 3 extra DF [fans=4 -> 30k] = 1000k): NO admin alert
+    put(page, 'teams/auditok', {'name': 'Exact Budget', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'rerolls': 2, 'fans': 4, 'ownerId': 'u2'})
+    put(page, 'ledger/aok', {'teamId': 'auditok', 'amount': 70, 'note': 'Remaining', 'date': '2026-12-01', 'at': 1})
+    for i in range(11):
+        cost_i = 85 if i < 4 else (75 if i < 8 else (80 if i == 8 else 90))
+        put(page, f'players/ao{i}', {'teamId': 'auditok', 'num': i + 1, 'name': f'Ok{i+1}', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'pri': 'G', 'sec': 'ASD', 'status': 'active', 'paid': 50, 'adv': []})
+    # 11 * 50 = 550k players + 2 * 50 = 100k RR = 650k TV; set treasury = 320k + 30k extra DF = 1000k exact!
+    put(page, 'ledger/aok', {'teamId': 'auditok', 'amount': 320, 'note': 'Remaining', 'date': '2026-12-01', 'at': 1})
+    go(page, 'team-auditok'); page.wait_for_timeout(200)
+    assert page.locator('.ckl-alert').count() == 0, page.inner_text('.ckl')
+    # Now bump fans from 4 -> 6 (+20k extra DF -> 650 TV + 320 treasury + 50 extra DF = 1,020k, +20k over!):
+    # Admin MUST see the alert (checklist auto-opened) AND see it in Start the league; coach must NOT see it!
+    put(page, 'teams/auditok', {**store(page, 'teams')['auditok'], 'fans': 6})
+    go(page, 'team-auditok'); page.wait_for_timeout(200)
+    assert page.locator('.ckl-alert').count() == 1 and page.locator('.ckl').evaluate('e=>e.open') is True
+    al_txt = page.locator('.ckl-alert').inner_text()
+    assert 'Admin alert' in al_txt and '650k' in al_txt and '320k' in al_txt and '50k' in al_txt and '1,020k' in al_txt and '20k' in al_txt, al_txt
+    go(page, 'league'); page.click('[data-act=startLeague]'); page.wait_for_timeout(150)
+    assert 'Over starting budget by +20k' in page.inner_text('#dlgForm'), page.inner_text('#dlgForm')
+    page.click('#dlgForm [data-close]')
+    # Non-admin coach does NOT see the admin alert
+    as_user(page, 'u2', False, 'team-auditok')
+    assert page.locator('.ckl-alert').count() == 0 and 'Admin alert' not in page.inner_text('.ckl'), page.inner_text('.ckl')
 
     # ---------- 7. Once league starts, coach CAN grow above 1000k TV via advancements, and delAdv stays hidden for coaches
     put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': True})

@@ -258,8 +258,10 @@ with sync_playwright() as p:
             g = page.eval_on_selector_all('#app .tcard', 'cs=>cs.map(c=>{const r=c.querySelector(".rlab").getBoundingClientRect(),k=c.querySelector(".tcoach"),p=c.querySelector(".tpills").getBoundingClientRect(),b=c.getBoundingClientRect();return [k.innerText,k.getBoundingClientRect().top>=r.bottom-1,Math.round(b.bottom-p.bottom)]})')
             assert len(g) == 5 and all(x[0].startswith('Coach ') and x[1] for x in g) and len({x[2] for x in g}) == 1, g
         if h == 'leaders': assert 'Touchdowns' in text(page) and 'Season awards' not in text(page) and page.locator('#app .award').count() == 0   # awards taken out for now: the top lists show the same
-    # delete protections
+    # delete protections (delPlayer hidden before league starts, shown to admins after start)
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(100)
+    assert page.locator('[data-act=delPlayer]').count() == 0
+    page.evaluate("window.claude.use('db').then(db=>db.doc('league/main').set({...window.__store.get('league/main'),started:true}))"); page.wait_for_timeout(150)
     page.click('[data-act=delPlayer]'); page.wait_for_timeout(100)
     assert "Can't delete" in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
     # read-only after refused write

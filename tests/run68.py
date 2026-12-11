@@ -81,8 +81,10 @@ with sync_playwright() as p:
     pl = store(page, 'players')[griff]
     assert pl['posKey'] == 'Human Blitzer' and pl['pos'] == 'Human Blitzer' and pl['st'] == 4 and pl['statOverride'] is True, pl
 
-    # ---------- 3. Coach also has posKey locked during team building, and firing refunds full hire price (85k -> 1000k)
+    # ---------- 3. Coach also has posKey locked during team building, delPlayer is hidden pre-start for both admin & coach, and firing refunds full hire price (85k -> 1000k)
+    assert page.locator('[data-act=delPlayer]').count() == 0, 'delPlayer must be hidden for admin before league starts'
     as_user(page, 'u2', False, 'player-' + griff)
+    assert page.locator('[data-act=delPlayer]').count() == 0, 'delPlayer must be hidden for coach before league starts'
     page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
     assert page.locator('#dlgForm [name=posKey]').is_disabled()
     assert 'full 85k refund' in page.inner_text('#profLine'), page.inner_text('#profLine')
@@ -90,17 +92,58 @@ with sync_playwright() as p:
     page.click('[data-act=firePlayer]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
     assert griff not in store(page, 'players') and treasury(page, 'reds') == 1000, treasury(page, 'reds')
 
-    # ---------- 4. After league start: both admin and coach have posKey disabled, and no team-building refund hint shown
+    # ---------- 4. After league start: both admin and coach have posKey disabled, delPlayer shown ONLY to admins
     as_user(page, 'own', True, 'team-reds')
     page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
     fill(page, {'posKey': 'Human Lineman', 'name': 'Bob'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
     bob = [k for k, v in store(page, 'players').items() if v['name'] == 'Bob'][0]
     put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': True})
-    go(page, 'player-' + bob); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    go(page, 'player-' + bob)
+    assert page.locator('[data-act=delPlayer]').count() == 1, 'delPlayer should be visible to admin after league starts'
+    page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
     assert page.locator('#dlgForm [name=posKey]').is_disabled()
     assert "Position can't be changed after hiring." in page.inner_text('#profLine')
     assert 'full' not in page.inner_text('#profLine')
     page.click('#dlgForm [data-close]')
+    as_user(page, 'u2', False, 'player-' + bob)
+    assert page.locator('[data-act=delPlayer]').count() == 0, 'delPlayer must remain hidden for non-admin coach after league starts'
+
+    # ---------- 5. Legacy player with missing posKey (only pos='Human Lineman') stays locked & cannot morph into Ogre for free
+    put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1', 'started': False})
+    put(page, 'players/leg1', {'teamId': 'reds', 'num': 20, 'name': 'Old Lino', 'pos': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'pri': 'G', 'sec': 'ASD', 'status': 'active', 'paid': 50, 'adv': []})
+    as_user(page, 'u2', False, 'player-leg1')
+    page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=posKey]').is_disabled()
+    assert page.input_value('#dlgForm [name=posKey]') == 'Human Lineman'
+    assert not page.is_visible('#dlgForm [name=pos]')
+    page.evaluate("(()=>{const s=document.querySelector('#dlgForm [name=posKey]');s.disabled=false;s.value='Ogre'})()")
+    fill(page, {'name': 'Old Lino Renamed'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    leg1 = store(page, 'players')['leg1']
+    assert leg1['posKey'] == 'Human Lineman' and leg1['pos'] == 'Human Lineman' and leg1['cost'] == 50 and leg1['name'] == 'Old Lino Renamed', leg1
+
+    # ---------- 6. Legacy/renamed position NOT in RT.p stays locked (dropdown does not jump to RT.p[0]; coach cannot edit stats/cost)
+    put(page, 'players/leg2', {'teamId': 'reds', 'num': 21, 'name': 'Weird Pos', 'pos': 'Legacy Thrower', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 3, 'av': 9, 'cost': 75, 'skills': 'Pass', 'pri': 'GP', 'sec': 'AS', 'status': 'active', 'paid': 75, 'adv': []})
+    go(page, 'player-leg2'); page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert page.locator('#dlgForm [name=posKey]').is_disabled()
+    assert 'Legacy Thrower (locked)' in page.locator('#dlgForm [name=posKey] option:checked').inner_text()
+    assert not page.is_visible('#dlgForm [name=pos]')
+    assert not page.is_visible('#dlgForm [name=cost]') and not page.is_visible('#dlgForm [name=st]')
+    page.evaluate("(()=>{const s=document.querySelector('#dlgForm [name=posKey]');s.disabled=false;s.value='Ogre';document.querySelector('#dlgForm [name=cost]').value='0';document.querySelector('#dlgForm [name=st]').value='8'})()")
+    fill(page, {'name': 'Weird Pos II'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    leg2 = store(page, 'players')['leg2']
+    assert leg2['pos'] == 'Legacy Thrower' and leg2['posKey'] == '' and leg2['cost'] == 75 and leg2['st'] == 3 and leg2['name'] == 'Weird Pos II', leg2
+
+    # ---------- 7. Custom team player (no raceKey): position is locked & hidden even for admin
+    put(page, 'teams/cust', {'name': 'Customs', 'raceKey': '', 'race': 'Homebrew', 'rerollCost': 50, 'fans': 1, 'ownerId': 'own'})
+    put(page, 'players/cp1', {'teamId': 'cust', 'num': 1, 'name': 'Custom Guy', 'pos': 'Star Runner', 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 8, 'cost': 80, 'skills': '', 'pri': 'GA', 'sec': 'S', 'status': 'active', 'paid': 80, 'adv': []})
+    as_user(page, 'own', True, 'player-cp1')
+    page.click('[data-act=editPlayer]'); page.wait_for_timeout(150)
+    assert not page.is_visible('#dlgForm [name=pos]')
+    assert "can't be changed after hiring" in page.inner_text('#profLine')
+    page.evaluate("document.querySelector('#dlgForm [name=pos]').value='Super Ogre'")
+    fill(page, {'name': 'Custom Guy II'}); submit(page); assert not dlg(page), page.inner_text('#dmsg')
+    cp1 = store(page, 'players')['cp1']
+    assert cp1['pos'] == 'Star Runner' and cp1['name'] == 'Custom Guy II', cp1
 
     b.close()
 print('ERRORS', errors)

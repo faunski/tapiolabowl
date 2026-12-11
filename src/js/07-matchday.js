@@ -111,7 +111,7 @@ const pAt=x=>num(x.post?.at)||num(x.updatedAt);   // when a match result was rec
 const advMid=p=>derive().allPlayed.filter(x=>!x.archived&&(x.home===p.teamId||x.away===p.teamId)).sort((a,b)=>pAt(a)-pAt(b)).pop()?.id||'';   // the game an advancement comes after
 function jmSkills(jp){const sk=String(jp.sk||'');return /loner/i.test(sk)?sk:(sk?sk+', ':'')+'Loner (4+)'}
 async function addJourneymen(mid,s){   // free journeymen for one game, to reach 11 available players
-  if(!started()&&!isAdm())return toast('Journeymen can only be added once the league has started.');
+  if(!started())return toast('Journeymen can only be added once the league has started.');
   const m=M(mid),X=sideInfo(m,s);if(!X)return;if(!X.jm)return toast('This team already has 11 players available.');
   if(!X.jp)return toast("This roster has no lineman position to take journeymen from. Add players by hand on the team page.");
   const taken=roster(X.tid).map(p=>p.name),nums=new Set(roster(X.tid).filter(pActive).map(p=>int0(p.num))),ids=[];
@@ -122,9 +122,12 @@ async function addJourneymen(mid,s){   // free journeymen for one game, to reach
   logEv(`${tname(X.tid)}: ${ids.length} journeym${ids.length===1?'an':'en'} for ${tname(m.home)} v ${tname(m.away)}`,'#pre-'+mid);toast(`${ids.length} journeym${ids.length===1?'an':'en'} added for this game.`);
 }
 async function hireJourneyman(pid,{quiet=false}={}){   // keep a journeyman for good: pay their current value, Loner goes
-  const p=P(pid);if(!p||!p.journeyman)return;const cost=pValue(p),tm=T(p.teamId),RT=TEAMS[tm?.raceKey],def=RT&&RT.p.find(x=>x.n===p.posKey);
-  if(!isAdm()&&cost>teamMoney(tm).treasury){if(!quiet)toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);return false}
-  if(!started()&&!isAdm()&&teamMoney(tm).tv>startTr()){if(!quiet)toast(`During team building a team's value can't go above ${fmtK(startTr())}.`);return false}
+  const p0=P(pid);if(!p0||!p0.journeyman)return;
+  if(!started())await waitPreFlush(p0.teamId);
+  const p=P(pid);if(!p||!p.journeyman)return;
+  const cost=pValue(p),tm=T(p.teamId),RT=TEAMS[tm?.raceKey],def=RT&&RT.p.find(x=>x.n===p.posKey),tmNow=teamMoney(tm),cap=teamBuildCap(tm);
+  if(cost>tmNow.treasury){if(!quiet)toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);return false}
+  if(!started()&&tmNow.tv>cap){if(!quiet)toast(`During team building a team's value can't go above ${fmtK(cap)}.`);return false}
   const sk=def&&!/loner/i.test(def.sk||'')?String(p.skills||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^loner/i.test(x)).join(', '):p.skills;
   const o={...strip(p),journeyman:false,skills:sk,paid:cost,updatedAt:Date.now()};delete o.jmMatch;
   await put('players',pid,o);S.data.players.set(pid,{...o,id:pid});
@@ -197,7 +200,7 @@ function vPre(id){
     const jmRow=X.jm?`<div class="plr jm-need"><span class="pln">+${X.jm}</span><span class="plm"><b>${X.jm} Journeym${X.jm===1?'an':'en'} required</b><span class="plp">${X.jp?`${esc(X.jp.n)} · free for this game · Loner (4+)`:'Add players to reach 11 fit'}</span></span></div>`:'';
     return `<section class="card"><div class="row between"><h3>${tl(X.tid,28)}</h3><span class="pill">${s==='h'?'Home':'Away'}</span></div>
     <div class="hero" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))"><div class="tile"><div class="v">${fmtK(X.ctv)}</div><div class="k">Current team value${X.jm?' incl. journeymen':''}</div></div><div class="tile"><div class="v">${X.avail.length}</div><div class="k">Players available</div></div><div class="tile"><div class="v">${fmtK(X.$m.treasury)}</div><div class="k">${COIN}Treasury</div></div></div>
-    ${X.jm?`<div class="note small row between" style="margin-top:12px"><span>Needs <b>${X.jm} journeym${X.jm===1?'an':'en'}</b> to reach 11 players${X.jp?` (${esc(X.jp.n)}, free for this game, with Loner (4+))`:''}. They count towards current team value.</span>${ed&&X.jp?`<button class="btn sm pri" data-act="addJourney" data-id="${esc(id)}" data-k="${s}">Add ${X.jm} journeym${X.jm===1?'an':'en'}</button>`:''}</div>`:''}
+    ${X.jm?`<div class="note small row between" style="margin-top:12px"><span>Needs <b>${X.jm} journeym${X.jm===1?'an':'en'}</b> to reach 11 players${X.jp?` (${esc(X.jp.n)}, free for this game, with Loner (4+))`:''}. ${started()?'They count towards current team value.':'Journeymen can only be added once the league has started.'}</span>${ed&&X.jp&&started()?`<button class="btn sm pri" data-act="addJourney" data-id="${esc(id)}" data-k="${s}">Add ${X.jm} journeym${X.jm===1?'an':'en'}</button>`:''}</div>`:''}
     <div class="row between" style="margin:16px 0 6px"><h4 style="margin:0">Fans</h4>${ed&&!d3?'<span class="pill gold">Roll before kick-off</span>':''}</div>
     <div class="row">${ed?`<span class="small">Dedicated fans <b>${X.df}</b> + D3</span><select id="pre-d3${s}" data-pre="d3${S_}" style="width:auto"${d3Dis} aria-label="D3 result"><option value="">D3…</option>${[1,2,3].map(v=>`<option${d3===v?' selected':''}>${v}</option>`).join('')}</select>${!d3Locked?`<button class="btn sm" data-act="preRoll" data-id="${esc(id)}" data-k="d3${S_}">Roll D3</button>`:''}<span class="small">Fan factor: <b>${ff??'—'}</b></span>${adm&&lk?`<button class="btn sm ghost" data-act="preReset" data-id="${esc(id)}" data-k="d3${S_}" title="Admins only: clear this roll">Reset</button>`:''}`:`<span class="small">Dedicated fans <b>${X.df}</b> · D3: <span class="ro-val">${d3||'Waiting…'}</span> · Fan factor: <b>${ff??'—'}</b></span>`}</div>
     <h4 style="margin:16px 0 6px">Inducements</h4>
@@ -1631,7 +1634,7 @@ function liveBanner(){
   const lfxLv=[...S.lfx.values()].filter(lfxLive);
   if(!lv.length&&!lfxLv.length)return '';
   const row=m=>{const lfx=isLfx(m),H=mSide(m,'h'),A=mSide(m,'a'),L=m.live||{},hs=lfx?int0(m.hs):int0(L.hs),as=lfx?int0(m.as):int0(L.as);
-    return `<a class="livebar" href="#${lfx?'lfx':'live'}-${esc(m.id)}" title="${esc(H.name)} v ${esc(A.name)}"><span class="livepill">Live</span>${m.pre?.weather?wxIcon(m.pre.weather,30):''}<span class="lt"><b class="row" style="gap:6px;flex-wrap:nowrap">${H.crest(24)}${tDisp(H.name,{max:18,tight:12})} ${hs} – ${as} ${tDisp(A.name,{max:18,tight:12})}${A.crest(24)}</b><span class="mute small">${int0(L.half)===2?'2nd half':'1st half'}${L.last?' · '+esc(L.last):''}</span></span><span class="btn sm">Watch</span></a>`};
+    return `<a class="livebar" href="#${lfx?'lfx':'live'}-${esc(m.id)}" title="${esc(H.name)} v ${esc(A.name)}"><span class="livepill">Live</span>${m.pre?.weather?wxIcon(m.pre.weather,30):''}<span class="lt"><b class="row" style="gap:6px;flex-wrap:nowrap">${H.crest(24)}${tDisp(H.name)}<span style="white-space:nowrap">${hs} – ${as}</span>${tDisp(A.name)}${A.crest(24)}</b><span class="mute small">${int0(L.half)===2?'2nd half':'1st half'}${L.last?' · '+esc(L.last):''}</span></span><span class="btn sm">Watch</span></a>`};
   return [...lv,...lfxLv].map(row).join('');
 }
 
@@ -1642,13 +1645,13 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,standToggle:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,standToggle:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,editMember:()=>isAdm(),resetCoachPw:()=>isAdm(),copyEmail:()=>isAdm(),logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
   editTeam:id=>canTeam(id),addPlayer:id=>canTeam(id),addPlayerPos:id=>canTeam(id),addLedger:()=>isAdm(),staff:id=>canTeam(id),delInd:()=>isAdm(),clearInd:id=>canTeam(id),
   delLedger:()=>isAdm(),clearLedger:()=>isAdm(),dbTeams:()=>isAdm(),dbPlayers:()=>isAdm(),
-  editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:()=>isAdm(),delPlayer:id=>canTeam(P(id)?.teamId),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:()=>isAdm(),addInj:()=>isAdm(),delEv:()=>isAdm(),delInj:()=>isAdm(),
+  editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:()=>isAdm(),delPlayer:()=>isAdm()&&started(),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:()=>isAdm(),addInj:()=>isAdm(),delEv:()=>isAdm(),delInj:()=>isAdm(),
   report:id=>canMatch(S.data.matches.get(id)),unplay:id=>canMatch(S.data.matches.get(id)),
   lAdd:id=>canList(draftOf(id)),lVariant:id=>canList(draftOf(id)),varHelp:()=>true,lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lStaff:id=>canList(draftOf(id)),lInd:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
 };
@@ -1704,7 +1707,7 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
   async delMatch(id){if(!await confirmDlg('Delete match','Delete this match for good? Any stats, injuries and winnings recorded on it go with it.','Delete'))return;try{const m=S.data.matches.get(id);await del('matches',id);
     if(m&&m.status==='played')for(const [tid,wk] of [[m.home,'winH'],[m.away,'winA']]){const t=T(tid);if(t&&Array.isArray(t.ledgerSince?.mids)&&t.ledgerSince.mids.includes(id)){const mids=t.ledgerSince.mids.filter(x=>x!==id);await saveTeam(t,{ledgerSince:mids.length?{...t.ledgerSince,mids}:null});if(num(m[wk]))await put('ledger',uid(),{teamId:t.id,amount:-num(m[wk]),note:'Match winnings removed (match deleted)',date:today(),at:Date.now()})}}
     closeDlg();location.hash='#fixtures';toast('Match deleted.')}catch(e){closeDlg();fail(e)}},
-  async delPlayer(id){const p=P(id);if(!p||delBusy.has(id))return;const used=[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
+  async delPlayer(id){if(!isAdm()||!started())return;const p=P(id);if(!p||delBusy.has(id))return;const used=[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
     if(used){openDlg('Can\'t delete this player',`<p>${esc(p.name)} appears in match reports, so deleting them would change past results. Set their status to Retired or Released instead (Edit player).</p>`,{submit:''});return}
     const back=!started()&&(p.status||'active')==='active'?paidFor(p):0;
     if(!await confirmDlg('Delete player','Delete '+p.name+'? Use this only for players added by mistake. '+(back?fmtK(back)+' (the hire price) goes back to the treasury.':started()?(isAdm()?'The league has started, so no money comes back; add a treasury entry if the hire was a mistake.':'The league has started, so no money comes back; ask an admin to adjust the treasury if the hire was a mistake.'):'Nothing was paid for this player, so nothing goes back.'),'Delete'))return;
@@ -1789,6 +1792,9 @@ const ACT={hireJm:id=>hireJourneyman(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...RO
     const txt=lines.join('\n');try{await navigator.clipboard.writeText(txt);toast('Roster copied.')}catch{openDlg('Roster',`<textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
   delAccount:()=>delAccountFlow().catch(e=>{closeDlg();fail(e)}),
   delMember:id=>delMemberFlow(id).catch(e=>{closeDlg();fail(e)}),
+  editMember:id=>editMemberForm(id),
+  resetCoachPw:id=>resetCoachPwFlow(id),
+  copyEmail:id=>copyCoachEmail(id),
   logo:id=>logoForm(id),
   teamPhotos:id=>teamPhotosForm(id),
   playerPhoto:id=>playerPhotoForm(id),
@@ -1828,6 +1834,16 @@ document.addEventListener('input',e=>{if(e.target.id==='rulesSearch'&&typeof BBR
 
 /* ---------- boot ---------- */
 
+let memberMetaOff=null;
+function syncMemberMetaSub(){
+  if(!S.db)return;
+  if(isAdm()){
+    if(!memberMetaOff){
+      try{memberMetaOff=S.db.collection('memberMeta').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}S.memberMeta=m;schedule()},()=>{memberMetaOff=null})}
+      catch{memberMetaOff=null}
+    }
+  }else if(memberMetaOff){try{memberMetaOff()}catch{}memberMetaOff=null;S.memberMeta=new Map()}
+}
 render();
 (async()=>{
   const timer=setTimeout(()=>{S.slow=true;schedule()},10000);
@@ -1843,7 +1859,7 @@ render();
       if(c==='matches'){const lf=new Map();for(const [k,v] of m)if(v.kind==='lists'){lf.set(k,v);m.delete(k)}S.lfx=lf}   // team-list friendlies stay out of the league's matches
       S.data[c]=m;S.ready.add(c);ver++;
       if(!snap.metadata?.fromCache&&S.ready.size===COLS.length&&!gotAll){gotAll=true;clearTimeout(timer);S.slow=false}
-      if(S.ready.size===COLS.length)syncPreBufTimers();
+      if(S.ready.size===COLS.length){syncPreBufTimers();syncMemberMetaSub();syncMyMeta()}
       schedule();
     },err=>{console.error(c,err);S.ready.add(c);if(err&&err.code==='revoked'){S.ro=true}clearTimeout(timer);schedule()});
   }

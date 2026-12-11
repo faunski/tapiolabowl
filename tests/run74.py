@@ -1,4 +1,4 @@
-# Team name acronym consolidation: capital-letter acronyms for long multi-word team names in tight/alignment-sensitive slots.
+# Team name acronyms: apply capital-letter acronyms ONLY when full names would actually clip, overflow, or wrap/misalign.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -45,13 +45,14 @@ with sync_playwright() as p:
         got = page.evaluate('n => teamAcronym(n)', nm)
         assert got == exp, f'teamAcronym({nm!r}) = {got!r}, expected {exp!r}'
 
-    # Seed league with long multi-word, medium multi-word, single-word, and short team names
+    # Seed league with long multi-word, medium multi-word, extreme-length multi-word, single-word, and short team names
     put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
     put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'S1', 'started': True})
     put(page, 'teams/tlong', {'name': 'Order of the Golden Fleece', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'fans': 2, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
     put(page, 'teams/tmed', {'name': 'The Reikland Reavers', 'raceKey': 'orc', 'race': 'Orc', 'rerollCost': 60, 'fans': 1, 'ownerId': 'own', 'c1': '#2244aa', 'c2': '#ffffff'})
-    put(page, 'teams/tone', {'name': 'Supercalifragilistic', 'raceKey': 'skaven', 'race': 'Skaven', 'rerollCost': 50, 'fans': 1, 'c1': '#227744', 'c2': '#ffffff'})
-    put(page, 'teams/tshort', {'name': 'Reds', 'raceKey': 'dwarf', 'race': 'Dwarf', 'rerollCost': 50, 'fans': 1, 'c1': '#882222', 'c2': '#ffffff'})
+    put(page, 'teams/thuge', {'name': 'The Very Long Legendary Championship Team of Great Glory', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'fans': 1, 'ownerId': 'own', 'c1': '#552288', 'c2': '#ffffff'})
+    put(page, 'teams/tone', {'name': 'Supercalifragilistic', 'raceKey': 'skaven', 'race': 'Skaven', 'rerollCost': 50, 'fans': 1, 'ownerId': 'own', 'c1': '#227744', 'c2': '#ffffff'})
+    put(page, 'teams/tshort', {'name': 'Bad Moon', 'raceKey': 'dwarf', 'race': 'Dwarf', 'rerollCost': 50, 'fans': 1, 'ownerId': 'own', 'c1': '#882222', 'c2': '#ffffff'})
 
     # Matches: played (for latest result, round summary, standings, H2H, timeline), upcoming (for hero Next, calendar, sidebar), live
     put(page, 'matches/mplay', {'kind': 'league', 'round': 1, 'home': 'tlong', 'away': 'tmed', 'status': 'played', 'hs': 2, 'as': 1, 'hcas': 1, 'acas': 0, 'date': '2026-12-01', 'createdAt': 10})
@@ -60,33 +61,42 @@ with sync_playwright() as p:
     put(page, 'matches/mlive', {'kind': 'league', 'round': 2, 'home': 'tlong', 'away': 'tmed', 'status': 'scheduled', 'phase': 'live', 'live': {'on': True, 'half': 1, 'turnH': 2, 'turnA': 1, 'active': 'h', 'hs': 1, 'as': 0}, 'date': '2026-12-10', 'createdAt': 15})
     put(page, 'brackets/b1', {'name': 'Cup', 'seeds': ['tlong', 'tmed', 'tone', 'tshort'], 'createdAt': 30})
 
-    # 2. Desktop (1280px) checks on #home
+    # 2. Desktop (1280px) checks on #home: names that fit cleanly MUST stay full (no unnecessary acronyms)
     as_user(page, 'own', True, 'home')
     hn = page.inner_text('.heronext')
-    assert 'OGF' in hn and 'Order of the Golden Fleece' not in hn, hn
-    assert page.locator('.heronext .tacr').first.get_attribute('title') == 'Order of the Golden Fleece'
-    # In desktop .big.mhead.hres (wide), tlong (26 > 24) becomes OGF, tmed (20 <= 24) stays full 'The Reikland Reavers'
+    assert 'Order of the Golden Fleece' in hn and 'The Reikland Reavers' in hn and 'OGF' not in hn, hn
+    lb = page.inner_text('.livebar')
+    assert 'Order of the Golden Fleece' in lb and 'The Reikland Reavers' in lb and 'OGF' not in lb, lb
     mh_h = page.inner_text('.big.mhead.hres .mh .tnn')
     mh_a = page.inner_text('.big.mhead.hres .ma .tnn')
-    assert 'OGF' in mh_h and 'Order of the Golden Fleece' not in mh_h, mh_h
-    assert 'The Reikland Reavers' in mh_a, mh_a
-    # Standings compact on desktop: tlong (26 > 22) -> OGF, tmed (20 <= 22) -> full, single-word tone stays full
+    assert 'Order of the Golden Fleece' in mh_h and 'OGF' not in mh_h, mh_h
+    assert 'The Reikland Reavers' in mh_a and 'TRR' not in mh_a, mh_a
+    rs = page.inner_text('.rsres')
+    assert 'Order of the Golden Fleece' in rs and 'The Reikland Reavers' in rs, rs
+    # Standings compact on desktop: normal names stay full; only the extreme 56-char name that would misalign/stack collapses to TVLLCT
     st_txt = page.inner_text('.stand-tbl')
-    assert 'OGF' in st_txt and 'The Reikland Reavers' in st_txt and 'Supercalifragilistic' in st_txt, st_txt
+    assert 'Order of the Golden Fleece' in st_txt and 'The Reikland Reavers' in st_txt and 'Supercalifragilistic' in st_txt and 'Bad Moon' in st_txt, st_txt
+    assert 'TVLLCT' in st_txt and 'The Very Long Legendary Championship Team of Great Glory' not in st_txt, st_txt
+    assert page.locator('.stand-tbl .tname-fit.is-acr').first.get_attribute('title') == 'The Very Long Legendary Championship Team of Great Glory'
+    # Non-collapsed names should not carry redundant title attributes
+    assert page.locator('.heronext .tname-fit:not(.is-acr)').first.get_attribute('title') is None
 
-    # 3. Wide desktop (1800px): right sidebar Calendar & Your upcoming matches consolidate both tlong & tmed!
+    # 3. Wide desktop (1800px): center stays full, narrow right sidebar Calendar & Your upcoming matches collapse to prevent wrapping/misalignment
     page.set_viewport_size({'width': 1800, 'height': 960}); page.wait_for_timeout(250)
     cal_edge = page.inner_text('#calSide .cal.edge')
     assert 'OGF' in cal_edge and 'TRR' in cal_edge and 'Order of the Golden Fleece' not in cal_edge and 'The Reikland Reavers' not in cal_edge, cal_edge
     smine = page.inner_text('#calSide .smine')
     assert 'OGF' in smine and 'TRR' in smine and 'Order of the Golden Fleece' not in smine, smine
+    assert 'Order of the Golden Fleece' in page.inner_text('.heronext')
 
-    # 4. Playoff bracket (#playoffs): narrow cells consolidate both tlong & tmed (> 16), keep single-word tone intact
+    # 4. Playoff bracket (#playoffs) & match page (#match-mplay) on desktop (1280px): fit cleanly so full names stay visible
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(100)
     go(page, 'playoffs')
     br_txt = page.inner_text('.bracket')
-    assert 'OGF' in br_txt and 'TRR' in br_txt and 'Order of the Golden Fleece' not in br_txt and 'The Reikland Reavers' not in br_txt, br_txt
-    assert 'Supercalifragilistic' in br_txt and 'Reds' in br_txt, br_txt
+    assert 'Order of the Golden Fleece' in br_txt and 'The Reikland Reavers' in br_txt and 'Supercalifragilistic' in br_txt and 'Bad Moon' in br_txt, br_txt
+    go(page, 'match-mplay')
+    leg_txt = page.inner_text('.mtl-leg')
+    assert 'Order of the Golden Fleece' in leg_txt and 'The Reikland Reavers' in leg_txt, leg_txt
 
     # 5. Team page (#team-tlong) and Teams directory (#teams) ALWAYS keep the full team name!
     go(page, 'team-tlong')
@@ -94,20 +104,21 @@ with sync_playwright() as p:
     go(page, 'teams')
     assert 'Order of the Golden Fleece' in page.inner_text('#app') and 'The Reikland Reavers' in page.inner_text('#app')
 
-    # 6. Match page (#match-mplay): timeline legend consolidates both (> 18), H2H & scoreboard stay balanced
-    go(page, 'match-mplay')
-    leg_txt = page.inner_text('.mtl-leg')
-    assert 'OGF' in leg_txt and 'TRR' in leg_txt and 'Order of the Golden Fleece' not in leg_txt, leg_txt
-
-    # 7. Mobile (390px): medium multi-word 'The Reikland Reavers' automatically swaps to TRR in .fx, .big.mhead, .stand-tbl, .heronext, and .lv-mtabs!
+    # 6. Mobile (390px): zero horizontal overflow; acronyms activate ONLY in slots where full names clip/wrap/misalign
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(150)
-    for h in ['home', 'fixtures', 'standings', 'match-mplay', 'live-mlive']:
+    for h in ['home', 'fixtures', 'standings', 'playoffs', 'match-mplay', 'live-mlive']:
         go(page, h)
         assert page.evaluate('document.documentElement.scrollWidth') <= 391, f'{h} overflowed at 390px'
     go(page, 'home')
-    assert 'TRR' in page.inner_text('.heronext') and 'The Reikland Reavers' not in page.inner_text('.heronext'), page.inner_text('.heronext')
-    assert 'TRR' in page.inner_text('.big.mhead.hres .ma .tnn') and 'The Reikland Reavers' not in page.inner_text('.big.mhead.hres .ma .tnn'), page.inner_text('.big.mhead.hres .ma .tnn')
-    assert 'TRR' in page.inner_text('.stand-tbl') and 'The Reikland Reavers' not in page.inner_text('.stand-tbl'), page.inner_text('.stand-tbl')
+    assert 'OGF' in page.inner_text('.heronext') and 'TRR' in page.inner_text('.heronext'), page.inner_text('.heronext')
+    assert page.locator('.heronext .tname-fit.is-acr').first.get_attribute('title') == 'Order of the Golden Fleece'
+    assert 'OGF' in page.inner_text('.livebar') and 'TRR' in page.inner_text('.livebar'), page.inner_text('.livebar')
+    assert 'OGF' in page.inner_text('.big.mhead.hres .mh .tnn') and 'TRR' in page.inner_text('.big.mhead.hres .ma .tnn'), page.inner_text('.big.mhead.hres')
+    assert 'OGF' in page.inner_text('.rsres') and 'TRR' in page.inner_text('.rsres'), page.inner_text('.rsres')
+    assert 'TVLLCT' in page.inner_text('.stand-tbl') and 'Bad Moon' in page.inner_text('.stand-tbl'), page.inner_text('.stand-tbl')
+    go(page, 'playoffs')
+    mob_br = page.inner_text('.bracket')
+    assert 'OGF' in mob_br and 'TRR' in mob_br and 'Bad Moon' in mob_br and 'Supercalifragilistic' in mob_br, mob_br
     go(page, 'live-mlive')
     mt_txt = page.inner_text('.lv-mtabs')
     assert 'OGF' in mt_txt and 'TRR' in mt_txt and 'The Reikland Reavers' not in mt_txt, mt_txt

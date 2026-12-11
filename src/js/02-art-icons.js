@@ -302,8 +302,8 @@ function raceFormTag(id){
   return `<span class="trace fx-meta">${r?`<span class="tr-r">(${esc(r)})</span>`:''}${stat}</span>`;
 }
 function mLabel(m){if(m.archived)return esc(m.archived)+' · '+mLabel({...m,archived:''});const k=kindOf(m);if(k==='league')return m.round?'Round '+esc(m.round):'League';if(k==='playoff')return 'Playoff'+(m.roundLabel?' · '+esc(m.roundLabel):'');return 'Friendly'}
-/* the match type written small at the bottom left of match banners and rows (League – Round 3, Friendly, Playoff – Final, Team-list friendly); it replaces the type in the middle line */
-const mkText=m=>{if(m.kind==='lists')return 'Team-list friendly';const k=kindOf(m);if(k==='league')return 'League'+(m.round?' – Round '+m.round:'');if(k==='playoff')return 'Playoff'+(m.roundLabel?' – '+m.roundLabel:'');return 'Friendly'};
+/* the match type written small at the bottom left of match banners and rows (League – Round 3, Friendly, Playoff – Final, Team list one-off); it replaces the type in the middle line */
+const mkText=m=>{if(m.kind==='lists')return 'Team list one-off';const k=kindOf(m);if(k==='league')return 'League'+(m.round?' – Round '+m.round:'');if(k==='playoff')return 'Playoff'+(m.roundLabel?' – '+m.roundLabel:'');return 'Friendly'};
 const mkTag=m=>`<span class="mktag">${esc(mkText(m))}</span>`;
 const roundMk=ms=>{const ks=new Set(ms.map(m=>m.kind==='lists'?'lists':kindOf(m)));return ks.size===1?` data-mk="${[...ks][0]}"`:''};
 const _fxi=b=>`<svg class="fx-ico" viewBox="0 0 16 16" aria-hidden="true">${b}</svg>`;
