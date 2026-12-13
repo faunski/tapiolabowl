@@ -4,13 +4,13 @@
    COLOUR and TYPE: warm parchment or deep forest-iron ground, pitch-green accent, blood red for danger, burnished brass/gold for trophies; Saira Condensed + Barlow.
    LAYOUT: slim bar with brand, tabs and profile; one view at a time, max 1240px; tables scroll on phones. */
 :root{color-scheme:light dark;
---bg:light-dark(#efe9dc,#0c120e);--card:light-dark(#faf7f0,#151e18);--ink:light-dark(#1a1e18,#efeae0);
---mute:light-dark(#5c5b4f,#9ea799);--line:light-dark(#d8ceb7,#2c3b30);--soft:light-dark(#ede6d6,#1d2921);
---pitch:#1b5a35;--pitch2:#21673e;--chalk:#f5f2e8;--acc:light-dark(#1b5a35,#47c07e);--red:light-dark(#a4161a,#ff6468);--gold:light-dark(#9e700c,#e2b342);--brass:light-dark(#b88a30,#c89c40);
---win:light-dark(#1d7a45,#4fd08a);--draw:light-dark(#8a7426,#d7c46a);--loss:light-dark(#a4161a,#ff6468);
---shad:light-dark(rgba(44,32,12,.07),rgba(0,0,0,.32));--hi:light-dark(rgba(255,255,255,.76),rgba(255,244,214,.09));
---glass:color-mix(in srgb,var(--card) 52%,transparent);--glass-hi:color-mix(in srgb,var(--card) 68%,transparent);--glass-soft:color-mix(in srgb,var(--soft) 56%,transparent);--glass-bd:color-mix(in srgb,var(--line) 76%,transparent);
---parch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+--bg:light-dark(#f2efe8,#0b0d11);--card:light-dark(#fcfaf5,#13171d);--ink:light-dark(#181c20,#f0f3f7);
+--mute:light-dark(#5b6068,#8c96a6);--line:light-dark(#dcd5c5,#252c37);--soft:light-dark(#eae5d9,#1b2028);
+--pitch:#1d6f45;--pitch2:#238252;--chalk:#f5f2e8;--acc:light-dark(#1b6b42,#3fc785);--red:light-dark(#b31d22,#f25c66);--gold:light-dark(#9e700c,#e5b94c);--brass:light-dark(#b58932,#c49a45);
+--win:light-dark(#1b7a47,#3fc785);--draw:light-dark(#8a7426,#d9be63);--loss:light-dark(#b31d22,#f25c66);
+--shad:light-dark(rgba(20,24,30,.06),rgba(0,0,0,.44));--hi:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.045));
+--glass:light-dark(rgba(252,250,245,.96),#13171d);--glass-hi:light-dark(rgba(255,253,249,.98),#1a1f28);--glass-soft:light-dark(rgba(234,229,217,.75),#1a1f27);--glass-bd:light-dark(rgba(210,203,188,.85),rgba(255,255,255,.08));
+--parch:none}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -100,7 +100,7 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .mybtn{gap:6px}.mybtn svg{flex:none}@media(max-width:480px){.mybtn .nm{display:none}.mybtn{padding:0 7px}}
 .side{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(320px,86vw);overflow-y:auto;background:var(--card);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.3);padding:14px 14px 28px;transform:translateX(-105%);transition:transform .26s cubic-bezier(.22,1,.36,1),visibility .26s;visibility:hidden}
 .side.open{transform:none;visibility:visible}
-.sideback{position:fixed;inset:0;z-index:39;background:rgba(5,15,10,.45);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s}
+.sideback{position:fixed;inset:0;z-index:39;background:rgba(5,7,11,.58);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s}
 .sideback.open{opacity:1;visibility:visible;pointer-events:auto}
 .side .sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .side h3{font-size:17px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
