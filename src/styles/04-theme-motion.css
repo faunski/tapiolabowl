@@ -772,4 +772,90 @@ a.skl:hover,a.skl:focus-visible{text-decoration:none;border-bottom-color:transpa
 .abbr{text-decoration:none;border-bottom:1px dotted color-mix(in srgb,currentColor 44%,transparent)}
 a .abbr,.pill.abbr{border-bottom:0}
 
+/* ---------- Midnight Stadium Broadcast: visual depth, team-color lighting & hierarchy ---------- */
+:root{
+  --s-card:var(--card);
+  --s-gold:linear-gradient(180deg,color-mix(in srgb,var(--gold) 6%,var(--card)),var(--card));
+  --s-pitch:linear-gradient(180deg,color-mix(in srgb,var(--acc) 6%,var(--card)),var(--card));
+  --s-blood:linear-gradient(180deg,color-mix(in srgb,var(--red) 6%,var(--card)),var(--card));
+  --s-news:var(--card);
+  --s-thead:color-mix(in srgb,var(--soft) 85%,var(--card));
+  --s-zebra:rgba(0,0,0,.018);
+  --s-rk1:rgba(212,160,23,.08);
+  --s-thrank:var(--soft);
+  --s-ticker:var(--card);
+  --s-rsh:var(--soft);
+  --s-cdhas:var(--soft);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --s-card:linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-gold:radial-gradient(ellipse 85% 95px at 50% 0%,rgba(245,190,65,.13),transparent 75%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-pitch:radial-gradient(ellipse 85% 95px at 50% 0%,rgba(52,211,153,.13),transparent 75%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-blood:radial-gradient(ellipse 85% 95px at 50% 0%,rgba(251,90,104,.13),transparent 75%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-news:radial-gradient(ellipse 70% 85px at 14% 0%,rgba(251,90,104,.10),transparent 72%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-thead:linear-gradient(180deg,#1c263d 0%,#141b2c 100%);
+  --s-zebra:rgba(170,200,255,.026);
+  --s-rk1:linear-gradient(90deg,rgba(245,190,65,.12) 0%,rgba(245,190,65,.025) 58%,transparent 100%);
+  --s-thrank:linear-gradient(180deg,#1e2840,#141b2c);
+  --s-ticker:linear-gradient(180deg,#161f33 0%,#101522 100%);
+  --s-rsh:#172034;
+  --s-cdhas:#182236;
+}}
+:root[data-theme=dark]{
+  --s-card:linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-gold:radial-gradient(ellipse 85% 95px at 50% 0%,rgba(245,190,65,.13),transparent 75%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-pitch:radial-gradient(ellipse 85% 95px at 50% 0%,rgba(52,211,153,.13),transparent 75%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-blood:radial-gradient(ellipse 85% 95px at 50% 0%,rgba(251,90,104,.13),transparent 75%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-news:radial-gradient(ellipse 70% 85px at 14% 0%,rgba(251,90,104,.10),transparent 72%),linear-gradient(180deg,#161e30 0%,#101522 100%);
+  --s-thead:linear-gradient(180deg,#1c263d 0%,#141b2c 100%);
+  --s-zebra:rgba(170,200,255,.026);
+  --s-rk1:linear-gradient(90deg,rgba(245,190,65,.12) 0%,rgba(245,190,65,.025) 58%,transparent 100%);
+  --s-thrank:linear-gradient(180deg,#1e2840,#141b2c);
+  --s-ticker:linear-gradient(180deg,#161f33 0%,#101522 100%);
+  --s-rsh:#172034;
+  --s-cdhas:#182236;
+}
+/* 1. Top-lit dimensional card surfaces & colored crown glows */
+.card:not(.flat):not(.pnote):not(.lcol):not(.sheet),.card.sheet,.card.lcol,.rhead,.side .sbox,.calside .sbox{background:var(--s-card);box-shadow:0 6px 22px var(--shad),inset 0 1px 0 var(--hi)}
+.card.gold-top,.card.lcol.gold-top{background:var(--s-gold)}
+.card.pitch-top,.card.lcol.pitch-top{background:var(--s-pitch)}
+.card.blood,.card.lcol.blood,.card.sheet.blood{background:var(--s-blood)}
+.ncard{background:var(--s-news);box-shadow:0 6px 22px var(--shad),inset 0 1px 0 var(--hi)}
+/* 2. Dual-team stadium lighting on scoreboards & fixture rows (--hc left, --ac right) */
+.big.mhead:not(.night){background:radial-gradient(ellipse 42% 130% at 0% 50%,color-mix(in srgb,var(--hc,#60a5fa) 24%,transparent),transparent 72%),radial-gradient(ellipse 42% 130% at 100% 50%,color-mix(in srgb,var(--ac,#34d399) 24%,transparent),transparent 72%),linear-gradient(165deg,color-mix(in srgb,var(--ma) 13%,#151d30) 0%,#101522 58%,color-mix(in srgb,var(--ma) 7%,#0f1422) 100%);box-shadow:0 12px 32px rgba(0,0,0,.46),inset 0 1px 0 rgba(210,230,255,.10)}
+.big.mhead .dsc:not(.none){box-shadow:inset 0 2px 8px rgba(0,0,0,.62),0 2px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(210,230,255,.08)}
+.round .fx::before{opacity:.72;background:radial-gradient(ellipse 40% 115% at 0% 50%,color-mix(in srgb,var(--hc,var(--ma)) 20%,transparent),transparent 74%),radial-gradient(ellipse 40% 115% at 100% 50%,color-mix(in srgb,var(--ac,var(--ma)) 20%,transparent),transparent 74%)}
+.round .fx:hover::before{opacity:1;background:radial-gradient(ellipse 44% 120% at 0% 50%,color-mix(in srgb,var(--hc,var(--ma)) 30%,transparent),transparent 74%),radial-gradient(ellipse 44% 120% at 100% 50%,color-mix(in srgb,var(--ac,var(--ma)) 30%,transparent),transparent 74%)}
+.round .fx .score.tbd,.big.mhead .sc.tbd{letter-spacing:.06em;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 8px rgba(0,0,0,.24)}
+/* 3. Team cards & Team header: bold kit-color stadium aura */
+.tcard{background:radial-gradient(ellipse 85% 95% at 14% 22%,color-mix(in srgb,var(--pri) 26%,transparent),transparent 64%),var(--s-card);box-shadow:0 6px 22px var(--shad),inset 0 1px 0 var(--hi)}
+.tcard .band{height:7px}
+.tcard:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--pri,var(--acc)) 64%,var(--line));box-shadow:0 14px 32px rgba(0,0,0,.48),0 0 24px color-mix(in srgb,var(--pri,var(--acc)) 18%,transparent),inset 0 1px 0 color-mix(in srgb,var(--pri,var(--acc)) 36%,var(--hi))}
+.teamhead{border-left-width:6px;background:radial-gradient(ellipse 52% 150% at 6% 50%,color-mix(in srgb,var(--pri) 28%,transparent),transparent 68%),linear-gradient(125deg,var(--card) 48%,color-mix(in srgb,var(--pri) 16%,var(--card)));box-shadow:0 10px 30px var(--shad),inset 0 1px 0 var(--hi)}
+.thrank{background:var(--s-thrank);border:1px solid var(--glass-bd);box-shadow:0 4px 14px rgba(0,0,0,.24),inset 0 1px 0 var(--hi)}
+.thrank b{color:light-dark(var(--ink),#f6d57a)}
+/* 4. Broadcast KPI ticker strip: crisp tinted mini-icons & illuminated stats */
+.hero.ticker,.pstats.ticker{background:var(--s-ticker);box-shadow:0 6px 22px var(--shad),inset 0 1px 0 var(--hi)}
+.hero.ticker .tile{padding:15px 16px 14px}
+.hero.ticker .tile .tico{display:grid;top:12px;right:12px;width:26px;height:26px;border-radius:8px;opacity:.9}
+.hero.ticker .tile .v{font-size:clamp(28px,3.6vw,38px);letter-spacing:.01em}
+.hero.ticker .tile.pitch .v{color:light-dark(var(--acc),#6ee7b7)}
+.hero.ticker .tile.blood .v{color:light-dark(var(--red),#fda4af)}
+.hero.ticker .tile:hover{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+/* 5. Primary CTA buttons: broadcast emerald gradient & crisp depth */
+.btn.pri{background:linear-gradient(180deg,#209464 0%,#156c47 100%);border-color:color-mix(in srgb,var(--acc) 55%,var(--pitch));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 14px color-mix(in srgb,var(--acc) 22%,rgba(0,0,0,.35))}
+.btn.pri:hover{background:linear-gradient(180deg,#25a772 0%,#197d53 100%);border-color:var(--acc);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 6px 18px color-mix(in srgb,var(--acc) 32%,rgba(0,0,0,.38))}
+/* 6. Standings & roster tables: elevated header bar, subtle striping & 1st-place gold spotlight */
+.frost thead th,.card.sheet table thead th{background:var(--s-thead);text-transform:uppercase;font-size:12.5px;letter-spacing:.06em;border-bottom:1px solid color-mix(in srgb,var(--brass) 24%,var(--line))}
+.frost tbody tr:nth-child(even):not(.mine),.card.sheet table tbody tr:nth-child(even):not(.mine){background:var(--s-zebra)}
+.stand-tbl tbody tr:has(.rk1){background:var(--s-rk1)}
+.stand-tbl .st-pts{font:800 18px/1 "Saira Condensed",sans-serif;color:light-dark(var(--ink),#f8fafc)}
+/* 7. Round summary highlights & match calendar pop */
+.rsh>div{background:var(--s-rsh);border:1px solid var(--glass-bd);border-left:3px solid var(--acc);box-shadow:inset 0 1px 0 var(--hi)}
+.rsh>div:nth-child(2){border-left-color:var(--gold)}
+.rsh>div:nth-child(3){border-left-color:var(--red)}
+.cd.today{background:color-mix(in srgb,var(--acc) 16%,transparent);border-color:var(--acc);box-shadow:0 0 12px color-mix(in srgb,var(--acc) 26%,transparent)}
+button.cd.has{background:var(--s-cdhas);border-color:color-mix(in srgb,var(--acc) 28%,var(--line))}
+button.cd.sel,.cd.sel{background:linear-gradient(180deg,#209464,#156c47);border-color:var(--acc);box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 30%,transparent)}
+
 @media(prefers-reduced-motion:reduce){.tabhi,.bnav-hi,.seghi,.top.mnav.mopen nav.tabs,.seasmenu,#app.view-in,dialog#dlg,dialog#dlg[open],dialog#dlg::backdrop,dialog#dlg[open]::backdrop,.side,.sideback,.more-sheet,.more-back,#toast,.bar i,.pt-bar i,.num-pop,.stagger-in,.dice-pop,.td-boom,.to-flash,.mvp-pop,.lv-slide-l,.lv-slide-r,.hr .btn svg,.round .fx::before,.round .fxt .crest,#toTop,.to-prompt,.lvdraw,.lvdraw-back,details[open]>:not(summary),.hslot,.hblk.ed,.hprev,.hoff{animation:none!important;transition:none!important}}
