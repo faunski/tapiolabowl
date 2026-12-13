@@ -4,12 +4,12 @@
    COLOUR and TYPE: warm parchment or deep forest-iron ground, pitch-green accent, blood red for danger, burnished brass/gold for trophies; Saira Condensed + Barlow.
    LAYOUT: slim bar with brand, tabs and profile; one view at a time, max 1240px; tables scroll on phones. */
 :root{color-scheme:light dark;
---bg:light-dark(#f2efe8,#0b0d11);--card:light-dark(#fcfaf5,#13171d);--ink:light-dark(#181c20,#f0f3f7);
---mute:light-dark(#5b6068,#8c96a6);--line:light-dark(#dcd5c5,#252c37);--soft:light-dark(#eae5d9,#1b2028);
---pitch:#1d6f45;--pitch2:#238252;--chalk:#f5f2e8;--acc:light-dark(#1b6b42,#3fc785);--red:light-dark(#b31d22,#f25c66);--gold:light-dark(#9e700c,#e5b94c);--brass:light-dark(#b58932,#c49a45);
---win:light-dark(#1b7a47,#3fc785);--draw:light-dark(#8a7426,#d9be63);--loss:light-dark(#b31d22,#f25c66);
---shad:light-dark(rgba(20,24,30,.06),rgba(0,0,0,.44));--hi:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.045));
---glass:light-dark(rgba(252,250,245,.96),#13171d);--glass-hi:light-dark(rgba(255,253,249,.98),#1a1f28);--glass-soft:light-dark(rgba(234,229,217,.75),#1a1f27);--glass-bd:light-dark(rgba(210,203,188,.85),rgba(255,255,255,.08));
+--bg:light-dark(#f2efe8,#080b13);--card:light-dark(#fcfaf5,#111623);--ink:light-dark(#181c20,#f2f5fc);
+--mute:light-dark(#5b6068,#8c9bb8);--line:light-dark(#dcd5c5,#25304a);--soft:light-dark(#eae5d9,#192133);
+--pitch:#177850;--pitch2:#1c8d5e;--chalk:#f5f2e8;--acc:light-dark(#1b6b42,#34d399);--red:light-dark(#b31d22,#fb5a68);--gold:light-dark(#9e700c,#f5be41);--brass:light-dark(#b58932,#d4a644);
+--win:light-dark(#1b7a47,#34d399);--draw:light-dark(#8a7426,#e5c660);--loss:light-dark(#b31d22,#fb5a68);
+--shad:light-dark(rgba(20,24,30,.06),rgba(0,0,0,.48));--hi:light-dark(rgba(255,255,255,.8),rgba(210,230,255,.065));
+--glass:light-dark(rgba(252,250,245,.96),#111623);--glass-hi:light-dark(rgba(255,253,249,.98),#182032);--glass-soft:light-dark(rgba(234,229,217,.75),#192133);--glass-bd:light-dark(rgba(210,203,188,.85),rgba(170,200,255,.12));
 --parch:none}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
