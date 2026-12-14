@@ -275,6 +275,7 @@ core_data_parts = [
     read('src', 'data.js'),
     read('src', 'skills.js'),
     read('src', 'emblems.js'),
+    read('src', 'pos-icons.js'),
     read('src', 'names.js'),
     read('src', 'ics.js').replace('export function', 'function'),
 ]
