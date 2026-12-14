@@ -413,18 +413,19 @@ body{background-image:none}
 .bgart{position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bg)}
 .bgart::after{display:none}
 .bgs,.bgart.duel .bgs[data-art]{display:none}
-.herowrap.logo{min-height:0;background:url(banner-hero.webp) center 46%/cover no-repeat,#0e0f12;border:1px solid var(--line);border-radius:3px;box-shadow:none}
-.hb{position:relative;aspect-ratio:2400/540}   /* a bit lower than the artwork (2400×694): some sky and the feet are cropped, the title stays whole; the picture continues behind the bar below */
-.herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:12px 16px 12px;margin-top:-14px;background:linear-gradient(180deg,transparent,rgba(14,15,18,.82) 22px,#0e0f12);color:#f6f7f8;font-size:15px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.7);position:relative}
-.herobar .heronext{margin:0;align-self:center}
+.herowrap.logo{min-height:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;margin-bottom:20px}
+.hb{position:relative;display:flex;align-items:center;justify-content:center;padding:8px 0 4px}
+.hb-title{display:block;width:min(100%,680px);height:auto;max-height:240px;object-fit:contain;filter:drop-shadow(0 8px 22px light-dark(rgba(14,15,18,.22),rgba(0,0,0,.78))) drop-shadow(0 2px 4px light-dark(rgba(14,15,18,.18),rgba(0,0,0,.9)));user-select:none;-webkit-user-drag:none}
+.herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:6px 0 2px;margin-top:4px;background:none;color:var(--mute);font-size:15px;font-weight:500;text-align:center;text-shadow:none;position:relative}
+.herobar .heronext{margin:0;align-self:center;background:var(--card);border:1px solid var(--line);color:var(--ink);backdrop-filter:none}
+.herobar .heronext:hover{background:color-mix(in srgb,var(--acc) 10%,var(--card));border-color:var(--acc)}
 /* next-match pill: always one line; it drops below the season text when it can't fit beside it, and long team names end in "…" only when even a full line is too narrow */
 .heronext{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;flex:0 0 auto;max-width:100%;min-width:0;box-sizing:border-box;border-radius:2px}
 .heronext b{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .heronext .hnl,.heronext .hnv,.heronext .hnd{flex:none}.heronext .hnl{margin-right:1px}
 .heronext svg,.heronext img{margin:0}.heronext .ds{display:none}
-@media(max-width:600px){.herobar{padding-left:10px;padding-right:10px}.heronext{font-size:13px;padding:6px 10px;gap:4px}.heronext .crest{width:18px;height:auto}.heronext .dl{display:none}.heronext .ds{display:inline}}
+@media(max-width:600px){.herobar{padding:4px 0 0;font-size:14px}.heronext{font-size:13px;padding:6px 10px;gap:4px}.heronext .crest{width:18px;height:auto}.heronext .dl{display:none}.heronext .ds{display:inline}.hb{padding:2px 0 4px}.hb-title{width:min(96%,420px);max-height:150px}}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:600px){.herowrap.logo{background-position:center -6vw;background-size:165% auto}.hb{aspect-ratio:auto;height:31vw}.herobar{font-size:14px}}   /* phones: sized so the whole title fits; the picture still runs on behind the bar */
 .th{display:flex;gap:18px;align-items:center}.crest{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .big.night{position:relative;overflow:hidden;background:#17191e;color:#f6f7f8;border:1px solid #2a2e37;border-left:5px solid var(--hc,var(--ma,#e11d2e));border-right:5px solid var(--ac,var(--ma,#e11d2e));border-radius:3px;box-shadow:none}.big.night .wx{color:#f6f7f8;background:#20232a;border:1px solid #353a46}.big.night>*{position:relative}.big.night .meta{color:#9399a6}.big.night .sc{background:#090a0c;border-bottom:3px solid var(--ma,#e11d2e);box-shadow:none}
 .trace{font-weight:500;font-size:.78em;opacity:.72;white-space:nowrap;margin-left:.35em}.big .tnn{display:inline-flex;flex-wrap:wrap;align-items:baseline;justify-content:inherit}.big .tn.r .tnn{justify-content:flex-end}

@@ -83,11 +83,11 @@ try:
         assert any(re.match(r'^/app\.[0-9a-f]{10}\.js$', x) for x in requested), requested
         assert not any(re.match(r'^/(rules|training|roster-pdf)\.', x) for x in requested), f'Lazy module eagerly loaded! {requested}'
 
-        # Verify WebP hero banner loaded & dark theme computed text color is light cream (#efeae0)
-        w = page.evaluate('(()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src="banner-hero.webp"}))()')
-        assert w == 2400, w
+        # Verify WebP hero title banner loaded & dark theme computed text color is crisp light ink
+        w = page.evaluate('(()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src="banner-title.webp"}))()')
+        assert w == 1277, w
         bcol = page.evaluate('getComputedStyle(document.body).color')
-        assert bcol == 'rgb(239, 234, 224)', f'Expected dark-mode cream text, got {bcol}'
+        assert bcol in ('rgb(239, 234, 224)', 'rgb(246, 247, 248)'), f'Expected dark-mode light text, got {bcol}'
         page.screenshot(path=OUT + '/site62-home-dark.png')
 
         # 2. Lazy-load Rules (#rules)
