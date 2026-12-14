@@ -39,3 +39,9 @@ function raceEmblem(k,sz=22,title){
   const body=e[1].replace(/"W"/g,'"#fff"').replace(/"B"/g,'"'+e[0]+'"');
   return `<svg class="remb" width="${sz}" height="${sz}" viewBox="0 0 24 24"${title?` role="img" aria-label="${title}"`:' aria-hidden="true"'}>${title?`<title>${title}</title>`:''}<circle cx="12" cy="12" r="11.5" fill="${e[0]}"/><circle cx="12" cy="12" r="10.6" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>${body}</svg>`;
 }
+function raceWatermark(k){
+  const e=RACE_EMBLEM[k];
+  const body=e?e[1].replace(/"W"/g,'"currentColor"').replace(/"B"/g,'"var(--wm-cut,#17191e)"')
+    :'<path d="M12 2.6 4.6 5.6v6c0 4.8 3.1 8.1 7.4 9.8 4.3-1.7 7.4-5 7.4-9.8v-6z" fill="currentColor"/><path d="M12 5.4v12.8M7.6 10.2h8.8" stroke="var(--wm-cut,#17191e)" stroke-width="1.6"/>';
+  return `<div class="thwm" aria-hidden="true"><svg class="thwm-svg" viewBox="0 0 24 24" aria-hidden="true">${body}</svg></div>`;
+}
