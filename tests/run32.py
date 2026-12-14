@@ -161,7 +161,7 @@ with sync_playwright() as p:
             page.screenshot(path=OUT + '/' + fname, full_page=True)
 
     # Passing range chart quick popup (390px phone)
-    page.click('#bnMore'); page.click('#moreSheet [data-act=passChart]'); page.wait_for_timeout(150)
+    page.click('#bnMore'); page.wait_for_timeout(300); page.click('#moreSheet [data-act=passChart]'); page.wait_for_timeout(250)   # on phones it lives under More
     page.click('#pcGrid td[data-dx="8"][data-dy="4"]'); page.wait_for_timeout(80)
     assert 'Long Pass' in page.inner_text('#pcInfo')
     check_no_x_overflow(page, 390, 'passchart-390')

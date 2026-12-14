@@ -60,7 +60,17 @@ async function patchMatch(m,delta,events=[]){
       if(!sameRecord(current[k],m[k]))conflict();
     if(!!current.post?.done!==!!m.post?.done)conflict();
     if(delta.live&&!sameRecord(current.live,m.live))conflict();
-    for(const group of ['pre','postRolls','mvpRoll']){
+    // A D6 result identifies a player only in the nomination order the coach saw.
+    // The other team's nominations and roll are independent.
+    for(const side of ['h','a']){
+      const key='nom'+side.toUpperCase();
+      if(delta.mvpRoll?.[side]||delta.postState?.[key]){
+        if(!sameRecord(current.postState?.[key],m.postState?.[key])||
+           !sameRecord(current.mvpRoll?.[side],m.mvpRoll?.[side])||
+           !sameRecord(current.postState?.conc,m.postState?.conc))conflict();
+      }
+    }
+    for(const group of ['pre','postRolls']){
       for(const field of Object.keys(delta[group]||{})){
         if(group==='pre'&&field==='at')continue;
         if(!sameRecord(current[group]?.[field],m[group]?.[field]))conflict();
@@ -154,19 +164,36 @@ async function addJourneymen(mid,s){   // free journeymen for one game, to reach
   await prePatch(mid,{[k]:[...new Set([...(P[k]||[]),...ids])]});
   logEv(`${tname(X.tid)}: ${ids.length} journeym${ids.length===1?'an':'en'} for ${tname(m.home)} v ${tname(m.away)}`,'#pre-'+mid);toast(`${ids.length} journeym${ids.length===1?'an':'en'} added for this game.`);
 }
-async function hireJourneyman(pid,{quiet=false}={}){   // keep a journeyman for good: pay their current value, Loner goes
-  const p0=P(pid);if(!p0||!p0.journeyman)return;
+function permanentHire(p){
+  const cost=pValue(p),def=TEAMS[T(p.teamId)?.raceKey]?.p.find(x=>x.n===p.posKey),at=Date.now();
+  const skills=def&&!/loner/i.test(def.sk||'')?String(p.skills||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^loner/i.test(x)).join(', '):p.skills;
+  const player={...strip(p),journeyman:false,skills:skills||'',paid:cost,updatedAt:at};
+  delete player.jmMatch;
+  const payment={teamId:p.teamId,amount:-cost,note:`Hired journeyman ${p.name} permanently`,date:today(),at};
+  return {player,payment};
+}
+function logHire(p){
+  logEv(`${tname(p.teamId)}: hired journeyman ${p.name} for ${fmtK(pValue(p))}`,'#player-'+p.id);
+}
+async function hireJourneyman(pid){
+  const p0=P(pid);if(!p0?.journeyman)return;
   if(!started())await waitPreFlush(p0.teamId);
-  const p=P(pid);if(!p||!p.journeyman)return;
-  const cost=pValue(p),tm=T(p.teamId),RT=TEAMS[tm?.raceKey],def=RT&&RT.p.find(x=>x.n===p.posKey),tmNow=teamMoney(tm),cap=teamBuildCap(tm);
-  if(cost>tmNow.treasury){if(!quiet)toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);return false}
-  if(!started()&&tmNow.tv>cap){if(!quiet)toast(`During team building a team's value can't go above ${fmtK(cap)}.`);return false}
-  const sk=def&&!/loner/i.test(def.sk||'')?String(p.skills||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^loner/i.test(x)).join(', '):p.skills;
-  const o={...strip(p),journeyman:false,skills:sk,paid:cost,updatedAt:Date.now()};delete o.jmMatch;
-  await put('players',pid,o);S.data.players.set(pid,{...o,id:pid});
-  const lid=uid(),le={teamId:p.teamId,amount:-cost,note:`Hired journeyman ${p.name} permanently`,date:today(),at:Date.now()};
-  await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++;
-  logEv(`${tname(p.teamId)}: hired journeyman ${p.name} for ${fmtK(cost)}`,'#player-'+pid);if(!quiet)toast(`${p.name} is now a permanent player.`);return true;
+  const p=P(pid);if(!p?.journeyman)return;
+  const team=T(p.teamId),money=teamMoney(team),cost=pValue(p);
+  if(cost>money.treasury)return toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);
+  if(!started()&&money.tv>teamBuildCap(team))return toast(`During team building a team's value can't go above ${fmtK(teamBuildCap(team))}.`);
+  const {player,payment}=permanentHire(p),lid=uid();
+  if(S.db.writeChecked){
+    await S.db.writeChecked('players/'+pid,current=>{
+      if(!sameRecord(strip(p),current))bad('This journeyman has changed. Check the roster before hiring.');
+    },player,[['ledger/'+lid,payment]]);
+  }else{
+    await put('players',pid,player);
+    await put('ledger',lid,payment);
+  }
+  S.data.players.set(pid,{...player,id:pid});
+  S.data.ledger.set(lid,{...payment,id:lid});ver++;schedule();
+  logHire(p);toast(`${p.name} is now a permanent player.`);
 }
 function journeyPos(t){const RT=TEAMS[t?.raceKey];return RT?RT.p.find(p=>p.max>=11)||null:null}
 function sideInfo(m,s){
@@ -1472,10 +1499,15 @@ document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='pos
     if(k==='conc'&&D.conc){const w=D.conc==='home'?'as':'hs',l=D.conc==='home'?'hs':'as';D[w]=Math.max(2,int0(D[w]));D[l]=0;ps[w]=D[w];ps[l]=0}
     patch('matches',m.id,{postState:ps}).catch(()=>{});schedule()}
   else if(el.dataset.jmkeep){const k=el.dataset.jmkeep;D.keepJ=el.checked?[...new Set([...(D.keepJ||[]),k])]:(D.keepJ||[]).filter(x=>x!==k);patch('matches',m.id,{postState:{keepJ:D.keepJ}}).catch(()=>{});schedule()}
-  else if(el.dataset.nom){const k='nom'+el.dataset.nom.toUpperCase(),cur=D[k].filter(pid=>P(pid)).slice(0,6);
+  else if(el.dataset.nom){const k='nom'+el.dataset.nom.toUpperCase(),previous=D[k],cur=previous.filter(pid=>P(pid)).slice(0,6);
     if(el.checked){if(cur.includes(el.value))return;if(cur.length>=6){el.checked=false;toast('You can nominate at most 6 players.');schedule();return}D[k]=[...cur,el.value]}
     else D[k]=cur.filter(x=>x!==el.value);
-    patch('matches',m.id,{postState:{[k]:D[k]}}).catch(()=>{});schedule()}
+    const proposed=D[k];
+    patchMatch(m,{postState:{[k]:proposed}}).catch(err=>{
+      // Leave unsaved match stories and the other team's draft intact.
+      if(D[k]===proposed)D[k]=previous;
+      schedule();fail(err);
+    });schedule()}
 });
 const postSaving=new Set();
 async function postSave(id){
@@ -1489,8 +1521,13 @@ async function postSave(id){
   if(O.res[0]==='D'&&kindOf(m)==='playoff'&&!D.conc&&!D.winner)return toast('Choose who advances from the drawn playoff game.');
   for(const s of ['h','a']){if(O['fan'+s].need)return toast(`Roll the dedicated fans for ${tname(tidOf(m,s))} first.`);const E=O['em'+s];if(E&&(!E.out||E.loss==null))return toast(`Finish the expensive mistakes roll for ${tname(tidOf(m,s))} first.`);
     if(O.mvpN[s]&&D['mvp'+s.toUpperCase()].length<Math.min(O.mvpN[s],Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).length))return toast(`Roll the MVP for ${tname(tidOf(m,s))} first.`)}
-  const keep=jmOf(id).filter(p=>(D.keepJ||[]).includes(p.id));
-  if(!isAdm())for(const s of ['h','a']){const tid=tidOf(m,s),c=keep.filter(p=>p.teamId===tid).reduce((a,p)=>a+pValue(p),0),avail=num(O['tr'+s])-num(O['em'+s]?.loss);if(c&&c>avail)return toast(`Hiring those journeymen costs ${fmtK(c)}, more than ${tname(tid)} will have after expensive mistakes (${fmtK(avail)}).`)}
+  const journeymen=jmOf(id);
+  const keep=journeymen.filter(p=>(D.keepJ||[]).includes(p.id));
+  for(const s of ['h','a']){
+    const tid=tidOf(m,s),cost=keep.filter(p=>p.teamId===tid).reduce((a,p)=>a+pValue(p),0);
+    const available=num(O['tr'+s])-num(O['em'+s]?.loss);
+    if(cost&&cost>available)return toast(`Hiring those journeymen costs ${fmtK(cost)}, more than ${tname(tid)} will have after expensive mistakes (${fmtK(available)}).`);
+  }
   const stats=JSON.parse(JSON.stringify(src.stats));
   for(const s of ['h','a'])for(const pid of D['mvp'+s.toUpperCase()].slice(0,O.mvpN[s]))if(stats[pid])stats[pid].mvp=int0(stats[pid].mvp)+1;
   if(O.pen){const cs=D.conc==='home'?'h':'a';for(const [pid,st] of Object.entries(stats))if(P(pid)?.teamId===tidOf(m,cs))for(const k of STATKEYS)st[k]=0}
@@ -1515,23 +1552,27 @@ async function postSave(id){
     if(mistake?.loss)adjustments.push([uid(),{teamId:team.id,amount:-mistake.loss,
       note:'Expensive mistakes: '+EMN[mistake.out],date:D.date,at:Date.now()}]);
   }
+  const players=journeymen.map(p=>{
+    if(!keep.includes(p))return [p,{...strip(p),status:'released',releasedAt:o.updatedAt,updatedAt:o.updatedAt}];
+    const {player,payment}=permanentHire(p);
+    adjustments.push([uid(),payment]);
+    return [p,player];
+  });
   let saved=false;
   try{
     postSaving.add(id);
-    await saveMatchEdit(m,o,adjustments,teams);
+    await saveMatchEdit(m,o,adjustments,teams,players);
     saved=true;
-    const jmFail=[];
-    for(const p of jmOf(id)){if(keep.includes(p)){const ok=await hireJourneyman(p.id,{quiet:true});if(!ok)jmFail.push(p.name||'journeyman')}else{const rp={...strip(p),status:'released',releasedAt:Date.now(),updatedAt:Date.now()};await put('players',p.id,rp);S.data.players.set(p.id,{...rp,id:p.id});ver++}}   // journeymen: kept ones are hired, the rest leave
+    keep.forEach(logHire);
     const ms=captureMatchSnap({...o,id});if(ms){o.snap=ms;await patch('matches',id,{snap:ms});S.data.matches.set(id,{...o,id});ver++}
     const story=(D.storyTitle||'').trim()||(D.storyText||'').trim()||(D.pics||[]).length;let storyErr=false;
     if(story){try{await saveNews({title:(D.storyTitle||'').trim()||`${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,text:D.storyText||'',mid:id,add:D.pics||[]},null)}catch(e){storyErr=true;console.error(e)}}
     delete postDraft[id];delete postUi[id];delete liveUi[id];delete liveTimer[id];lvClkStopIfIdle();
     logEv(`Result and post-game: ${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,'#match-'+id);
     if(storyErr){toast("Result saved, but the story couldn't be saved. The commissioner may need to update the database rules.");location.hash='#match-'+id;return}
-    if(jmFail.length){toast(`Result saved, but couldn't hire ${jmFail.join(', ')} (check treasury on the team page).`);location.hash='#match-'+id;return}
     toast('Result and post-game saved.');location.hash='#match-'+id;
   }catch(e){
-    if(saved)toast('Result saved. Check journeymen and the match summary before continuing.');
+    if(saved)toast('Result saved. Check the match summary before continuing.');
     else fail(e);
   }finally{postSaving.delete(id)}
 }

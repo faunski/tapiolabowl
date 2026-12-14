@@ -163,7 +163,7 @@ with sync_playwright() as p:
     # Set photo #1 as banner background & test interactive alignment editor (drag, sliders, zoom, presets)
     page.locator('dialog[open] .tp-card').first.locator('[data-ban]').click()
     page.wait_for_timeout(120)
-    assert 'On team banner' in page.locator('dialog[open] .tp-card').first.text_content()
+    assert 'on team banner' in page.locator('dialog[open] .tp-card').first.inner_text().lower()
     assert page.locator('dialog[open] #tpBanPrev').is_visible()
     # Test Top preset then pointer drag + Zoom slider
     page.click('dialog[open] [data-bp="top"]'); page.wait_for_timeout(60)

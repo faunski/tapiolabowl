@@ -348,7 +348,7 @@ with sync_playwright() as p:
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(150)
 
     # Complete remaining post-game rolls and save -> match page preserves achieved secret objectives
-    for k in ['fanH', 'fanA', 'fanDH', 'fanDA', 'emH', 'emA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
+    for k in ['fanH', 'fanA', 'fanDH', 'fanDA', 'emH', 'emA', 'emSubH', 'emSubA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count():
             page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(200)
     for s in ['h', 'a']:

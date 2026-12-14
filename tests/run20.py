@@ -131,11 +131,12 @@ with sync_playwright() as p:
     tabs_pill = pill(page)
     page.emulate_media(reduced_motion='no-preference')
 
-    # Phone navigation uses the bottom bar and More sheet.
-    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'standings'); page.click('#bnMore'); page.wait_for_timeout(200)
-    assert page.locator('#moreSheet.open').is_visible() and page.get_attribute('#bnMore', 'aria-expanded') == 'true'
-    assert not page.locator('#tabs .tabhi').is_visible()
+    # ---- phone: the bottom bar's "More" opens the rest of the menu; the top menu and its gliding pill are hidden
+    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'standings')
+    assert not page.locator('header.top').is_visible() and page.locator('#bnav').is_visible()
+    page.click('#bnMore'); page.wait_for_timeout(300)
+    assert page.locator('#moreSheet').evaluate("e=>e.classList.contains('open')") and page.get_attribute('#bnMore', 'aria-expanded') == 'true'
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
-    page.screenshot(path=OUT + '/anim-menu-390.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 420})
+    page.screenshot(path=OUT + '/anim-menu-390.png', clip={'x': 0, 'y': 424, 'width': 390, 'height': 420})
     b.close()
 print('ERRORS', errors)

@@ -271,8 +271,8 @@ with sync_playwright() as p:
     t = text(page); assert 'Change: -2 → 1' in t, t[t.find('4. Dedicated'):][:700]   # reds df 3 -> min 1
     for s in ['H', 'A']:
         if page.locator(f'select#po-em{s}').count(): rd(f'em{s}', '5')
-        if page.locator(f'select#po-emMi{s}').count(): rd(f'emMi{s}', '1')
-        if page.locator(f'select#po-emCa{s}').count(): rd(f'emCa{s}', '2')
+        for sub in ('emSub', 'emMi', 'emCa'):
+            if page.locator(f'select#po-{sub}{s}').count(): rd(f'{sub}{s}', '1' if sub != 'emCa' else '7')
     page.click('[data-act=postSave]'); page.wait_for_timeout(400)
     m2 = store(page, 'matches')['m2']
     assert m2['conc'] == 'away' and m2['hs'] == 3 and m2['as'] == 0 and m2['winA'] == 0 and m2['winH'] == 100, m2

@@ -202,7 +202,7 @@ with sync_playwright() as p:
     assert v[0].endswith('/1080k') and v[1].endswith('/160k') and v[2] == f"{max(0,g-1080)+max(0,sg-160)}/30k", v
     assert page.locator('#l-ff').count() == 0 and 'cover overspend on team budget or Skill Gold automatically' in text(page)
     for i in (6, 4, 3):  # back to Block, Dodge, Wrestle+Tackle = 130k Skill Gold
-        if i == 6: setsk(i, 1, '')  # only this player has a second slot
+        if page.locator(f'#l-s1-{i}').count(): setsk(i, 1, '')   # (no second box after a secondary skill)
         setsk(i, 0, '')
     v = tiles(); assert v[1] == '130/160k' and v[2] == '0/30k', v
     setstaff('rr', 8); page.wait_for_timeout(80)                                                  # +250k = 950k
@@ -281,7 +281,7 @@ with sync_playwright() as p:
     page.click('[data-act=lStar]'); page.wait_for_timeout(100)
     page.click('[data-sp-add="Akhorne the Squirrel"]'); page.wait_for_timeout(120)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
-    assert v[0] == '1105/1180k' and v[1] == '42/72 SPP', v
+    assert v[0] == '1105/1180k' and v[1] == '42/72 SPP', v   # each star is taxed on its own price: Varag 24 + Akhorne 18
     assert page.locator('[data-act=lStar]').is_disabled()
     page.click('[data-act=lStarDel][data-i="1"]'); page.wait_for_timeout(100)
     setsk(5, 0, 'Guard'); setsk(5, 1, 'Mighty Blow'); setsk(6, 0, 'Stand Firm'); setsk(6, 1, 'Juggernaut')

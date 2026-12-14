@@ -127,7 +127,7 @@ with sync_playwright() as p:
     r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'team list one-off' in r0.lower(), r0
     assert page.locator('#fxPast .round').count() == 1 and page.locator('#fxPast [data-act=lfxAdd]').count() == 0
     assert page.locator('#fxPast .round .fx').count() == 2 and page.locator('#fxUp .fx').count() == 1
-    bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(180, 83, 9)', bg
+    bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(179, 134, 20)', bg
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
     page.locator('#fxPast .round').first.screenshot(path=OUT + '/lfx-matches.png')
     page.select_option('#fxStatus', 'scheduled'); page.wait_for_timeout(200); assert page.locator('#app .fx.lfx').count() == 0
@@ -238,13 +238,14 @@ with sync_playwright() as p:
     page.evaluate("navigator.clipboard.writeText=async t=>{window.__clip=t}")
     page.click('[data-act=lCopy]'); page.wait_for_timeout(200); assert 'Flowing Funds 30/30k' in page.evaluate('window.__clip')
 
-    # The current theme uses flat roster tables.
+    # ---------- solid, flat panels behind the roster tables (the frosted glass look was retired for flat surfaces)
     page.locator('#app .ltab').scroll_into_view_if_needed()
-    fr = page.eval_on_selector('#app .ltab', 'e=>{const f=e.closest(".frost"),s=getComputedStyle(f);return [s.backdropFilter,s.backgroundImage.slice(0,15),s.borderRadius]}')
-    assert fr == ['none', 'none', '0px'], fr
+    fr = page.eval_on_selector('#app .ltab', '''e=>{const f=e.closest(".frost"),s=getComputedStyle(f);let c=e;while(c&&/rgba\\(0, 0, 0, 0\\)|transparent/.test(getComputedStyle(c).backgroundColor))c=c.parentElement;
+      return [s.backdropFilter,s.backgroundImage,c?getComputedStyle(c).backgroundColor:'',!!(c&&c.closest('#app')&&c.classList.contains('card'))]}''')
+    assert fr[0] == 'none' and fr[1] == 'none' and fr[2].startswith('rgb(') and fr[3], fr   # an opaque card behind the table
     page.locator('#app .frost').screenshot(path=OUT + '/frost-list.png')
     page.evaluate("localStorage.setItem('bb.rosterMode','table')"); go(page, 'team-t1'); page.reload(); page.wait_for_timeout(500)
-    assert page.locator('#app .frost table').count() >= 1 and 'none' == page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter')
+    assert page.locator('#app .frost table').count() >= 1 and page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter') == 'none'
     page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200); page.screenshot(path=OUT + '/frost-team-390.png', full_page=True)

@@ -125,7 +125,7 @@ with sync_playwright() as p:
     assert '#post-m1' in page.url; flow_ok(page, 'post')
     act = page.locator('#app .flowact').bounding_box(); assert abs(act['y'] + act['height'] - 844) < 2, act
     page.screenshot(path=OUT + '/flow-post-390.png')
-    for k in ['ffH', 'ffA', 'fanH', 'fanA', 'fanDH', 'fanDA', 'emH', 'emA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
+    for k in ['ffH', 'ffA', 'fanH', 'fanA', 'fanDH', 'fanDA', 'emH', 'emA', 'emSubH', 'emSubA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
     for s in ['h', 'a']:
         if page.locator(f'[data-act=mvpRoll][data-k={s}]').count(): page.click(f'[data-act=mvpRoll][data-k={s}]'); page.wait_for_timeout(250)

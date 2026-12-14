@@ -65,8 +65,8 @@ with sync_playwright() as p:
     page.click('[data-act=delMember][data-id=u3]'); page.wait_for_timeout(150); page.click('#dsub'); page.wait_for_timeout(250)
     page.fill('#dlgForm [name=confirm]', 'DELETE'); page.click('#dsub'); page.wait_for_timeout(400)
     assert 'u3' not in store(page, 'members') and 'u3' not in store(page, 'roles') and store(page, 'teams')['t3']['ownerId'] == ''
-    # The commissioner cannot delete their own account.
-    go(page, 'profile'); assert page.locator('#app [data-act=delAccount]').count() == 0 and 'Delete my account' not in page.text_content('#app')
+    # the commissioner's own profile offers no account deletion at all (the league can't lose its owner by accident)
+    go(page, 'profile'); assert 'Delete my account' not in text(page) and page.locator('#app section.danger').count() == 0
     page.screenshot(path=OUT + '/del-profile.png', full_page=True)
     b.close()
 print('ERRORS', errors)

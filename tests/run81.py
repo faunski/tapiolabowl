@@ -25,11 +25,14 @@ SEED = {
     'teams/green': dict(name='Greens & Friends', raceKey='orc', fans=1),
     'players/r': dict(PLAYER, teamId='red', name='Red One'),
     'players/b': dict(PLAYER, teamId='blue', name='Blue One'),
+    'players/j': dict(PLAYER, teamId='blue', num=2, name='Blue Two', journeyman=True,
+                      jmMatch='draw', posKey='Orc Lineman', skills='Loner (4+)'),
+    'ledger/start': dict(teamId='blue', amount=35, at=1, note='Opening treasury', date='2026-12-01'),
     'matches/m': MATCH,
     'matches/pre': dict(MATCH, phase='pre', pre={'startedAt': 1}),
     'matches/live': dict(MATCH, phase='live', live=dict(on=True, half=1, active='h', turnH=1,
                                                        turnA=0, hs=0, hcas=0, acas=0, startedAt=1)),
-    'matches/post': dict(MATCH, phase='post', live={'on': False}),
+    'matches/post': dict(MATCH, phase='post', live={'on': False}, pre=dict(plH=['r'], plA=['b'])),
     'matches/other': dict(MATCH, away='green', time='19:30', round=2),
     'matches/old': dict(MATCH, away='green', time='18:00', archived='Season 1'),
     'matches/past': dict(MATCH, status='played', hs=1, **{'as': 0}, winH=30, winA=20,
@@ -37,7 +40,7 @@ SEED = {
                          injuries=[dict(pid='r', kind='bh'), dict(pid='r', kind='si', note='second'),
                                    dict(pid='former', kind='li-ma')]),
     'matches/draw': dict(MATCH, phase='post', live={'on': False}, kind='friendly',
-                         pre=dict(plH=['r'], plA=['b']), postRolls={'winD3': {'v': '1'}}),
+                         pre=dict(plH=['r'], plA=['b', 'j']), postState=dict(keepJ=['j']), postRolls={'winD3': {'v': '1'}}),
     'matches/manual': dict(MATCH, status='played', hs=2, **{'as': 1}, stats={'r': {'td': 2}}),
     'matches/manual/events/first': dict(t='td', team='h', pid='r', at=1),
 }
@@ -157,6 +160,17 @@ try:
 
         go('post-manual')
         assert page.input_value('#po-hs') == '2' and page.input_value('#po-as') == '1'
+        # A roll cannot use nominations that another device just replaced.
+        go('post-post')
+        page.wait_for_selector('[data-act=mvpRoll][data-k=h]')
+        page.evaluate('window.__FB.store.get("matches/post").postState={nomH:[]}')
+        page.click('[data-act=mvpRoll][data-k=h]')
+        page.wait_for_function('document.querySelector("#toast").innerText.includes("Another coach")')
+        assert not match('post').get('mvpRoll')
+        page.click('[data-act=mvpRoll][data-k=a]')
+        page.wait_for_function('window.__FB.store.get("matches/post").mvpRoll?.a')
+        assert match('post')['mvpRoll']['a']['picked'] == ['b']
+        assert match('post')['postState']['nomH'] == []
         go('post-draw')
         page.wait_for_selector('[data-act=postSave]')
         # A simultaneous roster change must also cancel the result and both team writes.
@@ -167,9 +181,18 @@ try:
         assert page.evaluate('window.__FB.store.get("teams/blue").fans') == 4
         assert page.evaluate('window.__FB.store.get("teams/red").inducements') is None
         page.evaluate('window.__FB.store.get("teams/blue").fans=1')
+        page.evaluate('window.__FB.store.get("players/j").num=3')
+        act('postSave')
+        page.wait_for_function('document.querySelector("#toast").innerText.includes("A journeyman changed")')
+        assert not match('draw').get('post')
+        hires = '''[...window.__FB.store].filter(([k,v])=>k.startsWith('ledger/')&&v.teamId==='blue'&&v.amount===-50).length'''
+        assert page.evaluate(hires) == 0
+        page.evaluate('window.__FB.store.get("players/j").num=2')
         page.evaluate("""() => {const button=document.querySelector('[data-act=postSave]');button.click();button.click()}""")
         page.wait_for_function('window.__FB.store.get("matches/draw").post?.done')
-        assert set(match('draw')['stats']) == {'r', 'b'}
+        assert set(match('draw')['stats']) == {'r', 'b', 'j'}
+        assert page.evaluate(hires) == 1
+        assert page.evaluate('window.__FB.store.get("players/j").journeyman') is False
         assert page.evaluate("""[...window.__FB.store].filter(([k,v])=>k.startsWith('log/')&&v.href==='#match-draw').length""") == 1
         # Two devices try to record the same fan roll. Only the first may stand.
         go('pre-pre')

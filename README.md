@@ -27,7 +27,6 @@ It's a plain single-page app with no framework and no npm packages.
 | `firebase/firestore.rules` | Security rules. Paste into Firebase console → Firestore → Rules after any change. |
 | `build.py` | Builds `site/` (what Cloudflare publishes) and `build/claude/` (single-file version, also used by tests). Python standard library only. |
 | `tests/` | Browser tests (Playwright + Chrome). `mock.js` fakes the storage API, `fakefb.js` fakes the Firebase SDK, including a copy of the security rules. |
-
 | `wrangler.jsonc` | Cloudflare Worker settings: the Worker's name, `worker/index.js` as its code, `site/` as its static files, and the `tapiolabowl.org` / `www.tapiolabowl.org` custom domains. |
 
 Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.py` and then `npx wrangler deploy` on every push to `main`, which publishes `site/` as the Worker `tapiolabowl`. Pushes to other branches get a preview address instead. The free plan has 3,000 build minutes a month and a build takes well under a minute, so pushing is effectively free. Visitor requests for the static files are free and unlimited.
@@ -37,11 +36,12 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 ```bash
 python3 build.py                 # build
 python3 tests/run.py            # core regressions
-python3 tests/run80.py          # scheduling, concurrent edits, live results, backups
+python3 tests/check.py          # all browser scripts and the calendar Worker
+python3 tests/check.py 17 23 81 # selected browser suites and the Worker
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
-Browser tests use Python Playwright and Chrome. Set `CHROME` to the browser executable if Chrome isn't at `/usr/bin/google-chrome`. Run numbered scripts from `tests/` (2 through 80, excluding 43). Check each exit status and its printed result. Older tests print an error list even when the process exits successfully. See [the December audit](docs/audit-2026-12-14.md) for the known baseline failures.
+Browser tests use Python Playwright and Chrome. Set `CHROME` to the browser executable if Chrome isn't at `/usr/bin/google-chrome`. The runner also needs Node for the calendar Worker. It discovers numbered scripts automatically, checks the exit code and printed error list, and writes each log to `tests/out/`. Use `-j 1` for serial runs. Wait for tests to finish before rebuilding because the build replaces both output directories. See [the December audit](docs/audit-2026-12-14.md) for coverage and limitations.
 
 Rules of the road:
 - Data lives in Firestore collections: `league` (doc `main`), `teams`, `players`, `matches` (with `events` subcollections for live matches), `ledger`, `brackets`, `lists`, `members`, `roles`. Firestore can't store arrays inside arrays or `undefined`; the tests check every write for this.
@@ -56,7 +56,7 @@ Rules of the road:
 - Career events and injuries added by hand live on the player (`ev`, `inj`) and are counted in `derive()` alongside match reports.
 - Game rules follow Blood Bowl Third Season. Check the rulebook before changing costs, tables or SPP.
 - The fixture and schedule forms accept a kickoff in Helsinki time and an optional venue. Overlap warnings use a two-hour window per team and allow deliberate exceptions. Downloaded calendars, feeds and Google Calendar use the same start and end. Dated games with no time are all-day events. Team-list games stay separate from league feeds. The Firebase project ID is in both `worker/index.js` and `firebase/fb-config.js`.
-- Firebase transactions check the match version for fixture and report edits. Turn commits save events with the scoreboard. For pre-game and post-game rolls, independent fields can be saved concurrently. When a conflict is reported, review the latest state before retrying. The single-file preview's basic document API does not provide production transactions.
+- Firebase transactions check the match version for fixture and report edits. Turn commits save events with the scoreboard. For pre-game and post-game rolls, independent fields can be saved concurrently. Post-game saves include journeyman hires, releases and payments. All coaches, including admins, must be able to afford a hire after expensive mistakes. When a conflict is reported, review the latest state before retrying. The single-file preview's basic document API does not provide production transactions.
 - Bulk schedule deletion applies only to unstarted current-season league fixtures. It skips records changed during confirmation.
 - Team lists: EuroBowl Flowing Funds are one shared pool. Going over the team budget, the Skill Gold or both draws on it automatically; the list is only over budget when the overspend adds up to more than the Flowing Funds. Rules data (tiers, budgets, SPP, inducement prices and limits) was checked against bbtc.pl's EuroBowl 2026 and World Cup 2027 v3.0 rulesets in December 2026.
 - Matches page: two parts. "Upcoming matches" holds everything not played yet (soonest date first, undated last); "Past matches" holds every match with a result, newest first, whatever its date says, so a result entered for a wrongly dated match still lands there. Both keep the usual round / Playoffs / Friendlies cards, ordered by their matches' dates. The Show filter hides the part that doesn't apply (`tests/run36.py`).

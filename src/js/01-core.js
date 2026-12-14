@@ -250,7 +250,7 @@ function sameRecord(a,b){
   const keys=Object.keys(a);
   return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameRecord(a[k],b[k]));
 }
-async function saveMatchEdit(original,next,adjustments=[],teams=[]){
+async function saveMatchEdit(original,next,adjustments=[],teams=[],players=[]){
   const id=original.id,base=strip(original);
   const check=data=>{
     if(!data)bad('This match was deleted. Your changes were not saved.');
@@ -260,11 +260,15 @@ async function saveMatchEdit(original,next,adjustments=[],teams=[]){
   check(strip(M(id)));
   if(S.db.writeChecked){
     const extra=adjustments.map(([key,data])=>['ledger/'+key,data]);
-    for(const [team,data] of teams){
-      extra.push(['teams/'+team.id,data,current=>{
-        if(!sameRecord(strip(team),current))bad('A team changed during the post-game. Review the latest numbers before saving.');
-      }]);
-    }
+    const guard=(collection,changes,label)=>{
+      for(const [record,data] of changes){
+        extra.push([collection+'/'+record.id,data,current=>{
+          if(!sameRecord(strip(record),current))bad(label+' changed during the post-game. Review the latest numbers before saving.');
+        }]);
+      }
+    };
+    guard('teams',teams,'A team');
+    guard('players',players,'A journeyman');
     await S.db.writeChecked('matches/'+id,check,next,extra);
   }else{
     // Single-file preview hosts provide only the basic document API.
@@ -272,10 +276,12 @@ async function saveMatchEdit(original,next,adjustments=[],teams=[]){
     check(snapshot.exists?snapshot.data():null);
     await put('matches',id,next);
     for(const [team,data] of teams)await put('teams',team.id,data);
+    for(const [player,data] of players)await put('players',player.id,data);
     for(const [key,data] of adjustments)await put('ledger',key,data);
   }
   S.data.matches.set(id,{...next,id});
   for(const [team,data] of teams)S.data.teams.set(team.id,{...data,id:team.id});
+  for(const [player,data] of players)S.data.players.set(player.id,{...data,id:player.id});
   for(const [key,data] of adjustments)S.data.ledger.set(key,{...data,id:key});
   ver++;schedule();
 }
