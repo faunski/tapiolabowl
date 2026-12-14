@@ -145,7 +145,8 @@ with sync_playwright() as p:
     assert num(blues, 'brbox') == '2' and reds.locator('.brbox').count() == 0 and reds.locator('[data-act=bribeUse]').count() == 0   # bribe counter only with bribes
     reds.locator('[data-act=rrUse]').click(); page.wait_for_timeout(150)
     L = M1(page)['live']; assert L['rrA'] == 2 and L['rrUsedA'] == 1 and num(reds, 'rrbox') == '2' and 'used' in reds.locator('.rrbox').inner_text()
-    assert any(e.get('t') == 'rr' and e.get('kind') == 'use' and e['team'] == 'a' for e in evs(page))
+    # logged straight away into the current turn's buffer; it moves to the match log when the turn ends
+    assert any(e.get('t') == 'rr' and e.get('kind') == 'use' and e['team'] == 'a' for e in evs(page) + (M1(page)['live'].get('turnBuf') or []))
     # a bonus re-roll needs a reason and a confirmation, raises only the current number, never the per-half maximum
     reds.locator('[data-act=rrAdd]').click(); page.wait_for_timeout(200)
     page.click('#dsub'); page.wait_for_timeout(200); assert dlg(page) and M1(page)['live']['rrA'] == 2

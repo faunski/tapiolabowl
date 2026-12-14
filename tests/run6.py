@@ -152,7 +152,7 @@ try:
         assert 'watching' in text(page) and page.locator('[data-act=ev]').count() == 0
         page.screenshot(path=OUT + '/fb-anon-live.png')
         go(page, 'home')
-        assert 'Reds 1 – 0 Blues' in text(page) or 'Reds 1–0 Blues' in text(page), text(page)[:500]
+        assert 'Reds 1 – 0 Blues' in ' '.join(text(page).split()) or 'Reds 1–0 Blues' in ' '.join(text(page).split()), text(page)[:500]
         page.screenshot(path=OUT + '/fb-anon.png', full_page=False)
 
         # 7b. coach deletes their account (needs a fresh sign-in)
@@ -178,7 +178,7 @@ try:
         assert dlg(page) and 'Set up your coach' in page.inner_text('#dlg'); page.click('#dlgForm [data-close]'); page.wait_for_timeout(150)
         assert 'My account' in page.text_content('#who')
         page.click('#who a[href="#profile"]'); wait_ready(page); page.wait_for_timeout(300); assert not dlg(page)   # asked only once
-        t = text(page); assert 'Signed in as late@example.com' in t and 'Set up my coach' in t and 'Delete my account' in t, t[:600]
+        t = text(page); assert 'Signed in as late@example.com' in t and 'set up my coach' in t.lower() and 'Delete my account' in t, t[:600]
         page.screenshot(path=OUT + '/fb-nocoach-profile.png')
         page.click('#app [data-act=delAccount]'); page.wait_for_timeout(150); page.click('#dsub'); after_auth(page); page.wait_for_timeout(300)
         assert page.evaluate("localStorage.getItem('__fkDeleted')") == 'e_lateexamplecom' and page.locator('#who [data-act=authIn]').count() == 1

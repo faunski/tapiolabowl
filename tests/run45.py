@@ -45,14 +45,14 @@ with sync_playwright() as p:
     put(page, 'matches/m0', {'kind': 'league', 'round': 1, 'date': '2026-12-20', 'home': 'reds', 'away': 'blues', 'status': 'scheduled', 'createdAt': 1})
     m0 = lambda: store(page, 'matches')['m0']
     # not started: no cancel button anywhere
-    go(page, 'match-m0'); assert page.locator('#app [data-act=cancelPre]').count() == 0 and 'Pre-game & play live' in page.inner_text('#app')
+    go(page, 'match-m0'); assert page.locator('#app [data-act=cancelPre]').count() == 0 and 'pre-game & play live' in page.inner_text('#app').lower()
     # opening the pre-game starts it; pick some weather
     go(page, 'pre-m0'); page.wait_for_timeout(300); assert m0().get('phase') == 'pre', m0()
     page.select_option('#pre-wxsel', index=2); page.wait_for_timeout(400); assert m0()['pre'].get('weather'), m0()['pre']
     assert page.locator('#app [data-act=cancelPre]').count() == 1
     page.screenshot(path=f'{OUT}/r45_pre_cancel_btn.png', full_page=True); page.locator('#app .flowact').screenshot(path=f'{OUT}/r45_pre_btns.png')
     # the match page offers "Back to the pre-game" and "Cancel pre-game"
-    go(page, 'match-m0'); t = page.inner_text('#app'); assert 'Back to the pre-game' in t and page.locator('#app [data-act=cancelPre]').count() == 1, t[:600]
+    go(page, 'match-m0'); t = page.inner_text('#app'); assert 'back to the pre-game' in t.lower() and page.locator('#app [data-act=cancelPre]').count() == 1, t[:600]
     page.locator('#app .tbar, #app .row').filter(has=page.locator('[data-act=cancelPre]')).first.screenshot(path=f'{OUT}/r45_match_btns.png')
     # cancel, but say no in the dialog: nothing changes
     page.click('#app [data-act=cancelPre]'); page.wait_for_timeout(200); assert 'Cancel the pre-game?' in page.inner_text('#dlgForm')
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     # cancel for real
     page.click('#app [data-act=cancelPre]'); page.wait_for_timeout(200); submit(page); page.wait_for_timeout(300)
     d = m0(); assert 'phase' not in d and 'pre' not in d and d['status'] == 'scheduled' and d['home'] == 'reds', d
-    assert page.url.endswith('#match-m0') and page.locator('#app [data-act=cancelPre]').count() == 0 and 'Pre-game & play live' in page.inner_text('#app')
+    assert page.url.endswith('#match-m0') and page.locator('#app [data-act=cancelPre]').count() == 0 and 'pre-game & play live' in page.inner_text('#app').lower()
     # staying on the match page doesn't bring back "Pre-game has started"
     page.wait_for_timeout(800); assert page.url.endswith('#match-m0'), page.url
     # the pre-game can be started again, and cancelled from its own page

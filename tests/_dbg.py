@@ -1,26 +1,126 @@
-# Training ground (#training): tackle zones, dodge rolls, block dice with assists and Guard, passes and interceptions; dragging, keyboard, skills, phone layout.
+# Blood Bowl icon replacements & missing ICO.flag fix:
+# 1. Static verification: every literal hico/tileHtml/ICO.<key> exists in ICO (incl. 'flag'), and
+#    selected replacements + untouched icons match user choices.
+# 2. Runtime DOM & visual verification across #fixtures, #stats, #league, #team-reds, #skills,
+#    and #live-m1 in dark, light, and 390px mobile viewports.
 import os as _os
+import re, json
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
 CHROME = _os.environ.get('CHROME', '/usr/bin/google-chrome')
-import re, json
 from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
 errors = []
-# the league's range chart (row = squares up/down, column = squares across), as in src/data.js
-CHART = ['TQQQSSSLLLLBBB', 'QQQQSSSLLLLBBB', 'QQQSSSSLLLLBBB', 'QQSSSSSLLLBBB-', 'SSSSSSLLLLBBB-', 'SSSSSLLLLBBB--', 'SSSSLLLLLBBB--',
-         'LLLLLLLLBBB---', 'LLLLLLLBBBB---', 'LLLLLBBBBB----', 'LLLBBBBBB-----', 'BBBBBBB-------', 'BBBBB---------', 'BBB-----------']
-def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
-def exp(page): return page.inner_text('#app .trexp')
-def st(page): return page.evaluate("JSON.parse(localStorage.getItem('tbb-training'))")
-def cell(page, x, y):
-    b = page.locator(f'.trc[data-x="{x}"][data-y="{y}"]').bounding_box(); return b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
-def drag(page, pid, x, y):
-    b = page.locator(f'.trpl[data-pid="{pid}"]').bounding_box(); page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); page.mouse.down()
-    tx, ty = cell(page, x, y); page.mouse.move(tx, ty, steps=8); page.mouse.up(); page.wait_for_timeout(250)
-def tap(page, pid): page.click(f'.trpl[data-pid="{pid}"]'); page.wait_for_timeout(200)
-def pos(page, pid): p = [q for q in st(page)['pl'] if q['id'] == pid][0]; return p['x'], p['y']
-def dodge_at(page, x, y): return page.evaluate(f"(()=>{{const r=[...document.querySelectorAll('.trdn')].find(t=>{{const c=document.querySelector('.trc[data-x=\"{x}\"][data-y=\"{y}\"]'),b=c.getBoundingClientRect(),q=t.getBoundingClientRect();return q.left>=b.left-1&&q.right<=b.right+1&&q.top>=b.top-1&&q.bottom<=b.bottom+1}});return r?r.textContent:null}})()")
+
+# ---------- 1. Static verification against modular src/js/*.js ----------
+_js_dir = _os.path.join(REPO, 'src', 'js')
+SRC = '\n'.join(open(_os.path.join(_js_dir, fn), encoding='utf-8').read() for fn in sorted(_os.listdir(_js_dir)) if fn.endswith('.js'))
+
+m_ico = re.search(r'const ICO=\{(.*?)\n\};', SRC, re.S)
+assert m_ico, 'Could not find const ICO in src/js/'
+ico_block = m_ico.group(1)
+ico_keys = set(re.findall(r'^\s*([a-zA-Z0-9_]+)\s*:', ico_block, re.M))
+
+used_hico = re.findall(r"\bhico\(\s*'([a-zA-Z0-9_]+)'", SRC)
+missing_hico = [k for k in used_hico if k not in ico_keys]
+assert not missing_hico, f'Missing ICO keys from hico: {missing_hico}'
+
+def _extract_tile_keys(s):
+    keys = []
+    i = 0
+    while (p := s.find('tileHtml(', i)) != -1:
+        if p > 0 and (s[p - 1].isalnum() or s[p - 1] == '_'):
+            i = p + 9; continue
+        j = p + 9
+        depth, arg, buf, q = 1, 0, [], None
+        while j < len(s) and depth > 0:
+            ch = s[j]
+            if q:
+                buf.append(ch)
+                if ch == '\\':
+                    j += 1
+                    if j < len(s): buf.append(s[j])
+                elif ch == q:
+                    q = None
+            else:
+                if ch in ("'", '"', '`'):
+                    q = ch; buf.append(ch)
+                elif ch in '({[':
+                    depth += 1; buf.append(ch)
+                elif ch in ')}]':
+                    depth -= 1
+                    if depth == 0:
+                        if arg == 2: keys.append(''.join(buf).strip())
+                        break
+                    buf.append(ch)
+                elif ch == ',' and depth == 1:
+                    if arg == 2: keys.append(''.join(buf).strip())
+                    arg += 1; buf = []
+                else:
+                    buf.append(ch)
+            j += 1
+        i = j
+    return [k.strip("'") for k in keys if re.fullmatch(r"'[a-zA-Z0-9_]+'", k)]
+
+used_tile = _extract_tile_keys(SRC)
+assert len(used_tile) >= 20, len(used_tile)
+missing_tile = [k for k in used_tile if k not in ico_keys]
+assert not missing_tile, f'Missing ICO keys from tileHtml: {missing_tile}'
+
+for k in re.findall(r'\bICO\.([a-zA-Z0-9_]+)\b', SRC):
+    assert k in ico_keys, f'Missing ICO.{k}'
+
+assert 'flag' in ico_keys
+
+# Spot-check expected kept vs updated SVG snippets in source
+assert "swords:ico('<path d=\"M7.1 15.1 17.2 5" in ico_block
+assert "helmet:ico('<path d=\"M7.2 11.4a4.8" in ico_block
+assert "clock:ico('<path d=\"M6.5 3.5h11" in ico_block, 'ICO.clock must remain untouched'
+assert "int:ico('<path d=\"M3 12h10.5" in ico_block, 'ICO.int must remain untouched'
+
+m_ev = re.search(r'const EV_ICON=\{(.*?)\};', SRC, re.S)
+assert m_ev, 'Could not find EV_ICON'
+ev_block = m_ev.group(1)
+assert "surf:'<path d=\"M3 12h12" in ev_block, 'EV_ICON.surf must remain untouched'
+assert "int:'<path d=\"M3 12h10.5" in ev_block, 'EV_ICON.int must remain untouched'
+assert "sent:'<rect x=\"6\" y=\"3.5\" width=\"12\" height=\"17\"" in ev_block, 'EV_ICON.sent must remain untouched'
+assert "ttm:'<path d=\"M3.5 19c2-6" in ev_block
+assert "foul:'<g transform=\"rotate(-14 12 11)\"" in ev_block
+assert "prayer:'<path d=\"M12 2v2" in ev_block
+assert "to:'<path d=\"M17.5 4.5" in ev_block
+assert "cp:'<ellipse cx=\"6.2\" cy=\"17.8\"" in ev_block
+assert "inj:'<rect x=\"2.8\" y=\"8.2\"" in ev_block
+
+def go(page, h):
+    page.goto(PAGE + '#' + h)
+    page.wait_for_timeout(250)
+
+def as_user(page, uid, owner, h='home'):
+    st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
+    page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
+    page.goto(PAGE + '#' + h)
+    page.reload()
+    page.wait_for_timeout(350)
+    page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
+
+def put(page, path, obj):
+    page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj])
+    page.wait_for_timeout(20)
+
+def assert_svg_ok(page, sel, must_contain=(), visible=True):
+    loc = page.locator(sel)
+    loc.first.wait_for(state='visible' if visible else 'attached', timeout=5000)
+    assert loc.count() >= 1, f'No element matching {sel}'
+    for i in range(min(loc.count(), 4) if visible else 0):
+        box = loc.nth(i).bounding_box()
+        assert box and box['width'] > 8 and box['height'] > 8, (sel, i, box)
+    html = loc.first.inner_html()
+    for frag in must_contain:
+        assert frag in html, (sel, frag, html)
+
+def btns_ok_390(page):
+    sw = page.evaluate('document.documentElement.scrollWidth')
+    assert sw <= 390, f'Horizontal overflow at 390px: {sw}'
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
@@ -30,116 +130,121 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
-    page.goto(PAGE); page.wait_for_timeout(600)
-    page.evaluate("localStorage.removeItem('tbb-training')")
-    go(page, 'training')
-    assert page.locator('#tabs a[href="#training"][aria-current=page]').count() == 1 and 'Training ground' in page.text_content('#app h2')
-    assert page.locator('.trpl').count() == 6
 
-    # ---------- tackle zones: standing players only; who's marked
-    t = exp(page); assert 'Marked now: Red 1 (by Blue 1) · Blue 1 (by Red 1).' in t, t
-    assert page.locator('.trpl[data-pid="h1"] .trmk').count() == 1 and page.locator('.trpl[data-pid="h3"] .trmk').count() == 0   # Blue 3 next to Red 3 is lying down
-    tap(page, 'a3'); page.uncheck('#app [data-tr=down]'); page.wait_for_timeout(200)
-    assert 'Red 3 (by Blue 3)' in exp(page) and page.locator('.trpl[data-pid="h3"] .trmk').count() == 1
-    page.screenshot(path=OUT + '/training-tz.png')
+    page.goto(PAGE); as_user(page, 'own', True)
+    put(page, 'members/own', {'name': 'Commissioner', 'owner': True, 'createdAt': 1})
+    put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True})
 
-    # ---------- dodging: −1 per opposing tackle zone on the square moved into; Tackle switches Dodge off; Stunty ignores the penalty
-    page.select_option('#trScen', 'dodge'); page.wait_for_timeout(250)
-    assert dodge_at(page, 5, 6) == '3+' and dodge_at(page, 7, 6) == '5+' and dodge_at(page, 5, 4) == '4+', [dodge_at(page, 5, 6), dodge_at(page, 7, 6), dodge_at(page, 5, 4)]
-    page.click('.trc[data-x="7"][data-y="6"]'); page.wait_for_timeout(200); t = exp(page)
-    assert 'needs 5+ (33%)' in t and '−2 2 opposing tackle zones' in t and 'Tackle on Blue 2 switches their Dodge re-roll off' in t, t
-    tap(page, 'a2'); page.uncheck('#app [data-trsk="Tackle"]'); page.wait_for_timeout(150); tap(page, 'h1')
-    page.click('.trc[data-x="7"][data-y="6"]'); page.wait_for_timeout(200); assert '33%, 56% with the re-roll' in exp(page), exp(page)
-    page.check('#app [data-trsk="Stunty"]'); page.wait_for_timeout(200); assert dodge_at(page, 7, 6) == '3+' and 'Stunty' in exp(page)
-    page.uncheck('#app [data-trsk="Stunty"]'); page.check('#app [data-trsk="Two Heads"]'); page.wait_for_timeout(200); assert dodge_at(page, 7, 6) == '4+'
-    page.select_option('#app [data-tr=ag]', '2'); page.wait_for_timeout(200); assert dodge_at(page, 7, 6) == '3+'
-    tap(page, 'h1'); assert 'Tap a player' in exp(page)   # tapped twice: let go of Red 1
-    tap(page, 'h2'); t = exp(page); assert "Red 2 isn't marked" in t and dodge_at(page, 2, 7) == '–', t
-    tap(page, 'a1'); assert "Red 2 isn't marked" in exp(page) and 'Blue 1' in page.inner_text('#app .treditor')   # someone else: only their settings
-    page.screenshot(path=OUT + '/training-dodge.png')
+    put(page, 'teams/reds', {
+        'name': 'Reikland Reavers', 'raceKey': 'human', 'race': 'Human',
+        'rerolls': 3, 'rerollCost': 50, 'fans': 3, 'apothecary': True,
+        'inducements': [{'id': 'ind1', 'name': 'Bribe', 'cost': 100, 'qty': 1, 'src': 'petty', 'mid': 'm2'}],
+        'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'
+    })
+    put(page, 'teams/blues', {
+        'name': 'Orcland Raiders', 'raceKey': 'orc', 'race': 'Orc',
+        'rerolls': 2, 'rerollCost': 60, 'fans': 2, 'apothecary': False,
+        'ownerId': 'own', 'c1': '#2233aa', 'c2': '#ffffff'
+    })
+    put(page, 'ledger/l1', {'teamId': 'reds', 'amount': 80, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+    put(page, 'ledger/l2', {'teamId': 'blues', 'amount': 70, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
 
-    # ---------- blocking: dice from strength with assists; Guard; Defensive; Horns on a blitz
-    page.select_option('#trScen', 'block'); page.wait_for_timeout(250); t = exp(page)
-    assert '2 block dice, Red 1' in t and 'Strength 4 against 3' in t, t
-    assert 'Red 2: marked by Blue 3, so can' in t and 'Red 3: marked by Blue 2, but has Guard' in t and 'Blue 4: marked by Red 4, so can' in t, t
-    assert page.locator('.trast:not(.no)').count() == 1 and page.locator('.trast.no').count() == 2
-    page.screenshot(path=OUT + '/training-block.png')
-    tap(page, 'a2'); page.check('#app [data-trsk="Defensive"]'); page.wait_for_timeout(150); tap(page, 'h1'); tap(page, 'a1')
-    t = exp(page); assert '1 block die' in t and 'Guard switched off by Defensive on Blue 2' in t, t
-    tap(page, 'a2'); page.uncheck('#app [data-trsk="Defensive"]'); page.wait_for_timeout(150)
-    drag(page, 'a4', 6, 8); tap(page, 'h1'); tap(page, 'a1'); assert '2 block dice' in exp(page)   # Blue 4 moved away: no defensive assist anyway
-    tap(page, 'a1'); page.select_option('#app [data-tr=st]', '5'); page.wait_for_timeout(150); tap(page, 'h1'); tap(page, 'a1')
-    t = exp(page); assert '2 block dice' in t and "Blue 1's coach chooses" in t, t   # 4 against 5
-    tap(page, 'h1'); page.check('#app [data-trsk="Horns"]'); page.wait_for_timeout(150); tap(page, 'a1'); assert '1 block die' not in exp(page) and "Blue 1's coach" in exp(page)
-    page.check('#trBlitz'); page.wait_for_timeout(200); t = exp(page); assert '1 block die' in t and '+1 Horns (blitz)' in t, t   # 5 against 5
-    tap(page, 'a1'); page.select_option('#app [data-tr=st]', '1'); page.wait_for_timeout(150); tap(page, 'h1'); tap(page, 'a1')
-    assert '3 block dice, Red 1' in exp(page), exp(page)   # 5 against 1
+    put(page, 'players/r1', {'teamId': 'reds', 'ord': 0, 'num': 1, 'name': 'Griff', 'pos': 'Blitzer', 'posKey': 'Blitzer', 'ma': 7, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 85, 'skills': 'Block', 'status': 'active', 'adv': [], 'inj': []})
+    put(page, 'players/r2', {'teamId': 'reds', 'ord': 1, 'num': 2, 'name': 'Helmut', 'pos': 'Thrower', 'posKey': 'Thrower', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 2, 'av': 9, 'cost': 80, 'skills': 'Pass, Sure Hands', 'status': 'active', 'adv': [], 'inj': []})
+    put(page, 'players/b1', {'teamId': 'blues', 'ord': 0, 'num': 1, 'name': 'Varag', 'pos': 'Big Un Blocker', 'posKey': 'Big Un Blocker', 'ma': 5, 'st': 4, 'ag': 4, 'pa': 6, 'av': 10, 'cost': 95, 'skills': 'Mighty Blow', 'status': 'active', 'adv': [], 'inj': []})
+    put(page, 'players/b2', {'teamId': 'blues', 'ord': 1, 'num': 2, 'name': 'Skarsnik', 'pos': 'Goblin', 'posKey': 'Goblin', 'ma': 6, 'st': 2, 'ag': 3, 'pa': 4, 'av': 8, 'cost': 40, 'skills': 'Dodge, Stunty', 'status': 'active', 'adv': [], 'inj': []})
 
-    # ---------- passing: range band, throw and catch rolls, interceptions, Cloud Burster
-    page.select_option('#trScen', 'pass'); page.wait_for_timeout(250); t = exp(page)
-    assert 'Short pass (6 squares in a straight line)' in t and 'needs 5+' in t and '−1 Short pass' in t and 'marked by 1 opposing player' in t, t
-    assert 'Red 2 catches an accurate pass on 3+' in t and 'Blue 1: 6+' in t and 'Blue 2' not in t.split('Could intercept')[1], t
-    assert page.locator('.trint').count() == 1 and page.locator('.trband').count() == sum(1 for x in range(15) for y in range(11) if CHART[abs(y - 5)][abs(x - 3)] in 'QSLB' if abs(x - 3) <= 13 and abs(y - 5) <= 13)
-    assert page.locator('.trband.Q').count() == sum(1 for x in range(15) for y in range(11) if abs(x - 3) <= 13 and CHART[abs(y - 5)][abs(x - 3)] == 'Q') == 36 and page.locator('.trband.B').count() > 0
-    page.screenshot(path=OUT + '/training-pass.png')
-    page.check('#app [data-trsk="Accurate"]'); page.check('#app [data-trsk="Nerves of Steel"]'); page.wait_for_timeout(200); t = exp(page)
-    assert 'needs 3+' in t and '+1 Accurate' in t and 'no penalty for being marked' in t, t
-    page.check('#app [data-trsk="Cloud Burster"]'); page.wait_for_timeout(200); assert 'not allowed: Cloud Burster' in exp(page)
-    page.click('.trc[data-x="14"][data-y="0"]'); page.wait_for_timeout(200); assert 'Long bomb (11 squares one way, 5 the other)' in exp(page), exp(page)
-    page.click('.trc[data-x="12"][data-y="7"]'); page.wait_for_timeout(200); assert 'Long pass (9 squares one way, 2 the other)' in exp(page), exp(page)
-    page.click('.trc[data-x="4"][data-y="4"]'); page.wait_for_timeout(200); assert 'Quick pass' in exp(page) and 'Nobody is in the target square' in exp(page)
-    tap(page, 'h2'); t = exp(page)   # a team-mate tapped while Red 1 throws: the target
-    assert 'Red 2 catches' in t and 'catching' in page.inner_text('#app .treditor'), t
-    tap(page, 'a1'); assert 'Red 2 catches' in exp(page) and 'Blue 1' in page.inner_text('#app .treditor')   # an opponent: only their settings
-    page.check('#app [data-trsk="Very Long Legs"]'); page.wait_for_timeout(200); assert 'Blue 1: ' in exp(page) and 'Very Long Legs' in exp(page)   # ignores Cloud Burster
-    tap(page, 'h1'); assert 'throwing' in page.inner_text('#app .treditor'); tap(page, 'h1'); assert 'Tap the player who throws' in exp(page)   # twice: let go
+    # Played match with weather, stadium, passes & injury so #stats renders flag/whistle/scales/bandage/pass/swords
+    put(page, 'matches/m1', {
+        'kind': 'league', 'round': 1, 'date': '2026-12-03', 'home': 'reds', 'away': 'blues',
+        'status': 'played', 'tdH': 2, 'tdA': 1, 'casH': 2, 'casA': 1,
+        'weather': 'Nice', 'stadium': 'Astrogranite',
+        'stats': {
+            'r1': {'td': 2, 'cas': 2, 'mvp': 1},
+            'r2': {'cp': 2},
+            'b1': {'td': 1, 'cas': 1, 'mvp': 1},
+        },
+        'mvpH': 'r1', 'mvpA': 'b1', 'createdAt': 10
+    })
 
-    # ---------- dragging, the keyboard, adding and removing, and it's all still there after a reload
-    page.click('[data-act=trMode][data-id=tz]'); page.wait_for_timeout(200)
-    drag(page, 'h2', 12, 2); assert pos(page, 'h2') == (12, 2)
-    drag(page, 'h2', 3, 5); assert pos(page, 'h2') == (12, 2)   # an occupied square: back where it was
-    page.focus('.trpl[data-pid="h2"]'); page.keyboard.press('ArrowDown'); page.wait_for_timeout(200); page.keyboard.press('ArrowLeft'); page.wait_for_timeout(200)
-    assert pos(page, 'h2') == (11, 3) and page.evaluate("document.activeElement.dataset.pid") == 'h2'
-    page.keyboard.press('Enter'); page.wait_for_timeout(200); assert st(page)['sel'] == 'h2' and 'Red 2' in page.inner_text('#app .treditor')
-    print("DBG>>", (page.click('[data-act=trAdd][data-id=a]'), page.wait_for_timeout(200), page.locator('.trpl').count(), st(page)['sel'], [p['id'] for p in st(page)['pl']])); import sys as _s; _s.stdout.flush(); _s.exit(0)
-    page.click('[data-act=trDel]'); page.wait_for_timeout(200); assert page.locator('.trpl').count() == 6
-    page.reload(); page.wait_for_timeout(700); assert pos(page, 'h2') == (11, 3) and page.input_value('#trScen') == 'pass'
-    page.click('[data-act=trReset]'); page.wait_for_timeout(200); assert pos(page, 'h2') == (9, 5)
-    # a skill name in the explanation opens the glossary card
-    page.click('[data-act=trMode][data-id=pass]'); page.wait_for_timeout(200); page.select_option('#trScen', 'pass'); page.wait_for_timeout(250)
-    page.click('#app .trexp a.skl'); page.wait_for_timeout(300); assert page.evaluate("document.getElementById('skPop')?.matches(':popover-open')"), 'skill card'
-    page.keyboard.press('Escape')
-    # ---------- skill name tabs, translucent 1-square Range Ruler, Jump & Leap, Push/Chain Surf, Fouling, Pick-up & Secure the Ball
-    assert abs(float(page.get_attribute('.trrbody', 'height')) - 40.0) < 0.2
-    sk_tabs = page.eval_on_selector_all('.trskt', 'es=>es.map(e=>e.textContent)')
-    assert 'Pass' in sk_tabs and 'Catch' in sk_tabs, sk_tabs
-    page.select_option('#trScen', 'jump'); page.wait_for_timeout(200)
-    assert 'Standard Jump' in exp(page) and 'needs 5+' in exp(page) and page.locator('.trarc').count() == 1
-    page.select_option('#trScen', 'leap'); page.wait_for_timeout(200)
-    assert 'Leap' in page.eval_on_selector_all('.trskt', 'es=>es.map(e=>e.textContent)') and 'reduces negative jump modifiers by 1' in exp(page)
-    page.select_option('#trScen', 'push'); page.wait_for_timeout(200)
-    assert 'Sidestep' in exp(page) and 'Frenzy' in exp(page)
-    page.select_option('#trScen', 'chain'); page.wait_for_timeout(200)
-    assert 'Chain Push required!' in exp(page) and 'CROWD' in exp(page) and page.locator('.trsurf').count() == 1
-    page.select_option('#trScen', 'foul'); page.wait_for_timeout(200)
-    assert 'Put the Boot In' in exp(page) and 'Dirty Player' in exp(page) and 'Sneaky Git' in exp(page)
-    page.select_option('#trScen', 'pickup'); page.wait_for_timeout(200)
-    assert 'Not allowed' in exp(page) and 'within 2 squares' in exp(page)
-    page.click('.trc[data-x="6"][data-y="5"]'); page.wait_for_timeout(150); assert 'Legal — 2+' in exp(page)
-    tap(page, 'a1'); page.click('[data-act=trMakeAct]'); page.wait_for_timeout(150); assert st(page)['sel'] == 'a1'
-    # nothing about it reaches the league database
-    assert page.evaluate("[...window.__store.keys()].filter(k=>/train/i.test(k)).length") == 0
+    # Active live match for #fixtures and #live-m2
+    put(page, 'matches/m2', {
+        'kind': 'league', 'round': 2, 'date': '2026-12-08', 'home': 'reds', 'away': 'blues',
+        'status': 'scheduled', 'createdAt': 20,
+        'live': {'on': True, 'half': 1, 'turnH': 2, 'turnA': 1, 'active': 'h', 'rrH': 3, 'rrA': 2, 'bribeH': 1, 'bribeA': 0, 'apoUsedH': False, 'apoUsedA': False, 'ko': True, 'weather': 'Nice', 'stadium': 'Turf', 'startedAt': 100}
+    })
+    put(page, 'matches/m2/events/e1', {'t': 'cp', 'team': 'h', 'pid': 'r2', 'turn': 1, 'half': 1, 'at': 101})
+    put(page, 'matches/m2/events/e2', {'t': 'ttm', 'team': 'a', 'pid': 'b1', 'tpid': 'b2', 'land': True, 'turn': 1, 'half': 1, 'at': 102})
+    put(page, 'matches/m2/events/e3', {'t': 'foul', 'team': 'a', 'pid': 'b2', 'vpid': 'r1', 'turn': 1, 'half': 1, 'at': 103})
+    put(page, 'matches/m2/events/e4', {'t': 'prayer', 'team': 'h', 'name': 'Double Skulls', 'turn': 2, 'half': 1, 'at': 104})
 
-    # ---------- dark mode and a phone (the board stands upright there)
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.click('[data-act=trMode][data-id=block]'); page.wait_for_timeout(200); page.select_option('#trScen', 'block'); page.wait_for_timeout(250)
-    page.screenshot(path=OUT + '/training-dark.png', full_page=True)
-    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'training'); page.wait_for_timeout(250)
-    assert page.evaluate('document.documentElement.scrollWidth') <= 390
-    vb = page.get_attribute('#trBoard', 'viewBox').split(); assert int(vb[2]) < int(vb[3]), vb   # taller than wide
-    bb = page.locator('.trpl[data-pid="h1"]').bounding_box(); assert bb['width'] >= 26, bb   # big enough to drag with a finger
-    drag(page, 'h4', 2, 9); assert pos(page, 'h4') == (2, 9)
-    page.screenshot(path=OUT + '/training-390-dark.png', full_page=True)
-    page.evaluate('document.documentElement.dataset.theme="light"'); page.select_option('#trScen', 'pass'); page.wait_for_timeout(250)
-    page.screenshot(path=OUT + '/training-390.png', full_page=True)
+    # ---------- 2. Verify #fixtures (swords, scroll) & #news (hico scroll) ----------
+    go(page, 'fixtures')
+    assert_svg_ok(page, '[data-ico="swords"] svg', ('M7.1 15.1', 'circle'))
+    assert_svg_ok(page, '[data-act="genSched"] svg', ('rx="1.75"',))
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/ico48-fixtures-dark.png', full_page=True)
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/ico48-fixtures-light.png', full_page=True)
+    go(page, 'news')
+    assert_svg_ok(page, '[data-ico="scroll"] svg', ('rx="1.75"',))
+
+    # ---------- 3. Verify #stats (missing flag fix + whistle, scales, bandage) & #leaders (pass) ----------
+    # the summary strip at the top keeps its icons in the page but no longer shows them (a quieter look);
+    # ICO.flag itself is still checked by the static test above
+    go(page, 'stats')
+    assert_svg_ok(page, '[data-ico="scales"] svg', ('M12 4v16',), visible=False)
+    assert_svg_ok(page, '[data-ico="whistle"] svg', ('8.8 10.5',), visible=False)
+    assert_svg_ok(page, '[data-ico="bandage"] svg', ('width="18.4"',), visible=False)
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/ico48-stats-dark.png', full_page=True)
+    go(page, 'leaders')
+    assert_svg_ok(page, '[data-ico="pass"] svg', ('cx="6.2"',))
+
+    # ---------- 4. Verify #league (staff) & #team-reds (helmet, potion, scales) ----------
+    go(page, 'league')
+    assert_svg_ok(page, '[data-ico="staff"] svg', ('M8 9.4l2.4 2.4',))
+    go(page, 'team-reds')
+    print("DBG>>", (page.url, page.eval_on_selector_all('[data-ico]','es=>es.map(e=>e.dataset.ico+":"+(e.offsetParent!==null)+":"+e.closest(".hero,.card,section")?.className)'))); import sys as _s; _s.stdout.flush(); _s.exit(0)
+    assert_svg_ok(page, '[data-ico="potion"] svg', ('M9.5 6.5',))
+    assert_svg_ok(page, '[data-ico="scales"] svg', ('M12 4v16',))
+
+    # ---------- 5. Verify #skills (D, S, M, P, T category icons) ----------
+    go(page, 'skills')
+    assert page.locator('#app .gsk .ski').count() >= 50
+    all_ski = page.evaluate('()=>[...document.querySelectorAll("#app .gsk .ski")].map(e=>e.innerHTML).join("\\n")')
+    for marker in ('width="3" height="10"', 'cx="14" cy="10"', 'M6.5 20.5c-2.5-4.5', 'M19.5 4.5 13 14.5', 'M12 3l2.6 6.4'):
+        assert marker in all_ski, f'Missing SK_ICON marker in #skills: {marker}'
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/ico48-skills-dark.png', full_page=True)
+
+    # ---------- 6. Verify #live-m2 EV_ICON buttons & feed + 390px phone ----------
+    go(page, 'live-m2')
+    for k, frag in [
+        ('cp', 'cx="6.2"'),
+        ('int', 'M3 12h10.5'),       # kept
+        ('ttm', 'M3.5 19c2-6'),
+        ('foul', 'rotate(-14 12 11)'),
+        ('sent', 'M10 9l4 6'),       # kept
+        ('surf', 'M19 5c1.5 2'),     # kept
+    ]:
+        assert_svg_ok(page, f'#app .lv [data-act=ev][data-k={k}] .evi', (frag,))
+    assert page.locator('#app .lv [data-act=ev][data-k=prayer]').count() == 0
+    assert_svg_ok(page, '#app .lv .tobtn .evi', ('M17.5 4.5',))
+    assert_svg_ok(page, '#app .lv [data-act=ev][data-k=inj] .evi', ('width="18.4"',))
+
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/ico48-live-dark.png', full_page=True)
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/ico48-live-light.png', full_page=True)
+
+    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(250)
+    btns_ok_390(page)
+    assert_svg_ok(page, '#app .lv:visible [data-act=ev][data-k=cp] .evi', ('cx="6.2"',))
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
+    page.screenshot(path=OUT + '/ico48-live-390.png')
+
     b.close()
+
 print('ERRORS', errors)
+assert not errors, errors

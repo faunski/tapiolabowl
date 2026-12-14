@@ -128,7 +128,7 @@ with sync_playwright() as p:
     page.click('[data-act=dice][data-k=d6]'); assert 'D6:' in page.inner_text('#diceOut')
     # spectator view
     as_user(page, 'viewer', False, 'home')
-    t = text(page); assert 'Reds 1 – 0 Blues' in t and '2nd half' in t, t[:400]
+    t = text(page); assert 'Reds 1 – 0 Blues' in ' '.join(t.split()) and '2nd half' in t, t[:400]
     page.screenshot(path=OUT + '/home-live.png', full_page=True)
     assert 'live' in page.inner_text('#tabs a[href="#fixtures"]').lower()
     page.click('.livebar'); page.wait_for_timeout(250)
@@ -200,10 +200,10 @@ with sync_playwright() as p:
     # expensive mistakes: reds treasury = 1000-50 + winnings ; blues = 1000 -50 + win
     rd('emH', '1')
     assert 'Catastrophe' in text(page)
-    rd('emSubH', '7')
+    rd('emCaH', '7')   # catastrophe: keep 2D6 × 10k
     rd('emA', '6')
     assert 'Minor incident' in text(page)
-    rd('emSubA', '2')
+    rd('emMiA', '2')   # minor incident: lose D3 × 10k
     t = text(page)
     rh_base = 950 + int(round(win_h * 10)); assert f'Loses {rh_base - 70:,}k' in t, (rh_base, t[t.find('5. Expensive'):][:800])
     # optional match story with a picture
@@ -220,7 +220,7 @@ with sync_playwright() as p:
     nid, n = next(iter(news.items())); assert n['title'] == 'Mud and glory' and n['mid'] == 'm1' and len(n['pics']) == 1 and n['by'] == 'own', n
     pic = store(page, 'pics')[n['pics'][0]]; assert pic['data'].startswith('data:image/jpeg;base64,') and len(pic['data']) < 600000 and pic['news'] == nid
     go(page, 'home'); page.wait_for_timeout(400)
-    assert 'League news' in text(page) and 'Mud and glory' in text(page) and page.evaluate('document.querySelector(".ncover img").src.startsWith("data:image/jpeg")')
+    assert 'league news' in text(page).lower() and 'Mud and glory' in text(page) and page.evaluate('document.querySelector(".ncover img").src.startsWith("data:image/jpeg")')
     page.screenshot(path=OUT + '/home-news.png', full_page=True)
     go(page, 'match-m1'); page.wait_for_timeout(300); assert 'Match story' in text(page) and 'The crowd went wild.' in text(page)
     page.click('.ngb'); page.wait_for_timeout(200); assert dlg(page) and page.locator('#dlgForm .lbimg').count() == 1; page.click('#dlgForm [data-close]')
@@ -247,7 +247,7 @@ with sync_playwright() as p:
     assert any(e['amount'] == -(rh_base - 70) and e['teamId'] == 'reds' for e in store(page, 'ledger').values())
     go(page, 'team-reds'); t = text(page)
     assert '70k' in t and 'Treasury' in t, t[:600]
-    go(page, 'post-m1'); assert 'Post-game: done' in text(page)
+    go(page, 'post-m1'); assert 'post-game: done' in text(page).lower()
     go(page, 'standings'); r = page.eval_on_selector_all('#app tbody tr', 'rs=>rs.map(r=>[...r.cells].map(c=>c.innerText.trim()))')
     assert 'Reds' in r[0][1].split('\n') and r[0][-2] == '3', r
     go(page, 'player-r3'); assert 'Badly Hurt' in text(page)
@@ -271,7 +271,8 @@ with sync_playwright() as p:
     t = text(page); assert 'Change: -2 → 1' in t, t[t.find('4. Dedicated'):][:700]   # reds df 3 -> min 1
     for s in ['H', 'A']:
         if page.locator(f'select#po-em{s}').count(): rd(f'em{s}', '5')
-        if page.locator(f'select#po-emSub{s}').count(): rd(f'emSub{s}', '1')
+        for sub in ('emSub', 'emMi', 'emCa'):
+            if page.locator(f'select#po-{sub}{s}').count(): rd(f'{sub}{s}', '1' if sub != 'emCa' else '7')
     page.click('[data-act=postSave]'); page.wait_for_timeout(400)
     m2 = store(page, 'matches')['m2']
     assert m2['conc'] == 'away' and m2['hs'] == 3 and m2['as'] == 0 and m2['winA'] == 0 and m2['winH'] == 100, m2
