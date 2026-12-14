@@ -849,7 +849,7 @@ a .abbr,.pill.abbr{border-bottom:0}
 /* 3. Broadcast match banners: flat dark slate + thick 5px left/right team-kit sidebars + pitch-black scorebug */
 .big.mhead:not(.night){background:#17191e;color:#f6f7f8;border:1px solid #2a2e37;border-left:5px solid var(--hc,var(--ma,#e11d2e));border-right:5px solid var(--ac,var(--ma,#e11d2e));box-shadow:none}
 .big.mhead.hres:hover{border-top-color:color-mix(in srgb,var(--ma) 72%,#3b4b70);border-bottom-color:color-mix(in srgb,var(--ma) 72%,#3b4b70);border-left-color:var(--hc,var(--ma,#e11d2e));border-right-color:var(--ac,var(--ma,#e11d2e));box-shadow:0 8px 20px rgba(0,0,0,.38);transform:translateY(-1px)}
-.big.mhead .dsc:not(.none){background:#090a0c;border:1px solid #2a2e37;border-bottom:3px solid var(--ma,#e11d2e);border-radius:2px;box-shadow:none}
+.big.mhead .dsc:not(.none){background:#090a0c;color:#f6f7f8;border:1px solid #2a2e37;border-bottom:3px solid var(--ma,#e11d2e);border-radius:2px;box-shadow:none}
 .round .fx .score.tbd,.big.mhead .sc.tbd{letter-spacing:.06em;text-transform:uppercase;box-shadow:none}
 /* 4. Team cards & Team banners: Forged Iron & Rivets (brushed plate, war-paint wash, corner rivets & embossed race emblem) */
 .tcard{background:var(--card);border:1px solid color-mix(in srgb,var(--pri,var(--line)) 40%,var(--line));box-shadow:inset 0 1px 0 var(--s-ibevel-hi),inset 0 -2px 0 var(--s-ibevel-lo);transition:border-color .16s ease,transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s ease}

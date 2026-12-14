@@ -173,7 +173,7 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 .lfxbox{border-color:color-mix(in srgb,var(--lfx) 45%,var(--line))}.lfxbox>.row{padding:8px 12px;background:color-mix(in srgb,var(--lfx) 11%,var(--card));gap:8px}.lfxbox h3{background:none;padding:2px 0;border-radius:0}
 .lfxbox>p{padding:0 12px}.lfx{box-shadow:inset 4px 0 0 var(--lfx)}.lfx .fxs:not(.none){background:var(--lfx);color:#111317}
 .pill.lfxtag{background:color-mix(in srgb,var(--lfx) 18%,transparent);color:light-dark(#7d5a06,#fef08a);margin-right:4px}
-.big.mhead.lfxhead .dsc{background:var(--lfx);color:#111317}.lfxcard{border-top:3px solid var(--lfx)}
+.lfxcard{border-top:3px solid var(--lfx)}
 .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
 .tile{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--line);border-radius:3px;padding:14px 16px;box-shadow:none}
 .tile.blood{border-top-color:var(--red)}
