@@ -92,7 +92,7 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 @media(max-width:480px){.pcgrid{border-spacing:1.5px}.pcgrid td{height:22px;font-size:var(--fs-11);border-radius:4px}.pcgrid th{font-size:var(--fs-10);height:18px}}
 /* labels: every small read-only label shares one shape (height, padding, rounded ends, type); each label class only sets its colours.
    Status labels (Final, Upcoming, Live) are the capitals variant. Buttons and clickable chips are not labels. */
-:root{--lbl-fs:var(--fs-12);--lbl-fw:700;--lbl-pad:4px 8px;--lbl-r:99px;--lbl-gap:4px}
+:root{--lbl-fs:var(--fs-12);--lbl-fw:700;--lbl-pad:4px 8px;--lbl-r:2px;--lbl-gap:4px}
 :where(.pill,.sb-st,.livepill,.rbadge,.ind-chip,.st-badge,.scout-pill,.poschip,.mtl-tag,.teamhead .tag,.racehead .tag){display:inline-flex;align-items:center;gap:var(--lbl-gap);padding:var(--lbl-pad);border-radius:var(--lbl-r);font:var(--lbl-fw) var(--lbl-fs)/1 Barlow,sans-serif;white-space:nowrap;vertical-align:middle}
 :where(.sb-st,.livepill){font-size:var(--fs-11);letter-spacing:.06em;text-transform:uppercase}
 :where(.pill,.rbadge,.teamhead .tag,.racehead .tag){display:inline-block}   /* plain text labels: keep the spaces between words and bold parts */
