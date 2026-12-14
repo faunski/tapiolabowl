@@ -3,11 +3,9 @@
 .card,.glass,.tile,.round,.tcard,.pcard,.ncard,.rcard,.rhead,.rskhit,.rnafhit,.gsk,.slot,.gonebox,.racehead,.ttabs,.rsub,.seg,.poschip,.tbar-sec,.sbmeta div,.calside,.side .sbox{border-color:var(--line)}
 .tile,.racehead{border-top-color:var(--line)}
 .frost{background:var(--card);border-color:var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
-.tcard{background:var(--card)}
 .teamhead{background:var(--card);border-color:var(--line);border-left-color:var(--pri)}
 .champ{background:var(--card);border:2px solid var(--gold)}
 .note{background:color-mix(in srgb,var(--gold) 7%,var(--card))}
-.note.notice-seal{background:var(--card)}
 .warn{background:color-mix(in srgb,var(--red) 8%,var(--card))}
 .petty{background:color-mix(in srgb,var(--acc) 9%,var(--card))}
 .injb{background:color-mix(in srgb,var(--red) 11%,var(--card))}
@@ -281,7 +279,7 @@ button.mtl-node.mtl-tbtn.ed{border-style:dashed;border-color:var(--gold);color:v
 @container (max-width:860px){.fx-wing{display:none}}
 @media (max-width:1000px){.big.mhead .fx-wing{display:none}}
 @media (max-width:600px){.big.mhead .mh,.big.mhead .ma{justify-content:center}}
-.livebar{background:var(--dk-card);color:var(--dk-ink);border:1px solid var(--dk-line);border-left:4px solid var(--acc);box-shadow:none;transition:border-color .14s,background-color .14s}
+.livebar{background:var(--dk-card);color:var(--dk-ink);box-shadow:none;transition:border-color .14s,background-color .14s}
 .livebar:hover{border-color:#4b5263;border-left-color:var(--acc);background:#1c1f26;transform:none;box-shadow:none}
 .livebar .mute{color:var(--dk-mute)}.livebar .btn{background:var(--dk-soft);border-color:var(--dk-line2);color:var(--dk-ink)}
 .livebar .btn:hover{background:var(--dk-line);border-color:#525866}
@@ -713,8 +711,8 @@ details[open]>:not(summary){animation:detOpen .18s cubic-bezier(.22,1,.36,1)}
 .card.flat{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:none;padding:12px 16px}
 /* Unified KPI ticker strip (Home & Team pages) */
 .hero.ticker{gap:0;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--acc);border-radius:4px;box-shadow:none;overflow:hidden}
-.hero.ticker .tile{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:0;box-shadow:none;padding:14px 16px;position:relative}
-.hero.ticker .tile:hover{border-color:transparent;background:var(--soft)}
+.hero.ticker .tile{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:0;box-shadow:none;position:relative}
+.hero.ticker .tile:hover{border-color:transparent}
 .hero.ticker .tile::after{content:'';position:absolute;right:0;top:14%;bottom:14%;width:1px;background:var(--line)}
 .hero.ticker .tile:last-child::after{display:none}
 .hero.ticker .tile .tico{display:none}

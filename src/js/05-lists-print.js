@@ -650,33 +650,6 @@ function rosterGlossary(pdfRows){
   return [...seen.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
 const advKind=(p,a)=>/^p/.test(a.vt||'')?'P':/^s/.test(a.vt||'')?'S':skAccess(p,a.skill);
-function sheetHTML(o){
-  const e=esc,c1=col(o.c1,'#1b5a35'),c2=col(o.c2,'#e8dec5'),gl=o.glossary||[];
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${e(o.title)}</title><style>
-@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font:9.5pt/1.35 "Segoe UI",Arial,Helvetica,sans-serif;color:#13201a;margin:0;padding:16px;background:#fff}
-.hdr{display:flex;align-items:center;gap:14px;background:#f6f1e4;border:1px solid #1a2b22;border-left:6px solid ${c1};border-radius:4px;padding:10px 14px;margin:0 0 8px;box-shadow:inset 0 0 0 2px #f6f1e4,inset 0 0 0 3px #c49a3a}
-.hdr h1{font:700 19pt/1.1 Georgia,"Times New Roman",serif;margin:0 0 2px;color:#13201a}.sub{color:#48564d;margin:0;font-size:9pt}
-.status{margin-left:auto;padding:4px 10px;border:1.5px solid ${o.ok?'#196b3c':'#a61c22'};background:${o.ok?'#e8f4ec':'#fbeaea'};color:${o.ok?'#196b3c':'#a61c22'};font-weight:700;font-size:8.5pt;border-radius:3px;text-align:right}
-.meta{display:flex;flex-wrap:wrap;gap:0;border:1px solid #cfc5b0;border-top:2px solid #c49a3a;background:#faf7ef;margin:0 0 9px}
-.meta span{flex:1 1 90px;padding:5px 7px;border-right:1px solid #e3dccb;text-align:center;font-size:9pt}.meta span:last-child{border-right:0}.meta b{display:block;font-size:7pt;text-transform:uppercase;letter-spacing:.04em;color:#526058;margin-bottom:1px}
-table{border-collapse:collapse;width:100%;margin:0 0 8px;border:1px solid #1a2b22}th,td{border:1px solid #d4ccba;padding:4px 6px;text-align:left;vertical-align:middle}
-th{background:#1a2b22;color:#f7f3e8;border-bottom:2px solid #c49a3a;font-size:8pt;text-transform:uppercase;letter-spacing:.04em}
-tbody tr:nth-child(even) td{background:#f7f4ec}td.n,th.n{text-align:center;white-space:nowrap}td.st{background:#f2eee3;font-weight:700}tbody tr:nth-child(even) td.st{background:#eae3d4}
-.sk-add{font-style:italic}.sk-p{color:#1b52a8}.sk-s{color:#197240}td.pos{white-space:nowrap;font-weight:700}
-.extra{background:#faf7ef;border:1px solid #cfc5b0;border-left:3px solid #c49a3a;padding:7px 11px;font-size:8.5pt;margin:0 0 8px}.extra p{margin:2px 0}
-.gsec{page-break-before:always;break-before:page}.ggrid{column-count:2;column-gap:16px;border:1px solid #1a2b22;border-top:2px solid #c49a3a;padding:8px 12px}
-.gitem{break-inside:avoid;padding:4px 0 6px;border-bottom:1px solid #d4ccba}.gitem:last-child{border-bottom:0}.gtop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.gtop b{font-size:9pt}.gtop span{font-size:7.5pt;color:#526058}.gitem p{margin:2px 0 0;font-size:8.2pt;color:#2a3730}
-button{font:600 9.5pt/1 inherit;padding:7px 14px;margin-bottom:12px;background:#1a2b22;color:#f7f3e8;border:1px solid #c49a3a;border-radius:4px;cursor:pointer}@media print{button{display:none}body{padding:0}}
-</style></head><body><button onclick="print()">Print (A4 Landscape)</button>
-<div class="hdr"><div><h1>${e(o.title)}</h1><p class="sub">${e(o.sub)}</p></div>${o.status?`<div class="status">${e(o.status)}</div>`:''}</div>
-<div class="meta">${o.meta.map(([k,v])=>`<span><b>${e(k)}</b>${e(v)}</span>`).join('')}</div>
-<table><thead><tr>${o.cols.map(c=>`<th${c.n?' class="n"':''}>${e(c.h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${[o.cols[i].n?'n':'',o.cols[i].k==='st'?'st':'',o.cols[i].c||''].filter(Boolean).join(' ')}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
-${(o.extra.length||o.notes)?`<div class="extra">${o.extra.map(([k,v])=>`<p><b>${e(k)}:</b> ${e(v)}</p>`).join('')}${o.notes?`<p><b>Notes:</b><br>${e(o.notes).replace(/\n/g,'<br>')}</p>`:''}</div>`:''}
-${gl.length?`<section class="gsec"><div class="hdr"><div><h1>${e(o.title)} — Skill Glossary</h1><p class="sub">${gl.length} skill${gl.length===1?'':'s'} &amp; trait${gl.length===1?'':'s'} on this roster</p></div></div><div class="ggrid">${gl.map(g=>`<div class="gitem"><div class="gtop"><b>${e(g.name)}</b><span>${e(g.cat)} · ${e(g.type)}</span></div><p>${e(g.desc)}</p></div>`).join('')}</div></section>`:''}
-<script>window.addEventListener('load',function(){setTimeout(function(){try{window.print()}catch(e){}},400)})<\/script></body></html>`;
-}
-function listSheet(L){return sheetHTML(listSheetData(L))}
 function listSheetData(L,block){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc;
   const pdfRows=[];
@@ -688,7 +661,6 @@ function listSheetData(L,block){
     const stPos='Star Player'+(isEB?` (${kd==='leg'?'Legend':'Veteran'})`:'');
     if(sp&&sp.pair){
       sp.pair.forEach((mp,pi)=>{
-        const srTxt=pi===0?`Special: ${sp.sr}`:'Pair';
         const toks=[...skTokens(mp.sk,[]),...(pi===0?[{t:`[${sp.sr}]`,k:'base'}]:[])];
         pdfRows.push({num:'★',star:true,pos:stPos,name:mp.n,ma:mp.ma,st:mp.st,ag:tgt(mp.ag),pa:tgt(mp.pa),av:mp.av+'+',skills:toks,flags:[],val:pi===0?num(s.cost)+'k':'pair',subVal:''});
         rows.push(['★',stPos,e(mp.n),mp.ma,mp.st,tgt(mp.ag),tgt(mp.pa),mp.av+'+',skCell(mp.sk,[])+(pi===0?` · <span class="star-sr">★ ${e(sp.sr)}</span>`:''),pi===0?e(num(s.cost)+'k'):'<small class="mute">pair</small>']);
@@ -709,7 +681,6 @@ function listSheetData(L,block){
     cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'Cost',n:1,k:'x'}],rows,pdfRows,glossary:rosterGlossary(pdfRows),legend:SK_LEGEND,stars:r.starSlots||0,
     extra:[...(ind.length?[['Inducements',ind.join(', ')]]:[]),['Special rules',t.rules||'None'],['League',t.leagues]],notes:L.notes});
 }
-function teamSheet(tid){return sheetHTML(teamSheetData(tid))}
 function teamSheetData(tid){
   const t=T(tid),$m=teamMoney(t),c=cfg(),e=esc,act=roster(tid).filter(pActive);
   const pdfRows=[];
