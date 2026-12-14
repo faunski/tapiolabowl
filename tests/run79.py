@@ -491,7 +491,7 @@ with sync_playwright() as p:
     pf.add_init_script("try{localStorage.setItem('tbb-theme','light')}catch{}")
     pf.goto(SITE_PAGE, wait_until='domcontentloaded')
     assert pf.evaluate("document.documentElement.dataset.theme") == 'light', 'Inline FOWT script did not apply light theme immediately!'
-    assert pf.evaluate("document.querySelector('#themeColor')?.content") == '#f0f1f3', 'Inline FOWT script did not set light theme-color!'
+    assert pf.evaluate("document.querySelector('#themeColor')?.content") == '#e6e0d4', 'Inline FOWT script did not set light theme-color!'
     ctx_fowt.close()
 
     # 17. Mobile 390px: Standings zero horizontal overflow + Live Match turn timer in lv-mquick

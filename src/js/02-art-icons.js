@@ -443,7 +443,7 @@ function leaderList(key,title,n,allTime=false){
 const HOME_BLOCKS=[['todo','Available actions & info',1],['mine','Your upcoming matches',1],['latest','Latest result'],['news','League news'],['notice','Notice board'],['round','Round summary'],['stats','League numbers'],['standings','Standings',1],['fixtures','Coming up & latest results',1],['cal','Match calendar',1],['leaders','Leaders'],['changes','Recent changes']];
 function getTheme(){try{const v=localStorage.getItem('tbb-theme')||'';return v==='light'||v==='auto'?v:'dark'}catch{return 'dark'}}   // dark unless this browser chose light or the device's setting
 function applyTheme(v){const r=document.documentElement;if(v==='light'||v==='dark')r.dataset.theme=v;else delete r.dataset.theme;
-  const lt=v==='light'||(v==='auto'&&!matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('themeColor')?.setAttribute('content',lt?'#f0f1f3':'#0e0f12')}
+  const lt=v==='light'||(v==='auto'&&!matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('themeColor')?.setAttribute('content',lt?'#e6e0d4':'#0e0f12')}
 function setTheme(v){const t=v==='light'||v==='dark'?v:'auto';try{if(t==='dark')localStorage.removeItem('tbb-theme');else localStorage.setItem('tbb-theme',t)}catch{}applyTheme(t);toast(t==='auto'?'Appearance: match device.':`Appearance: ${t} mode.`)}
 applyTheme(getTheme());
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(getTheme()==='auto')applyTheme('auto')})}catch{}
