@@ -141,8 +141,8 @@ with sync_playwright() as p:
         go(page, h); t = page.evaluate("(()=>{const a=document.querySelector('#app').cloneNode(true);a.querySelectorAll('.hblk').forEach(b=>{if(/Recent changes/.test(b.textContent))b.remove()});return a.textContent})()")   # the change log may name it
         assert 'Euro Vikings' not in t and 'Something went wrong' not in t, h
     go(page, 'home')   # the league's touchdown and casualty tiles count m1 only (2+1 and 0)
-    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Touchdowns/.test(t.innerText)).querySelector('.v').innerText") == '3'
-    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Casualties/.test(t.innerText)).querySelector('.v').innerText") == '0'
+    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Touchdowns/i.test(t.innerText)).querySelector('.v').innerText") == '3'
+    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Casualties/i.test(t.innerText)).querySelector('.v').innerText") == '0'
     assert page.locator('#app .fx.lfx').count() == 1 and 'Euro Vikings' in page.inner_text('#app .fx.lfx')
     nl = page.evaluate("document.querySelector('#tabs a[href=\"#fixtures\"]').innerText"); assert 'Matches' in nl
 
@@ -238,13 +238,14 @@ with sync_playwright() as p:
     page.evaluate("navigator.clipboard.writeText=async t=>{window.__clip=t}")
     page.click('[data-act=lCopy]'); page.wait_for_timeout(200); assert 'Flowing Funds 30/30k' in page.evaluate('window.__clip')
 
-    # ---------- frosted, tinted panels behind the roster tables
+    # ---------- solid, flat panels behind the roster tables (the frosted glass look was retired for flat surfaces)
     page.locator('#app .ltab').scroll_into_view_if_needed()
-    fr = page.eval_on_selector('#app .ltab', 'e=>{const f=e.closest(".frost"),s=getComputedStyle(f);return [s.backdropFilter,s.backgroundImage.slice(0,15),s.borderRadius]}')
-    assert 'blur(' in fr[0] and fr[1].startswith('linear-gradient') and fr[2] == '12px', fr
+    fr = page.eval_on_selector('#app .ltab', '''e=>{const f=e.closest(".frost"),s=getComputedStyle(f);let c=e;while(c&&/rgba\\(0, 0, 0, 0\\)|transparent/.test(getComputedStyle(c).backgroundColor))c=c.parentElement;
+      return [s.backdropFilter,s.backgroundImage,c?getComputedStyle(c).backgroundColor:'',!!(c&&c.closest('#app')&&c.classList.contains('card'))]}''')
+    assert fr[0] == 'none' and fr[1] == 'none' and fr[2].startswith('rgb(') and fr[3], fr   # an opaque card behind the table
     page.locator('#app .frost').screenshot(path=OUT + '/frost-list.png')
     page.evaluate("localStorage.setItem('bb.rosterMode','table')"); go(page, 'team-t1'); page.reload(); page.wait_for_timeout(500)
-    assert page.locator('#app .frost table').count() >= 1 and 'blur(' in page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter')
+    assert page.locator('#app .frost table').count() >= 1 and page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter') == 'none'
     page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200); page.screenshot(path=OUT + '/frost-team-390.png', full_page=True)

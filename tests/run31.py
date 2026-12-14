@@ -57,7 +57,7 @@ with sync_playwright() as p:
     page.click(f'{cal} [data-act=calDay][data-id="{days[1]}"]'); page.wait_for_timeout(250)
     assert page.locator(f'{cal} .cd.sel').get_attribute('id') == f'cd-blk-{days[1]}'
     assert 'No matches on this day' in page.inner_text(f'{cal} .calday')
-    btn = page.locator(f'{cal} .calday [data-act=addMatch]'); assert btn.count() == 1 and 'Add a match' in btn.inner_text()
+    btn = page.locator(f'{cal} .calday [data-act=addMatch]'); assert btn.count() == 1 and 'Add a match' in btn.text_content()
     page.screenshot(path=OUT + '/cal-add.png')
     btn.click(); page.wait_for_timeout(300)
     assert page.evaluate('document.getElementById("dlg").open') and page.input_value('#dlgForm [name=date]') == days[1]

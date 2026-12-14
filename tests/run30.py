@@ -61,7 +61,7 @@ with sync_playwright() as p:
     go(page, 'lists')
     # ---------- emblems: on the list cards, the list page, the side panel and the stat block
     assert page.locator('#app .tcard svg.remb').count() == 4
-    go(page, 'list-l1'); assert page.locator('#app .lhead svg.remb').count() == 1 and 'Euro Vikings' in page.inner_text('#app .lhead h2')
+    go(page, 'list-l1'); assert page.locator('#app .lhead svg.remb').count() == 1 and 'Euro Vikings' in page.text_content('#app .lhead h2')
     go(page, 'block-l1'); assert page.locator('#app .sbhead svg.remb').count() == 1
     page.set_viewport_size({'width': 1900, 'height': 1000}); go(page, 'home'); assert page.locator('#side .sbox').nth(1).locator('svg.remb').count() == 2
     page.set_viewport_size({'width': 1280, 'height': 900})
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     assert L[nid]['group'] == 'l1' and L['l1']['group'] == 'l1' and L['l1']['vname'] == 'Euro build' and L[nid]['rules'] == 'wc27' and len(L[nid]['players']) == 11 and L[nid]['players'][0]['skills'] == ['Tackle'] and L[nid]['name'] == 'Euro Vikings'
     opts = page.eval_on_selector_all('#l-variant option', 'os=>os.map(o=>o.textContent)'); assert opts == ['Euro build · EuroBowl 2026', 'Cup build · World Cup 2027', '＋ New variant…'], opts
     assert 'Variants are other versions' in page.get_attribute('#app .vpick', 'title') and page.locator('#l-vname').count() == 1
-    assert page.input_value('#l-rules') == 'wc27' and 'SPP for skills' in page.inner_text('#app .hero')
+    assert page.input_value('#l-rules') == 'wc27' and 'SPP for skills' in page.text_content('#app .hero')
     # switching goes straight to the other one; Back still returns to where we came from
     page.select_option('#l-variant', 'l1'); page.wait_for_timeout(300); assert page.url.endswith('#list-l1')
     assert 'Team lists' in page.inner_text('#app .back') or 'Home' in page.inner_text('#app .back')
@@ -129,7 +129,7 @@ with sync_playwright() as p:
     fill(page, {'vname': 'House rules', 'budget': '1600', 'from': 'copy'}); submit(page)
     L = store(page, 'lists'); cid = [k for k, v in L.items() if v.get('vname') == 'House rules'][0]
     assert L[cid]['rules'] == 'custom' and L[cid]['budget'] == 1600 and L[cid]['group'] == 'l1'
-    h = page.inner_text('#app .hero'); assert '1600k' in h and 'Treasury spent' in h, h
+    h = page.text_content('#app .hero'); assert '1600k' in h and 'Treasury spent' in h, h
     # 11 Raiders at 50k + 2 re-rolls (2×60k... from the copy) + apothecary 50k + 1 assistant 10k + Tackle as a primary skill (20k)
     v = page.evaluate("cfg().val"); spent = 11 * 50 + 2 * 60 + 50 + 10 + v['p']
     assert f'{spent}' in h and f"{v['p']}k" in h, (spent, h)

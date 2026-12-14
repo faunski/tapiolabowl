@@ -1,4 +1,4 @@
-# Match rows (Matches & Results, home, team pages) and the match page header: score at each edge, "vs" in the middle, bigger names and scores; the names open the teams, the rest of a row opens the match.
+# Training ground (#training): tackle zones, dodge rolls, block dice with assists and Guard, passes and interceptions; dragging, keyboard, skills, phone layout.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -7,55 +7,20 @@ import re, json
 from playwright.sync_api import sync_playwright
 PAGE = 'file://' + REPO + '/build/claude/index.html'
 errors = []
-def fill(page, values):
-    for name, val in values.items():
-        loc = page.locator(f'#dlgForm [name="{name}"]'); t = loc.get_attribute('type'); tag = loc.evaluate('e=>e.tagName')
-        if t == 'checkbox':
-            if bool(val) != loc.is_checked(): loc.click()
-        elif tag == 'SELECT': loc.select_option(val)
-        else: loc.fill(str(val))
-def submit(page): page.click('#dsub'); page.wait_for_timeout(250)
-def dlg(page): return page.evaluate('document.getElementById("dlg").open')
-def text(page): return page.inner_text('#app')
+# the league's range chart (row = squares up/down, column = squares across), as in src/data.js
+CHART = ['TQQQSSSLLLLBBB', 'QQQQSSSLLLLBBB', 'QQQSSSSLLLLBBB', 'QQSSSSSLLLBBB-', 'SSSSSSLLLLBBB-', 'SSSSSLLLLBBB--', 'SSSSLLLLLBBB--',
+         'LLLLLLLLBBB---', 'LLLLLLLBBBB---', 'LLLLLBBBBB----', 'LLLBBBBBB-----', 'BBBBBBB-------', 'BBBBB---------', 'BBB-----------']
 def go(page, h): page.goto(PAGE + '#' + h); page.wait_for_timeout(250)
-def store(page, col):
-    d = page.evaluate('Object.fromEntries([...window.__store.entries()])')
-    return {k[len(col) + 1:]: v for k, v in d.items() if k.startswith(col + '/') and k.count('/') == col.count('/') + 1}
-def as_user(page, uid, owner, h='home'):
-    st = page.evaluate('window.__store?Object.fromEntries(window.__store.entries()):{}')
-    page.add_init_script('window.__seed=' + json.dumps({'store': st, 'uid': uid, 'owner': owner}))
-    page.goto(PAGE + '#' + h); page.reload(); page.wait_for_timeout(400); page.wait_for_function('!document.querySelector("#app").innerText.includes("Loading the league")')
-def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(db=>db.doc(p).set(o))", [path, obj]); page.wait_for_timeout(30)
-
-def rows(page): return page.eval_on_selector_all('#app .fx', '''es=>es.map(e=>({href:e.querySelector('a.fxm')?.getAttribute('href'),
-    teams:[...e.querySelectorAll('a.fxt')].map(a=>a.getAttribute('href')),mid:e.querySelector('.score')?.innerText.trim(),
-    nums:[...e.querySelectorAll('.fxs')].map(s=>s.classList.contains('none')?null:s.innerText.trim()),live:[...e.querySelectorAll('.fxs.lv')].length}))''')
-def row(page, mid): return page.locator(f"#app .fx:has(a.fxm[href$='-{mid}'])").first
-def edges_ok(page, sel, num_sel, pad_max):   # the two scores sit at the left and right ends of their box
-    return page.eval_on_selector(sel, f'''(e)=>{{const r=e.getBoundingClientRect(),n=[...e.querySelectorAll('{num_sel}')].map(x=>x.getBoundingClientRect());
-      return n.length===2&&n[0].left-r.left<={pad_max}&&r.right-n[1].right<={pad_max}&&n[0].width>20&&n[1].width>20&&Math.abs(n[0].top-n[1].top)<2}}''')
-def no_overflow(page, sel):   # nothing inside sticks out of its box
-    return page.eval_on_selector_all(sel, '''es=>es.every(e=>{const r=e.getBoundingClientRect();return [...e.querySelectorAll('*')].every(c=>{const b=c.getBoundingClientRect();
-      return !b.width||(b.left>=r.left-1&&b.right<=r.right+1)})})''')
-def apart(page, sel, parts):   # the given parts of each box never overlap, and every bit of text and every logo is drawn inside its own part
-    return page.eval_on_selector_all(sel, f'''es=>es.map(e=>{{const P={json.dumps(parts)}.flatMap(q=>[...e.querySelectorAll(q)]).filter(x=>x.getBoundingClientRect().width>0),bad=[];
-      const hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1,inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
-      const drawn=x=>{{const out=[],w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){{if(!t.textContent.trim())continue;const r=document.createRange();r.selectNodeContents(t);out.push(...r.getClientRects())}}
-        x.querySelectorAll('svg,img,.crest').forEach(c=>out.push(c.getBoundingClientRect()));return out}};
-      for(let i=0;i<P.length;i++){{const a=P[i].getBoundingClientRect();
-        for(const d of drawn(P[i]))if(!inside(d,a))bad.push('spills out of '+P[i].className);
-        for(let j=0;j<P.length;j++){{if(i===j)continue;const b=P[j].getBoundingClientRect();if(j>i&&hit(a,b))bad.push(P[i].className+' / '+P[j].className);
-          for(const d of drawn(P[i]))if(hit(d,b))bad.push(P[i].className+' text on '+P[j].className)}}}}
-      return [...new Set(bad)]}}).flat()''')
-def own_line(page, sel):   # every "(Race)" in sel sits on a line of its own, under the whole team name, lined up with it
-    return page.eval_on_selector_all(sel, """es=>es.flatMap(e=>[...e.querySelectorAll('.trace')]).filter(t=>t.getBoundingClientRect().width>0).map(t=>{
-      const n=t.parentElement,r=document.createRange();r.setStart(n,0);r.setEndBefore(t);const name=[...r.getClientRects()].filter(x=>x.width>0),tr=t.getBoundingClientRect();
-      const nb=Math.max(...name.map(x=>x.bottom)),nl=Math.min(...name.map(x=>x.left)),nr=Math.max(...name.map(x=>x.right));
-      const align=getComputedStyle(n).textAlign,lined=align==='center'?Math.abs((nl+nr)/2-(tr.left+tr.width/2))<2:align==='right'||align==='end'?Math.abs(nr-tr.right)<2:Math.abs(nl-tr.left)<2;
-      return name.length&&tr.top>=nb-1&&lined?'':n.textContent+' '+align+' '+JSON.stringify([nb,tr.top,nl,nr,tr.left,tr.right])}).filter(Boolean)""")
-def click_at(page, loc, fx, fy):
-    loc.scroll_into_view_if_needed()
-    b = loc.bounding_box(); page.mouse.click(b['x'] + b['width'] * fx, b['y'] + b['height'] * fy); page.wait_for_timeout(300)
+def exp(page): return page.inner_text('#app .trexp')
+def st(page): return page.evaluate("JSON.parse(localStorage.getItem('tbb-training'))")
+def cell(page, x, y):
+    b = page.locator(f'.trc[data-x="{x}"][data-y="{y}"]').bounding_box(); return b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+def drag(page, pid, x, y):
+    b = page.locator(f'.trpl[data-pid="{pid}"]').bounding_box(); page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2); page.mouse.down()
+    tx, ty = cell(page, x, y); page.mouse.move(tx, ty, steps=8); page.mouse.up(); page.wait_for_timeout(250)
+def tap(page, pid): page.click(f'.trpl[data-pid="{pid}"]'); page.wait_for_timeout(200)
+def pos(page, pid): p = [q for q in st(page)['pl'] if q['id'] == pid][0]; return p['x'], p['y']
+def dodge_at(page, x, y): return page.evaluate(f"(()=>{{const r=[...document.querySelectorAll('.trdn')].find(t=>{{const c=document.querySelector('.trc[data-x=\"{x}\"][data-y=\"{y}\"]'),b=c.getBoundingClientRect(),q=t.getBoundingClientRect();return q.left>=b.left-1&&q.right<=b.right+1&&q.top>=b.top-1&&q.bottom<=b.bottom+1}});return r?r.textContent:null}})()")
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
@@ -65,135 +30,116 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
-    page.goto(PAGE); as_user(page, 'own', True)
-    put(page, 'members/own', {'name': 'Boss', 'owner': True, 'createdAt': 1})
-    put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1'})
-    T = {'vik': ('Vikings', 'norse', 'Norse'), 'gob': ('Gobbos', 'goblin', 'Goblin'), 'long': ('The Extraordinarily Bloodthirsty Reavers of Tapiola', 'orc', 'Orc'), 'red': ('Reds', 'human', 'Human')}
-    for k, (n, rk, r) in T.items(): put(page, f'teams/{k}', {'name': n, 'raceKey': rk, 'race': r, 'rerolls': 0, 'rerollCost': 50, 'fans': 1, 'ownerId': 'own', 'c1': '#aa2222', 'c2': '#ffffff'})
-    put(page, 'matches/m1', {'kind': 'league', 'round': 1, 'date': '2026-12-01', 'home': 'vik', 'away': 'gob', 'status': 'played', 'hs': 3, 'as': 1, 'hcas': 2, 'acas': 0, 'winH': 60, 'winA': 40, 'createdAt': 1})
-    put(page, 'matches/m2', {'kind': 'league', 'round': 1, 'date': '2026-12-01', 'home': 'long', 'away': 'red', 'status': 'played', 'hs': 10, 'as': 12, 'createdAt': 2})
-    put(page, 'matches/m3', {'kind': 'league', 'round': 2, 'date': '2026-12-20', 'home': 'gob', 'away': 'long', 'status': 'scheduled', 'createdAt': 3})
-    put(page, 'matches/m4', {'kind': 'league', 'round': 2, 'date': '2026-12-20', 'home': 'red', 'away': 'vik', 'status': 'scheduled', 'createdAt': 4, 'live': {'on': True, 'hs': 1, 'as': 0, 'half': 1, 'turnH': 3, 'turnA': 2}})
-    as_user(page, 'own', True, 'fixtures'); page.wait_for_timeout(300)
+    page.goto(PAGE); page.wait_for_timeout(600)
+    page.evaluate("localStorage.removeItem('tbb-training')")
+    go(page, 'training')
+    assert page.locator('#tabs a[href="#training"][aria-current=page]').count() == 1 and 'Training ground' in page.text_content('#app h2')
+    assert page.locator('.trpl').count() == 6
 
-    # ---------- Matches & Results: every row is score | home | vs | away | score
-    R = {r['href']: r for r in rows(page)}
-    assert set(R) == {'#match-m1', '#match-m2', '#match-m3', '#live-m4'}, R   # a live match opens the live page, the others the match page
-    assert all(r['mid'].lower() == 'vs' for r in R.values()), R   # the middle always reads "vs"
-    assert R['#match-m1']['nums'] == ['3', '1'] and R['#match-m1']['teams'] == ['#team-vik', '#team-gob'], R['#match-m1']
-    assert R['#match-m2']['nums'] == ['10', '12'], R['#match-m2']
-    assert R['#match-m3']['nums'] == [None, None] and R['#match-m3']['teams'] == ['#team-gob', '#team-long'], R['#match-m3']   # not played: no numbers
-    assert R['#live-m4']['nums'] == ['1', '0'] and R['#live-m4']['live'] == 2 and 'Live now' in row(page, 'm4').inner_text(), R['#live-m4']   # live: the running score, in red
-    assert edges_ok(page, "#app .fx:has(a.fxm[href='#match-m1'])", '.fxs', 18)
-    fs = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m1'])", "e=>[parseFloat(getComputedStyle(e.querySelector('.fxt')).fontSize),parseFloat(getComputedStyle(e.querySelector('.fxs')).fontSize),parseFloat(getComputedStyle(e.querySelector('.score')).fontSize)]")
-    assert fs[0] >= 20 and fs[1] >= 32 and fs[2] >= 18, fs   # bigger names, scores and "vs"
-    # vs lines up from row to row
-    mids = page.eval_on_selector_all('#app .fx .score', 'es=>es.map(e=>{const b=e.getBoundingClientRect();return Math.round(b.left+b.width/2)})')
-    assert max(mids) - min(mids) <= 1, mids
-    level = page.eval_on_selector_all('#app .fx', "es=>es.map(e=>{const c=[...e.querySelectorAll('.fxt .crest')].map(x=>{const b=x.getBoundingClientRect();return b.top+b.height/2});return c.length===2?Math.abs(c[0]-c[1]):0})")
-    assert max(level) < 1.5, level   # both teams' logos on one level
-    assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score'])
-    # the race is under each name, on a line of its own
-    assert page.locator('#app .fx .trace').count() == 8 and own_line(page, '#app .fx') == [], own_line(page, '#app .fx')
-    # what is under the pointer: the names are team links, everything else is the match link
-    page.locator("#app .fx:has(a.fxm[href='#match-m1'])").scroll_into_view_if_needed(); hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m1'])", '''e=>{e.scrollIntoView({block:'center'});const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
-      return {name:at(e.querySelector('.h .fxn')),crest:at(e.querySelector('.a .crest')),score:at(e.querySelector('.fxs')),vs:at(e.querySelector('.score')),meta:at(e.querySelector('.meta'))}}''')
-    assert hit == {'name': '#team-vik', 'crest': '#team-gob', 'score': '#match-m1', 'vs': '#match-m1', 'meta': '#match-m1'}, hit
-    page.screenshot(path=OUT + '/fx-light.png')
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.screenshot(path=OUT + '/fx-dark.png')
-    page.evaluate('document.documentElement.dataset.theme="light"')
-    # real clicks: a name opens the team, the empty part of the row opens the match
-    click_at(page, row(page, 'm1').locator('.a .fxn'), .5, .5); assert page.url.endswith('#team-gob'), page.url
-    go(page, 'fixtures'); click_at(page, row(page, 'm1'), .5, .92); assert page.url.endswith('#match-m1'), page.url
-    go(page, 'fixtures'); click_at(page, row(page, 'm1'), .01, .5); assert page.url.endswith('#match-m1'), page.url   # the left score
-    go(page, 'fixtures'); click_at(page, row(page, 'm1').locator('.score'), .5, .5); assert page.url.endswith('#match-m1'), page.url
-    go(page, 'fixtures'); click_at(page, row(page, 'm4'), .5, .92); assert page.url.endswith('#live-m4'), page.url
-    # keyboard: the match link and both team links can be reached and opened
-    go(page, 'fixtures'); page.focus("#app a.fxm[href='#match-m1']"); page.keyboard.press('Tab')
-    assert page.evaluate("document.activeElement.getAttribute('href')") == '#team-vik'
-    page.keyboard.press('Enter'); page.wait_for_timeout(300); assert page.url.endswith('#team-vik'), page.url
-    go(page, 'fixtures'); assert 'Vikings v Gobbos, 3 – 1' in page.inner_text("#app a.fxm[href='#match-m1']")   # what a screen reader hears for the row
+    # ---------- tackle zones: standing players only; who's marked
+    t = exp(page); assert 'Marked now: Red 1 (by Blue 1) · Blue 1 (by Red 1).' in t, t
+    assert page.locator('.trpl[data-pid="h1"] .trmk').count() == 1 and page.locator('.trpl[data-pid="h3"] .trmk').count() == 0   # Blue 3 next to Red 3 is lying down
+    tap(page, 'a3'); page.uncheck('#app [data-tr=down]'); page.wait_for_timeout(200)
+    assert 'Red 3 (by Blue 3)' in exp(page) and page.locator('.trpl[data-pid="h3"] .trmk').count() == 1
+    page.screenshot(path=OUT + '/training-tz.png')
 
-    # ---------- the same rows on the home page and on a team page
-    go(page, 'home'); page.wait_for_timeout(200)
-    hr = rows(page); assert hr and all(r['mid'].lower() == 'vs' and len(r['teams']) == 2 for r in hr), hr
-    assert any(r['nums'] == ['3', '1'] for r in hr) and page.locator('#app .fx .trace').count() == 2 * len(hr) and own_line(page, '#app .fx') == []   # the home lists show the races too
-    assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score'])
-    page.locator('#app .fx').first.scroll_into_view_if_needed(); page.screenshot(path=OUT + '/fx-home.png')
-    go(page, 'games-vik'); page.wait_for_timeout(200)   # the team's "Matches & treasury" tab
-    tr = rows(page); assert len(tr) == 2 and all(r['mid'].lower() == 'vs' for r in tr) and no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score']), tr
-    assert {r['href'] for r in tr} == {'#match-m1', '#live-m4'}, tr
+    # ---------- dodging: −1 per opposing tackle zone on the square moved into; Tackle switches Dodge off; Stunty ignores the penalty
+    page.select_option('#trScen', 'dodge'); page.wait_for_timeout(250)
+    assert dodge_at(page, 5, 6) == '3+' and dodge_at(page, 7, 6) == '5+' and dodge_at(page, 5, 4) == '4+', [dodge_at(page, 5, 6), dodge_at(page, 7, 6), dodge_at(page, 5, 4)]
+    page.click('.trc[data-x="7"][data-y="6"]'); page.wait_for_timeout(200); t = exp(page)
+    assert 'needs 5+ (33%)' in t and '−2 2 opposing tackle zones' in t and 'Tackle on Blue 2 switches their Dodge re-roll off' in t, t
+    tap(page, 'a2'); page.uncheck('#app [data-trsk="Tackle"]'); page.wait_for_timeout(150); tap(page, 'h1')
+    page.click('.trc[data-x="7"][data-y="6"]'); page.wait_for_timeout(200); assert '33%, 56% with the re-roll' in exp(page), exp(page)
+    page.check('#app [data-trsk="Stunty"]'); page.wait_for_timeout(200); assert dodge_at(page, 7, 6) == '3+' and 'Stunty' in exp(page)
+    page.uncheck('#app [data-trsk="Stunty"]'); page.check('#app [data-trsk="Two Heads"]'); page.wait_for_timeout(200); assert dodge_at(page, 7, 6) == '4+'
+    page.select_option('#app [data-tr=ag]', '2'); page.wait_for_timeout(200); assert dodge_at(page, 7, 6) == '3+'
+    tap(page, 'h1'); assert 'Tap a player' in exp(page)   # tapped twice: let go of Red 1
+    tap(page, 'h2'); t = exp(page); assert "Red 2 isn't marked" in t and dodge_at(page, 2, 7) == '–', t
+    tap(page, 'a1'); assert "Red 2 isn't marked" in exp(page) and 'Blue 1' in page.inner_text('#app .treditor')   # someone else: only their settings
+    page.screenshot(path=OUT + '/training-dodge.png')
 
-    # ---------- match page: big scores at the two ends, "vs" between the teams, team names open the teams
-    go(page, 'match-m1'); page.wait_for_timeout(200)
-    h = page.locator('#app .big.mhead')
-    assert h.locator('.dsc:not(.none)').all_inner_texts() == ['3', '1'] and h.locator('.sc').inner_text().strip().lower() == 'vs'
-    assert [a.get_attribute('href') for a in h.locator('a.tn').all()] == ['#team-vik', '#team-gob']
-    assert edges_ok(page, '#app .big.mhead', '.dsc', 22)
-    big = page.eval_on_selector('#app .big.mhead', "e=>[parseFloat(getComputedStyle(e.querySelector('.dsc')).fontSize),parseFloat(getComputedStyle(e.querySelector('.tn')).fontSize)]")
-    assert big[0] >= 60 and big[1] >= 28, big
-    assert h.locator('.trace').count() == 2 and own_line(page, '#app .big.mhead, #app .card h3') == [], own_line(page, '#app .big.mhead, #app .card h3')   # the race under each name
-    assert no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
-    h.screenshot(path=OUT + '/mhead-light.png'); page.screenshot(path=OUT + '/match-light.png')
-    page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.screenshot(path=OUT + '/match-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
-    h.locator('a.tn').nth(1).click(); page.wait_for_timeout(300); assert page.url.endswith('#team-gob'), page.url
-    print("DBG>>", (go(page,'match-m2'), page.eval_on_selector_all('#app .big.mhead .tn', '''es=>es.map(x=>{const a=x.getBoundingClientRect();const c=x.querySelector('svg.crest');const d=c.getBoundingClientRect();const cs=getComputedStyle(c);return [a.left,d.left,a.top,d.top,a.bottom,d.bottom,cs.margin,cs.transform,getComputedStyle(x).paddingLeft, x.className, c.parentElement.className]})'''))[1]); import sys as _s; _s.stdout.flush(); _s.exit(0)
-    assert own_line(page, '#app .big.mhead') == [], own_line(page, '#app .big.mhead')   # a long name wraps, then the race
-    page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-long.png')
-    go(page, 'match-m3'); page.wait_for_timeout(200)   # not played yet: no numbers, and it says so
-    assert page.locator('#app .big.mhead .dsc:not(.none)').count() == 0 and 'Not played yet' in page.inner_text('#app .big.mhead .meta') and page.inner_text('#app .big.mhead .sc').strip().lower() == 'vs'
-    assert no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
-    # ---------- home "Latest result": the same layout; the names open the teams, the rest of the box opens the match
-    go(page, 'home'); page.wait_for_timeout(200)
-    hb = page.locator('#app .big.hres')
-    hb.scroll_into_view_if_needed(); page.wait_for_timeout(100)
-    assert hb.locator('.dsc').all_inner_texts() == ['10', '12'] and hb.locator('.sc').inner_text().strip().lower() == 'vs', hb.inner_text()
-    assert [a.get_attribute('href') for a in hb.locator('a.tn').all()] == ['#team-long', '#team-red'] and hb.locator('a.fxm').get_attribute('href') == '#match-m2'
-    assert edges_ok(page, '#app .big.hres', '.dsc', 22) and no_overflow(page, '#app .big.hres') and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
-    assert hb.locator('.trace .tr-r').all_inner_texts() == ['(Orc)', '(Human)'] and ['0-0-1', '1L'] == hb.locator('.trace').nth(0).locator('.tr-stat span').all_inner_texts() and ['1-0-0', '1W'] == hb.locator('.trace').nth(1).locator('.tr-stat span').all_inner_texts() and own_line(page, '#app .big.hres') == [], (hb.locator('.trace').all_inner_texts(), own_line(page, '#app .big.hres'))
-    hit = page.eval_on_selector('#app .big.hres', '''e=>{const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
-      return [at(e.querySelector('.tn.r .tnn')),at(e.querySelector('.tn:not(.r) .crest')),at(e.querySelector('.dsc')),at(e.querySelector('.sc')),at(e.querySelector('.meta'))]}''')
-    assert hit == ['#team-long', '#team-red', '#match-m2', '#match-m2', '#match-m2'], hit
-    hb.screenshot(path=OUT + '/home-latest.png')
-    click_at(page, hb, .5, .93); assert page.url.endswith('#match-m2'), page.url
-    # ---------- live scoreboard: the running score at the two ends
-    put(page, 'matches/m4/events/e1', {'t': 'td', 'team': 'a', 'at': 1, 'half': 1})
-    put(page, 'matches/m4/events/e2', {'t': 'td', 'team': 'a', 'at': 2, 'half': 1})
-    go(page, 'live-m4'); page.wait_for_timeout(400)
-    lb = page.locator('#app .big.live')
-    lb.scroll_into_view_if_needed()
-    assert lb.locator('.dsc').all_inner_texts() == ['0', '2'] and lb.locator('.sc').inner_text().strip().lower() == 'vs', lb.inner_text()
-    assert [a.get_attribute('href') for a in lb.locator('a.tn').all()] == ['#team-red', '#team-vik']
-    assert edges_ok(page, '#app .big.live', '.dsc', 22) and no_overflow(page, '#app .big.live') and not apart(page, '#app .big.live', ['.dsc', '.tn', '.sc'])
-    assert lb.locator('.trace').count() == 2 and own_line(page, '#app .big.live') == [], own_line(page, '#app .big.live')
-    lb.screenshot(path=OUT + '/live-board.png')
+    # ---------- blocking: dice from strength with assists; Guard; Defensive; Horns on a blitz
+    page.select_option('#trScen', 'block'); page.wait_for_timeout(250); t = exp(page)
+    assert '2 block dice, Red 1' in t and 'Strength 4 against 3' in t, t
+    assert 'Red 2: marked by Blue 3, so can' in t and 'Red 3: marked by Blue 2, but has Guard' in t and 'Blue 4: marked by Red 4, so can' in t, t
+    assert page.locator('.trast:not(.no)').count() == 1 and page.locator('.trast.no').count() == 2
+    page.screenshot(path=OUT + '/training-block.png')
+    tap(page, 'a2'); page.check('#app [data-trsk="Defensive"]'); page.wait_for_timeout(150); tap(page, 'h1'); tap(page, 'a1')
+    t = exp(page); assert '1 block die' in t and 'Guard switched off by Defensive on Blue 2' in t, t
+    tap(page, 'a2'); page.uncheck('#app [data-trsk="Defensive"]'); page.wait_for_timeout(150)
+    drag(page, 'a4', 6, 8); tap(page, 'h1'); tap(page, 'a1'); assert '2 block dice' in exp(page)   # Blue 4 moved away: no defensive assist anyway
+    tap(page, 'a1'); page.select_option('#app [data-tr=st]', '5'); page.wait_for_timeout(150); tap(page, 'h1'); tap(page, 'a1')
+    t = exp(page); assert '2 block dice' in t and "Blue 1's coach chooses" in t, t   # 4 against 5
+    tap(page, 'h1'); page.check('#app [data-trsk="Horns"]'); page.wait_for_timeout(150); tap(page, 'a1'); assert '1 block die' not in exp(page) and "Blue 1's coach" in exp(page)
+    page.check('#trBlitz'); page.wait_for_timeout(200); t = exp(page); assert '1 block die' in t and '+1 Horns (blitz)' in t, t   # 5 against 5
+    tap(page, 'a1'); page.select_option('#app [data-tr=st]', '1'); page.wait_for_timeout(150); tap(page, 'h1'); tap(page, 'a1')
+    assert '3 block dice, Red 1' in exp(page), exp(page)   # 5 against 1
 
-    # ---------- phone
-    page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200)
-    go(page, 'fixtures'); page.wait_for_timeout(200)
+    # ---------- passing: range band, throw and catch rolls, interceptions, Cloud Burster
+    page.select_option('#trScen', 'pass'); page.wait_for_timeout(250); t = exp(page)
+    assert 'Short pass (6 squares in a straight line)' in t and 'needs 5+' in t and '−1 Short pass' in t and 'marked by 1 opposing player' in t, t
+    assert 'Red 2 catches an accurate pass on 3+' in t and 'Blue 1: 6+' in t and 'Blue 2' not in t.split('Could intercept')[1], t
+    assert page.locator('.trint').count() == 1 and page.locator('.trband').count() == sum(1 for x in range(15) for y in range(11) if CHART[abs(y - 5)][abs(x - 3)] in 'QSLB' if abs(x - 3) <= 13 and abs(y - 5) <= 13)
+    assert page.locator('.trband.Q').count() == sum(1 for x in range(15) for y in range(11) if abs(x - 3) <= 13 and CHART[abs(y - 5)][abs(x - 3)] == 'Q') == 36 and page.locator('.trband.B').count() > 0
+    page.screenshot(path=OUT + '/training-pass.png')
+    page.check('#app [data-trsk="Accurate"]'); page.check('#app [data-trsk="Nerves of Steel"]'); page.wait_for_timeout(200); t = exp(page)
+    assert 'needs 3+' in t and '+1 Accurate' in t and 'no penalty for being marked' in t, t
+    page.check('#app [data-trsk="Cloud Burster"]'); page.wait_for_timeout(200); assert 'not allowed: Cloud Burster' in exp(page)
+    page.click('.trc[data-x="14"][data-y="0"]'); page.wait_for_timeout(200); assert 'Long bomb (11 squares one way, 5 the other)' in exp(page), exp(page)
+    page.click('.trc[data-x="12"][data-y="7"]'); page.wait_for_timeout(200); assert 'Long pass (9 squares one way, 2 the other)' in exp(page), exp(page)
+    page.click('.trc[data-x="4"][data-y="4"]'); page.wait_for_timeout(200); assert 'Quick pass' in exp(page) and 'Nobody is in the target square' in exp(page)
+    tap(page, 'h2'); t = exp(page)   # a team-mate tapped while Red 1 throws: the target
+    assert 'Red 2 catches' in t and 'catching' in page.inner_text('#app .treditor'), t
+    tap(page, 'a1'); assert 'Red 2 catches' in exp(page) and 'Blue 1' in page.inner_text('#app .treditor')   # an opponent: only their settings
+    page.check('#app [data-trsk="Very Long Legs"]'); page.wait_for_timeout(200); assert 'Blue 1: ' in exp(page) and 'Very Long Legs' in exp(page)   # ignores Cloud Burster
+    tap(page, 'h1'); assert 'throwing' in page.inner_text('#app .treditor'); tap(page, 'h1'); assert 'Tap the player who throws' in exp(page)   # twice: let go
+
+    # ---------- dragging, the keyboard, adding and removing, and it's all still there after a reload
+    page.click('[data-act=trMode][data-id=tz]'); page.wait_for_timeout(200)
+    drag(page, 'h2', 12, 2); assert pos(page, 'h2') == (12, 2)
+    drag(page, 'h2', 3, 5); assert pos(page, 'h2') == (12, 2)   # an occupied square: back where it was
+    page.focus('.trpl[data-pid="h2"]'); page.keyboard.press('ArrowDown'); page.wait_for_timeout(200); page.keyboard.press('ArrowLeft'); page.wait_for_timeout(200)
+    assert pos(page, 'h2') == (11, 3) and page.evaluate("document.activeElement.dataset.pid") == 'h2'
+    page.keyboard.press('Enter'); page.wait_for_timeout(200); assert st(page)['sel'] == 'h2' and 'Red 2' in page.inner_text('#app .treditor')
+    print("DBG>>", (page.click('[data-act=trAdd][data-id=a]'), page.wait_for_timeout(200), page.locator('.trpl').count(), st(page)['sel'], [p['id'] for p in st(page)['pl']])); import sys as _s; _s.stdout.flush(); _s.exit(0)
+    page.click('[data-act=trDel]'); page.wait_for_timeout(200); assert page.locator('.trpl').count() == 6
+    page.reload(); page.wait_for_timeout(700); assert pos(page, 'h2') == (11, 3) and page.input_value('#trScen') == 'pass'
+    page.click('[data-act=trReset]'); page.wait_for_timeout(200); assert pos(page, 'h2') == (9, 5)
+    # a skill name in the explanation opens the glossary card
+    page.click('[data-act=trMode][data-id=pass]'); page.wait_for_timeout(200); page.select_option('#trScen', 'pass'); page.wait_for_timeout(250)
+    page.click('#app .trexp a.skl'); page.wait_for_timeout(300); assert page.evaluate("document.getElementById('skPop')?.matches(':popover-open')"), 'skill card'
+    page.keyboard.press('Escape')
+    # ---------- skill name tabs, translucent 1-square Range Ruler, Jump & Leap, Push/Chain Surf, Fouling, Pick-up & Secure the Ball
+    assert abs(float(page.get_attribute('.trrbody', 'height')) - 40.0) < 0.2
+    sk_tabs = page.eval_on_selector_all('.trskt', 'es=>es.map(e=>e.textContent)')
+    assert 'Pass' in sk_tabs and 'Catch' in sk_tabs, sk_tabs
+    page.select_option('#trScen', 'jump'); page.wait_for_timeout(200)
+    assert 'Standard Jump' in exp(page) and 'needs 5+' in exp(page) and page.locator('.trarc').count() == 1
+    page.select_option('#trScen', 'leap'); page.wait_for_timeout(200)
+    assert 'Leap' in page.eval_on_selector_all('.trskt', 'es=>es.map(e=>e.textContent)') and 'reduces negative jump modifiers by 1' in exp(page)
+    page.select_option('#trScen', 'push'); page.wait_for_timeout(200)
+    assert 'Sidestep' in exp(page) and 'Frenzy' in exp(page)
+    page.select_option('#trScen', 'chain'); page.wait_for_timeout(200)
+    assert 'Chain Push required!' in exp(page) and 'CROWD' in exp(page) and page.locator('.trsurf').count() == 1
+    page.select_option('#trScen', 'foul'); page.wait_for_timeout(200)
+    assert 'Put the Boot In' in exp(page) and 'Dirty Player' in exp(page) and 'Sneaky Git' in exp(page)
+    page.select_option('#trScen', 'pickup'); page.wait_for_timeout(200)
+    assert 'Not allowed' in exp(page) and 'within 2 squares' in exp(page)
+    page.click('.trc[data-x="6"][data-y="5"]'); page.wait_for_timeout(150); assert 'Legal — 2+' in exp(page)
+    tap(page, 'a1'); page.click('[data-act=trMakeAct]'); page.wait_for_timeout(150); assert st(page)['sel'] == 'a1'
+    # nothing about it reaches the league database
+    assert page.evaluate("[...window.__store.keys()].filter(k=>/train/i.test(k)).length") == 0
+
+    # ---------- dark mode and a phone (the board stands upright there)
+    page.evaluate('document.documentElement.dataset.theme="dark"'); page.click('[data-act=trMode][data-id=block]'); page.wait_for_timeout(200); page.select_option('#trScen', 'block'); page.wait_for_timeout(250)
+    page.screenshot(path=OUT + '/training-dark.png', full_page=True)
+    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'training'); page.wait_for_timeout(250)
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
-    assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score']) and edges_ok(page, "#app .fx:has(a.fxm[href='#match-m1'])", '.fxs', 14) and edges_ok(page, "#app .fx:has(a.fxm[href='#match-m2'])", '.fxs', 14)
-    page.locator("#app .fx:has(a.fxm[href='#match-m2'])").scroll_into_view_if_needed(); hit = page.eval_on_selector("#app .fx:has(a.fxm[href='#match-m2'])", '''e=>{e.scrollIntoView({block:'center'});const at=el=>{const b=el.getBoundingClientRect();return document.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('a')?.getAttribute('href')};
-      return [at(e.querySelector('.h .fxn')),at(e.querySelector('.a .crest')),at(e.querySelector('.meta'))]}''')
-    assert hit == ['#team-long', '#team-red', '#match-m2'], hit
-    assert own_line(page, '#app .fx') == [], own_line(page, '#app .fx')
-    page.screenshot(path=OUT + '/fx-390.png', full_page=True)
-    for mid in ['m1', 'm2', 'm3']:
-        go(page, f'match-{mid}'); page.wait_for_timeout(150)
-        assert page.evaluate('document.documentElement.scrollWidth') <= 390 and no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc']) and own_line(page, '#app .big.mhead, #app .card h3') == [], mid
-        cols = page.eval_on_selector('#app .big.mhead', "e=>getComputedStyle(e).gridTemplateColumns.split(' ').length"); assert cols == 5, cols   # still side by side on a phone
-    go(page, 'match-m1'); assert edges_ok(page, '#app .big.mhead', '.dsc', 14)
-    go(page, 'home'); page.wait_for_timeout(200); assert edges_ok(page, '#app .big.hres', '.dsc', 14) and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
-    assert own_line(page, '#app .big.hres, #app .fx') == [], own_line(page, '#app .big.hres, #app .fx')
-    page.locator('#app .big.hres').screenshot(path=OUT + '/home-latest-390.png')
-    go(page, 'live-m4'); page.wait_for_timeout(400)   # the phone match-flow layout
-    assert page.evaluate('document.documentElement.dataset.flow') == 'live'
-    assert page.eval_on_selector('#app .big.live', "e=>getComputedStyle(e).gridTemplateColumns.split(' ').length") == 5
-    assert edges_ok(page, '#app .big.live', '.dsc', 14) and no_overflow(page, '#app .big.live') and not apart(page, '#app .big.live', ['.dsc', '.tn', '.sc'])
-    assert page.evaluate('document.documentElement.scrollWidth') <= 390 and own_line(page, '#app .big.live') == []
-    page.locator('#app .big.live').screenshot(path=OUT + '/live-board-390.png')
-    page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-390.png')
-    go(page, 'match-m2'); page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-long-390.png')
-    page.evaluate('document.documentElement.dataset.theme="dark"'); go(page, 'fixtures'); page.wait_for_timeout(150); page.screenshot(path=OUT + '/fx-dark-390.png')
+    vb = page.get_attribute('#trBoard', 'viewBox').split(); assert int(vb[2]) < int(vb[3]), vb   # taller than wide
+    bb = page.locator('.trpl[data-pid="h1"]').bounding_box(); assert bb['width'] >= 26, bb   # big enough to drag with a finger
+    drag(page, 'h4', 2, 9); assert pos(page, 'h4') == (2, 9)
+    page.screenshot(path=OUT + '/training-390-dark.png', full_page=True)
+    page.evaluate('document.documentElement.dataset.theme="light"'); page.select_option('#trScen', 'pass'); page.wait_for_timeout(250)
+    page.screenshot(path=OUT + '/training-390.png', full_page=True)
     b.close()
 print('ERRORS', errors)

@@ -170,7 +170,7 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 .round{border:1px solid var(--line);border-radius:4px;background:var(--card);margin-bottom:16px;overflow:hidden;box-shadow:none}
 .round .fx:last-child{border-bottom:0}.fxpart>.fxh{font-size:var(--fs-24);margin:0 0 10px}
 /* match-type highlights: purple = league, green = league friendly, yellow = team list match, crimson = playoff */
-:root{--lfx:var(--gold);--mk-league:#a855f7;--mk-league-hi:#e9d5ff;--mk-friendly:#16a34a;--mk-friendly-hi:#bbf7d0;--mk-lists:#eab308;--mk-lists-hi:#fef08a;--mk-playoff:#e11d2e;--mk-playoff-hi:#fecdd3}
+:root{--lfx:light-dark(#b38614,#eab308);--mk-league:#a855f7;--mk-league-hi:#e9d5ff;--mk-friendly:#16a34a;--mk-friendly-hi:#bbf7d0;--mk-lists:#eab308;--mk-lists-hi:#fef08a;--mk-playoff:#e11d2e;--mk-playoff-hi:#fecdd3}
 [data-mk=league]{--ma:var(--mk-league);--ma-hi:var(--mk-league-hi)}
 [data-mk=friendly]{--ma:var(--mk-friendly);--ma-hi:var(--mk-friendly-hi)}
 [data-mk=lists]{--ma:var(--mk-lists);--ma-hi:var(--mk-lists-hi)}

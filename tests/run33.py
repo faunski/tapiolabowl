@@ -33,7 +33,7 @@ with sync_playwright() as p:
     page.goto(PAGE); page.wait_for_timeout(600)
     page.evaluate("localStorage.removeItem('tbb-training')")
     go(page, 'training')
-    assert page.locator('#tabs a[href="#training"][aria-current=page]').count() == 1 and 'Training ground' in page.inner_text('#app h2')
+    assert page.locator('#tabs a[href="#training"][aria-current=page]').count() == 1 and 'Training ground' in page.text_content('#app h2')
     assert page.locator('.trpl').count() == 6
 
     # ---------- tackle zones: standing players only; who's marked
@@ -101,7 +101,7 @@ with sync_playwright() as p:
     page.focus('.trpl[data-pid="h2"]'); page.keyboard.press('ArrowDown'); page.wait_for_timeout(200); page.keyboard.press('ArrowLeft'); page.wait_for_timeout(200)
     assert pos(page, 'h2') == (11, 3) and page.evaluate("document.activeElement.dataset.pid") == 'h2'
     page.keyboard.press('Enter'); page.wait_for_timeout(200); assert st(page)['sel'] == 'h2' and 'Red 2' in page.inner_text('#app .treditor')
-    page.click('[data-act=trAdd][data-id=a]'); page.wait_for_timeout(200); assert page.locator('.trpl').count() == 7 and st(page)['sel'] == 'a5'
+    page.click('[data-act=trAdd][data-id=a]'); page.wait_for_timeout(200); assert page.locator('.trpl').count() == 7 and st(page)['ed'] == 'a5' and st(page)['sel'] == 'h2'   # the new player opens in the editor; the selected player stays selected
     page.click('[data-act=trDel]'); page.wait_for_timeout(200); assert page.locator('.trpl').count() == 6
     page.reload(); page.wait_for_timeout(700); assert pos(page, 'h2') == (11, 3) and page.input_value('#trScen') == 'pass'
     page.click('[data-act=trReset]'); page.wait_for_timeout(200); assert pos(page, 'h2') == (9, 5)
