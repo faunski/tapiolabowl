@@ -408,15 +408,36 @@ body{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gr
 .heronext{display:inline-block;align-self:flex-start;margin-top:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;text-decoration:none;border-radius:99px;padding:7px 14px;font-size:14px;backdrop-filter:blur(4px)}
 .heronext:hover{background:rgba(255,255,255,.2)}
 @media(max-width:600px){.herowrap,.herotxt{min-height:190px}}
-/* Sharp Sports Broadcast: pure flat asphalt ground — zero ambient blobs or dot grids */
-body{background-image:none}
-.bgart{position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bg)}
-.bgart::after{display:none}
+/* Subtle top-down Blood Bowl grass field texture (gritty muddy turf, filtered to stay quiet behind content) */
+:root{
+  --pbg-op:.22;
+  --pbg-flt:saturate(.54) contrast(.88) brightness(1.12);
+  --pbg-vig:radial-gradient(ellipse 95% 82% at 50% 28%,rgba(241,244,239,.34) 0%,rgba(232,236,230,.64) 100%);
+  --pbg-tsh:0 1px 6px rgba(244,247,242,.88);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --pbg-op:.36;
+  --pbg-flt:saturate(.64) contrast(.92) brightness(.84);
+  --pbg-vig:radial-gradient(ellipse 92% 82% at 50% 28%,rgba(10,13,11,.24) 0%,rgba(8,10,9,.62) 100%);
+  --pbg-tsh:0 1px 8px rgba(0,0,0,.9);
+}}
+:root[data-theme=dark]{
+  --pbg-op:.36;
+  --pbg-flt:saturate(.64) contrast(.92) brightness(.84);
+  --pbg-vig:radial-gradient(ellipse 92% 82% at 50% 28%,rgba(10,13,11,.24) 0%,rgba(8,10,9,.62) 100%);
+  --pbg-tsh:0 1px 8px rgba(0,0,0,.9);
+}
+html{background:var(--bg)}
+body{background:transparent;background-image:none}
+.bgart{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:light-dark(#e9ece6,#0c0f0d)}
+.bgart::before{content:"";position:absolute;inset:-4px;background:url(pitch-bg.webp) center/cover no-repeat;opacity:var(--pbg-op);filter:var(--pbg-flt)}
+.bgart::after{content:"";display:block;position:absolute;inset:0;background:var(--pbg-vig)}
 .bgs,.bgart.duel .bgs[data-art]{display:none}
 .herowrap.logo{min-height:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;margin-bottom:20px}
 .hb{position:relative;display:flex;align-items:center;justify-content:center;padding:8px 0 4px}
-.hb-title{display:block;width:min(100%,680px);height:auto;max-height:240px;object-fit:contain;filter:drop-shadow(0 8px 22px light-dark(rgba(14,15,18,.22),rgba(0,0,0,.78))) drop-shadow(0 2px 4px light-dark(rgba(14,15,18,.18),rgba(0,0,0,.9)));user-select:none;-webkit-user-drag:none}
-.herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:6px 0 2px;margin-top:4px;background:none;color:var(--mute);font-size:15px;font-weight:500;text-align:center;text-shadow:none;position:relative}
+.hb-title{display:block;width:min(100%,680px);height:auto;max-height:240px;object-fit:contain;filter:drop-shadow(0 8px 22px light-dark(rgba(14,15,18,.22),rgba(0,0,0,.84))) drop-shadow(0 2px 4px light-dark(rgba(14,15,18,.18),rgba(0,0,0,.92)));user-select:none;-webkit-user-drag:none}
+.herobar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:6px 0 2px;margin-top:4px;background:none;color:light-dark(#3b424c,#c9d1db);font-size:15px;font-weight:500;text-align:center;text-shadow:var(--pbg-tsh);position:relative}
+:is(#app>h1,#app>h2,#app>.row h2,.hblk>.row h2,#app>p.mute,#app>section>h2,#app>section>h3){text-shadow:var(--pbg-tsh)}
 .herobar .heronext{margin:0;align-self:center;background:var(--card);border:1px solid var(--line);color:var(--ink);backdrop-filter:none}
 .herobar .heronext:hover{background:color-mix(in srgb,var(--acc) 10%,var(--card));border-color:var(--acc)}
 /* next-match pill: always one line; it drops below the season text when it can't fit beside it, and long team names end in "…" only when even a full line is too narrow */

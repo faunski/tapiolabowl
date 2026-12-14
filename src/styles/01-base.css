@@ -185,7 +185,7 @@ table.sbt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--acc) 4%
 @page{size:A4 landscape;margin:10mm}
 @media print{
   html,body{background:#fff!important;color:#13201a!important;color-scheme:light}
-  body::before,body::after,.top,.side,.bdrop,#bnav,#toTop,.back,.sbhead .acts,.tbar,.ttabs,#toast,dialog{display:none!important}
+  body::before,body::after,.bgart,.top,.side,.bdrop,#bnav,#toTop,.back,.sbhead .acts,.tbar,.ttabs,#toast,dialog{display:none!important}
   main{max-width:none!important;padding:0!important;margin:0!important}
   .sblock{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sbhead{background:#f6f1e4;border:1px solid #1a2b22;border-left:5px solid #c49a3a;border-radius:6px;padding:10px 14px;margin:0 0 10px}

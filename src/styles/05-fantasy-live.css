@@ -32,7 +32,7 @@ html[data-lvskin="fantasy"] .bgart{
     radial-gradient(ellipse 60% 42% at 85% 22%,rgba(255,134,36,.18),transparent 65%),
     radial-gradient(ellipse 95% 85% at 50% 50%,rgba(14,8,4,.36),rgba(9,5,3,.78))!important;
 }
-html[data-lvskin="fantasy"] .bgart .bgs{display:none!important}
+html[data-lvskin="fantasy"] .bgart::before,html[data-lvskin="fantasy"] .bgart::after,html[data-lvskin="fantasy"] .bgart .bgs{display:none!important}
 
 /* Dark charred-oak tavern beam header */
 html[data-lvskin="fantasy"] header.top{
