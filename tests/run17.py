@@ -68,7 +68,8 @@ def drag(page, k, target_k, where):   # where: 'top', 'bottom', 'left' or 'right
     glide(page, x, y, tx, ty); page.wait_for_timeout(120); page.mouse.up(); settle(page)
 def resize(page, k, to_frac, side='r'):   # pull a block's side edge to a point across the page
     into_view(page, f'#hList > .hblk[data-k="{k}"]'); page.hover(f'#hList > .hblk[data-k="{k}"]'); page.wait_for_timeout(200)
-    h = page.locator(f'#hList > .hblk[data-k="{k}"] > .hsz.{side}').bounding_box(); L = page.locator('#hList').bounding_box()
+    hz = page.locator(f'#hList > .hblk[data-k="{k}"] > .hsz.{side}'); hz.wait_for(state='visible', timeout=5000)   # (a busy machine can be slow to redraw)
+    h = hz.bounding_box(); L = page.locator('#hList').bounding_box()
     x, y = h['x'] + h['width'] / 2, h['y'] + h['height'] / 2; page.mouse.move(x, y); page.mouse.down()
     glide(page, x, y, L['x'] + L['width'] * to_frac, y, 10); page.wait_for_timeout(300); page.mouse.up(); settle(page)
 def wide(page, k, sel='#app .hlist'): return page.locator(f'{sel} > .hblk[data-k="{k}"]').evaluate("e=>e.classList.contains('w2')")
