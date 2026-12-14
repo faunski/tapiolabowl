@@ -79,7 +79,7 @@ with sync_playwright() as p:
     page.click('[data-act=poRoll][data-k=fanH]'); page.wait_for_timeout(250)
     for k in ['ffH', 'ffA', 'emH', 'emA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
-    for k in ['emSubH', 'emSubA']:
+    for k in ['emSubH', 'emSubA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
     for s in ['h', 'a']:
         if page.locator(f'[data-act=mvpRoll][data-k={s}]').count(): page.click(f'[data-act=mvpRoll][data-k={s}]'); page.wait_for_timeout(250)

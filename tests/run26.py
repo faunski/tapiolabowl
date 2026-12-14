@@ -29,7 +29,7 @@ def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(d
 
 def money(page, tid):   # the treasury as the team page shows it
     if not page.url.endswith('#team-' + tid): go(page, 'team-' + tid); page.wait_for_timeout(150)
-    v = page.eval_on_selector_all('#app .tile', "ts=>ts.filter(t=>/Treasury/.test(t.querySelector('.k')?.innerText||'')).map(t=>t.querySelector('.v').innerText)")
+    v = page.eval_on_selector_all('#app .tile', "ts=>ts.filter(t=>/Treasury/i.test(t.querySelector('.k')?.textContent||'')).map(t=>t.querySelector('.v').innerText)")
     assert len(v) == 1, v
     return int(v[0].replace(',', '').replace('k', '').replace('−', '-').strip())
 def head(page): return page.eval_on_selector('#app .teamhead', '''e=>{const r=e.querySelector('.thrank'),b=e.getBoundingClientRect(),rb=r?.getBoundingClientRect(),tr=r?.querySelector('.trophy path');
@@ -176,7 +176,7 @@ with sync_playwright() as p:
     # ---------- league records
     go(page, 'leaders'); page.wait_for_timeout(200); page.click("#app a[href='#records']"); page.wait_for_timeout(300)
     assert page.url.endswith('#records') and page.get_attribute("#tabs a[href='#stats']", 'aria-current') == 'page'
-    rec = page.eval_on_selector_all('#app .rec', 'cs=>Object.fromEntries(cs.map(c=>[c.closest(".grid").previousElementSibling.innerText+" / "+c.querySelector("h4").innerText,[c.querySelector(".recv b")?.innerText||"",c.querySelector("ul")?.innerText||""]]))')
+    rec = page.eval_on_selector_all('#app .rec', 'cs=>Object.fromEntries(cs.map(c=>[c.closest(".grid").previousElementSibling.textContent.trim()+" / "+c.querySelector("h4").innerText,[c.querySelector(".recv b")?.innerText||"",c.querySelector("ul")?.innerText||""]]))')
     def R(k): assert k in rec, (k, list(rec)); return rec[k]
     v, w = R('In one game: players / MOST TOUCHDOWNS'); assert v == '2' and 'Bjorn' in w and 'Red Rick' in w, (v, w)
     v, w = R('In one game: teams / BIGGEST WIN'); assert v == '2' and w.count('\n') >= 2, (v, w)   # three games won by two

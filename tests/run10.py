@@ -45,7 +45,7 @@ with sync_playwright() as p:
     put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'short': 'TBB', 'season': 'Season 1'})
     for tid, nm, rk, own in [('reds', 'Reds', 'human', 'own'), ('blues', 'Blues', 'orc', 'u2')]:
         put(page, f'teams/{tid}', {'name': nm, 'raceKey': rk, 'race': nm, 'rerolls': 0, 'rerollCost': 50, 'fans': 1, 'ownerId': own, 'c1': '#aa2222', 'c2': '#ffffff'})
-        put(page, f'ledger/start-{tid}', {'teamId': tid, 'amount': 1000, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
+        put(page, f'ledger/start-{tid}', {'teamId': tid, 'amount': 450, 'note': 'Start', 'date': '2026-12-01', 'at': 1})
     base = {'status': 'active', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'cost': 50, 'paid': 50, 'skills': '', 'pri': 'G', 'sec': 'ASD', 'adv': []}
     for i in range(10): put(page, f'players/r{i}', {**base, 'teamId': 'reds', 'num': i + 1, 'name': f'Red{i+1}'})
     for i in range(11): put(page, f'players/b{i}', {**base, 'teamId': 'blues', 'num': i + 1, 'name': f'Blue{i+1}', 'pos': 'Orc Lineman', 'posKey': 'Orc Lineman'})
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     put(page, 'players/r10', {**base, 'teamId': 'reds', 'num': 11, 'name': 'Red11'}); page.wait_for_timeout(200)
     assert not page.locator('#app details.ckl').evaluate('e=>e.open')
     # ---------- 7. column order on the overview table
-    hdr = page.eval_on_selector_all('#app table thead th:not(.gripc)', 'ts=>ts.map(t=>t.innerText.trim())'); assert hdr[1:3] == ['Position', 'Player'], hdr   # (the drag-handle column comes first for the team's coach)
+    hdr = page.eval_on_selector_all('#app table thead th:not(.gripc)', 'ts=>ts.map(t=>t.textContent.trim())'); assert hdr[1:3] == ['Position', 'Player'], hdr   # (the drag-handle column comes first for the team's coach)
 
     # ---------- 3. undo after buying a re-roll
     tr0 = treasury(page, 'reds')

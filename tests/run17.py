@@ -37,6 +37,9 @@ def drag_to_top(page, k):   # phone-style long drag by the handle: hold near the
         page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(8)
         if page.evaluate('window.scrollY') == 0 and i > 20: break
     for i in range(8): page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(30)   # a moment at the top before letting go
+    # then onto the top half of the first block (blocks only make way when the finger is on or near one)
+    f = page.evaluate("(k)=>{const e=[...document.querySelectorAll('#hList > .hblk')].find(b=>b.dataset.k!==k);const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+Math.min(30,r.height/4)]}", k)
+    for i in range(10): page.mouse.move(f[0] + (i % 2), f[1]); page.wait_for_timeout(40)
     page.mouse.up(); page.wait_for_timeout(400)
 def order(page): return page.eval_on_selector_all('#app .hlist > .hblk', 'es=>es.map(e=>e.dataset.k)')
 def edit_order(page): return page.eval_on_selector_all('#hList > .hblk', 'es=>es.map(e=>e.dataset.k)')
