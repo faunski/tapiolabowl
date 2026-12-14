@@ -204,29 +204,31 @@ button.mtl-node.mtl-tbtn.ed{border-style:dashed;border-color:var(--gold);color:v
 .odds-step .osp{font:700 13.5px/1 "Saira Condensed",sans-serif;color:var(--mute);min-width:40px;text-align:right}
 .odds-add{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 @media(max-width:480px){.qrtab{font-size:12.5px;padding:5px 7px}.odds-pct{font-size:34px}.odds-step{gap:5px;padding:6px 8px}.odds-step select{min-height:32px;padding:3px 6px;font-size:13.5px}}
-/* ---------- Sharp Broadcast scoreboards with match-type bars & team-kit side stripes ---------- */
-.round{--ma:#9399a6;--ma-hi:#f6f7f8;background:#17191e;color:#f6f7f8;border:1px solid #2a2e37;border-radius:3px;box-shadow:none}
-.round[data-mk]{background:#17191e;border-color:#2a2e37;border-top:2px solid var(--ma);box-shadow:none}
+/* ---------- Sharp Broadcast scoreboards with uniform match-type edge bars ---------- */
+.round{--ma:#9399a6;--ma-hi:#f6f7f8;position:relative;background:#17191e;color:#f6f7f8;border:1px solid #2a2e37;border-radius:3px;box-shadow:none}
+.round[data-mk]{background:#17191e;border-color:#2a2e37;box-shadow:none}
+.round[data-mk]::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ma);z-index:3;pointer-events:none}
 .round h3{background:#121418;color:var(--ma-hi);border-bottom:2px solid color-mix(in srgb,var(--ma) 55%,#2a2e37);letter-spacing:.05em;text-transform:uppercase;font-weight:800;border-radius:0}
-.round .fx{border-bottom:1px solid #242830;border-left:4px solid var(--hc,var(--ma));border-right:4px solid var(--ac,var(--ma));transition:background .14s ease}
-.round .fx[data-mk]{box-shadow:none;background:transparent}
+.round .fx{border:0;border-bottom:1px solid #242830;box-shadow:inset 3px 0 0 var(--ma);transition:background .14s ease}
+.round .fx:last-child{border-bottom:0}
+.round .fx[data-mk]{background:transparent}
 .round .fx::before{display:none}
 .round .fx:hover{background:#1e2128}
 .round .fx[data-mk]:hover{background:#1e2128}
 .round .fxt{color:#f6f7f8;transition:color .14s ease}.round .fxt:hover{color:#ffffff}
 .round .fxt .crest{transition:transform .16s ease}.round .fx:hover .fxt .crest{transform:scale(1.04)}
 .round .fxn .trace{color:#9399a6;opacity:.92}
-.round .fx .score.tbd{background:#20232a;border:1px solid #353a46;border-bottom:2px solid var(--ma);color:var(--ma-hi);border-radius:2px}
-.round .fxs:not(.none):not(.lv){background:#090a0c;color:#f6f7f8;border:1px solid #2a2e37;border-bottom:3px solid var(--ma);border-radius:2px;box-shadow:none}
-.round .fxs.w{border-color:#353a46;border-bottom-color:var(--ma);color:#ffffff;box-shadow:none}
+.round .fx .score.tbd{background:#20232a;border:1px solid #353a46;box-shadow:inset 0 -2px 0 var(--ma);color:var(--ma-hi);border-radius:2px}
+.round .fxs:not(.none):not(.lv){background:#090a0c;color:#f6f7f8;border:1px solid #2a2e37;box-shadow:inset 0 -3px 0 var(--ma);border-radius:2px}
+.round .fxs.w{border-color:#353a46;color:#ffffff;box-shadow:inset 0 -3px 0 var(--ma)}
 .round .fxs.l{opacity:.62}
 .round .fxs.lv{background:#e11d2e;color:#ffffff;border:1px solid #e11d2e;border-radius:2px;box-shadow:none}
 .round .fxs.none{background:none;border:0;box-shadow:none;padding:0}
 .round .fx .meta{color:#9399a6;border-top:1px solid #242830;padding-top:6px;margin-top:2px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .round .fxlive{color:#ff5c6a}
 .round .mute{color:#9399a6}
-.round.lfxbox{border-color:#3a321a;border-top:2px solid var(--mk-lists)}.round.lfxbox>.row{background:#121418;border-bottom:2px solid color-mix(in srgb,var(--mk-lists) 55%,#2a2e37)}.round.lfxbox h3{background:none;border:0;color:var(--mk-lists-hi)}
-.round .lfx .fxs:not(.none){background:var(--lfx);color:#111317;border-color:var(--lfx)}
+.round.lfxbox{border-color:#3a321a}.round.lfxbox>.row{background:#121418;border-bottom:2px solid color-mix(in srgb,var(--mk-lists) 55%,#2a2e37)}.round.lfxbox h3{background:none;border:0;color:var(--mk-lists-hi)}
+.round .lfx .fxs:not(.none){background:var(--lfx);color:#111317;border-color:var(--lfx);box-shadow:none}
 .round .pill.lfxtag{background:color-mix(in srgb,var(--mk-lists) 18%,#121418);color:var(--mk-lists-hi);border:1px solid color-mix(in srgb,var(--mk-lists) 45%,#2a2e37);border-radius:2px}
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=league]{--ma:var(--mk-league);--ma-hi:var(--mk-league-hi)}
 :is(.round,.fx,.big.mhead,.cgame)[data-mk=friendly]{--ma:var(--mk-friendly);--ma-hi:var(--mk-friendly-hi)}
@@ -846,11 +848,14 @@ a .abbr,.pill.abbr{border-bottom:0}
 .btn,.btn.sm,.btn.xs,.seg,.rsub,.rsub-a,.qrtabs,.qrtab,.pill,.sk,.skc,.mstat,.thrank,.nmatch,.smatch,.steam,.sadvs li,.smine li,.tw-card,.rsh>div,.cd,.rchip,.poschip,.chip,input,select,textarea{border-radius:2px}
 /* 2. Pure flat surfaces — zero gradients or radial blobs */
 .card:not(.flat):not(.pnote):not(.lcol):not(.sheet),.card.sheet,.card.lcol,.rhead,.side .sbox,.calside .sbox,.ncard{background:var(--card);box-shadow:none}
-/* 3. Broadcast match banners: flat dark slate + thick 5px left/right team-kit sidebars + pitch-black scorebug */
-.big.mhead:not(.night){background:#17191e;color:#f6f7f8;border:1px solid #2a2e37;border-left:5px solid var(--hc,var(--ma,#e11d2e));border-right:5px solid var(--ac,var(--ma,#e11d2e));box-shadow:none}
-.big.mhead.hres:hover{border-top-color:color-mix(in srgb,var(--ma) 72%,#3b4b70);border-bottom-color:color-mix(in srgb,var(--ma) 72%,#3b4b70);border-left-color:var(--hc,var(--ma,#e11d2e));border-right-color:var(--ac,var(--ma,#e11d2e));box-shadow:0 8px 20px rgba(0,0,0,.38);transform:translateY(-1px)}
-.big.mhead .dsc:not(.none){background:#090a0c;color:#f6f7f8;border:1px solid #2a2e37;border-bottom:3px solid var(--ma,#e11d2e);border-radius:2px;box-shadow:none}
-.round .fx .score.tbd,.big.mhead .sc.tbd{letter-spacing:.06em;text-transform:uppercase;box-shadow:none}
+/* 3. Broadcast match banners: flat dark slate + uniform top match-type bar + razor-edged scorebug */
+.big.mhead,.big.mhead.night{background:#17191e;color:#f6f7f8;border:1px solid #2a2e37;border-radius:3px;box-shadow:inset 0 3px 0 var(--ma,#e11d2e)}
+.big.mhead.hres{transition:background-color .14s ease,border-color .14s ease}
+.big.mhead.hres:hover{background:#1c1f26;border-color:#3a404d;box-shadow:inset 0 3px 0 var(--ma,#e11d2e);transform:none}
+.big.mhead .meta{color:#9399a6;border-top:1px solid #242830}
+.big.mhead .dsc:not(.none),.big.night.mhead .dsc:not(.none){background:#090a0c;color:#f6f7f8;border:1px solid #2a2e37;border-radius:2px;box-shadow:inset 0 -3px 0 var(--ma,#e11d2e)}
+.big.mhead .sc.tbd,.big.night.mhead .sc.tbd{background:#20232a;border:1px solid #353a46;border-radius:2px;box-shadow:inset 0 -2px 0 var(--ma,#e11d2e);color:var(--ma-hi)}
+.round .fx .score.tbd,.big.mhead .sc.tbd{letter-spacing:.06em;text-transform:uppercase}
 /* 4. Team cards & Team banners: Forged Iron & Rivets (brushed plate, war-paint wash, corner rivets & embossed race emblem) */
 .tcard{background:var(--card);border:1px solid color-mix(in srgb,var(--pri,var(--line)) 40%,var(--line));box-shadow:inset 0 1px 0 var(--s-ibevel-hi),inset 0 -2px 0 var(--s-ibevel-lo);transition:border-color .16s ease,transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s ease}
 .tcard:not(.has-bpic){
