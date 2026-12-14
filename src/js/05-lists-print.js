@@ -355,7 +355,7 @@ function vLfx(id){
   const evFeed=EV.mid===id?evList().filter(e=>e.t!=='lore'):[];
   const legacyFeed=!evFeed.length?lfxEvs(m).slice().reverse():[];
   return `${backBtn('#fixtures','Matches')}
-  <div class="big mhead lfxhead" data-mk="lists">${sc?`<span class="dsc">${sc[0]}</span>`:'<span class="dsc none"></span>'}${tn(h,true)}<span class="sc tbd">vs</span>${tn(a,false)}${sc?`<span class="dsc">${sc[1]}</span>`:'<span class="dsc none"></span>'}
+  <div class="big mhead lfxhead" data-mk="lists" style="--hc:${h.L?listCols(h.L)[0]:'var(--ma)'};--ac:${a.L?listCols(a.L)[0]:'var(--ma)'}">${sc?`<span class="dsc">${sc[0]}</span>`:'<span class="dsc none"></span>'}${tn(h,true)}<span class="sc tbd">vs</span>${tn(a,false)}${sc?`<span class="dsc">${sc[1]}</span>`:'<span class="dsc none"></span>'}
   <div class="meta">${mkTag(m)}${stPill}<span>${metaBits}</span>${m.pre?.weather?wxBadge(m.pre.weather):''}</div></div>
   ${mPri||mSec?`<div class="tbar">${mPri?`<div class="tbar-pri">${mPri}</div>`:''}${mSec?`<div class="tbar-sec">${mSec}</div>`:''}</div>`:''}
   <div class="grid g2 sec">${card(h,'h','Home')}${card(a,'a','Away')}</div>

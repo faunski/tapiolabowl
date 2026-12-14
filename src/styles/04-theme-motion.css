@@ -31,10 +31,10 @@ dialog,#skPop,.seasmenu{background:var(--card);-webkit-backdrop-filter:none;back
 /* ---------- weather-tinted live scoreboard ---------- */
 .big.mhead.live::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;transition:background .35s,box-shadow .35s}
 .big.mhead.live>*{position:relative;z-index:2}
-.big.mhead.live[data-wx=heat]{border-color:rgba(240,145,45,.65)}.big.mhead.live[data-wx=heat]::after{background:radial-gradient(ellipse at 50% -10%,rgba(255,154,36,.38),transparent 68%),linear-gradient(180deg,rgba(210,82,22,.16),transparent 70%);box-shadow:inset 0 0 36px rgba(255,130,30,.22)}
-.big.mhead.live[data-wx=sunny]{border-color:rgba(235,192,68,.7)}.big.mhead.live[data-wx=sunny]::after{background:radial-gradient(circle at 82% 8%,rgba(255,218,95,.34),transparent 54%),radial-gradient(circle at 18% 8%,rgba(255,200,80,.18),transparent 48%)}
-.big.mhead.live[data-wx=rain]{border-color:rgba(110,168,225,.62)}.big.mhead.live[data-wx=rain]::after{background:repeating-linear-gradient(112deg,transparent 0 11px,rgba(165,212,255,.075) 11px 12.5px),linear-gradient(180deg,rgba(36,88,150,.32),rgba(14,32,58,.18));box-shadow:inset 0 0 32px rgba(95,165,235,.22)}
-.big.mhead.live[data-wx=blizzard]{border-color:rgba(162,220,255,.72)}.big.mhead.live[data-wx=blizzard]::after{background:radial-gradient(ellipse at 50% 0%,rgba(195,236,255,.32),transparent 65%),linear-gradient(180deg,rgba(120,185,235,.22),rgba(175,225,255,.08));box-shadow:inset 0 0 42px rgba(175,230,255,.28)}
+.big.mhead.live[data-wx=heat]{border-top-color:rgba(240,145,45,.65);border-bottom-color:rgba(240,145,45,.65)}.big.mhead.live[data-wx=heat]::after{background:radial-gradient(ellipse at 50% -10%,rgba(255,154,36,.38),transparent 68%),linear-gradient(180deg,rgba(210,82,22,.16),transparent 70%);box-shadow:inset 0 0 36px rgba(255,130,30,.22)}
+.big.mhead.live[data-wx=sunny]{border-top-color:rgba(235,192,68,.7);border-bottom-color:rgba(235,192,68,.7)}.big.mhead.live[data-wx=sunny]::after{background:radial-gradient(circle at 82% 8%,rgba(255,218,95,.34),transparent 54%),radial-gradient(circle at 18% 8%,rgba(255,200,80,.18),transparent 48%)}
+.big.mhead.live[data-wx=rain]{border-top-color:rgba(110,168,225,.62);border-bottom-color:rgba(110,168,225,.62)}.big.mhead.live[data-wx=rain]::after{background:repeating-linear-gradient(112deg,transparent 0 11px,rgba(165,212,255,.075) 11px 12.5px),linear-gradient(180deg,rgba(36,88,150,.32),rgba(14,32,58,.18));box-shadow:inset 0 0 32px rgba(95,165,235,.22)}
+.big.mhead.live[data-wx=blizzard]{border-top-color:rgba(162,220,255,.72);border-bottom-color:rgba(162,220,255,.72)}.big.mhead.live[data-wx=blizzard]::after{background:radial-gradient(ellipse at 50% 0%,rgba(195,236,255,.32),transparent 65%),linear-gradient(180deg,rgba(120,185,235,.22),rgba(175,225,255,.08));box-shadow:inset 0 0 42px rgba(175,230,255,.28)}
 .big.mhead.live[data-wx=perfect]::after{background:radial-gradient(ellipse at 50% 0%,rgba(80,195,125,.16),transparent 62%)}
 /* ---------- player star-level tiers ---------- */
 .tier{display:inline-flex;align-items:center;gap:3px;font:700 11px/1 Barlow,sans-serif;letter-spacing:.03em;padding:3px 7px;border-radius:99px;vertical-align:middle;white-space:nowrap}
@@ -779,19 +779,21 @@ a .abbr,.pill.abbr{border-bottom:0}
   --s-thrank:#e6e8ec;
   --s-rsh:#e6e8ec;
   --s-cdhas:#e6e8ec;
-  --s-bwash:14%;
-  --s-bwash2:5%;
-  --s-bslash1:16%;
-  --s-bslash2:24%;
-  --s-bslash3:22%;
-  --s-bseam:rgba(15,17,22,.075);
-  --s-bdiag:rgba(15,17,22,.026);
-  --s-btop:rgba(255,255,255,.75);
-  --s-band-edge:rgba(15,17,22,.14);
+  --s-iwash:18%;
+  --s-iwash2:7%;
+  --s-isec:12%;
+  --s-igrain:rgba(15,17,22,.03);
+  --s-irivet-hi:rgba(255,255,255,.72);
+  --s-irivet-lo:rgba(15,17,22,.36);
+  --s-ibevel-hi:rgba(255,255,255,.80);
+  --s-ibevel-lo:rgba(15,17,22,.12);
+  --s-iplate-hi:rgba(255,255,255,.18);
+  --s-iplate-lo:rgba(15,17,22,.05);
   --s-wm-mix:#14171f;
-  --s-wm-op:.115;
-  --s-wm-op-hi:.165;
-  --s-bsh:0 8px 18px rgba(15,17,22,.10);
+  --s-wm-op:.15;
+  --s-wm-op-hi:.20;
+  --s-wm-sh:rgba(255,255,255,.52);
+  --s-bsh:0 8px 18px rgba(15,17,22,.12);
 }
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){
   --s-thead:#121418;
@@ -800,19 +802,21 @@ a .abbr,.pill.abbr{border-bottom:0}
   --s-thrank:#20232a;
   --s-rsh:#20232a;
   --s-cdhas:#20232a;
-  --s-bwash:24%;
-  --s-bwash2:9%;
-  --s-bslash1:22%;
-  --s-bslash2:28%;
-  --s-bslash3:28%;
-  --s-bseam:rgba(255,255,255,.075);
-  --s-bdiag:rgba(255,255,255,.024);
-  --s-btop:rgba(255,255,255,.06);
-  --s-band-edge:rgba(0,0,0,.35);
+  --s-iwash:32%;
+  --s-iwash2:14%;
+  --s-isec:16%;
+  --s-igrain:rgba(255,255,255,.028);
+  --s-irivet-hi:rgba(255,255,255,.32);
+  --s-irivet-lo:rgba(0,0,0,.78);
+  --s-ibevel-hi:rgba(255,255,255,.10);
+  --s-ibevel-lo:rgba(0,0,0,.52);
+  --s-iplate-hi:rgba(255,255,255,.04);
+  --s-iplate-lo:rgba(0,0,0,.18);
   --s-wm-mix:#ffffff;
-  --s-wm-op:.135;
-  --s-wm-op-hi:.20;
-  --s-bsh:0 8px 22px rgba(0,0,0,.40);
+  --s-wm-op:.17;
+  --s-wm-op-hi:.23;
+  --s-wm-sh:rgba(0,0,0,.65);
+  --s-bsh:0 8px 22px rgba(0,0,0,.44);
 }}
 :root[data-theme=dark]{
   --s-thead:#121418;
@@ -821,19 +825,21 @@ a .abbr,.pill.abbr{border-bottom:0}
   --s-thrank:#20232a;
   --s-rsh:#20232a;
   --s-cdhas:#20232a;
-  --s-bwash:24%;
-  --s-bwash2:9%;
-  --s-bslash1:22%;
-  --s-bslash2:28%;
-  --s-bslash3:28%;
-  --s-bseam:rgba(255,255,255,.075);
-  --s-bdiag:rgba(255,255,255,.024);
-  --s-btop:rgba(255,255,255,.06);
-  --s-band-edge:rgba(0,0,0,.35);
+  --s-iwash:32%;
+  --s-iwash2:14%;
+  --s-isec:16%;
+  --s-igrain:rgba(255,255,255,.028);
+  --s-irivet-hi:rgba(255,255,255,.32);
+  --s-irivet-lo:rgba(0,0,0,.78);
+  --s-ibevel-hi:rgba(255,255,255,.10);
+  --s-ibevel-lo:rgba(0,0,0,.52);
+  --s-iplate-hi:rgba(255,255,255,.04);
+  --s-iplate-lo:rgba(0,0,0,.18);
   --s-wm-mix:#ffffff;
-  --s-wm-op:.135;
-  --s-wm-op-hi:.20;
-  --s-bsh:0 8px 22px rgba(0,0,0,.40);
+  --s-wm-op:.17;
+  --s-wm-op-hi:.23;
+  --s-wm-sh:rgba(0,0,0,.65);
+  --s-bsh:0 8px 22px rgba(0,0,0,.44);
 }
 /* 1. Razor-sharp architectural geometry across cards, inputs, buttons & dialogs */
 .card,.glass,.round,.tcard,.pcard,.ncard,.rcard,.rhead,.gsk,.slot,.livebar,.kickbar,.gonebox,.racehead,.calside,.side .sbox,.big,.teamhead,.sbhead.has-kit,.lhead.has-kit,.mfprev,.frost,.note,.warn,.petty,.injb,dialog,#skPop,.seasmenu,.mtl-track,.mtl-tip,.odds-res{border-radius:3px;box-shadow:none}
@@ -842,95 +848,84 @@ a .abbr,.pill.abbr{border-bottom:0}
 .card:not(.flat):not(.pnote):not(.lcol):not(.sheet),.card.sheet,.card.lcol,.rhead,.side .sbox,.calside .sbox,.ncard{background:var(--card);box-shadow:none}
 /* 3. Broadcast match banners: flat dark slate + thick 5px left/right team-kit sidebars + pitch-black scorebug */
 .big.mhead:not(.night){background:#17191e;color:#f6f7f8;border:1px solid #2a2e37;border-left:5px solid var(--hc,var(--ma,#e11d2e));border-right:5px solid var(--ac,var(--ma,#e11d2e));box-shadow:none}
+.big.mhead.hres:hover{border-top-color:color-mix(in srgb,var(--ma) 72%,#3b4b70);border-bottom-color:color-mix(in srgb,var(--ma) 72%,#3b4b70);border-left-color:var(--hc,var(--ma,#e11d2e));border-right-color:var(--ac,var(--ma,#e11d2e));box-shadow:0 8px 20px rgba(0,0,0,.38);transform:translateY(-1px)}
 .big.mhead .dsc:not(.none){background:#090a0c;border:1px solid #2a2e37;border-bottom:3px solid var(--ma,#e11d2e);border-radius:2px;box-shadow:none}
 .round .fx .score.tbd,.big.mhead .sc.tbd{letter-spacing:.06em;text-transform:uppercase;box-shadow:none}
-/* 4. Team cards & Team banners: angled broadcast kit liveries, dual-tone rails & oversized race watermarks */
-.tcard{background:var(--card);border:1px solid color-mix(in srgb,var(--pri,var(--line)) 26%,var(--line));box-shadow:none;transition:border-color .16s ease,transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s ease}
+/* 4. Team cards & Team banners: Forged Iron & Rivets (brushed plate, war-paint wash, corner rivets & embossed race emblem) */
+.tcard{background:var(--card);border:1px solid color-mix(in srgb,var(--pri,var(--line)) 40%,var(--line));box-shadow:inset 0 1px 0 var(--s-ibevel-hi),inset 0 -2px 0 var(--s-ibevel-lo);transition:border-color .16s ease,transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s ease}
 .tcard:not(.has-bpic){
   background:
-    linear-gradient(114deg,color-mix(in srgb,var(--pri,var(--acc)) var(--s-bwash),transparent) 0%,color-mix(in srgb,var(--pri,var(--acc)) var(--s-bwash2),transparent) 36%,transparent 62%),
-    linear-gradient(114deg,
-      transparent calc(100% - 109px),
-      var(--s-bseam) calc(100% - 108.2px),
-      color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 107.4px),
-      color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 99px),
-      transparent calc(100% - 98.2px),
-      transparent calc(100% - 93px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) calc(100% - 92.2px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) calc(100% - 52px),
-      transparent calc(100% - 51.2px),
-      transparent calc(100% - 46px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash3),transparent) calc(100% - 45.2px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash3),transparent) 100%),
-    repeating-linear-gradient(114deg,var(--s-bdiag) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(0deg,var(--s-igrain) 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,var(--s-iplate-hi) 0%,transparent 35%,var(--s-iplate-lo) 100%),
+    radial-gradient(ellipse 90% 130% at 10% 25%,color-mix(in srgb,var(--pri,var(--acc)) var(--s-iwash),transparent) 0%,color-mix(in srgb,var(--pri,var(--acc)) var(--s-iwash2),transparent) 55%,transparent 86%),
+    radial-gradient(ellipse 65% 95% at 96% 85%,color-mix(in srgb,var(--sec,var(--pri)) var(--s-isec),transparent) 0%,transparent 74%),
     var(--card);
 }
-.tcard .band{height:7px;background:linear-gradient(114deg,var(--pri,var(--acc)) 0 67.6%,var(--sec,var(--pri)) 68% 100%);box-shadow:inset 0 -1px 0 var(--s-band-edge)}
-.tcard:hover{transform:translateY(-2px);border-color:var(--pri,var(--acc));box-shadow:var(--s-bsh)}
-.tcard:not(.has-bpic) .tpills .pill{background:color-mix(in srgb,var(--card) 78%,var(--soft));border-color:color-mix(in srgb,var(--pri,var(--line)) 22%,var(--line))}
+.tcard:not(.has-bpic)::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle 2.8px at 10px 15px,var(--s-irivet-hi) 0 1.1px,var(--s-irivet-lo) 2.5px,transparent 3px),
+    radial-gradient(circle 2.8px at calc(100% - 10px) 15px,var(--s-irivet-hi) 0 1.1px,var(--s-irivet-lo) 2.5px,transparent 3px),
+    radial-gradient(circle 2.8px at 10px calc(100% - 10px),var(--s-irivet-hi) 0 1.1px,var(--s-irivet-lo) 2.5px,transparent 3px),
+    radial-gradient(circle 2.8px at calc(100% - 10px) calc(100% - 10px),var(--s-irivet-hi) 0 1.1px,var(--s-irivet-lo) 2.5px,transparent 3px);
+}
+.tcard .band{
+  height:7px;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 42px,rgba(0,0,0,.24) 42px 44px),
+    linear-gradient(90deg,var(--pri,var(--acc)) 0 82%,var(--sec,var(--pri)) 82% 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 -2px 0 rgba(0,0,0,.40);
+}
+.tcard:hover{transform:translateY(-2px);border-color:var(--pri,var(--acc));box-shadow:inset 0 1px 0 var(--s-ibevel-hi),inset 0 -2px 0 var(--s-ibevel-lo),var(--s-bsh)}
+.tcard:not(.has-bpic) .tpills .pill{background:color-mix(in srgb,var(--card) 76%,var(--soft));border-color:color-mix(in srgb,var(--pri,var(--line)) 26%,var(--line))}
 :is(.teamhead,.sbhead.has-kit,.lhead.has-kit,.mfprev){
-  border:1px solid color-mix(in srgb,var(--pri,var(--line)) 34%,var(--line));
-  border-left:7px solid var(--pri,var(--acc));
-  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--sec,transparent) 82%,transparent),inset 0 1px 0 var(--s-btop);
+  border:1px solid color-mix(in srgb,var(--pri,var(--line)) 44%,var(--line));
+  border-left:8px solid var(--pri,var(--acc));
+  box-shadow:inset 3px 0 0 rgba(0,0,0,.38),inset 5px 0 0 color-mix(in srgb,var(--sec,transparent) 76%,transparent),inset 0 1px 0 var(--s-ibevel-hi),inset 0 -2px 0 var(--s-ibevel-lo);
   background:var(--card);
 }
 :is(.teamhead,.sbhead.has-kit,.lhead.has-kit,.mfprev):not(.has-bpic){
   background:
-    linear-gradient(106deg,color-mix(in srgb,var(--pri,var(--acc)) var(--s-bwash),transparent) 0%,color-mix(in srgb,var(--pri,var(--acc)) var(--s-bwash2),transparent) 34%,transparent 62%),
-    linear-gradient(114deg,
-      transparent calc(100% - 178px),
-      var(--s-bseam) calc(100% - 177.2px),
-      color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 176.4px),
-      color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 165px),
-      transparent calc(100% - 164.2px),
-      transparent calc(100% - 157px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) calc(100% - 156.2px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) calc(100% - 96px),
-      transparent calc(100% - 95.2px),
-      transparent calc(100% - 88px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash3),transparent) calc(100% - 87.2px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash3),transparent) 100%),
-    repeating-linear-gradient(114deg,var(--s-bdiag) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(0deg,var(--s-igrain) 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,var(--s-iplate-hi) 0%,transparent 38%,var(--s-iplate-lo) 100%),
+    radial-gradient(ellipse 68% 150% at 8% 45%,color-mix(in srgb,var(--pri,var(--acc)) var(--s-iwash),transparent) 0%,color-mix(in srgb,var(--pri,var(--acc)) var(--s-iwash2),transparent) 56%,transparent 90%),
+    radial-gradient(ellipse 48% 120% at 92% 55%,color-mix(in srgb,var(--sec,var(--pri)) var(--s-isec),transparent) 0%,transparent 76%),
     var(--card);
 }
-@media(min-width:720px){
-  :is(.teamhead,.sbhead.has-kit,.lhead.has-kit):not(.has-bpic){
-    background:
-      linear-gradient(104deg,color-mix(in srgb,var(--pri,var(--acc)) var(--s-bwash),transparent) 0%,color-mix(in srgb,var(--pri,var(--acc)) var(--s-bwash2),transparent) 32%,transparent 60%),
-      linear-gradient(114deg,
-        transparent calc(100% - 252px),
-        var(--s-bseam) calc(100% - 251.2px),
-        color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 250.4px),
-        color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 236px),
-        transparent calc(100% - 235.2px),
-        transparent calc(100% - 227px),
-        color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) calc(100% - 226.2px),
-        color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) calc(100% - 138px),
-        transparent calc(100% - 137.2px),
-        transparent calc(100% - 129px),
-        color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash3),transparent) calc(100% - 128.2px),
-        color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash3),transparent) 100%),
-      repeating-linear-gradient(114deg,var(--s-bdiag) 0 2px,transparent 2px 9px),
-      var(--card);
-  }
+:is(.teamhead,.sbhead.has-kit,.lhead.has-kit):not(.has-bpic)::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle 3.4px at 16px 12px,var(--s-irivet-hi) 0 1.3px,var(--s-irivet-lo) 3px,transparent 3.6px),
+    radial-gradient(circle 3.4px at calc(100% - 12px) 12px,var(--s-irivet-hi) 0 1.3px,var(--s-irivet-lo) 3px,transparent 3.6px),
+    radial-gradient(circle 3.4px at 16px calc(100% - 12px),var(--s-irivet-hi) 0 1.3px,var(--s-irivet-lo) 3px,transparent 3.6px),
+    radial-gradient(circle 3.4px at calc(100% - 12px) calc(100% - 12px),var(--s-irivet-hi) 0 1.3px,var(--s-irivet-lo) 3px,transparent 3.6px),
+    linear-gradient(180deg,transparent calc(100% - 4px),color-mix(in srgb,var(--sec,var(--pri)) 44%,transparent) calc(100% - 4px) calc(100% - 2px),transparent calc(100% - 2px));
+}
+.mfprev:not(.has-bpic)::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle 2.6px at 14px 10px,var(--s-irivet-hi) 0 1px,var(--s-irivet-lo) 2.3px,transparent 2.8px),
+    radial-gradient(circle 2.6px at calc(100% - 10px) 10px,var(--s-irivet-hi) 0 1px,var(--s-irivet-lo) 2.3px,transparent 2.8px),
+    radial-gradient(circle 2.6px at 14px calc(100% - 10px),var(--s-irivet-hi) 0 1px,var(--s-irivet-lo) 2.3px,transparent 2.8px),
+    radial-gradient(circle 2.6px at calc(100% - 10px) calc(100% - 10px),var(--s-irivet-hi) 0 1px,var(--s-irivet-lo) 2.3px,transparent 2.8px);
 }
 :is(.steam,.tbanner-row){
-  border-left:4px solid var(--pri,var(--acc));
-  box-shadow:inset 2px 0 0 color-mix(in srgb,var(--sec,transparent) 72%,transparent);
+  border-left:5px solid var(--pri,var(--acc));
+  box-shadow:inset 2px 0 0 rgba(0,0,0,.32),inset 4px 0 0 color-mix(in srgb,var(--sec,transparent) 72%,transparent),inset 0 1px 0 var(--s-ibevel-hi);
 }
 :is(.steam,.tbanner-row):not(.has-bpic){
   background:
-    linear-gradient(108deg,color-mix(in srgb,var(--pri,var(--acc)) calc(var(--s-bwash) * .65),transparent) 0%,transparent 56%),
-    linear-gradient(114deg,
-      transparent calc(100% - 70px),
-      var(--s-bseam) calc(100% - 69.2px),
-      color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 68.4px),
-      color-mix(in srgb,var(--sec,var(--pri)) var(--s-bslash2),transparent) calc(100% - 62px),
-      transparent calc(100% - 61.2px),
-      transparent calc(100% - 57px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) calc(100% - 56.2px),
-      color-mix(in srgb,var(--pri,var(--acc)) var(--s-bslash1),transparent) 100%),
+    repeating-linear-gradient(0deg,var(--s-igrain) 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,var(--s-iplate-hi) 0%,transparent 42%,var(--s-iplate-lo) 100%),
+    radial-gradient(ellipse 75% 160% at 8% 50%,color-mix(in srgb,var(--pri,var(--acc)) calc(var(--s-iwash) * .72),transparent) 0%,transparent 72%),
+    radial-gradient(ellipse 50% 130% at 96% 50%,color-mix(in srgb,var(--sec,var(--pri)) calc(var(--s-isec) * .8),transparent) 0%,transparent 76%),
     var(--card);
+}
+:is(.steam,.tbanner-row):not(.has-bpic)::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle 2.2px at calc(100% - 8px) 8px,var(--s-irivet-hi) 0 .9px,var(--s-irivet-lo) 2px,transparent 2.4px),
+    radial-gradient(circle 2.2px at calc(100% - 8px) calc(100% - 8px),var(--s-irivet-hi) 0 .9px,var(--s-irivet-lo) 2px,transparent 2.4px);
 }
 .steam:hover{border-color:var(--pri,var(--acc))}
 .teamhead .racelink{border-radius:2px;border-left:3px solid var(--pri,var(--acc));background:color-mix(in srgb,var(--pri,var(--acc)) 16%,var(--card));border-color:color-mix(in srgb,var(--pri,var(--acc)) 42%,var(--line));border-left-color:var(--pri,var(--acc))}
