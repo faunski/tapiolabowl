@@ -395,7 +395,7 @@ function starPlaysFor(sp,team){
     if(tag==='Any')return {ok:true,needFav:''};
     if(tag==='AnyExcept:Sylvanian Spotlight'){if(!lg.includes('Sylvanian Spotlight'))return {ok:true,needFav:''};continue}
     if(lg.includes(tag)||rl.includes(tag))return {ok:true,needFav:''};
-    if(favAny&&tag.startsWith('Favoured of '))favNeed=tag;
+    if(favAny&&tag.startsWith('Favoured of ')&&tag!=='Favoured of Hashut')favNeed=tag;
   }
   return favNeed?{ok:true,needFav:favNeed}:{ok:false,needFav:''};
 }
@@ -409,7 +409,8 @@ function legalStars(raceKey,rulesId){
     if(tn<5)return {allowed:false,reason:'Tiers 1–4 can’t take Star Players.',legal:[],banned:[]};
   } else if(!isCU){
     const w=WC.teams[raceKey];
-    if(!w||w[1]<60)return {allowed:false,reason:'This team can’t take Star Players at the World Cup.',legal:[],banned:[]};
+    if(!w)return {allowed:false,reason:`${t.n} teams aren't in the World Cup 2027 roster pack.`,legal:[],banned:[]};
+    if(w[1]<60)return {allowed:false,reason:'This team can’t take Star Players at the World Cup.',legal:[],banned:[]};
   }
   const legal=[],banned=[];
   for(const sp of STARS){

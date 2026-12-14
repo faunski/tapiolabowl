@@ -77,7 +77,7 @@ main{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 64px}
 .btn.back{margin-bottom:4px}
 input[readonly]:not([type=checkbox]){background:color-mix(in srgb,var(--line) 45%,var(--card));color:var(--mute);cursor:default}
 ul.loglist{list-style:none;margin:0;padding:0}ul.loglist li{display:flex;flex-direction:column;padding:7px 0;border-bottom:1px solid var(--line)}ul.loglist li:last-child{border-bottom:0}ul.loglist a{text-decoration:none}ul.loglist a:hover{text-decoration:underline}
-.ckl ul,.todo ul{list-style:none;margin:10px 0 0;padding:0}.ckl li{display:flex;gap:10px;align-items:baseline;padding:4px 0}.ckl li>span:first-child{flex:none;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font:700 12px/1 Barlow,sans-serif;color:#fff;background:var(--win)}.ckl li.no>span:first-child{background:var(--loss)}
+.ckl ul,.todo ul{list-style:none;margin:10px 0 0;padding:0}.ckl li{display:flex;gap:10px;align-items:baseline;padding:4px 0}.ckl li>span:first-child{flex:none;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font:700 12px/1 Barlow,sans-serif;color:light-dark(#fff,#0c1710);background:var(--win)}.ckl li.no>span:first-child{background:var(--loss);color:#fff}
 .todo li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.todo li:last-child{border-bottom:0}.todo li .btn{flex:none}
 th.gripc,td.gripc{width:34px;padding-left:2px;padding-right:2px}.grip{display:grid;place-items:center;width:30px;height:40px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mute);cursor:grab;touch-action:none;padding:0}.grip:hover,.grip:focus-visible{color:var(--ink);border-color:var(--line)}
 tr.dragging{background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;z-index:2}tr.dragging .grip{cursor:grabbing;color:var(--acc)}
@@ -151,7 +151,7 @@ a.skl{color:inherit;text-decoration:underline dotted;text-decoration-color:color
 .gsk h3{font-size:22px;margin:0;display:flex;align-items:center;gap:8px}.gsk h3 a{text-decoration:none}.gsk p{margin:0;line-height:1.5}
 .gsk details{margin-top:8px;font-size:14px}.gsk summary{cursor:pointer;color:var(--mute)}.gsk details p{margin-top:6px}
 .gsk.hit{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
-.gbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}.gbar p{margin:0}.gview{display:inline-flex;gap:4px}.gview .btn[aria-pressed=true]{background:var(--pitch);border-color:var(--pitch);color:#fff}
+.gbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}.gbar p{margin:0}.gview{display:inline-flex;gap:4px}.gview .btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .gbasics{margin:10px 0 0;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--card) 92%,transparent)}.gbasics summary{cursor:pointer;font-weight:600}.gbasics ul{margin:8px 0 2px;padding-left:20px;line-height:1.5}.gbasics li+li{margin-top:4px}
 /* list view: one row per skill, the same columns as a table */
 .glist.rows{display:grid;grid-template-columns:none;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--card) 92%,transparent)}
@@ -185,7 +185,7 @@ table.sbt tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--acc) 4%
 @page{size:A4 landscape;margin:10mm}
 @media print{
   html,body{background:#fff!important;color:#13201a!important;color-scheme:light}
-  body::before,body::after,.bgart,.top,.side,.bdrop,#bnav,#toTop,.back,.sbhead .acts,.tbar,.ttabs,#toast,dialog{display:none!important}
+  body::before,body::after,.bgart,.top,.side,#bnav,#toTop,.back,.sbhead .acts,.tbar,.ttabs,#toast,dialog{display:none!important}
   main{max-width:none!important;padding:0!important;margin:0!important}
   .sblock{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sbhead{background:#f6f1e4;border:1px solid #1a2b22;border-left:5px solid #c49a3a;border-radius:6px;padding:10px 14px;margin:0 0 10px}

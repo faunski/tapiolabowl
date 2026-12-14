@@ -54,6 +54,13 @@ const r1 = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.i
 ok(r1.status === 200 && r1.headers.get('content-type').startsWith('text/calendar') && /Vikings\.ics/.test(r1.headers.get('content-disposition')), 'served as a calendar file');
 const n = calls.length, r2 = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics?x=1'), env, ctx);
 ok(r2.status === 200 && calls.length === n, 'second request comes from the cache');
+const rHead = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics', { method: 'HEAD' }), env, ctx);
+ok(rHead.status === 200 && await rHead.text() === '', 'HEAD returns 200 with empty body');
+const rPost = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics', { method: 'POST' }), env, ctx);
+ok(rPost.status === 405 && rPost.headers.get('allow') === 'GET, HEAD', 'POST returns 405 with Allow header');
+docs.teams.push(['t4', { name: S('Örkki Äijät') }]);
+const rUtf = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t4.ics'), env, ctx);
+ok(rUtf.status === 200 && /filename="[^"]+\.ics"; filename\*=UTF-8''/.test(rUtf.headers.get('content-disposition') || ''), 'UTF-8 team name emits RFC 5987 Content-Disposition');
 ok(await (await worker.fetch(new Request('https://tapiolabowl.org/index.html'), env, ctx)).text() === 'asset /index.html', 'other addresses go to the site files');
 ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/x/y'), env, ctx)).status === 404, 'not a calendar: 404');
 globalThis.fetch = async () => new Response('down', { status: 503 });

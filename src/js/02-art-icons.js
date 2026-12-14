@@ -18,22 +18,22 @@ const stFromRoll=v=>(STADIUMS.find(x=>v>=x.lo&&v<=x.hi)||STADIUMS[5]);
 const stInfo=n=>STADIUMS.find(x=>normSk(x.n)===normSk(n))||null;
 const stBadge=n=>{if(!n)return '';const info=stInfo(n);return `<span class="st-badge" title="${esc(info?info.d:n)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg>${esc(n)}</span>`};
 const PRAYERS=[
-  [1,'Treacherous Trapdoor','Trapdoors open on the pitch—players stepping onto a trapdoor square risk falling through (D6: 1 = removed as Crowd Surf).'],
-  [2,'Friends with the Ref','Your team gains +1 to Arguing the Call rolls for the rest of the match.'],
-  [3,'Stiletto','One random player on your team gains the Stab trait for this match.'],
-  [4,'Iron Man','One random player on your team improves their Armour Value by +1 (to a maximum of 11+) for this match.'],
-  [5,'Knuckle Dusters','One random player on your team gains the Mighty Blow (+1) skill for this match.'],
-  [6,'Bad Habits','D3 random opposing players gain the Loner (2+) trait for this match.'],
-  [7,'Greasy Cleats','One random opposing player suffers −1 MA for this match.'],
-  [8,'Blessed Statue of Nuffle','One random player on your team gains the Pro skill for this match.'],
-  [9,'Moles under the Pitch','Opposing players suffer −1 to Rush rolls for the rest of the match.'],
-  [10,'Perfect Passing','For the rest of the match, your team scores +1 extra SPP for each Completed Pass.'],
-  [11,'Fan Interaction','For the rest of the match, your players earn +2 SPP for causing a Casualty by pushing an opponent into the crowd.'],
-  [12,'Necessary Violence','For the rest of the match, your players earn +1 extra SPP for causing a Casualty with a Block action.'],
-  [13,'Fouling Frenzy','For the rest of the match, your players earn +2 SPP for causing a Casualty with a Foul action.'],
-  [14,'Throw a Rock','The fans hurl a rock at a random opposing player—make an immediate Injury roll against them.'],
-  [15,'Under Scrutiny','For the rest of the match, opposing players are automatically Sent Off on any armour or injury roll double during a Foul (even if Armour is not broken).'],
-  [16,'Intensive Training','Choose one player on your team to gain a Primary skill of your choice for the rest of this match.'],
+  [1,'Treacherous Trapdoor','Both trapdoors open: entering or pushed onto one rolls D6; on 1, the player is Crowd-surfed (Injury roll).'],
+  [2,'Friends with the Ref','+1 to Argue the Call rolls for this Drive (natural 1 still fails).'],
+  [3,'Stiletto','1 random player on your team gains Stab for this Drive.'],
+  [4,'Iron Man','1 random player on your team gains +1 AV (max 11+) for the match.'],
+  [5,'Knuckle Dusters','1 random player on your team gains Mighty Blow (+1) for the match.'],
+  [6,'Bad Habits','D3 random opposing players gain Loner (2+) for this Drive.'],
+  [7,'Greasy Cleats','1 random opposing player suffers −1 MA for this Drive.'],
+  [8,'Blessed Statue of Nuffle','1 random player on your team gains Pro for the match.'],
+  [9,'Moles under the Pitch','−1 to all Rush attempts for both teams for the match.'],
+  [10,'Perfect Passing','Completions by your team earn +1 extra SPP (2 SPP total) for this Drive.'],
+  [11,'Fan Interaction','Crowd-surf casualties you cause earn 2 SPP for the player who pushed them, for this Drive.'],
+  [12,'Necessary Violence','Casualties caused by your team earn +1 extra SPP (3 SPP total) for this Drive.'],
+  [13,'Fouling Frenzy','Casualties caused by your Foul Actions earn 2 SPP for this Drive.'],
+  [14,'Throw a Rock','1 random opposing player on the pitch is hit by a rock (Knocked Down & immediate Injury roll).'],
+  [15,'Under Scrutiny','Opposing Foul Actions are spotted on any roll (not just doubles) for this Drive.'],
+  [16,'Intensive Training','1 random player on your team gains 1 Primary skill of your choice for the match.'],
 ];
 const SECRET_OBJS=[
   [1,'Crowd Pleaser','Push at least 2 opposing players into the crowd (Crowd Surfs).'],
@@ -68,6 +68,7 @@ function wxIcon(name,sz=28){
 }
 const wxBadge=n=>n?`<span class="wx">${wxIcon(n,26)}<span>${esc(n)}</span></span>`:'<span class="wx mute">'+wxIcon('',26)+'<span>Weather not set</span></span>';
 /* team crest: a shield in the team's colours */
+let _crestSeq=0;
 function crest(t,sz=40){
   if(t&&t.logo&&LOGO_RE.test(t.logo))return logoImg(t,sz);
   if(t&&t.crestDesign)return logoSVG(t,t.crestDesign,sz);
@@ -77,7 +78,7 @@ function crest(t,sz=40){
   const lum=x=>{const n=parseInt(x.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
   const pat=['<path d="M24 0H48V55H24z" fill="C2"/>','<path d="M4 20 24 33 44 20v6L24 39 4 26z" fill="C2"/>','<path d="M4 9 44 9 44 17 4 17z" fill="C2"/>','<path d="M0 24h48v4H0zM22 0h4v55h-4z" fill="C2"/>'][h%4].replace(/C2/g,c2);
   const ink=lum(c1)>150?'#16201a':'#ffffff';
-  const id='cl'+(h%100000);
+  const id='cl'+(++_crestSeq);
   return `<svg class="crest" width="${sz}" height="${Math.round(sz*1.15)}" viewBox="0 0 48 55" aria-hidden="true"><defs><clipPath id="${id}"><path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient></defs>
   <g clip-path="url(#${id})"><rect width="48" height="55" fill="${c1}"/>${pat}<rect x="24" y="0" width="24" height="55" fill="#000" fill-opacity=".06"/><rect width="48" height="55" fill="url(#${id}g)"/><path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.6"/></g>
   <path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z" fill="none" stroke="#0d1310" stroke-opacity=".72" stroke-width="2" stroke-linejoin="round"/>
@@ -210,7 +211,7 @@ function shrinkImage(file,max=256){
 const LOGO_PALS=[['#8c1419','#f4ecd8','#e8b93c'],['#1b5a35','#f2efe6','#e2b342'],['#1c3b6e','#e6c24a','#ffffff'],['#22262b','#a81c22','#f4f1e8'],['#4a236b','#e8b93c','#ffffff'],['#7c3f14','#f4e6c8','#1e1710'],['#174a54','#d99c38','#f7f4ec'],['#2d4a22','#c4312b','#f5f2e8'],['#3d1c2e','#c9a23b','#f7f1e3'],['#10241a','#3ca36b','#f2f6f0']];
 function logoForm(tid){
   const t=T(tid);if(!t)return;
-  let D=logoNorm(t,t.crestDesign||{c1:t.c1,c2:t.c2}),up=t.logo&&LOGO_RE.test(t.logo)?t.logo:'',mode=up?'upload':'design';
+  let D=logoNorm(t,t.crestDesign||{c1:t.c1,c2:t.c2}),up=t.logo&&LOGO_RE.test(t.logo)?t.logo:'',mode=up?'upload':'design',busy=false;
   const opt=(name,key,label,inner)=>`<label class="lopt" title="${esc(label)}"><input type="radio" name="${name}" value="${key}"${D[name]===key?' checked':''}><span>${inner}<i>${esc(label)}</i></span></label>`;
   const mini=over=>logoSVG(t,{...D,...over},38);
   openDlg('Team logo',`<div class="logoed"><div class="lprev"><div class="lgstage"><div id="lgPrev"></div><div class="lgmini"><span id="lgMini"></span><span>Scoreboard size</span></div></div><div class="seg" role="group" aria-label="Logo type"><button type="button" class="btn sm" data-lm="design" aria-pressed="${mode==='design'}">Design</button><button type="button" class="btn sm" data-lm="upload" aria-pressed="${mode==='upload'}">Upload</button></div><div class="row" style="gap:6px;justify-content:center" id="lgTools"${mode==='design'?'':' hidden'}><button type="button" class="btn sm" id="lgRand">${ICO.dice}Randomize</button><button type="button" class="btn sm" id="lgSwap" title="Swap main and second colours">⇄ Swap</button></div></div>
@@ -225,6 +226,7 @@ function logoForm(tid){
   <div id="lgUpload"${mode==='upload'?'':' hidden'}><p class="small">Use your own picture. It's shrunk to a small square-ish image, so a simple logo on a plain or see-through background works best.</p>
    <div class="fields"><label class="f full">Picture<input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
    ${up?'<p class="tiny mute" id="lgHave">Your uploaded picture is in use. Switch to Design and save to go back to a designed logo.</p>':''}</div></div></div>`,{wide:true,submit:'Save logo',handler:async()=>{
+    if(busy)bad('Still preparing the picture — wait a moment.');
     if(mode==='upload'&&!up)bad('Choose a picture first, or switch to Design.');
     await saveTeam(T(tid),mode==='upload'?{logo:up,crestDesign:D}:{logo:null,crestDesign:D});toast('Logo saved.')}});
   const prev=()=>{$('#lgPrev').innerHTML=mode==='upload'&&up?logoImg({logo:up},130):logoSVG(t,D,130);
@@ -239,13 +241,10 @@ function logoForm(tid){
   $('#lgSwap')?.addEventListener('click',()=>{const a=dform.c1.value;dform.c1.value=dform.c2.value;dform.c2.value=a;read()});
   for(const b of dform.querySelectorAll('[data-pal]'))b.onclick=()=>{const [a,c2,icCol]=LOGO_PALS[int0(b.dataset.pal)];dform.c1.value=a;dform.c2.value=c2;dform.ic.value=icCol;read()};
   for(const b of dform.querySelectorAll('[data-lm]'))b.onclick=()=>{mode=b.dataset.lm;for(const x of dform.querySelectorAll('[data-lm]'))x.setAttribute('aria-pressed',x===b);$('#lgDesign').hidden=mode!=='design';$('#lgUpload').hidden=mode!=='upload';const tl=$('#lgTools');if(tl)tl.hidden=mode!=='design';dmsg('');prev()};
-  dform.file.addEventListener('change',async()=>{const f=dform.file.files[0];if(!f)return;dmsg('<p class="small">Preparing the picture…</p>');
-    try{up=await shrinkImage(f);dmsg('');prev()}catch(e){dmsg(`<p class="err">${esc(e.message)}</p>`)}});
+  dform.file.addEventListener('change',async()=>{const f=dform.file.files[0];if(!f)return;busy=true;dmsg('<p class="small">Preparing the picture…</p>');
+    try{up=await shrinkImage(f);dmsg('');prev()}catch(e){up='';dmsg(`<p class="err">${esc(e.message)}</p>`);prev()}finally{busy=false}});
   prev();
 }
-
-/* seeded random so the crowd looks the same every time */
-function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%10000)/10000}}
 /* ---------- fantasy Blood Bowl icon set ---------- */
 const ico=(p,w=18)=>`<svg class="ico" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICO={
@@ -295,7 +294,6 @@ const ICO={
 const hico=(k,txt,cls='')=>`<span class="hico${cls?' '+cls:''}" data-ico="${k}">${ICO[k]||''}<span>${txt}</span></span>`;
 const tileHtml=(val,lbl,iconKey,cls='')=>`<div class="tile${cls?' '+cls:''}">${iconKey&&ICO[iconKey]?`<span class="tico" data-ico="${iconKey}">${ICO[iconKey]}</span>`:''}<div class="v">${val}</div><div class="k">${lbl}</div></div>`;
 /* ---------- small renderers ---------- */
-const dot=t=>`<span class="dot" style="--pri:${col(t?.c1,'#777777')};--sec:${col(t?.c2,'#ffffff')}"></span>`;
 const tl=(id,sz=22,opts=null)=>{const t=T(id);return t?`<a class="tlink" href="#team-${esc(id)}"${opts?` title="${esc(t.name)}"`:''}>${crest(t,sz)}<span>${opts?tDisp(t.name,opts):esc(t.name)}</span></a>`:'<span class="mute">Deleted team</span>'};
 const plink=id=>{const p=P(id);return p?`<a class="plink" href="#player-${esc(id)}">${esc(p.name||'Unnamed')}</a>`:'<span class="mute">Removed player</span>'};
 const rankCell=(i,medal)=>medal&&i<3?`<span class="rk-m rk${i+1}">${trophySvg(TROPHY[i],14)}${i+1}</span>`:`${i+1}`;
@@ -391,7 +389,7 @@ function fxRow(m){   // each team's race, e.g. '(Norse)', on a line of its own u
   // the whole row opens the match (a link stretched over it); the team names are links of their own on top of it, to the team pages
   const rt=raceFormTag,played=m.status==='played',lv=!played&&m.live&&m.live.on,mk=kindOf(m);
   const hs=played?int0(m.hs):lv?int0(m.live.hs):null,as=played?int0(m.as):lv?int0(m.live.as):null;
-  const hw=played&&((hs>as)||(hs===as&&mWinner(m)===m.home)),aw=played&&((as>hs)||(hs===as&&mWinner(m)===m.away));
+  const mw=played?mWinner(m):null,hw=mw===m.home,aw=mw===m.away;
   const num=(v,win,lose)=>v===null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs${lv?' lv':win?' w':lose?' l':''}">${v}</span>`;
   const team=(id,home)=>T(id)?`<a class="fxt" href="#team-${esc(id)}" title="${esc(T(id).name)}">${home?'':crest(T(id),32)}<span class="fxn">${tDisp(T(id).name,{max:24,tight:14})}${rt(id)}</span>${home?crest(T(id),32):''}</a>`:'<span class="mute">Deleted team</span>';
   const w=played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&hs===as&&mk==='playoff'&&mWinner(m)?` · ${esc(tname(mWinner(m)))} advance`:'';
@@ -417,13 +415,26 @@ function standingsTable(rows,compact){
   const leg=compact?'P Played · W-D-L Win-Draw-Loss · TD± Touchdown diff · CAS± Casualty diff · Pts Points':'P Played · W-D-L Win-Draw-Loss · TD+/− Touchdowns for/against · CAS+/− Casualties for/against · Pts Points';
   return `<div class="scroll"><table class="stand-tbl${standFull?' stand-full':''}"><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th>${compact?'':'<th class="n st-ex">TD+</th><th class="n st-ex">TD−</th>'}<th class="n">TD±</th>${compact?'':'<th class="n st-ex">CAS+</th><th class="n st-ex">CAS−</th>'}<th class="n st-ex">CAS±</th><th class="n st-pts">Pts</th>${compact?'':'<th class="st-ex">Form</th>'}</tr></thead><tbody>${rows.map((x,i)=>{const mine=S.me.id&&T(x.id)?.ownerId===S.me.id;return `<tr${mine?' class="mine"':''}><td class="n">${rankCell(i,x.p>0)}</td><td>${tl(x.id,22,{max:compact?22:28,tight:14})}${compact?'':`<div class="tiny mute">${esc(T(x.id)?.race||'')}${T(x.id)?.coach?' · '+esc(T(x.id).coach):''}</div>`}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.d}</td><td class="n">${x.l}</td>${compact?'':`<td class="n st-ex">${x.tf}</td><td class="n st-ex">${x.ta}</td>`}<td class="n">${sign(x.tf-x.ta)}</td>${compact?'':`<td class="n st-ex">${x.cf}</td><td class="n st-ex">${x.ca}</td>`}<td class="n st-ex">${sign(x.cf-x.ca)}</td><td class="n st-pts"><b>${x.pts}</b>${!compact&&x.bonus?`<div class="tiny mute">incl. ${sign(x.bonus)} bonus</div>`:''}</td>${compact?'':`<td class="st-ex"><span class="fcell">${formChips(x.form)}${streakTag(x.form)}</span></td>`}</tr>`}).join('')}</tbody></table></div><p class="legend">${leg}</p>`;
 }
-function leaders(key,n){
+function seasonPs(games,c){
+  const out={};
+  const get=id=>out[id]||(out[id]={gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0});
+  for(const m of games){
+    for(const [pid,s] of Object.entries(m.stats||{})){
+      const p=P(pid),brute=!!(p&&T(p.teamId)?.brutes),x=get(pid);x.gp++;
+      for(const k of STATKEYS)x[k]+=int0(s[k]);
+      x.spp+=int0(s.td)*(brute?c.spp.bruteTd:c.spp.td)+int0(s.cas)*(brute?c.spp.bruteCas:c.spp.cas)+int0(s.cp)*c.spp.cp+int0(s.int)*c.spp.int+int0(s.ttm)*c.spp.ttm+int0(s.land)*c.spp.land+int0(s.mvp)*c.spp.mvp;
+    }
+  }
+  return out;
+}
+function leaders(key,n,allTime=false){
   const d=derive();
-  return Object.entries(d.ps).filter(([id,x])=>P(id)&&x[key]>0).map(([id,x])=>({id,v:x[key]})).sort((a,b)=>b.v-a.v||String(P(a.id).name).localeCompare(String(P(b.id).name))).slice(0,n);
+  const src=(!allTime&&(d.view||d.allPlayed.length>d.played.length))?seasonPs(d.played,d.c):d.ps;
+  return Object.entries(src).filter(([id,x])=>P(id)&&x[key]>0).map(([id,x])=>({id,v:x[key]})).sort((a,b)=>b.v-a.v||String(P(a.id).name).localeCompare(String(P(b.id).name))).slice(0,n);
 }
 const LMETA={spp:['star','gold-top',''],td:['ball','pitch-top','pitch-i'],cas:['skull','blood','blood-i'],cp:['pass','','pitch-i'],int:['int','',''],mvp:['star','gold-top',''],gp:['whistle','','']};
-function leaderList(key,title,n){
-  const L=leaders(key,n),[ik,cc,ic]=LMETA[key]||['star','',''];
+function leaderList(key,title,n,allTime=false){
+  const L=leaders(key,n,allTime),[ik,cc,ic]=LMETA[key]||['star','',''];
   return `<div class="card lcol${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute">${T(p.teamId)?`<a class="tl2 ltm" href="#team-${esc(p.teamId)}">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</a>`:`<span class="tl2">${esc(tname(p.teamId))}</span>`}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">No stats yet.</p>'}</div>`;
 }
 
@@ -435,6 +446,7 @@ function applyTheme(v){const r=document.documentElement;if(v==='light'||v==='dar
   const lt=v==='light'||(v==='auto'&&!matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('themeColor')?.setAttribute('content',lt?'#f0f1f3':'#0e0f12')}
 function setTheme(v){const t=v==='light'||v==='dark'?v:'auto';try{if(t==='dark')localStorage.removeItem('tbb-theme');else localStorage.setItem('tbb-theme',t)}catch{}applyTheme(t);toast(t==='auto'?'Appearance: match device.':`Appearance: ${t} mode.`)}
 applyTheme(getTheme());
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(getTheme()==='auto')applyTheme('auto')})}catch{}
 const HB=Object.fromEntries(HOME_BLOCKS.map(([k,n,h])=>[k,{n,half:!!h}])),HDEF=HOME_BLOCKS.map(b=>b[0]);
 let homeEdit=false,homeLocal=null,homeDraft=null,homeDrag=null,homeSaveT=null;
 function homeOrderOf(saved){   // the saved order, with blocks added to the site later slotted in after their default neighbour
@@ -654,7 +666,7 @@ const homeDragEnd=e=>{
   dragLand(D,()=>{D.slot?.remove();D.list?.classList.remove('is-dragging');if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule()});
 };
 try{new ResizeObserver(([e])=>document.documentElement.style.setProperty('--toph',Math.round(e.target.getBoundingClientRect().height)+'px')).observe(document.querySelector('header.top'))}catch{}   // keeps the arrange bar just under the menu
-document.addEventListener('click',e=>{const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
+document.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
 document.addEventListener('pointerup',homeDragEnd);document.addEventListener('pointercancel',homeDragEnd);
 document.addEventListener('keydown',e=>{
   const g=e.target.closest?.('.hgrip');if(!g||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();

@@ -169,8 +169,6 @@ const LI_ROLL=r=>r<=2?['li-av','Head Injury']:r===3?['li-ma','Smashed Knee']:r==
 const MNG_KINDS=new Set(['sh','si','li-av','li-ma','li-pa','li-ag','li-st']);
 const STATKEYS=['td','cas','cp','int','ttm','land','mvp'];
 const STATLBL={td:'TD',cas:'CAS',cp:'CP',int:'INT',ttm:'TTM',land:'Landed',mvp:'MVP'};
-const RACES=['Amazon','Black Orc','Bretonnian','Chaos Chosen','Chaos Dwarf','Chaos Renegade','Dark Elf','Dwarf','Elven Union','Gnome','Goblin','Halfling','High Elf','Human','Imperial Nobility','Khorne','Lizardmen','Necromantic Horror','Night Goblins','Norse','Nurgle','Ogre','Old World Alliance','Orc','Shambling Undead','Skaven','Snotling','Tomb Kings','Underworld Denizens','Vampire','Wood Elf'];
-const KINDS={league:'League',playoff:'Playoff',friendly:'Friendly'};
 
 /* ---------- state ---------- */
 const COLS=['league','teams','players','matches','ledger','brackets','lists','members','roles'];
@@ -247,7 +245,7 @@ const strip=o=>{const c={...o};delete c.id;return c};
 const cmpM=(a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||num(a.round)-num(b.round)||num(a.createdAt)-num(b.createdAt)||String(a.id).localeCompare(String(b.id));
 function mRes(m){if(m.conc==='home')return ['L','W'];if(m.conc==='away')return ['W','L'];const h=int0(m.hs),a=int0(m.as);return h>a?['W','L']:h<a?['L','W']:['D','D']}
 function mWinner(m){if(m.conc==='home')return m.away;if(m.conc==='away')return m.home;const h=num(m.hs),a=num(m.as);if(h>a)return m.home;if(a>h)return m.away;return (m.winner===m.home||m.winner===m.away)?m.winner:null}
-function buildStandings(c,playedSeason,winMatches){
+function buildStandings(c,playedSeason,winMatches,archivedOnly=false){
   const ts={},tS=id=>ts[id]||(ts[id]={id,p:0,w:0,d:0,l:0,tf:0,ta:0,cf:0,ca:0,pts:0,base:0,bonus:0,conc:0,h2h:0,form:[],all:{w:0,d:0,l:0},win:0});
   const ptsFor=(r,cc)=>cc?c.ptsConc:r==='W'?c.ptsW:r==='D'?c.ptsD:c.ptsL;
   for(const t of S.data.teams.values())tS(t.id);
@@ -258,7 +256,7 @@ function buildStandings(c,playedSeason,winMatches){
     if(kindOf(m)==='league'){
       for(const [x,r,f,ag,cf,ca,cc] of [[h,rh,hs,as,int0(m.hcas),int0(m.acas),m.conc==='home'],[a,ra,as,hs,int0(m.acas),int0(m.hcas),m.conc==='away']]){
         x.p++;x[r.toLowerCase()]++;x.tf+=f;x.ta+=ag;x.cf+=cf;x.ca+=ca;x.form.push(r);x.base+=ptsFor(r,cc);if(cc)x.conc++;
-        if(c.bTd&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
+        if(c.bTd&&!cc&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&!cc&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
     }
   }
   for(const x of Object.values(ts))x.pts=x.base+x.bonus;
@@ -268,10 +266,12 @@ function buildStandings(c,playedSeason,winMatches){
   const sortRows=rows=>{const g={};for(const r of rows)(g[r.pts]=g[r.pts]||[]).push(r);
     for(const grp of Object.values(g)){if(grp.length>1){const o=h2hPts(grp.map(r=>r.id));for(const r of grp)r.h2h=o[r.id]}else grp[0].h2h=0}
     return rows.sort((a,b)=>b.pts-a.pts||tbs.reduce((v,k)=>v||TBK[k].f(b)-TBK[k].f(a),0)||tname(a.id).localeCompare(tname(b.id)))};
-  const eligible=Object.values(ts).filter(x=>T(x.id)&&(!T(x.id).retired||x.p>0)).map(x=>({...x}));
+  const eligible=Object.values(ts).filter(x=>T(x.id)&&((!archivedOnly&&!T(x.id).retired)||x.p>0)).map(x=>({...x}));
   const table=sortRows(eligible.map(x=>({...x})));
   return {ts,table,eligible,sortRows};
 }
+const mPlayAt=x=>num(x.post?.at)||num(x.endedAt)||num(x.updatedAt)||num(x.createdAt);
+const cmpPlayedAsc=(a,b)=>(a.date||'0000-00-00').localeCompare(b.date||'0000-00-00')||(mPlayAt(a)-mPlayAt(b))||num(a.round)-num(b.round)||String(a.id).localeCompare(String(b.id));
 function derive(){
   if(dVer===ver)return D;
   const c=cfg();
@@ -281,7 +281,6 @@ function derive(){
   const ps={},last={};
   const pS=id=>ps[id]||(ps[id]={gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false});
   for(const m of allPlayed){
-    last[m.home]=m;last[m.away]=m;
     for(const [pid,s] of Object.entries(m.stats||{})){
       const p=P(pid);const brute=!!(p&&T(p.teamId)?.brutes);const x=pS(pid);x.gp++;
       for(const k of STATKEYS)x[k]+=int0(s[k]);
@@ -293,6 +292,8 @@ function derive(){
       if(j.kind.startsWith('li-')){const st=j.kind.slice(3);x.mod[st]+=(st==='ag'||st==='pa')?1:-1}
     }
   }
+  // Track each team's most recent current-season game in true chronological order so MNG clears between seasons and on same-day friendlies
+  for(const m of allPlayed.filter(x=>!x.archived).sort(cmpPlayedAsc)){last[m.home]=m;last[m.away]=m}
   const gpT={};for(const m of allPlayed){gpT[m.home]=(gpT[m.home]||0)+1;gpT[m.away]=(gpT[m.away]||0)+1}
   for(const p of S.data.players.values()){   // events and injuries added by hand on the player page
     const brute=!!T(p.teamId)?.brutes;
@@ -303,7 +304,7 @@ function derive(){
       if(MNG_KINDS.has(j.kind)&&j.mng!==false&&int0(j.gp)===(gpT[p.teamId]||0))x.mng=true}
   }
   for(const [pid,x] of Object.entries(ps)){const p=P(pid);if(!p)continue;const lm=last[p.teamId];if(lm&&(lm.injuries||[]).some(j=>j.pid===pid&&MNG_KINDS.has(j.kind)))x.mng=true}
-  const {ts,table,eligible,sortRows}=buildStandings(c,played,allPlayed);
+  const {ts,table,eligible,sortRows}=buildStandings(c,played,allPlayed,!!view);
   const divs=[...new Set(eligible.map(x=>(T(x.id).division||'').trim()))];
   const groups=divs.length>1||(divs.length===1&&divs[0])?divs.sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b)).map(n=>({name:n||'No division',rows:sortRows(eligible.filter(x=>(T(x.id).division||'').trim()===n).map(x=>({...x})))})):[{name:'',rows:table}];
   const ledgerSum={};for(const e of S.data.ledger.values())ledgerSum[e.teamId]=(ledgerSum[e.teamId]||0)+num(e.amount);
@@ -311,7 +312,7 @@ function derive(){
 }
 function standingsAt(m){
   const arch=m.archived||'',ms=[...S.data.matches.values()].filter(x=>x.status==='played'&&(arch?x.archived===arch:!x.archived)&&(x.id===m.id||cmpM(x,m)<=0)).sort(cmpM);
-  return buildStandings(cfg(),ms);
+  return buildStandings(cfg(),ms,null,!!arch);
 }
 const pst=id=>derive().ps[id]||{gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false};
 function pDead(p){return pst(p.id).dead||p.status==='dead'}
@@ -322,7 +323,7 @@ function pStats(p){
   const m=pst(p.id).mod,ad={ma:0,st:0,ag:0,pa:0,av:0};
   for(const a of p.adv||[])if(STAT_VT.has(a.vt))ad[a.vt]+=(a.vt==='ag'||a.vt==='pa')?-1:1;
   const hasPa=p.pa!==null&&p.pa!==''&&p.pa!==undefined&&num(p.pa)>0;
-  return {ma:num(p.ma)+ad.ma+m.ma,st:num(p.st)+ad.st+m.st,ag:num(p.ag)+ad.ag+m.ag,pa:hasPa?num(p.pa)+ad.pa+m.pa:(ad.pa<0?7+ad.pa+m.pa:null),av:num(p.av)+ad.av+m.av,
+  return {ma:clampStat('ma',num(p.ma)+ad.ma+m.ma),st:clampStat('st',num(p.st)+ad.st+m.st),ag:clampStat('ag',num(p.ag)+ad.ag+m.ag),pa:hasPa?clampStat('pa',num(p.pa)+ad.pa+m.pa):(ad.pa<0?clampStat('pa',7+ad.pa+m.pa):null),av:clampStat('av',num(p.av)+ad.av+m.av),
     base:{ma:num(p.ma),st:num(p.st),ag:num(p.ag),pa:hasPa?num(p.pa):null,av:num(p.av)}};
 }
 function pSkills(p){const s=(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean);for(const a of p.adv||[])if(!STAT_VT.has(a.vt)&&a.skill)s.push(a.skill.trim());return s}
@@ -450,8 +451,16 @@ async function flushPreBuf(tid){
       }
     }
     const cur=T(tid);
-    if(cur&&cur.preBuf&&(!raw.bid||cur.preBuf.bid===raw.bid)&&num(cur.preBuf.at)===num(raw.at)){
-      const o=strip(cur);delete o.preBuf;o.updatedAt=Date.now();
+    if(cur&&cur.preBuf&&(!raw.bid||cur.preBuf.bid===raw.bid)){
+      const o=strip(cur);
+      if(num(cur.preBuf.at)===num(raw.at)){
+        delete o.preBuf;
+      } else if(buf){
+        // Another tab appended to preBuf with the same bid while our ledger write was in flight: preserve the remaining delta under a fresh bid
+        const rem=num(cur.preBuf.amt)-num(buf.amt);
+        if(rem){o.preBuf={...cur.preBuf,bid:'pb_'+uid(),amt:rem}}else delete o.preBuf;
+      }
+      o.updatedAt=Date.now();
       await put('teams',tid,o);S.data.teams.set(tid,{...o,id:tid});ver++;
       if(toast.undo&&toast.undoTid===tid){toast.undo=null;toast.undoTid=null;$('#toast')?.classList.remove('u');$('#undoBtn')?.remove()}
     }

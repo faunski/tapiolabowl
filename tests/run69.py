@@ -103,7 +103,7 @@ with sync_playwright() as p:
     go(page, 'profile')
     pr_txt = page.inner_text('#app')
     assert 'Database maintenance' in pr_txt and '3 teams in DB' in pr_txt and '2 hidden from Teams page' in pr_txt and '2 orphaned players' in pr_txt and '1 orphaned treasury entry' in pr_txt, pr_txt
-    assert pr_txt.index('Delete my account') < pr_txt.index('Database maintenance')
+    assert 'Delete my account' not in pr_txt and pr_txt.index('Your team lists') < pr_txt.index('Database maintenance')
 
     # ---------- 4. Open Database teams (triggers live DB refresh), test Not on Teams page & Flagged filters, attempt bad confirmation, then purge Ghost FC + Broken
     # Inject a direct store-only doc (bypassing live listener) to confirm dbRefreshLive() pulls live DB state on open

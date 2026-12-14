@@ -73,7 +73,7 @@ function editMemberForm(uid){
     if(!isGoogle){
       const email=g('email').toLowerCase(),prov=g('provider')||'';
       if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))bad("That email address doesn't look right.");
-      if(email||prov){
+      if(email||prov||meta.email||meta.provider){
         const mo={email,provider:prov||(email?'password':''),updatedAt:Date.now()};
         await put('memberMeta',uid,mo);S.memberMeta.set(uid,{...mo,id:uid});
       }
@@ -194,7 +194,7 @@ function vProfile(){
   ${themeCard()}
   <div class="grid g2 sec"><section><h3 style="margin-bottom:10px">Your teams</h3>${mine.length?`<div class="round">${mine.map(t=>{const bg=teamBannerBg(t);return `<a class="fx tbanner-row${bg?' has-bpic':''}" style="--pri:${col(t.c1,'#555555')};--sec:${col(t.c2,'#ffffff')};grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="#team-${esc(t.id)}">${bg||teamBannerWm(t)}<span class="row">${crest(t,26)}<b>${esc(t.name)}</b><span class="mute small">${esc(t.race||'')}</span></span><span class="pill">TV ${fmtK(teamMoney(t).tv)}</span></a>`}).join('')}</div>`:`<div class="empty">No teams linked to you yet.${isCoach()?' Create one on the Teams tab, or ask an admin to link an existing one.':''}</div>`}</section>
   <section><h3 style="margin-bottom:10px">Your team lists</h3>${lists.length?`<div class="round">${listGroups(lists).map(([L,...more])=>`<a class="fx tbanner-row" style="--pri:${listCols(L)[0]};--sec:${listCols(L)[1]};grid-template-columns:1fr auto;text-decoration:none;color:inherit" href="#list-${esc(L.id)}">${raceWatermark(L.race)}<span class="row">${raceEmblem(L.race,26)}<b>${esc(L.name||'Untitled')}</b>${more.length?`<span class="tiny mute">${more.length+1} variants</span>`:''}</span><span class="pill">${esc(RULESETS[L.rules]?.short||'')}</span></a>`).join('')}</div>`:'<div class="empty">No team lists yet.</div>'}</section></div>
-  ${m?`<section class="card sec danger"><div class="danger-row"><div><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}${S.me.owner?' You stay the commissioner, because that comes from '+(SA?'the owner email in the site settings':'owning this page')+'.':''}</p></div><button class="btn dng" data-act="delAccount">Delete my account…</button></div></section>`:''}
+  ${m&&!S.me.owner?`<section class="card sec danger"><div class="danger-row"><div><h3>Delete my account</h3><p class="small">${SA?'Deletes your league profile and your sign-in account for this site.':'Deletes your league profile on this site. Your Claude account isn\'t affected.'} Your teams stay in the league with no coach linked, so the commissioner can hand them over; their results and history are kept.${lists.length?` Your ${lists.length} team list${lists.length===1?'':'s'} ${lists.length===1?'is':'are'} deleted.`:''}</p></div><button class="btn dng" data-act="delAccount">Delete my account…</button></div></section>`:''}
   ${dbAuditCard()}`;
 }
 /* ---------- league news and match stories ----------
@@ -214,12 +214,12 @@ function photoData(file){
     img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("That file couldn't be read as a picture."))};img.src=url;
   });
 }
-async function addPhotos(files,list){const errs=[];for(const f of [...files]){if(list.length>=MAXPICS){errs.push(`Up to ${MAXPICS} pictures.`);break}try{list.push(await photoData(f))}catch(e){errs.push(e.message)}}return [...new Set(errs)]}
+async function addPhotos(files,list,limit=MAXPICS){const errs=[];for(const f of [...files]){if(list.length>=limit){errs.push(`Up to ${MAXPICS} pictures.`);break}try{list.push(await photoData(f))}catch(e){errs.push(e.message)}}return [...new Set(errs)]}
 function hydratePics(){
   for(const im of document.querySelectorAll('img[data-pic]')){const id=im.dataset.pic,c=picCache.get(id);
     if(typeof c==='string'&&c.startsWith('data:')){if(im.getAttribute('src')!==c)im.src=c;continue}
     if(c||!S.db)continue;picCache.set(id,'loading');
-    S.db.doc('pics/'+id).get().then(sn=>{const d=sn&&sn.data&&sn.data();picCache.set(id,d&&PIC_RE.test(d.data||'')?d.data:'missing');hydratePics()}).catch(()=>picCache.set(id,'missing'))}
+    S.db.doc('pics/'+id).get().then(sn=>{const d=sn&&sn.data&&sn.data();picCache.set(id,d&&PIC_RE.test(d.data||'')?d.data:'missing');hydratePics()}).catch(()=>picCache.delete(id))}
 }
 const picImg=(id,cls='npic')=>`<img class="${cls}" data-pic="${esc(id)}" alt="Picture from the league" loading="lazy">`;
 const newsList=()=>[...S.news.values()].sort((a,b)=>num(b.at)-num(a.at));
@@ -253,7 +253,7 @@ function vNewsItem(id){
 async function saveNews(o,old){
   const by=old?old.by:S.me.id,keep=(o.keep||[]),ids=[];
   const nid=old?old.id:uid();
-  for(const d of o.add||[]){const pid=uid();await put('pics',pid,{data:d,by,news:nid,at:Date.now()});picCache.set(pid,d);ids.push(pid)}
+  for(const d of o.add||[]){const pid=uid();await put('pics',pid,{data:d,by:S.me.id,news:nid,at:Date.now()});picCache.set(pid,d);ids.push(pid)}
   const doc={title:String(o.title||'').slice(0,120),text:String(o.text||'').slice(0,6000),mid:o.mid||'',pics:[...keep,...ids],by,name:old?old.name:(memberOf(S.me.id)?.name||(S.me.owner?'Commissioner':'')),at:old?old.at:Date.now(),updatedAt:Date.now()};
   await put('news',nid,doc);S.news.set(nid,{...doc,id:nid});ver++;
   for(const pid of (old?.pics||[]))if(!doc.pics.includes(pid))del('pics',pid).catch(()=>{});
@@ -273,25 +273,41 @@ function newsForm(id,mid){
   }});
   const draw=()=>{$('#nfThumbs').innerHTML=[...keep.map((pid,i)=>`<span class="th">${picImg(pid,'')}<button type="button" data-k="${i}" aria-label="Remove picture">✕</button></span>`),...add.map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-a="${i}" aria-label="Remove picture">✕</button></span>`)].join('');hydratePics()};
   $('#nfThumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k!=null)keep.splice(int0(b.dataset.k),1);else add.splice(int0(b.dataset.a),1);draw()});
-  $('#nfFiles').addEventListener('change',async e=>{busy=true;dmsg('<p class="small">Preparing pictures…</p>');const errs=await addPhotos(e.target.files,add.length+keep.length>=MAXPICS?[]:add);if(add.length+keep.length>MAXPICS)add.length=Math.max(0,MAXPICS-keep.length);busy=false;dmsg(errs.length?`<p class="err">${errs.map(esc).join(' ')}</p>`:'');e.target.value='';draw()});
+  $('#nfFiles').addEventListener('change',async e=>{const rem=Math.max(0,MAXPICS-keep.length);if(add.length>=rem){dmsg(`<p class="err">Up to ${MAXPICS} pictures.</p>`);e.target.value='';return}busy=true;dmsg('<p class="small">Preparing pictures…</p>');const errs=await addPhotos(e.target.files,add,rem);busy=false;dmsg(errs.length?`<p class="err">${errs.map(esc).join(' ')}</p>`:'');e.target.value='';draw()});
   draw();
 }
 async function newsDelete(id){const n=S.news.get(id);if(!n)return;if(!await confirmDlg('Delete story',`Delete “${n.title||'this story'}” and its pictures?`,'Delete'))return;
   try{await del('news',id);S.news.delete(id);ver++;for(const pid of n.pics||[])del('pics',pid).catch(()=>{});closeDlg();logEv('Deleted news: '+(n.title||'story'),'#news');location.hash='#news';toast('Story deleted.')}catch(e){closeDlg();fail(e)}}
 function picView(id){const c=picCache.get(id);if(!(typeof c==='string'&&c.startsWith('data:')))return;openDlg('Picture',`<img class="lbimg" src="${c}" alt="Picture from the league">`,{submit:'',wide:true})}
-/* ---------- find a player or team ---------- */
+/* ---------- find a player, team, list, coach, news, skill or rule ---------- */
 function searchDlg(){
-  openDlg('Search',`<label class="f full">Player, team, skill, or rule<input id="srchQ" type="search" autocomplete="off" placeholder="Type to search…"></label><div id="srchRes"></div>`,{submit:'',top:true});
+  openDlg('Search',`<label class="f full">Player, team, list, coach, news, skill, or rule<input id="srchQ" type="search" autocomplete="off" placeholder="Type to search…"></label><div id="srchRes"></div>`,{submit:'',top:true});
   const q=$('#srchQ'),res=$('#srchRes'),norm=x=>String(x||'').toLowerCase();
   const run=()=>{const v=norm(q.value).trim();if(!v){res.innerHTML=`<p class="tiny mute" style="margin:0 0 6px">Jump straight to a tool:</p><div class="srch-quick"><button type="button" class="btn sm" data-act="passChart">${ICO.ball}<span>Quick reference</span><kbd>Q</kbd></button><button type="button" class="btn sm" data-act="oddsCalc">${ICO.dice}<span>Odds calculator</span><kbd>O</kbd></button><a class="btn sm" href="#skills">${ICO.book}<span>Skill glossary</span></a><a class="btn sm" href="#training">${ICO.whistle}<span>Training pitch</span></a></div>`;return}
     const words=v.split(/\s+/),hit=txt=>words.every(w=>txt.includes(w));
     const tms=[...S.data.teams.values()].filter(t=>hit(norm(`${t.name} ${t.race} ${t.coach}`))).slice(0,5);
-    const pls=[...S.data.players.values()].filter(p=>hit(norm(`${p.name} ${p.pos} ${tname(p.teamId)} #${p.num}`))).sort((a,b)=>(pActive(b)?1:0)-(pActive(a)?1:0)||String(a.name).localeCompare(String(b.name))).slice(0,12);
+    const pls=[...S.data.players.values()].filter(p=>hit(norm(`${p.name} ${p.pos} ${tname(p.teamId)} #${p.num}`))).sort((a,b)=>(pActive(b)?1:0)-(pActive(a)?1:0)||String(a.name).localeCompare(String(b.name))).slice(0,10);
+    const lst=[...S.data.lists.values()].filter(L=>hit(norm(`${L.name} ${TEAMS[L.race]?.n||L.race} ${L.coach} ${RULESETS[L.rules]?.name||''}`))).slice(0,5);
+    const mbs=[...S.data.members.entries()].filter(([,m])=>hit(norm(m.name))).slice(0,4);
+    const nws=newsList().filter(n=>hit(norm(`${n.title} ${n.text} ${n.name}`))).slice(0,4);
     const sks=Object.values(SKILL_INFO).filter(x=>hit(norm(x.n))).slice(0,5);
     const rcs=TEAM_KEYS.filter(k=>hit(norm(TEAMS[k].n))).slice(0,4);
     const rls=typeof BBRules!=='undefined'?BBRules.searchAll(v):[];
-    res.innerHTML=tms.length+pls.length+sks.length+rcs.length+rls.length?[...sks.map(x=>`<a href="#skill-${x.k}"><b class="tl2">${skIcon(SKCAT[x.k]||'T')}${esc(x.n)}</b><span>${SKCAT[x.k]?esc(CATN[SKCAT[x.k]])+' skill':'Trait'}</span></a>`),...tms.map(t=>`<a href="#team-${esc(t.id)}"><b class="tl2">${crest(t,22)}${esc(t.name)}</b><span>Team · ${esc(t.race||'')}</span></a>`),...pls.map(p=>`<a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b><span>${esc(p.pos||'')} · ${esc(tname(p.teamId))}${pActive(p)?'':' · '+esc(pDead(p)?'dead':p.status||'')}</span></a>`),...rcs.map(k=>`<a href="#race-${esc(k)}"><b class="tl2">${raceEmblem(k,20)}${esc(TEAMS[k].n)}</b><span>Race roster &amp; guide</span></a>`),...rls.map(r=>`<a href="${esc(r.href)}"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></a>`)].join(''):'<p class="small mute">Nothing found.</p>'};
-  q.addEventListener('input',run);q.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDlg();return}if(e.key==='Enter'){e.preventDefault();const a=res.querySelector('a');if(a)location.hash=a.getAttribute('href')}});run();
+    const rows=[
+      ...sks.map(x=>`<a href="#skill-${x.k}"><b class="tl2">${skIcon(SKCAT[x.k]||'T')}${esc(x.n)}</b><span>${SKCAT[x.k]?esc(CATN[SKCAT[x.k]])+' skill':'Trait'}</span></a>`),
+      ...tms.map(t=>`<a href="#team-${esc(t.id)}"><b class="tl2">${crest(t,22)}${esc(t.name)}</b><span>Team · ${esc(t.race||'')}</span></a>`),
+      ...pls.map(p=>`<a href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b><span>${esc(p.pos||'')} · ${esc(tname(p.teamId))}${pActive(p)?'':' · '+esc(pDead(p)?'dead':p.status||'')}</span></a>`),
+      ...lst.map(L=>`<a href="#list-${esc(L.id)}"><b class="tl2">${raceEmblem(L.race,20)}${esc(L.name||'Untitled list')}</b><span>Team list · ${esc(TEAMS[L.race]?.n||'')} · ${esc(RULESETS[L.rules]?.short||'')}</span></a>`),
+      ...mbs.map(([uid,m])=>`<a href="#coach-${esc(uid)}"><b>${esc(m.name||'Unnamed')}</b><span>Coach · ${esc(ROLEN[roleOf(uid)]||'Coach')}</span></a>`),
+      ...nws.map(n=>`<a href="#news-${esc(n.id)}"><b>${esc(n.title||'Untitled story')}</b><span>News${n.name?' · '+esc(n.name):''}</span></a>`),
+      ...rcs.map(k=>`<a href="#race-${esc(k)}"><b class="tl2">${raceEmblem(k,20)}${esc(TEAMS[k].n)}</b><span>Race roster &amp; guide</span></a>`),
+      ...rls.map(r=>`<a href="${esc(r.href)}"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></a>`)
+    ];
+    res.innerHTML=rows.length?rows.join(''):'<p class="small mute">Nothing found.</p>'};
+  q.addEventListener('input',run);
+  q.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDlg();return}if(e.key==='Enter'){e.preventDefault();if(!q.value.trim())return;const a=res.querySelector('a');if(a){const href=a.getAttribute('href');if(location.hash===href)closeDlg();else location.hash=href}}});
+  res.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a&&location.hash===a.getAttribute('href'))closeDlg()});
+  run();
   if(typeof BBRules==='undefined'&&LAZY_MODS.rules)loadMod('rules').then(()=>{if(dlg.open&&$('#srchQ'))run()}).catch(()=>{});
 }
 document.addEventListener('keydown',e=>{
@@ -323,53 +339,52 @@ const QR_KO=[
 ];
 const QR_INJ=[
   ['2–6','Stunned','Stunned'],
-  ['7','Stunned','Knocked-out'],
+  ['7','Stunned','Knocked-out (Thick Skull → Stunned)'],
   ['8','Knocked-out (Thick Skull → Stunned)','Knocked-out'],
-  ['9','Knocked-out','Badly Hurt (auto CAS; Thick Skull → KO)'],
+  ['9','Knocked-out','Badly Hurt (auto CAS)'],
   ['10–12','Casualty — roll D16','Casualty — roll D16'],
 ];
 const QR_CAS=[
   ['1–8','Badly Hurt','Out for this match only.'],
   ['9–10','Seriously Hurt','Miss Next Game (MNG).'],
   ['11–12','Serious Injury','Niggling Injury (+1 to future Casualty rolls) + MNG.'],
-  ['13–14','Lasting Injury','MNG + D6: 1–2 Head (−1 AV), 3 Knee (−1 MA), 4 Arm (−1 PA), 5 Hip (−1 AG), 6 Shoulder (−1 ST).'],
+  ['13–14','Lasting Injury','MNG + D6: 1–2 Head (−1 AV), 3 Knee (−1 MA), 4 Arm (−1 PA), 5 Neck (−1 AG), 6 Shoulder (−1 ST).'],
   ['15–16','Dead!','Removed from roster unless saved by Apothecary or Regeneration (4+).'],
 ];
-const QR_PRAYERS=[
-  ['1','Treacherous Trapdoor','Both trapdoors open: entering/pushed onto one rolls D6; on 1, player is Crowd-surfed (Injury roll).'],
-  ['2','Friends with the Ref','+1 to Argue the Call rolls for this Drive (natural 1 still fails).'],
-  ['3','Stiletto','1 random player on your team gains Stab for this Drive.'],
-  ['4','Iron Man','1 random player on your team gains +1 AV (max 11+) for the match.'],
-  ['5','Knuckle Dusters','1 random player on your team gains Mighty Blow (+1) for the match.'],
-  ['6','Bad Habits','D3 random opposing players gain Loner (2+) for this Drive.'],
-  ['7','Greasy Cleats','1 random opposing player suffers −1 MA for this Drive.'],
-  ['8','Blessed Statue of Nuffle','1 random player on your team gains Pro for the match.'],
-  ['9','Moles Under the Pitch','−1 to all Rush attempts for both teams for the match.'],
-  ['10','Perfect Passing','Completions by your team earn +1 extra SPP (2 SPP total) for this Drive.'],
-  ['11','Fan Interaction','Crowd-surf casualties you cause earn 2 SPP for the player who pushed them, for this Drive.'],
-  ['12','Necessary Violence','Casualties caused by your team earn +1 extra SPP (3 SPP total) for this Drive.'],
-  ['13','Fouling Frenzy','Casualties caused by your Foul Actions earn 2 SPP for this Drive.'],
-  ['14','Throw a Rock','1 random opposing player on the pitch is hit by a rock (Knocked Down & Injury roll).'],
-  ['15','Under Scrutiny','Opposing Foul Actions are spotted on any roll (not just doubles) for this Drive.'],
-  ['16','Intensive Training','1 random player on your team gains 1 Primary skill of your choice for the match.'],
-];
+const QR_PRAYERS=PRAYERS.map(([r,n,d])=>[String(r),n,d]);
 let oddsState={rr:'rr',steps:[{type:'block',dice:2,goal:'kd',ab:true,db:false,dd:false,sk:false},{type:'d6',t:3,sk:false}]};
+function oddsBlockFaceP(st){
+  // Block dice: faces = [Skull, Both Down, Push, Push, Stumbles, POW]
+  const k=st.goal==='safe'?(4+(st.ab?1:0)):(1+(st.dd?0:1)+(st.ab&&!st.db?1:0));
+  return k/6;
+}
 function oddsStepP(st){
   if(st.type==='d6'){const t=Math.min(6,Math.max(2,int0(st.t)||3));return (7-t)/6}
   if(st.type==='2d6'){const t=Math.min(12,Math.max(2,int0(st.t)||8));let ok=0;for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b>=t)ok++;return ok/36}
-  // Block dice: faces = [Skull, Both Down, Push, Push, Stumbles, POW]
-  const k=st.goal==='safe'?(4+(st.ab?1:0)):(1+(st.dd?0:1)+(st.ab&&!st.db?1:0));
-  const d=Number(st.dice)||2;
-  return d>0?1-Math.pow((6-k)/6,d):Math.pow(k/6,-d);
+  const p=oddsBlockFaceP(st),d=Number(st.dice)||2;
+  return d>0?1-Math.pow(1-p,d):Math.pow(p,-d);
+}
+function oddsProSave(st){
+  // Pro 3+ (4/6) re-rolls ONE die (not the whole Block pool)
+  const q=oddsStepP(st);
+  if(st.type==='d6')return (1-q)*(4/6)*q;
+  if(st.type!=='block')return 0;
+  const p=oddsBlockFaceP(st),d=Number(st.dice)||2;
+  if(d>0)return Math.pow(1-p,d)*(4/6)*p;   // all d dice failed -> Pro re-rolls 1 die
+  const m=-d;
+  return m*Math.pow(p,m-1)*(1-p)*(4/6)*p;  // defender chooses: only salvageable if exactly 1 bad die
 }
 function oddsCalc(steps,rrMode){
   let pWith=rrMode==='none'?0:1,pNo=rrMode==='none'?1:0,pBase=1;
-  const rf=rrMode==='pro'?4/6:1;
   for(const st of steps){
     const q=oddsStepP(st),canRR=st.type!=='2d6';
     if(st.sk){const qs=1-(1-q)*(1-q);pWith*=qs;pNo*=qs;pBase*=qs}
     else if(!canRR){pWith*=q;pNo*=q;pBase*=q}
-    else{const nw=pWith*q,nn=pNo*q+pWith*(1-q)*rf*q;pWith=nw;pNo=nn;pBase*=q}
+    else{
+      const rec=rrMode==='pro'?oddsProSave(st):(1-q)*q;
+      const nw=pWith*q,nn=pNo*q+pWith*rec;
+      pWith=nw;pNo=nn;pBase*=q;
+    }
   }
   return {total:pWith+pNo,base:pBase};
 }
@@ -454,7 +469,7 @@ function oddsDlg(){
         ?`<select data-os="${i}" data-k="t" aria-label="2D6 target">${[5,6,7,8,9,10,11,12].map(n=>`<option value="${n}"${int0(st.t)===n?' selected':''}>≥ ${n}+ (AV/Inj)</option>`).join('')}</select>`
         :`<select data-os="${i}" data-k="dice" aria-label="Block dice">${[[3,'3D Block'],[2,'2D Block'],[1,'1D Block'],[-2,'-2D Block'],[-3,'-3D Block']].map(([v,l])=>`<option value="${v}"${Number(st.dice)===v?' selected':''}>${l}</option>`).join('')}</select>
           <select data-os="${i}" data-k="goal" aria-label="Block goal"><option value="kd"${st.goal==='kd'?' selected':''}>Knock down</option><option value="safe"${st.goal==='safe'?' selected':''}>Stay up (no TO)</option></select>
-          <label class="tiny row" style="gap:3px" title="Attacker has Block or Wrestle"><input type="checkbox" data-os="${i}" data-k="ab"${st.ab?' checked':''} style="width:15px;height:15px">Att Blk</label>
+          <label class="tiny row" style="gap:3px" title="Attacker has Block"><input type="checkbox" data-os="${i}" data-k="ab"${st.ab?' checked':''} style="width:15px;height:15px">Att Blk</label>
           ${st.goal==='kd'?`<label class="tiny row" style="gap:3px" title="Defender has Block"><input type="checkbox" data-os="${i}" data-k="db"${st.db?' checked':''} style="width:15px;height:15px">Def Blk</label><label class="tiny row" style="gap:3px" title="Defender has Dodge"><input type="checkbox" data-os="${i}" data-k="dd"${st.dd?' checked':''} style="width:15px;height:15px">Def Ddg</label>`:''}`;
       return `<div class="odds-step"><span class="tiny mute">${i+1}.</span>${typeSel}${body}<span class="os-end"><span class="osp">${(eff*100).toFixed(1)}%</span><button type="button" class="btn sm ghost" data-odel="${i}" aria-label="Remove step" style="min-height:28px;padding:0 6px">✕</button></span></div>`;
     };
@@ -629,7 +644,7 @@ function todoItems(mine){
     const nx=d.allMs.find(m=>!m.archived&&m.status!=='played'&&(m.home===t.id||m.away===t.id)),avail=roster(t.id).filter(p=>pActive(p)&&!pst(p.id).mng).length;
     if(started()&&nx&&avail<11&&mPhase(nx)==='pre')items.push([`${pre}Only ${avail} player${avail===1?'':'s'} can play the next game: add ${11-avail} free journeym${11-avail===1?'an':'en'} in its pre-game`,canMatch(nx)?'#pre-'+nx.id:'#match-'+nx.id,'Pre-game']);
     for(const p of roster(t.id).filter(p=>p.journeyman&&pActive(p)&&p.jmMatch&&M(p.jmMatch)?.status==='played'))items.push([`${pre}${esc(p.name)} is a journeyman from a past game: hire for ${fmtK(pValue(p))} or let go`,'#player-'+p.id,'Decide']);
-    for(const m of d.allPlayed.filter(m=>!m.archived&&(m.home===t.id||m.away===t.id)&&!(m.post&&m.post.done)&&canMatch(m)).slice(-2))items.push([`${pre}Post-game sequence not done: ${mLabel(m)} v ${esc(tname(m.home===t.id?m.away:m.home))}`,'#post-'+m.id,'Do it']);
+    for(const m of d.allMs.filter(m=>!m.archived&&(m.home===t.id||m.away===t.id)&&canMatch(m)&&((m.status==='played'&&!(m.post&&m.post.done))||(m.status!=='played'&&mPhase(m)==='post'))).slice(-2))items.push([`${pre}Post-game sequence not done: ${mLabel(m)} v ${esc(tname(m.home===t.id?m.away:m.home))}`,'#post-'+m.id,'Do it']);
     for(const p of roster(t.id).filter(pActive)){const x=pst(p.id),free=pSppFree(p),nc=nextAdvCost(p);
       if(free<0)items.push([`${pre}${esc(p.name)} has spent more SPP than earned (${free})`,'#player-'+p.id,'Check']);
       else if(nc&&free>=nc)items.push([`<span class="adv-todo">${pre}<a class="adv-nm" href="#player-${esc(p.id)}">${esc(p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${free} SPP</span></span>`,'#player-'+p.id,'Advance']);
@@ -1114,7 +1129,7 @@ function indForm(tid,ctx){
       toast(`Added ${name}.`);draw();
     }catch(e){console.error(e);fail(e);setMsg('Not saved.')}finally{busy=false}
   };
-  const draw=()=>{
+  const draw=(keepFocus=false)=>{
     const el=box();if(!el)return;
     const S1=ctxState(),{cur,I,tr,role,pettyLeft,dogTrCap,srcOpts}=S1;if(!cur)return;
     if(!st.src||!srcOpts.some(([v])=>v===st.src))st.src=srcOpts[0][0];
@@ -1166,7 +1181,7 @@ function indForm(tid,ctx){
     }
     const curHtml=curInd.length?`<div class="ind-cur"><div class="ind-stat-k">Current inducements (${curInd.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0)}k total)</div><div class="ind-cur-list">${curInd.map(x=>`<span class="ind-chip">${int0(x.qty)>1?int0(x.qty)+' × ':''}<b>${esc(x.name)}</b> <span class="mute">${fmtK(num(x.cost)*(int0(x.qty)||1))} · ${x.src==='petty'?'Petty':x.src==='treasury'?'Treasury':x.src==='free'?'Free':'Earlier'}</span>${isAdm()?`<button type="button" data-ind-del="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button>`:''}</span>`).join('')}</div></div>`:'';
     el.innerHTML=`${hudHtml}<div class="qrtabs" role="tablist"><button type="button" class="qrtab" data-ind-tab="std" aria-selected="${st.tab==='std'}">Inducements</button><button type="button" class="qrtab" data-ind-tab="star" aria-selected="${st.tab==='star'}">Star Players</button><button type="button" class="qrtab" data-ind-tab="custom" aria-selected="${st.tab==='custom'}">Custom</button></div>${tabHtml}${curHtml}`;
-    const spIn=$('#indSpSearch');if(spIn&&st.tab==='star'){spIn.focus();spIn.setSelectionRange(spIn.value.length,spIn.value.length)}
+    if(keepFocus){const spIn=$('#indSpSearch');if(spIn&&st.tab==='star'){spIn.focus();spIn.setSelectionRange(spIn.value.length,spIn.value.length)}}
   };
   box()?.addEventListener('click',e=>{
     const t=e.target.closest('[data-ind-src],[data-ind-tab],[data-ind-add],[data-ind-star],[data-ind-del],#indCustAdd');if(!t)return;
@@ -1185,6 +1200,6 @@ function indForm(tid,ctx){
       saveTeam(cur,{inducements:(cur.inducements||[]).filter(x=>x.id!==id)}).then(()=>{toast('Removed.');draw()}).catch(fail).finally(()=>{busy=false});
     }
   });
-  box()?.addEventListener('input',e=>{if(e.target.id==='indSpSearch'){st.q=e.target.value;draw()}});
+  box()?.addEventListener('input',e=>{if(e.target.id==='indSpSearch'){st.q=e.target.value;draw(true)}});
   draw();
 }

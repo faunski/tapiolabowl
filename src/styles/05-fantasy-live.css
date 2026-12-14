@@ -95,6 +95,22 @@ html[data-lvskin="fantasy"] main .lvtop .btn.ccas{
   border-color:#a53c34!important;
   color:#ffd9c9!important;
 }
+/* Optional Turn Timer states in Fantasy mode */
+html[data-lvskin="fantasy"] .lv-clk.run{
+  background:linear-gradient(180deg,#256330,#143a1a)!important;
+  border-color:#88d682!important;
+  color:#e8ffe6!important;
+}
+html[data-lvskin="fantasy"] .lv-clk.warn{
+  background:linear-gradient(180deg,#8c590f,#523005)!important;
+  border-color:#ffd86b!important;
+  color:#fff2bf!important;
+}
+html[data-lvskin="fantasy"] .lv-clk.over{
+  background:linear-gradient(180deg,#8c1b18,#4c0c0a)!important;
+  border-color:#ff7e70!important;
+  color:#ffe2dc!important;
+}
 /* Glowing brass Fantasy toggle */
 html[data-lvskin="fantasy"] main .lvtop .lv-skin-btn.on,
 html[data-lvskin="fantasy"] .lv-skin-btn.on{

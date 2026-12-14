@@ -265,8 +265,10 @@ function trPass(th,sq){
 function trFoul(att,tgt){
   const off=trS.pl.filter(q=>q.team===att.team&&q!==att&&trUp(q)&&trAdj(q,tgt)).map(q=>{
     const other=trMarkers(q,q.team,tgt);
-    const boot=trHas(q,'Put the Boot In');
-    return {q,ok:!other.length||boot,other,boot};
+    const defen=other.some(o=>trHas(o,'Defensive'));
+    const hasBoot=trHas(q,'Put the Boot In');
+    const boot=hasBoot&&!defen;
+    return {q,ok:!other.length||boot,other,boot,defen:hasBoot&&defen};
   });
   const def=trS.pl.filter(q=>q.team===tgt.team&&q!==tgt&&trUp(q)&&trAdj(q,att)).map(q=>{
     const other=trMarkers(q,q.team,att);
@@ -381,7 +383,7 @@ function trBoard(){
   }
 
   // Passing range bands + physical-width translucent Range Ruler!
-  if(trS.mode==='pass'&&sel){
+  if(trS.mode==='pass'&&sel&&trUp(sel)){
     const [sx,sy]=trXY(sel.x,sel.y);
     for(let y=0;y<TR_H;y++)for(let x=0;x<TR_W;x++){
       const b=trBand(x-sel.x,y-sel.y);if(!b)continue;
@@ -456,7 +458,7 @@ function trBoard(){
         over.push(`<rect class="trpush" x="${gx*C+3.5}" y="${gy*C+3.5}" width="${C-7}" height="${C-7}" rx="7"/>`);
         over.push(arrow(px,py,gx,gy,'trparr','trArrW'));
       }
-      for(const [nx,ny] of R.chain.crowd){
+      if(!R.chain.open.length)for(const [nx,ny] of R.chain.crowd){
         const [gx,gy]=trXY(nx,ny);
         const cx=Math.max(6,Math.min(W-6,gx*C+C/2)),cy=Math.max(6,Math.min(H-6,gy*C+C/2));
         over.push(`<line class="trparr surf" x1="${px*C+C/2}" y1="${py*C+C/2}" x2="${cx}" y2="${cy}" marker-end="url(#trArrR)"/>`);
@@ -597,6 +599,7 @@ function trExplain(){
 
   if(m==='block'){
     if(!sel)return '<p>Tap the player who blocks, then a standing opponent next to them.</p>';
+    if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and can't block without standing up first. Untick “Prone” to stand them up.</p>`;
     if(!tgt||!trAdj(sel,tgt)||tgt.team===sel.team||!trUp(tgt))return `<p>${esc(trName(sel))} blocks. Now tap a <b>standing opponent next to them</b>. (Tap ${esc(trName(sel))} twice to pick another blocker.)</p>`;
     const R=trBlock(sel,tgt),who=R.who==='att'?`${esc(trName(sel))}'s coach chooses the result`:R.who==='def'?`<b>${esc(trName(tgt))}'s coach</b> chooses the result`:'';
     const row=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Guard')}`:'not marked by anyone else'):(x.defen?`${trSkLink('Guard')} switched off by ${trSkLink('Defensive')} on ${x.other.filter(o=>trHas(o,'Defensive')).map(o=>esc(trName(o))).join(', ')}`:`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't help`)}</li>`;
@@ -608,6 +611,7 @@ function trExplain(){
 
   if(m==='push'){
     if(!sel)return '<p>Tap the <b>Blocker</b>, then tap an adjacent standing opponent to inspect Pushbacks, Chain Pushes, and Crowd Surfs.</p>';
+    if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and can't block without standing up first. Untick “Prone” to stand them up.</p>`;
     if(!tgt||!trAdj(sel,tgt)||tgt.team===sel.team||!trUp(tgt))return `<p><b>${esc(trName(sel))}</b> is blocking. Tap an <b>adjacent standing opponent</b> to see their legal pushback squares.</p>`;
     const R=trPush(sel,tgt),notes=[];
     if(R.standFirm)notes.push(`<b>${trSkLink('Stand Firm')}:</b> ${esc(trName(tgt))} may choose <b>not to be pushed back at all</b> (prevents Crowd Surfs and Chain Pushes).`);
@@ -630,6 +634,7 @@ function trExplain(){
 
   if(m==='pass'){
     if(!sel)return '<p>Tap the player who throws, then a team-mate or a square to throw to. The shaded squares show the ranges.</p>';
+    if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and can't pass. Untick “Prone” to stand them up.</p>`;
     if(!trS.sq)return `<p>${esc(trName(sel))} throws (tap them twice to pick another thrower). Tap a team-mate or a square to throw to. The translucent <b>Range Ruler</b> shows the exact 1-square-wide interception strip.</p>`;
     const R=trPass(sel,trS.sq);if(!R.band)return `<p>That square is ${trDist(R.d)}: <b>out of range</b>. The shaded squares are the ones in range (quick, short, long pass and long bomb).</p>`;
     const c=R.catcher;
@@ -644,7 +649,7 @@ function trExplain(){
     if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and cannot foul. Untick “Prone” to stand them up.</p>`;
     if(!tgt||!trAdj(sel,tgt)||tgt.team===sel.team||!tgt.down)return `<p><b>${esc(trName(sel))}</b> is ready to foul. Tap an <b>adjacent Prone opponent</b> (crossed out) to calculate foul assists and armour break odds.</p>`;
     const R=trFoul(sel,tgt);
-    const rowOff=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Put the Boot In')}`:'open teammate marking victim'):`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`}</li>`;
+    const rowOff=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Put the Boot In')}`:'open teammate marking victim'):(x.defen?`${trSkLink('Put the Boot In')} switched off by ${trSkLink('Defensive')} on ${x.other.filter(o=>trHas(o,'Defensive')).map(o=>esc(trName(o))).join(', ')}`:`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`)}</li>`;
     const rowDef=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'−1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?'open opponent marking fouler':`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`}</li>`;
     return `<div class="trres"><p class="trbig">Armour roll vs AV ${R.av}+ needs <b>${R.needBase}+</b> <span class="mute">(${trPct(R.pBase,R.lone)}${R.lone?' with Lone Fouler re-roll':''})</span>${R.dp?` — or <b>${R.needDP}+</b> (${trPct(R.pDP,R.lone)}) with ${trSkLink('Dirty Player')}`:''}</p>
       <p class="small">Foul assists: <b>+${R.oa}</b> offensive, <b>−${R.da}</b> defensive (net ${trMod(R.net)}). ${R.dp?`${trSkLink('Dirty Player')} adds +1 to Armour OR Injury (chosen after rolling).`:''}</p>
@@ -830,7 +835,7 @@ const TR_ACT={
   trMakeAct(id){trLoad();if(trS.pl.some(p=>p.id===id)){trS.sel=id;trS.ed=id;trS.tgt='';if(trS.mode!=='pickup')trS.sq=null;trSave();schedule()}},
   trAdd(team){trLoad();const t=team==='a'?'a':'h',n=1+Math.max(0,...trS.pl.filter(p=>p.team===t).map(p=>int0(p.id.slice(1))));
     const cols=t==='h'?[...Array(TR_W).keys()]:[...Array(TR_W).keys()].reverse(),mid=[5,4,6,3,7,2,8,1,9,0,10];
-    for(const x of cols)for(const y of mid)if(!trAt(x,y)){trS.pl.push(trP(t+n,t,x,y));trS.sel=t+n;trS.ed=t+n;trSave();schedule();return}
+    for(const x of cols)for(const y of mid)if(!trAt(x,y)){trS.pl.push(trP(t+n,t,x,y));if(!trS.sel)trS.sel=t+n;trS.ed=t+n;trSave();schedule();return}
     toast('The pitch is full.')},
   trDel(){trLoad();trMoveOn=false;const id=trS.ed||trS.sel;trS.pl=trS.pl.filter(p=>p.id!==id);if(trS.sel===id)trS.sel='';if(trS.tgt===id)trS.tgt='';trS.ed='';trSave();schedule()},
   trReset(){trSet(trLoad().scen||'tz');schedule()},

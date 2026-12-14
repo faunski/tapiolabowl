@@ -58,16 +58,23 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/calendar/')) return env.ASSETS.fetch(request);
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+    }
     const cache = caches.default, key = new Request(url.origin + url.pathname);
-    const hit = await cache.match(key); if (hit) return hit;
-    let c;
-    try { c = await calendar(url) } catch (e) { return new Response('The calendar can’t be made right now. Try again in a while.', { status: 502 }) }
-    if (!c) return new Response('Not found', { status: 404 });
-    if (c.status !== 200) return new Response(c.body, { status: c.status });
-    const res = new Response(c.body, { headers: {
-      'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=900',
-      'content-disposition': `inline; filename="${encodeURIComponent(c.file)}.ics"`, 'access-control-allow-origin': '*' } });
-    ctx.waitUntil(cache.put(key, res.clone()));
-    return res;
+    let res = await cache.match(key);
+    if (!res) {
+      let c;
+      try { c = await calendar(url) } catch (e) { return new Response('The calendar can’t be made right now. Try again in a while.', { status: 502 }) }
+      if (!c) return new Response('Not found', { status: 404 });
+      if (c.status !== 200) return new Response(request.method === 'HEAD' ? null : c.body, { status: c.status });
+      const ascii = c.file.replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '').trim() || 'matches';
+      res = new Response(c.body, { headers: {
+        'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=900',
+        'content-disposition': `inline; filename="${ascii}.ics"; filename*=UTF-8''${encodeURIComponent(c.file)}.ics`,
+        'access-control-allow-origin': '*' } });
+      ctx.waitUntil(cache.put(key, res.clone()));
+    }
+    return request.method === 'HEAD' ? new Response(null, { status: res.status, headers: res.headers }) : res;
   },
 };
