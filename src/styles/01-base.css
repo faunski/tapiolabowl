@@ -4,12 +4,12 @@
    COLOUR and TYPE: warm parchment or deep forest-iron ground, pitch-green accent, blood red for danger, burnished brass/gold for trophies; Saira Condensed + Barlow.
    LAYOUT: slim bar with brand, tabs and profile; one view at a time, max 1240px; tables scroll on phones. */
 :root{color-scheme:light dark;
---bg:light-dark(#f2efe8,#080b13);--card:light-dark(#fcfaf5,#111623);--ink:light-dark(#181c20,#f2f5fc);
---mute:light-dark(#5b6068,#8c9bb8);--line:light-dark(#dcd5c5,#25304a);--soft:light-dark(#eae5d9,#192133);
---pitch:#177850;--pitch2:#1c8d5e;--chalk:#f5f2e8;--acc:light-dark(#1b6b42,#34d399);--red:light-dark(#b31d22,#fb5a68);--gold:light-dark(#9e700c,#f5be41);--brass:light-dark(#b58932,#d4a644);
---win:light-dark(#1b7a47,#34d399);--draw:light-dark(#8a7426,#e5c660);--loss:light-dark(#b31d22,#fb5a68);
---shad:light-dark(rgba(20,24,30,.06),rgba(0,0,0,.48));--hi:light-dark(rgba(255,255,255,.8),rgba(210,230,255,.065));
---glass:light-dark(rgba(252,250,245,.96),#111623);--glass-hi:light-dark(rgba(255,253,249,.98),#182032);--glass-soft:light-dark(rgba(234,229,217,.75),#192133);--glass-bd:light-dark(rgba(210,203,188,.85),rgba(170,200,255,.12));
+--bg:light-dark(#f0f1f3,#0e0f12);--card:light-dark(#ffffff,#17191e);--ink:light-dark(#111317,#f6f7f8);
+--mute:light-dark(#59606d,#9399a6);--line:light-dark(#d4d8e0,#2a2e37);--soft:light-dark(#e6e8ec,#20232a);
+--pitch:#16803c;--pitch2:#1aa34c;--chalk:#f6f7f8;--acc:light-dark(#cc1626,#e11d2e);--acc-hi:light-dark(#b81220,#ff5c6a);--red:light-dark(#dc2626,#ef4444);--gold:light-dark(#b45309,#eab308);--brass:light-dark(#b45309,#ca8a04);
+--win:light-dark(#15803d,#22c55e);--draw:light-dark(#a16207,#eab308);--loss:light-dark(#dc2626,#ef4444);
+--shad:light-dark(rgba(15,17,22,.06),rgba(0,0,0,.32));--hi:transparent;
+--glass:light-dark(#ffffff,#17191e);--glass-hi:light-dark(#f6f7f9,#20232a);--glass-soft:light-dark(#e6e8ec,#20232a);--glass-bd:light-dark(#d4d8e0,#2a2e37);
 --parch:none}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -22,19 +22,19 @@ h3{font-size:20px;font-weight:700}
 a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;background:light-dark(#ffffff,#121418);border-bottom:2px solid var(--acc)}
 .top-in{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:14px;min-height:60px}
-.brand{display:flex;align-items:center;gap:2px;min-width:0}.brandlink{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0;border-radius:10px;padding:4px 6px 4px 0}.brandlink:hover b{color:var(--acc)}.brandlink .bt{flex:none}.brandlink .bt b{overflow:visible}@media(max-width:480px){.brandlink .ball{width:34px;height:34px}.brandlink{gap:8px}}.brandlink[aria-current=page] b{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px}
+.brand{display:flex;align-items:center;gap:2px;min-width:0}.brandlink{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0;border-radius:3px;padding:4px 6px 4px 0}.brandlink:hover b{color:var(--acc-hi)}.brandlink .bt{flex:none}.brandlink .bt b{overflow:visible}@media(max-width:480px){.brandlink .ball{width:34px;height:34px}.brandlink{gap:8px}}.brandlink[aria-current=page] b{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px}
 .ball{width:42px;height:42px;flex:none;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));margin:-4px 0}
 .bt{display:flex;flex-direction:column;min-width:0}.bt b{font:700 19px/1.1 "Saira Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt span{font-size:12.5px;color:var(--mute);white-space:nowrap}
 nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;align-self:stretch}
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs a{flex:none;display:flex;align-items:center;text-decoration:none;font:600 15px/1 Barlow,sans-serif;padding:0 7.5px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .18s ease}
 nav.tabs a:hover{color:var(--ink)}
-/* menu highlight: a tactile emerald-brass pill + bottom accent bar that glides smoothly to the hovered or active tab */
+/* menu highlight: sharp broadcast block + bottom crimson accent rule */
 nav.tabs{position:relative}nav.tabs a{z-index:1}
-.tabhi{position:absolute;left:0;top:calc(50% - 17px);height:34px;width:0;border-radius:9px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 20%,transparent),color-mix(in srgb,var(--acc) 12%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 32%,transparent),0 2px 10px color-mix(in srgb,var(--acc) 14%,transparent);pointer-events:none;opacity:0;transition:transform .36s cubic-bezier(.22,1.18,.36,1),width .36s cubic-bezier(.22,1.18,.36,1),opacity .2s}
-.tabhi::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--brass));box-shadow:0 0 8px color-mix(in srgb,var(--acc) 45%,transparent)}
+.tabhi{position:absolute;left:0;top:calc(50% - 17px);height:34px;width:0;border-radius:2px;background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:none;pointer-events:none;opacity:0;transition:transform .28s cubic-bezier(.22,1,.36,1),width .28s cubic-bezier(.22,1,.36,1),opacity .18s}
+.tabhi::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:2px;border-radius:0;background:var(--acc);box-shadow:none}
 .tabhi.on{opacity:1}.tabhi.snap{transition:opacity .2s}.top.mnav .tabhi{display:none}
 .seasbtn{background:none;border:0;border-radius:6px;color:var(--mute);padding:0 6px;cursor:pointer;display:grid;place-items:center;align-self:center;height:32px;transition:color .16s,background .16s}.seasbtn:hover,.seasbtn[aria-expanded=true]{color:var(--ink);background:var(--soft)}
 .seasbtn.past{color:var(--acc)}
