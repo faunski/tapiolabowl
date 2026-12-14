@@ -54,7 +54,7 @@ dialog,#skPop,.seasmenu{background:var(--card);-webkit-backdrop-filter:none;back
 .tape-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,auto) minmax(0,1fr);align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:var(--fs-15)}
 .tape-row:last-child{border-bottom:0}
 .tape-row .tv{font-weight:700;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:break-word}.tape-row .tv.h{text-align:left}.tape-row .tv.a{text-align:right}
-.tape-row .tl{padding:0;text-align:center;font:700 var(--fs-12)/1.15 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.tape-row .tl:before{display:none}
+.tape-row .tl{padding:0;text-align:center;font:700 var(--fs-11)/1.15 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.tape-row .tl:before{display:none}
 .tape-watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:12px}
 .tw-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--glass-soft);border:1px solid var(--glass-bd);text-decoration:none;color:inherit;transition:border-color .14s}
 .tw-card:hover{border-color:var(--brass)}.tw-num{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font:800 var(--fs-16)/1 "Saira Condensed",sans-serif;background:var(--pri,var(--pitch));color:var(--sec,#fff)}
