@@ -597,6 +597,27 @@ function homeSlotPlace(D,instant){
   D.slot.style.transform=`translate(${Math.round(er.left-lr.left)}px,${Math.round(er.top-lr.top)}px)`;
   if(instant){void D.slot.offsetWidth;D.slot.style.transition=''}
 }
+// During auto-scroll the list moves even when the pointer stays still.
+// Compare movement relative to the list, including drags past the first/last card.
+function homeDropTarget(D){
+  const box=D.list.getBoundingClientRect(),x=D.ex,y=Math.max(box.top,Math.min(box.bottom,D.ey));
+  const inside=r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+  if(inside(layRect(D.el))){D.lastAt=0;return}
+  if(D.lastAt&&Math.hypot(x-D.lastX,y-box.top-D.lastY)<22)return;
+  const kids=[...D.list.children].filter(r=>r!==D.el&&r.classList.contains('hblk'));
+  let best=null,bd=Infinity;
+  for(const k of kids){
+    const r=layRect(k),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=dx*dx+dy*dy;
+    if(d<bd){bd=d;best=k}
+  }
+  if(!best||bd>34*34)return;
+  const r=layRect(best),side=homeCols(D.list)>1&&!best.classList.contains('w2');
+  const before=side?x<r.left+r.width/2:y<r.top+r.height/2;
+  const targetRef=(before?best:best.nextElementSibling)||D.slot;
+  if(targetRef===D.el||D.el.nextElementSibling===targetRef)return;
+  D.lastAt=Date.now();D.lastX=x;D.lastY=y-box.top;
+  dragShift(D,targetRef);
+}
 function homeAutoScrollStep(){
   const D=homeDrag;
   if(!D||D.mode==='size'||!D.moved){if(D)D.raf=0;return}
@@ -605,7 +626,11 @@ function homeAutoScrollStep(){
   let dy=0;
   if(D.ey<topZone&&window.scrollY>0)dy=-Math.round(3+11*Math.min(1,(topZone-D.ey)/topZone));
   else if(D.ey>botZone&&window.scrollY+window.innerHeight<document.documentElement.scrollHeight-2)dy=Math.round(3+11*Math.min(1,(D.ey-botZone)/84));
-  if(dy){window.scrollBy(0,dy);dragFollow(D);homeSlotPlace(D,false)}
+  if(dy){
+    const y=window.scrollY;
+    window.scrollBy({top:dy,behavior:'instant'});
+    if(window.scrollY!==y){homeDropTarget(D);dragFollow(D);homeSlotPlace(D,false)}
+  }
   D.raf=requestAnimationFrame(homeAutoScrollStep);
 }
 document.addEventListener('pointerdown',e=>{
@@ -636,24 +661,8 @@ document.addEventListener('pointermove',e=>{
     D.moved=true;D.slot?.classList.add('on');
     if(!D.raf)D.raf=requestAnimationFrame(homeAutoScrollStep);
   }
-  const x=e.clientX,y=e.clientY,inside=r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
   dragFollow(D,e);
-  if(D.moved){
-    if(inside(layRect(D.el))){D.lastAt=0}
-    else if(!D.lastAt||Math.hypot(x-D.lastX,y-D.lastY)>=22){   // spatial deadband: after any swap, keep the grid calm until the pointer intentionally moves away
-      const kids=[...D.list.children].filter(r=>r!==D.el&&r.classList.contains('hblk'));let best=null,bd=1e9;
-      for(const k of kids){const r=layRect(k),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}
-      // Require pointer inside or close (<= 34px) to a target block so moving into an empty gap doesn't yank blocks prematurely
-      if(best&&bd<=34*34){
-        const r=layRect(best),side=homeCols(D.list)>1&&!best.classList.contains('w2'),before=side?x<r.left+r.width/2:y<r.top+r.height/2;
-        const targetRef=(before?best:best.nextElementSibling)||D.slot;
-        if(targetRef!==D.el&&D.el.nextElementSibling!==targetRef){
-          D.lastAt=Date.now();D.lastX=x;D.lastY=y;
-          dragShift(D,targetRef);
-        }
-      }
-    }
-  }
+  if(D.moved)homeDropTarget(D);
   dragFollow(D);
 },{passive:false});
 const homeDragEnd=e=>{

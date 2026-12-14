@@ -61,7 +61,7 @@ with sync_playwright() as p:
 
     # Open email/password coach profile #coach-c1
     page.click('#app a[href="#coach-c1"]'); page.wait_for_timeout(300)
-    c1_txt = page.inner_text('#app')
+    c1_txt = page.text_content('#app')
     assert 'Mikko' in c1_txt and 'mikko@example.com' in c1_txt and 'Email & password' in c1_txt
     assert 'Nordic Marauders' in c1_txt and 'Euro Norse' in c1_txt
     assert page.locator('#app [data-act=resetCoachPw][data-id=c1]').count() == 1
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     page.fill('#dlgForm [name="name"]', 'Mikko the Great')
     page.fill('#dlgForm [name="email"]', 'mikko.new@example.com')
     page.click('#dsub'); page.wait_for_timeout(350)
-    assert 'Mikko the Great' in page.inner_text('#app') and 'mikko.new@example.com' in page.inner_text('#app')
+    assert 'Mikko the Great' in page.text_content('#app') and 'mikko.new@example.com' in page.text_content('#app')
     t1_coach = page.evaluate('window.__store.get("teams/t1").coach')
     assert t1_coach == 'Mikko the Great', f'Expected team coach name synced, got {t1_coach}'
 
@@ -84,7 +84,7 @@ with sync_playwright() as p:
 
     # Open Google coach profile #coach-c2
     go(page, 'coach-c2')
-    c2_txt = page.inner_text('#app')
+    c2_txt = page.text_content('#app')
     assert 'Sanna' in c2_txt and 'sanna@gmail.com' in c2_txt and 'managed by Google' in c2_txt
     assert page.locator('#app [data-act=resetCoachPw]').count() == 0, 'Google coach must not have password reset'
     # Admin can still rename Google coach (no email/provider input shown)
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     assert page.locator('#dlgForm [name="email"]').count() == 0
     page.fill('#dlgForm [name="name"]', 'Sanna B')
     page.click('#dsub'); page.wait_for_timeout(350)
-    assert 'Sanna B' in page.inner_text('#app')
+    assert 'Sanna B' in page.text_content('#app')
 
     # Mobile 390px check
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200)
@@ -117,7 +117,7 @@ with sync_playwright() as p:
     assert p2.locator('#app [data-act=editMember], #app [data-act=resetCoachPw]').count() == 0
 
     go(p2, 'coach-c2')
-    c2_pub = p2.inner_text('#app')
+    c2_pub = p2.text_content('#app')
     assert 'Sanna' in c2_pub and 'Woodland Spirits' in c2_pub
     assert 'sanna@gmail.com' not in c2_pub and 'Account & admin controls' not in c2_pub
     assert p2.locator('#app [data-act=editMember], #app [data-act=resetCoachPw]').count() == 0

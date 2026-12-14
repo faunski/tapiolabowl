@@ -29,7 +29,7 @@ def store(page, col):
 def no_overflow(page): assert page.evaluate('document.documentElement.scrollWidth') <= 391, page.evaluate('document.documentElement.scrollWidth')
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    ctx = b.new_context(locale="en-GB", viewport={'width': 1280, 'height': 900})
     ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
     ctx.add_init_script(path=REPO + '/tests/mock.js')
     page = ctx.new_page()
@@ -51,14 +51,14 @@ with sync_playwright() as p:
     box = lambda sel: page.eval_on_selector(sel, "e=>{const b=e.getBoundingClientRect(),c=e.closest('.big,.fx').getBoundingClientRect();return [b.left-c.left,c.bottom-b.bottom,b.width]}")
     bg = lambda sel: page.eval_on_selector(sel, 'e=>getComputedStyle(e).color')
     go(page, 'match-m0'); assert tag().lower() == 'league – round 1', tag()
-    meta = page.inner_text('#app .big.mhead .meta'); assert 'Round 1' not in meta.replace(tag(), '') and 'Dec 1, 2026' in meta, meta
+    meta = page.inner_text('#app .big.mhead .meta'); assert 'round 1' not in meta.replace(tag(), '').lower() and '1 Dec 2026' in meta, meta
     l = box('#app .big.mhead .mktag'); assert l[0] < 40 and l[1] < 30, l   # bottom left corner
-    assert bg('#app .big.mhead .sb-st.final') == 'rgb(255, 170, 166)'   # Final in red
+    assert bg('#app .big.mhead .sb-st.final') == 'rgb(255, 128, 139)'   # Final in red
     page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_banner_dark.png')
     go(page, 'match-m1'); assert tag().lower() == 'friendly'
     assert 'Friendly' not in page.inner_text('#app .big.mhead .meta').replace(tag(), '')
     go(page, 'match-m2'); assert tag().lower() == 'league – round 2'
-    assert bg('#app .big.mhead .sb-st.up') == 'rgb(245, 216, 130)'   # Upcoming in yellow
+    assert bg('#app .big.mhead .sb-st.up') == 'rgb(253, 224, 71)'   # Upcoming in yellow
     page.locator('#app .big.mhead').screenshot(path=f'{OUT}/r44_banner_up.png')
     # the home page: latest result banner and every row under Coming up and Latest results
     go(page, 'home'); assert tag('#app .big.mhead.hres').lower() == 'friendly'

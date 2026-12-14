@@ -418,7 +418,6 @@ body{background:transparent;background-image:none}
 .bgart{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:light-dark(#c3ccb9,#0c0f0d)}
 .bgart::before{content:"";position:absolute;inset:-4px;background:url(pitch-bg.webp?v=2) center/cover no-repeat;opacity:var(--pbg-op);filter:var(--pbg-flt)}
 .bgart::after{content:"";display:block;position:absolute;inset:0;background:var(--pbg-vig)}
-.bgs,.bgart.duel .bgs[data-art]{display:none}
 .herowrap.logo{min-height:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;margin-bottom:20px}
 .hb{position:relative;display:flex;align-items:center;justify-content:center;padding:8px 0 4px}
 .hb-title{display:block;width:min(100%,680px);height:auto;max-height:240px;object-fit:contain;filter:drop-shadow(0 8px 22px light-dark(rgba(14,15,18,.22),rgba(0,0,0,.84))) drop-shadow(0 2px 4px light-dark(rgba(14,15,18,.18),rgba(0,0,0,.92)));user-select:none;-webkit-user-drag:none}

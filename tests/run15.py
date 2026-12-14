@@ -77,9 +77,9 @@ with sync_playwright() as p:
     page.click('[data-act=poRoll][data-k=fanA]'); page.wait_for_timeout(250); assert store(page, 'matches')['m1']['postRolls']['fanA']['by'] == 'u2'
     as_user(page, 'own', True, 'post-m1'); page.wait_for_timeout(300)
     page.click('[data-act=poRoll][data-k=fanH]'); page.wait_for_timeout(250)
-    for k in ['ffH', 'ffA', 'emH', 'emA']:
+    for k in ['ffH', 'ffA', 'fanDH', 'fanDA', 'emH', 'emA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
-    for k in ['emSubH', 'emSubA']:
+    for k in ['emMiH', 'emMiA', 'emCaH', 'emCaA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
     for s in ['h', 'a']:
         if page.locator(f'[data-act=mvpRoll][data-k={s}]').count(): page.click(f'[data-act=mvpRoll][data-k={s}]'); page.wait_for_timeout(250)

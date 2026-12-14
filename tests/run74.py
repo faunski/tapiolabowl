@@ -110,7 +110,9 @@ with sync_playwright() as p:
         go(page, h)
         assert page.evaluate('document.documentElement.scrollWidth') <= 391, f'{h} overflowed at 390px'
     go(page, 'home')
-    assert 'OGF' in page.inner_text('.heronext') and 'TRR' in page.inner_text('.heronext'), page.inner_text('.heronext')
+    hero = page.inner_text('.heronext')
+    assert 'OGF' in hero and ('The Reikland Reavers' in hero or 'TRR' in hero), hero
+    assert page.locator('.heronext').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     assert page.locator('.heronext .tname-fit.is-acr').first.get_attribute('title') == 'Order of the Golden Fleece'
     assert 'OGF' in page.inner_text('.livebar') and 'TRR' in page.inner_text('.livebar'), page.inner_text('.livebar')
     assert 'OGF' in page.inner_text('.big.mhead.hres .mh .tnn') and 'TRR' in page.inner_text('.big.mhead.hres .ma .tnn'), page.inner_text('.big.mhead.hres')

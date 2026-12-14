@@ -1616,12 +1616,6 @@ function vLeague(){
 /* ---------- render ---------- */
 let pend=false;
 function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
-const RACE_ART=new Set(['norse','goblin','skaven','dark-elf','nurgle','gnome','necromantic-horror','tomb-kings','chaos-dwarf','orc','underworld-denizens','chaos-renegade','wood-elf','khorne','chaos-chosen','imperial-nobility','old-world-alliance','lizardmen','amazon','bretonnian','vampire','shambling-undead']);
-function setDuelArt(d){   // match pages: one race picture per side (null = the normal single background)
-  const bg=document.querySelector('.bgart');if(!bg)return;const sides=bg.querySelectorAll('.bgs');
-  bg.classList.toggle('duel',!!d);bg.classList.toggle('both',!!(d&&d[0]&&d[1]));
-  sides.forEach((el,i)=>{const k=d?d[i]:'';if((el.dataset.art||'')!==k){if(k)el.dataset.art=k;else delete el.dataset.art}});
-}
 // Where you came from, so "← Back" on a team, race, match or player page returns there (with its scroll position).
 // One entry per page; a team's tabs (summary, roster, matches) count as one page, and so does picking another race on a race page.
 const navStack=[{h:location.hash||'#home',y:0}];let navReplace=false;
@@ -1665,11 +1659,6 @@ function render(){
   const pend=isAdm()?[...S.data.members.keys()].filter(id=>roleOf(id)==='pending').length:0,ca=document.querySelector('#tabs a[href="#members"]');if(ca)ca.innerHTML='Coaches'+(pend?`<span class="tcount" title="${pend} sign-up${pend===1?'':'s'} waiting">${pend}</span>`:'');
   const r=route();
   if(phaseRedirect(r))return;
-  {let race='',duel=null;try{if(r.v==='team'||r.v==='roster'||r.v==='games')race=T(r.id)?.raceKey;else if(r.v==='race')race=r.id;else if(r.v==='player')race=T(P(r.id)?.teamId)?.raceKey;else if(r.v==='list'||r.v==='block')race=draftOf(r.id)?.race;else if(r.v==='teamblock')race=T(r.id)?.raceKey;
-     else if(['match','pre','live','post'].includes(r.v)){const m=M(r.id);if(m)duel=[T(m.home)?.raceKey,T(m.away)?.raceKey].map(k=>RACE_ART.has(k)?k:'')}
-     else if(r.v==='lfx'){const m=S.lfx.get(r.id);if(m)duel=[lfxSide(m,'home').rk,lfxSide(m,'away').rk].map(k=>RACE_ART.has(k)?k:'')}}catch{}
-    const art=RACE_ART.has(race)?race:'';if((document.documentElement.dataset.art||'')!==art){if(art)document.documentElement.dataset.art=art;else delete document.documentElement.dataset.art}
-    setDuelArt(duel&&(duel[0]||duel[1])?duel:null)}
   const isBlk=r.v==='block'||r.v==='teamblock';
   {const b=isBlk?'1':'';if((document.documentElement.dataset.blk||'')!==b){if(b)document.documentElement.dataset.blk=b;else delete document.documentElement.dataset.blk}}
   // match-flow full-screen layout on pre-game, live (including live team-list friendlies) and post-game pages

@@ -131,9 +131,10 @@ with sync_playwright() as p:
     tabs_pill = pill(page)
     page.emulate_media(reduced_motion='no-preference')
 
-    # ---- phone: the menu opens as a list of buttons, with no gliding pill
-    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'standings'); page.click('#navToggle'); page.wait_for_timeout(200)
-    assert pill(page)['disp'] == 'none', pill(page)
+    # Phone navigation uses the bottom bar and More sheet.
+    page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'standings'); page.click('#bnMore'); page.wait_for_timeout(200)
+    assert page.locator('#moreSheet.open').is_visible() and page.get_attribute('#bnMore', 'aria-expanded') == 'true'
+    assert not page.locator('#tabs .tabhi').is_visible()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     page.screenshot(path=OUT + '/anim-menu-390.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 420})
     b.close()

@@ -120,7 +120,7 @@ with sync_playwright() as p:
     page.click('[data-act=homeArrange]'); page.wait_for_timeout(300)
     assert page.locator('.harr [data-act=homeSaveBase]').count() == 0
     assert page.locator('.harr [data-act=homeSaveMe]').count() == 0
-    assert page.locator('.harr [data-act=homeDone]').inner_text() == 'Done'
+    assert page.locator('.harr [data-act=homeDone]').text_content() == 'Done'
     page.click('[data-act=homeDone]'); page.wait_for_timeout(150)
 
     # ---------- 2. Commissioner saves baseline layout for everyone ----------

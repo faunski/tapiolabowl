@@ -87,7 +87,7 @@ with sync_playwright() as p:
     assert "doesn't count for the league" not in t and 'no MVP, injuries' not in t
     assert page.locator('#app .lfxhead .dsc.none').count() == 2 and page.locator('#app [data-act=lfxStart]').count() == 1
     assert page.locator('#app .lfxcard a[href="#block-l1"]').count() == 1   # each side's stat block, one tap away
-    assert page.evaluate("[...document.querySelectorAll('.bgart .bgs')].map(e=>e.dataset.art||'')") == ['norse', 'goblin']   # each side's race picture
+    assert 'pitch-bg.webp' in page.evaluate("getComputedStyle(document.querySelector('.bgart'),'::before').backgroundImage")
     assert page.locator('#tabs a[href="#fixtures"][aria-current=page]').count() == 1
 
     # ---------- play it: full live match layout (touchdowns, casualties, lore, HUD), then end it (no post-game / SPP)
@@ -127,7 +127,7 @@ with sync_playwright() as p:
     r0 = rows.first.inner_text(); assert 'Euro Vikings' in r0 and 'Cup Gobbos' in r0 and 'team list one-off' in r0.lower(), r0
     assert page.locator('#fxPast .round').count() == 1 and page.locator('#fxPast [data-act=lfxAdd]').count() == 0
     assert page.locator('#fxPast .round .fx').count() == 2 and page.locator('#fxUp .fx').count() == 1
-    bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(179, 134, 20)', bg
+    bg = page.eval_on_selector('#app .lfx .fxs', 'e=>getComputedStyle(e).backgroundColor'); assert bg == 'rgb(180, 83, 9)', bg
     assert page.get_attribute('#app .lfx .fxt', 'href') == '#list-l1'
     page.locator('#fxPast .round').first.screenshot(path=OUT + '/lfx-matches.png')
     page.select_option('#fxStatus', 'scheduled'); page.wait_for_timeout(200); assert page.locator('#app .fx.lfx').count() == 0
@@ -141,10 +141,10 @@ with sync_playwright() as p:
         go(page, h); t = page.evaluate("(()=>{const a=document.querySelector('#app').cloneNode(true);a.querySelectorAll('.hblk').forEach(b=>{if(/Recent changes/.test(b.textContent))b.remove()});return a.textContent})()")   # the change log may name it
         assert 'Euro Vikings' not in t and 'Something went wrong' not in t, h
     go(page, 'home')   # the league's touchdown and casualty tiles count m1 only (2+1 and 0)
-    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Touchdowns/.test(t.innerText)).querySelector('.v').innerText") == '3'
-    assert page.evaluate("[...document.querySelectorAll('#app .hero .tile')].find(t=>/Casualties/.test(t.innerText)).querySelector('.v').innerText") == '0'
+    assert page.evaluate("[...document.querySelectorAll('#app .hblk[data-k=stats] .tile')].find(t=>/Touchdowns/.test(t.textContent)).querySelector('.v').innerText") == '3'
+    assert page.evaluate("[...document.querySelectorAll('#app .hblk[data-k=stats] .tile')].find(t=>/Casualties/.test(t.textContent)).querySelector('.v').innerText") == '0'
     assert page.locator('#app .fx.lfx').count() == 1 and 'Euro Vikings' in page.inner_text('#app .fx.lfx')
-    nl = page.evaluate("document.querySelector('#tabs a[href=\"#fixtures\"]').innerText"); assert 'Matches' in nl
+    nl = page.evaluate("document.querySelector('#tabs a[href=\"#fixtures\"]').textContent"); assert 'Matches' in nl
 
     # ---------- the list pages don't carry a friendlies section any more
     go(page, 'list-l1'); t = text(page); assert 'Friendlies played' not in t and 'friendl' not in t.lower() and page.locator('#app .lfxbox').count() == 0, t[-1500:]
@@ -238,13 +238,13 @@ with sync_playwright() as p:
     page.evaluate("navigator.clipboard.writeText=async t=>{window.__clip=t}")
     page.click('[data-act=lCopy]'); page.wait_for_timeout(200); assert 'Flowing Funds 30/30k' in page.evaluate('window.__clip')
 
-    # ---------- frosted, tinted panels behind the roster tables
+    # The current theme uses flat roster tables.
     page.locator('#app .ltab').scroll_into_view_if_needed()
     fr = page.eval_on_selector('#app .ltab', 'e=>{const f=e.closest(".frost"),s=getComputedStyle(f);return [s.backdropFilter,s.backgroundImage.slice(0,15),s.borderRadius]}')
-    assert 'blur(' in fr[0] and fr[1].startswith('linear-gradient') and fr[2] == '12px', fr
+    assert fr == ['none', 'none', '0px'], fr
     page.locator('#app .frost').screenshot(path=OUT + '/frost-list.png')
     page.evaluate("localStorage.setItem('bb.rosterMode','table')"); go(page, 'team-t1'); page.reload(); page.wait_for_timeout(500)
-    assert page.locator('#app .frost table').count() >= 1 and 'blur(' in page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter')
+    assert page.locator('#app .frost table').count() >= 1 and 'none' == page.eval_on_selector('#app .frost', 'e=>getComputedStyle(e).backdropFilter')
     page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.locator('#app .frost').first.screenshot(path=OUT + '/frost-team-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200); page.screenshot(path=OUT + '/frost-team-390.png', full_page=True)

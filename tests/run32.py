@@ -99,7 +99,7 @@ with sync_playwright() as p:
     # lastM is m3; fixtures should show m1 and m2 under "Earlier results", NOT m3
     fx_hrefs = page.eval_on_selector_all('#app .hblk[data-k=fixtures] a.fxm', 'es=>es.map(e=>e.getAttribute("href"))')
     assert '#match-m3' not in fx_hrefs and '#match-m1' in fx_hrefs and '#match-m2' in fx_hrefs, fx_hrefs
-    assert 'Earlier results' in page.inner_text('#app .hblk[data-k=fixtures]')
+    assert 'Earlier results' in page.text_content('#app .hblk[data-k=fixtures]')
     # Consistent plink styling (no resting underline)
     pdec = page.eval_on_selector('#app .plink', 'e=>getComputedStyle(e).textDecorationLine')
     assert pdec == 'none', pdec
@@ -161,7 +161,7 @@ with sync_playwright() as p:
             page.screenshot(path=OUT + '/' + fname, full_page=True)
 
     # Passing range chart quick popup (390px phone)
-    page.click('header.top [data-act=passChart]'); page.wait_for_timeout(150)
+    page.click('#bnMore'); page.click('#moreSheet [data-act=passChart]'); page.wait_for_timeout(150)
     page.click('#pcGrid td[data-dx="8"][data-dy="4"]'); page.wait_for_timeout(80)
     assert 'Long Pass' in page.inner_text('#pcInfo')
     check_no_x_overflow(page, 390, 'passchart-390')

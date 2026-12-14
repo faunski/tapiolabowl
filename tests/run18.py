@@ -1,4 +1,4 @@
-# Match pages show both teams' race art (left/right, fading together); League page: Recent changes at the bottom, foldable.
+# League turf, race labels, fixture links and the Recent changes panel.
 import os as _os
 REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 OUT = _os.path.join(REPO, 'tests', 'out'); _os.makedirs(OUT, exist_ok=True)
@@ -29,10 +29,6 @@ def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(d
 def tiles(page): return page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
 
 
-def bg(page): return page.evaluate("""()=>{const b=document.querySelector('.bgart'),[l,r]=b.querySelectorAll('.bgs'),cs=e=>getComputedStyle(e);
-  return {duel:b.classList.contains('duel'),both:b.classList.contains('both'),root:document.documentElement.dataset.art||'',
-    l:l.dataset.art||'',r:r.dataset.art||'',lshow:cs(l).display!=='none',rshow:cs(r).display!=='none',limg:cs(l).backgroundImage,rimg:cs(r).backgroundImage,
-    lmask:cs(l).maskImage||cs(l).webkitMaskImage,rmask:cs(r).maskImage||cs(r).webkitMaskImage}}""")
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
@@ -52,29 +48,16 @@ with sync_playwright() as p:
     for i in range(14): page.evaluate("([i])=>window.claude.use('db').then(db=>db.doc('log/l'+i).set({text:'Change number '+i,by:'own',name:'Boss',at:1000+i}))", [i])
     as_user(page, 'own', True, 'home'); page.wait_for_timeout(300)
 
-    # both teams have art: Norse left, Goblin right, crossfading (only the right side fades)
-    go(page, 'match-m1'); page.wait_for_timeout(250); x = bg(page)
-    assert x['duel'] and x['both'] and x['l'] == 'norse' and x['r'] == 'goblin' and x['root'] == '', x
-    assert 'art-norse.webp' in x['limg'] and 'art-goblin.webp' in x['rimg'] and x['lshow'] and x['rshow'], x
-    assert x['lmask'] in ('none', '') and 'gradient' in x['rmask'], x
+    go(page, 'match-m1')
+    assert 'pitch-bg.webp' in page.evaluate("getComputedStyle(document.querySelector('.bgart'),'::before').backgroundImage")
     for theme in ['light', 'dark']:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"'); page.wait_for_timeout(150)
         page.screenshot(path=OUT + f'/duel-{theme}.png')
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(200); page.screenshot(path=OUT + '/duel-dark-390.png')
     page.set_viewport_size({'width': 1280, 'height': 900}); page.evaluate('document.documentElement.dataset.theme="light"')
-    # only one side has art: it fades into the league picture on the other side
-    go(page, 'match-m2'); x = bg(page)
-    assert x['duel'] and not x['both'] and x['l'] == '' and x['r'] == 'norse' and not x['lshow'] and x['rshow'] and 'gradient' in x['rmask'], x
-    go(page, 'match-m3'); x = bg(page)
-    assert x['duel'] and not x['both'] and x['l'] == 'norse' and x['lshow'] and 'gradient' in x['lmask'], x
-    page.screenshot(path=OUT + '/duel-one.png')
-    # pre-game page too
-    go(page, 'pre-m1'); x = bg(page); assert x['duel'] and x['both'], x
-    # neither has art: the normal background
-    go(page, 'match-m4'); x = bg(page); assert not x['duel'] and not x['lshow'] and not x['rshow'] and x['root'] == '', x
-    # other pages are unchanged: a team page uses its single race picture, home has none
-    go(page, 'team-vik'); x = bg(page); assert not x['duel'] and x['root'] == 'norse' and not x['lshow'], x
-    go(page, 'home'); x = bg(page); assert not x['duel'] and x['root'] == '', x
+    for route in ['match-m2', 'match-m3', 'pre-m1', 'match-m4', 'team-vik', 'home']:
+        go(page, route)
+        assert 'pitch-bg.webp' in page.evaluate("getComputedStyle(document.querySelector('.bgart'),'::before').backgroundImage")
 
     assert 'SPLATTERS' not in open(REPO + '/src/index.html').read() and 'grain' not in open(REPO + '/src/index.html').read()   # both decorations were taken off
     # ---------- the race next to team names on match pages
@@ -82,7 +65,7 @@ with sync_playwright() as p:
     big = page.inner_text('#app .big'); assert 'Vikings(Norse)' in big.replace(' ', '').replace('\n', '') and 'Gobbos(Goblin)' in big.replace(' ', '').replace('\n', ''), big
     assert page.locator('#app .card h3 .trace').count() == 2
     page.locator('#app .big').screenshot(path=OUT + '/race-tag-match.png')
-    go(page, 'pre-m1'); h = page.inner_text('#app h2.crh'); assert '(Norse)' in h and '(Goblin)' in h, h
+    go(page, 'pre-m1'); h = page.text_content('#app h2.crh'); assert '(Norse)' in h and '(Goblin)' in h, h
     page.set_viewport_size({'width': 390, 'height': 844}); go(page, 'match-m2'); page.wait_for_timeout(150)
     page.locator('#app .big').screenshot(path=OUT + '/race-tag-390.png')
     assert page.evaluate("document.documentElement.scrollWidth") <= 390

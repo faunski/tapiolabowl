@@ -54,7 +54,10 @@ with sync_playwright() as p:
     # ---------- 1. checklist
     t = text(page); assert 'Team building checklist' in t and '1 to fix' in t and 'Players: 10 (11 to 16)' in t, t[t.find('Treasury'):][:900]
     put(page, 'players/r10', {**base, 'teamId': 'reds', 'num': 11, 'name': 'Red11'}); page.wait_for_timeout(200)
-    assert 'Ready to play' in text(page)
+    assert 'Admin alert: +550k' in text(page)
+    put(page, 'ledger/reds-hires', {'teamId': 'reds', 'amount': -550, 'note': '11 linemen', 'date': '2026-12-01', 'at': 2})
+    page.wait_for_selector('#app .ckl .grn')
+    assert 'ready to play' in text(page).lower()
     # a passing checklist folds up to its heading; opened by the coach, it stays open when the page redraws
     ck = page.locator('#app details.ckl'); assert ck.count() == 1 and not ck.evaluate('e=>e.open') and not page.locator('#app .ckl li').first.is_visible()
     ck.locator('summary').click(); page.wait_for_timeout(100); assert ck.evaluate('e=>e.open') and 'Players: 11 (11 to 16)' in text(page)
@@ -69,7 +72,7 @@ with sync_playwright() as p:
     put(page, 'players/r10', {**base, 'teamId': 'reds', 'num': 11, 'name': 'Red11'}); page.wait_for_timeout(200)
     assert not page.locator('#app details.ckl').evaluate('e=>e.open')
     # ---------- 7. column order on the overview table
-    hdr = page.eval_on_selector_all('#app table thead th:not(.gripc)', 'ts=>ts.map(t=>t.innerText.trim())'); assert hdr[1:3] == ['Position', 'Player'], hdr   # (the drag-handle column comes first for the team's coach)
+    hdr = page.eval_on_selector_all('#app table thead th:not(.gripc)', 'ts=>ts.map(t=>t.textContent.trim())'); assert hdr[1:3] == ['Position', 'Player'], hdr   # (the drag-handle column comes first for the team's coach)
 
     # ---------- 3. undo after buying a re-roll
     tr0 = treasury(page, 'reds')
@@ -88,9 +91,9 @@ with sync_playwright() as p:
     put(page, 'players/r0', {**base, 'teamId': 'reds', 'num': 1, 'name': 'Red1', 'sppAdj': 6})
     put(page, 'teams/reds', {**store(page, 'teams')['reds'], 'inducements': [{'id': 'i1', 'name': 'Bribes', 'cost': 100, 'qty': 1}]})
     go(page, 'home'); page.wait_for_timeout(200)
-    t = page.inner_text('.hlist .todo >> nth=0')
+    t = page.text_content('.hlist .todo >> nth=0')
     assert 'Red1' in t and '★ 6 SPP' in t and 'Advance' in t and 'Inducements are still listed' in t and 'Blues' not in t, t
-    u = page.inner_text('.hlist .todo >> nth=1')
+    u = page.text_content('.hlist .todo >> nth=1')
     assert 'Your upcoming matches' in u and 'Reds' in u and 'Blues' in u, u
     assert page.locator('.hlist .todo >> nth=1').locator('a[href="#pre-m1"]').count() == 1
     page.screenshot(path=OUT + '/todo.png', full_page=True)

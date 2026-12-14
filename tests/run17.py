@@ -33,10 +33,9 @@ def drag_to_top(page, k):   # phone-style long drag by the handle: hold near the
     g = page.locator(f'.hgrip[data-hk="{k}"]'); g.scroll_into_view_if_needed(); bb = g.bounding_box()
     page.mouse.move(bb['x'] + 15, bb['y'] + 15); page.mouse.down()
     for i in range(12): page.mouse.move(bb['x'] + 15, bb['y'] + 15 - (bb['y'] - 60) * (i + 1) / 12); page.wait_for_timeout(15)
-    for i in range(600):
-        page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(8)
-        if page.evaluate('window.scrollY') == 0 and i > 20: break
-    for i in range(8): page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(30)   # a moment at the top before letting go
+    page.mouse.move(bb['x'] + 15, 50)
+    page.wait_for_function('window.scrollY === 0', timeout=12000)
+    page.wait_for_timeout(250)   # keep still until release, as on a touch screen
     page.mouse.up(); page.wait_for_timeout(400)
 def order(page): return page.eval_on_selector_all('#app .hlist > .hblk', 'es=>es.map(e=>e.dataset.k)')
 def edit_order(page): return page.eval_on_selector_all('#hList > .hblk', 'es=>es.map(e=>e.dataset.k)')

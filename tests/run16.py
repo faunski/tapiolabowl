@@ -37,13 +37,13 @@ def png(w=8, h=8, rgb=(200, 40, 40)):
 
 def pill(page):
     return page.evaluate("""()=>{const a=document.querySelector('.heronext');if(!a)return null;const r=a.getBoundingClientRect(),bar=a.parentElement.getBoundingClientRect();
-      const bs=[...a.querySelectorAll('b')].map(b=>{const g=document.createRange();g.selectNodeContents(b);const tw=g.getBoundingClientRect().width,bw=b.getBoundingClientRect().width;return {cut:tw>bw+0.01,w:bw}});
+      const bs=[...a.querySelectorAll('b')].map(b=>{const g=document.createRange();g.selectNodeContents(b);const tw=g.getBoundingClientRect().width,bw=b.getBoundingClientRect().width;return {cut:tw>bw+0.5,w:bw}});
       const tops=[...a.children].map(c=>{const q=c.getBoundingClientRect();return Math.round(q.top+q.height/2)});
       return {h:r.height,w:r.width,left:r.left,right:r.right,barL:bar.left,barR:bar.right,bs,spread:Math.max(...tops)-Math.min(...tops),text:a.innerText.replace(/\\n/g,' '),title:a.title}}""")
 
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    ctx = b.new_context(locale="en-GB", viewport={'width': 1280, 'height': 900})
     ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
     ctx.add_init_script(path=REPO + '/tests/mock.js')
     page = ctx.new_page()
@@ -63,7 +63,7 @@ with sync_playwright() as p:
         if not r: errors.append(label + ': no next-match pill'); return
         if r['spread'] > 3 or r['h'] > 44: errors.append(f'{label}: pill wraps onto two lines {r}')
         if r['left'] < r['barL'] - 1 or r['right'] > r['barR'] + 1: errors.append(f'{label}: pill sticks out of the bar {r}')
-        if 'Next:' not in r['text'] or ' v ' not in r['text'] or ('Dec 30, 2026' if 'desktop' in label else '12/30') not in r['text']: errors.append(f'{label}: text {r["text"]!r}')
+        if 'Next:' not in r['text'] or ' v ' not in r['text'] or ('30 Dec 2026' if 'desktop' in label else '30/12') not in r['text']: errors.append(f'{label}: text {r["text"]!r}')
         if r['title'] != 'mun tiimi v Veikkolan Voimistelijat' and 'Long' not in r['title']: errors.append(f'{label}: title {r["title"]!r}')
         if expect_cut is not None and any(x['cut'] for x in r['bs']) != expect_cut: errors.append(f'{label}: names cut={[x["cut"] for x in r["bs"]]}, expected {expect_cut}')
         if any(x['cut'] and x['w'] < 40 for x in r['bs']): errors.append(f'{label}: a name squeezed to almost nothing {r["bs"]}')

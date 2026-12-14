@@ -66,7 +66,7 @@ with sync_playwright() as p:
     assert store(page, 'teams')[tid]['fans'] == 6 and treasury(page, tid) == 1000 - 50, (store(page, 'teams')[tid], treasury(page, tid))
 
     # ---------- fans while building: 10k each, refundable; max 6
-    page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(200); assert 'most you can buy' in page.inner_text('#toast')
+    assert page.locator('[data-act=staff][data-k=fans][data-d="1"]').is_disabled() and store(page, 'teams')[tid]['fans'] == 6
     page.click('[data-act=staff][data-k=fans][data-d="-1"]'); page.wait_for_timeout(250)
     assert not dlg(page) and store(page, 'teams')[tid]['fans'] == 5 and treasury(page, tid) == 1000 - 40
 
