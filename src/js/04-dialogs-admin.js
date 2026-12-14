@@ -236,7 +236,7 @@ function playerForm(tid,p,initPos){
     if(!f){pl.hidden=!posNote;pl.innerHTML=posNote;return}
     pl.hidden=false;
     const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${v}</b></span>`;
-    pl.innerHTML=`<div class="prof-top">${posIcon(f.n,44,tm?.raceKey)}<div class="pstats">${st('MA','Movement Allowance',f.ma)}${st('ST','Strength',f.st)}${st('AG','Agility',f.ag+'+')}${st('PA','Passing Ability',f.pa?f.pa+'+':'–')}${st('AV','Armour Value',f.av+'+')}<span class="pst"><i>Cost</i><b>${f.cost}k</b></span></div></div>
+    pl.innerHTML=`<div class="pstats">${st('MA','Movement Allowance',f.ma)}${st('ST','Strength',f.st)}${st('AG','Agility',f.ag+'+')}${st('PA','Passing Ability',f.pa?f.pa+'+':'–')}${st('AV','Armour Value',f.av+'+')}<span class="pst"><i>Cost</i><b>${f.cost}k</b></span></div>
       <p class="small skills" style="margin:8px 0 0">${f.sk?esc(f.sk):'<span class="mute">No starting skills</span>'}</p><p class="tiny mute" style="margin:4px 0 0">Skill access: primary ${esc(f.pri||'–')}, secondary ${esc(f.sec||'–')}. ${hand&&p.statOverride?'Set by an admin.':RT&&f0?`Set by the ${esc(RT.n)} roster.`:'Locked player profile.'}</p>${posNote}`;
     skillPass(pl)};
   if(RT&&n)dform.posKey.addEventListener('change',lock);

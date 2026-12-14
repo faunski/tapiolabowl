@@ -132,7 +132,7 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .smine .smvs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13.5px;line-height:1.25}.smine .smvs .crest{flex:none}
 .smine .smfoot{display:flex;align-items:center;justify-content:space-between;gap:6px}.smine .smmeta{font-size:12px;color:var(--mute);min-width:0;overflow-wrap:anywhere}
 /* race emblems (emblems.js) and the team-list header with its variant menu */
-.remb,.pchi{flex:none;display:inline-block;vertical-align:middle}.pchi{image-rendering:pixelated;shape-rendering:crispEdges}.rlab,.pos-cell{display:inline-flex;align-items:center;gap:5px}.rgrp-h{display:flex;align-items:center;gap:7px}.prof-top{display:flex;align-items:center;gap:12px}.prof-top .pstats{flex:1;min-width:0}
+.remb{flex:none;display:inline-block;vertical-align:middle}.rlab{display:inline-flex;align-items:center;gap:5px}
 html[data-blk] header.top,html[data-blk] #side,html[data-blk] #sideBack,html[data-blk] #calSide{display:none!important}   /* stat block (team lists & league teams): the whole screen for the roster */
 html[data-blk] main{padding-top:14px}
 .lhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 4px}.lhead h2{margin:0 0 2px;padding-bottom:9px}.lhead .ltop{margin-left:auto;display:flex;align-items:flex-end;gap:10px 12px;flex-wrap:wrap;justify-content:flex-end}.lhead .lacts{display:flex;gap:8px;flex-wrap:wrap}.lhead .vpick{min-width:min(100%,240px);flex:0 1 300px}.lhead .vpick .tiny{display:inline;font-weight:500}.lhead .vnew{display:flex;align-items:center;gap:8px}
