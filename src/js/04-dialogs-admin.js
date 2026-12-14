@@ -369,25 +369,32 @@ function matchForm(m,day){   // day: a new match's date (from the calendar)
   ${!isAdm()?'<p class="full tiny mute lgonly">Coaches can add friendlies for their own teams. League fixtures are set by the commissioner or an admin.</p>':''}
   <p class="full tiny mute lfxonly">A game between two team lists. It's kept apart from the league: no standings, SPP, injuries or treasury.</p>
   ${m.bracket?'':fld('Round','round',kindOf(m)==='friendly'?'':(m.round??''),'type="number" min="0" inputmode="numeric"','lgonly')}
-  ${fld('Date','date',m.date||'','type="date"')}
+  ${scheduleFields(m)}
   ${m.bracket?'':sel('Home team','home',opts,m.home||'','full lgonly')+sel('Away team','away',opts,m.away||'','full lgonly')}
   ${n?sel('Home team list','lhome',lopts,'','full lfxonly')+sel('Away team list','laway',lopts,'','full lfxonly'):''}</div>`,{handler:async g=>{
     const date=g('date');if(date&&!isDate(date))bad('Use a valid date.');
     if(n&&g('kind')==='lists')return lfxCreate(g('lhome'),g('laway'),date);
-    const cur=n?null:M(m.id);if(!n&&!cur)bad('This match was deleted.');
-    const o={...(n?{}:strip(cur)),date,updatedAt:Date.now()};
+    const o={...(n?{}:strip(m)),updatedAt:Date.now()};
+    readSchedule(g,o);
     if(!m.bracket){const h=g('home'),a=g('away');if(!h||!a)bad('Pick both teams.');if(h===a)bad('A team can\'t play itself.');
-      if(!n&&cur.status==='played'&&(h!==cur.home||a!==cur.away)&&Object.keys(cur.stats||{}).length)bad('This result has player stats. Clear the result before changing teams.');
+      if(!n&&(h!==m.home||a!==m.away||g('kind')!==kindOf(m))){
+        if(m.status==='played')bad('Clear the result before changing teams or match type.');
+        if(m.phase||m.live||m.pre)bad('Cancel the pre-game or live match before changing teams or match type.');
+      }
       if(!isAdm()&&!canTeam(h)&&!canTeam(a))bad('One of the teams must be yours.');
       const kd=isAdm()?(g('kind')||'league'):'friendly';
       Object.assign(o,{kind:kd,round:kd==='friendly'?0:int0(g('round')),home:h,away:a})}
     if(n)Object.assign(o,{status:'scheduled',createdAt:Date.now()});
-    const id=n?uid():m.id;await put('matches',id,o);logEv(`${n?'Scheduled':'Edited'} ${tname(o.home)} v ${tname(o.away)}`,'#match-'+id);if(n)location.hash='#match-'+id;toast('Match saved.');
+    const id=n?uid():m.id;
+    if(n)await put('matches',id,o);else await saveMatchEdit(m,o);
+    logEv(`${n?'Scheduled':'Edited'} ${tname(o.home)} v ${tname(o.away)}`,'#match-'+id);if(n)location.hash='#match-'+id;toast('Match saved.');
   }});
+  watchSchedule(m);
   let savedRound=int0(m.round)||defRound;
   const k=dform.kind;if(k){const show=()=>{const L=k.value==='lists',F=k.value==='friendly';
     for(const e of dform.querySelectorAll('.lgonly'))e.style.display=L?'none':'';
     for(const e of dform.querySelectorAll('.lfxonly'))e.style.display=L?'':'none';
+    dform.time.disabled=L;dform.venue.disabled=L;
     if(dform.round){if(!F&&dform.round.value)savedRound=int0(dform.round.value)||savedRound;
       dform.round.disabled=F;dform.round.placeholder=F?'Not used':'';dform.round.value=F?'':(dform.round.value||String(savedRound));
       const rl=dform.round.closest('label');if(rl)rl.style.opacity=F?'.5':''}};
@@ -396,13 +403,22 @@ function matchForm(m,day){   // day: a new match's date (from the calendar)
 }
 function reportForm(m){
   const played=m.status==='played',fr=kindOf(m)==='friendly',skCols=fr?STATKEYS.filter(k=>k!=='mvp'):STATKEYS;
+  let acknowledged='';
+  const shown=new Map();
+  const injuryFields=(p,existing)=>{
+    const entries=existing.length?existing:[{kind:''}];
+    return entries.map(({kind},i)=>`<select name="inj_${esc(p.id)}" aria-label="Injury ${i+1} for ${esc(p.name)}">
+      <option value="">-</option>${Object.entries(INJ).map(([v,l])=>`<option value="${v}"${kind===v?' selected':''}>${esc(l)}</option>`).join('')}
+      ${kind&&!Object.hasOwn(INJ,kind)?`<option value="${esc(kind)}" selected>${esc(kind)}</option>`:''}</select>`).join('<br>');
+  };
   const side=tid=>{
     const list=roster(tid).filter(p=>pActive(p)||(m.stats||{})[p.id]||(m.injuries||[]).some(j=>j.pid===p.id));
     if(!list.length)return '<p class="mute small">No players on this roster. Team totals can still be recorded.</p>';
     return `<div class="scroll"><table class="ptab"><thead><tr><th>Played</th><th>Player</th>${skCols.map(k=>`<th class="n" title="${k==='ttm'?'Successful throw team-mate (thrower)':k==='land'?'Thrown player landed safely':''}">${STATLBL[k]}</th>`).join('')}<th>Injury</th></tr></thead><tbody>${list.map(p=>{
-      const s=(m.stats||{})[p.id],inj=(m.injuries||[]).find(j=>j.pid===p.id)?.kind||'',mng=!played&&pst(p.id).mng;
+      const s=(m.stats||{})[p.id],inj=(m.injuries||[]).filter(j=>j.pid===p.id),mng=!played&&pst(p.id).mng;
+      shown.set(p.id,{tid,inj});
       const on=played?!!s:!mng;
-      return `<tr><td><input type="checkbox" name="pl_${esc(p.id)}"${on?' checked':''} aria-label="${esc(p.name)} played"></td><td style="white-space:nowrap">#${esc(p.num??'')} ${esc(p.name)}${mng?' <span class="pill red">MNG</span>':''}</td>${skCols.map(k=>k==='mvp'?`<td><input type="checkbox" name="${k}_${esc(p.id)}"${int0(s?.mvp)?' checked':''} aria-label="MVP"></td>`:`<td><input type="number" min="0" max="20" inputmode="numeric" name="${k}_${esc(p.id)}" value="${int0(s?.[k])||''}" aria-label="${STATLBL[k]}"></td>`).join('')}<td><select name="inj_${esc(p.id)}" aria-label="Injury"><option value="">—</option>${Object.entries(INJ).map(([v,l])=>`<option value="${v}"${inj===v?' selected':''}>${l}</option>`).join('')}</select></td></tr>`}).join('')}</tbody></table></div>`;
+      return `<tr><td><input type="checkbox" name="pl_${esc(p.id)}"${on?' checked':''} aria-label="${esc(p.name)} played"></td><td style="white-space:nowrap">#${esc(p.num??'')} ${esc(p.name)}${mng?' <span class="pill red">MNG</span>':''}</td>${skCols.map(k=>k==='mvp'?`<td><input type="checkbox" name="${k}_${esc(p.id)}"${int0(s?.mvp)?' checked':''} aria-label="MVP"></td>`:`<td><input type="number" min="0" max="20" inputmode="numeric" name="${k}_${esc(p.id)}" value="${int0(s?.[k])||''}" aria-label="${STATLBL[k]}"></td>`).join('')}<td>${injuryFields(p,inj)}</td></tr>`}).join('')}</tbody></table></div>`;
   };
   const po=kindOf(m)==='playoff';
   openDlg((played?'Edit result: ':'Enter result: ')+tname(m.home)+' v '+tname(m.away),`<div class="fields">
@@ -421,13 +437,23 @@ function reportForm(m){
     const hs=int0(g('hs')),as=int0(g('as'));
     const conc=g('conc')==='home'||g('conc')==='away'?g('conc'):null;
     let winner=null;if(po&&hs===as&&!conc){winner=g('winner');if(!winner)bad('A drawn playoff game needs a tie-break winner.')}
-    const stats={},injuries=[],warn=[];
+    // Keep historical entries that no longer have a row on either roster.
+    const stats=Object.fromEntries(Object.entries(m.stats||{}).filter(([pid])=>!shown.has(pid)));
+    const injuryEdits=new Map(),addedInjuries=[],warn=[];
     for(const [tid,score,cas] of [[m.home,hs,int0(g('hcas'))],[m.away,as,int0(g('acas'))]]){
       let tds=0,cs=0,mvp=0;
-      for(const p of roster(tid)){
-        const k=p.id;if(!fd.has('pl_'+k)&&!fd.has('inj_'+k))continue;
-        const inj=g('inj_'+k);if(inj&&INJ[inj])injuries.push({pid:k,kind:inj});
-        if(fd.has('pl_'+k)){const s={};for(const sk of STATKEYS)s[sk]=sk==='mvp'?(fr?0:(fd.has('mvp_'+k)?1:0)):int0(g(sk+'_'+k));stats[k]=s;tds+=s.td;cs+=s.cas;mvp+=s.mvp}
+      for(const [k,row] of shown){
+        if(row.tid!==tid)continue;
+        const p=P(k);
+        if(!p||p.teamId!==tid)bad('The roster changed. Reopen this result before saving.');
+        fd.getAll('inj_'+k).forEach((kind,i)=>{
+          const old=row.inj[i];
+          if(old?.kind===kind)return;
+          if(kind&&!Object.hasOwn(INJ,kind))bad('Choose a listed injury.');
+          if(old)injuryEdits.set(old,kind?{...old,kind}:null);
+          else if(kind)addedInjuries.push({pid:k,kind});
+        });
+        if(fd.has('pl_'+k)){const s={...m.stats?.[k]};for(const sk of STATKEYS)s[sk]=sk==='mvp'?(fr?0:(fd.has('mvp_'+k)?1:0)):int0(g(sk+'_'+k));stats[k]=s;tds+=s.td;cs+=s.cas;mvp+=s.mvp}
         else if(skCols.some(sk=>sk==='mvp'?fd.has('mvp_'+k):int0(g(sk+'_'+k))))warn.push(`${p.name} has stats but isn't ticked as played, so the stats won't be saved.`);
       }
       const tn=tname(tid);
@@ -435,26 +461,28 @@ function reportForm(m){
       if(cs>cas)warn.push(`${tn}: players are credited with ${cs} casualties, more than the team total of ${cas}.`);
       if(mvp>1)warn.push(`${tn}: ${mvp} MVPs ticked.`);
     }
-    if(warn.length&&!reportForm.ok){reportForm.ok=true;dmsg(`<div class="note warn small"><b>Please check:</b><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>Press “Save result” again to save anyway.</div>`);return false}
-    reportForm.ok=false;
-    const cur=S.data.matches.get(m.id)||m;
+    const injuries=(m.injuries||[]).map(j=>injuryEdits.has(j)?injuryEdits.get(j):j).filter(Boolean).concat(addedInjuries);
+    const signature=JSON.stringify([...fd]);
+    if(warn.length&&signature!==acknowledged){acknowledged=signature;dmsg(`<div class="note warn small"><b>Please check:</b><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>Press “Save result” again to save anyway.</div>`);return false}
+    const cur=m;
     const winH=Math.min(500,Math.max(0,num(g('winH')))),winA=Math.min(500,Math.max(0,num(g('winA'))));
     const nextM={...strip(cur),...(cur.live?{live:{...cur.live,on:false,endedAt:Date.now()}}:{}),phase:'done',status:'played',date,hs,as,hcas:int0(g('hcas')),acas:int0(g('acas')),winH,winA,winner,conc,stats,injuries,notes:g('notes'),updatedAt:Date.now()};
     if(cur.status!=='played'){const ms=captureMatchSnap({...nextM,id:m.id});if(ms)nextM.snap=ms}
     else if(cur.snap&&cur.snap.h&&cur.snap.a){const ms=updateMatchSnap(cur,{...nextM,id:m.id});if(ms)nextM.snap=ms}
-    await put('matches',m.id,nextM);S.data.matches.set(m.id,{...nextM,id:m.id});ver++;
+    const adjustments=[];
     if(cur.status==='played'){
       for(const [tid,wk,opp] of [[m.home,'winH',m.away],[m.away,'winA',m.home]]){
         const tm0=T(tid),dw=num(nextM[wk])-num(cur[wk]);
         if(tm0&&dw&&Array.isArray(tm0.ledgerSince?.mids)&&tm0.ledgerSince.mids.includes(m.id)){
           const lid=uid(),le={teamId:tid,amount:dw,note:'Adjusted winnings vs '+tname(opp),date,at:Date.now()};
-          await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++;
+          adjustments.push([lid,le]);
         }
       }
     }
+    await saveMatchEdit(m,nextM,adjustments);
+    delete postDraft[m.id];
     logEv(`Result: ${tname(m.home)} ${hs} – ${as} ${tname(m.away)}`,'#match-'+m.id);toast('Result saved.');
   }});
-  reportForm.ok=false;
 }
 function ledgerForm(tid){
   if(!isAdm())return;

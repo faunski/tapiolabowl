@@ -10,7 +10,8 @@ It's a plain single-page app with no framework and no npm packages.
 
 | Path | What it is |
 |---|---|
-| `src/index.html` | The whole app: CSS, markup and the main script. `/*@DATA@*/` marks where the data files get inlined. |
+| `src/index.html` | HTML shell with placeholders for data, styles and app code. |
+| `src/js/`, `src/styles/` | Source files concatenated in filename order. League views and scheduling are in `03-views-league.js`, dialogs in `04-dialogs-admin.js`, game tracking in `07-matchday.js`, and backup and import in `08-backups.js`. |
 | `src/data.js` | Rules data: `TEAMS` (Third Season rosters), skills, EuroBowl and World Cup rulesets, inducements. |
 | `src/skills.js` | The skill glossary: a short summary of every Third Season skill and trait (`SKILL_INFO`), written for this site and checked against the BB2025 texts on bbtc.pl. `[Name]` in a summary links to that skill. |
 | `src/emblems.js` | Race emblems: one small vector badge per race (`RACE_EMBLEM`, colour + SVG drawing), drawn by `raceEmblem(race, size)`. Shown next to team-list names, on the Teams page, race pages and team-list friendlies. |
@@ -20,7 +21,7 @@ It's a plain single-page app with no framework and no npm packages.
 | `src/ics.js` | Builds calendar files (.ics) of matches. Used by the page (download buttons) and by the Worker. |
 | `worker/index.js` | The Cloudflare Worker: serves the calendar feeds `/calendar/league.ics` and `/calendar/<team id>.ics` (read from Firestore's public REST API, cached 15 minutes); every other address is a file from `site/`. |
 | `assets/downloads/` | Extra files (PDFs) for Rules → Downloads; list them in `CUSTOM_DOWNLOADS` in `src/rules.js`. Copied to `site/downloads/` when it has anything besides its README. |
-| `assets/` | Background and banner pictures, the home-screen app files (`manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`) and the link-preview picture (`og-image.jpg`, 1200×630). Per-race backgrounds are `art-<race key>.jpg`, switched on in `RACE_ART` in `src/index.html`; match pages show the two teams' pictures side by side. |
+| `assets/` | Pitch and banner pictures, race art (`art-<race key>.webp`), app icons, manifest and social preview. |
 | `firebase/fb-config.js` | Firebase project settings and the commissioner's email. Public by design; the rules protect the data. |
 | `firebase/fb-boot.js`, `fb-shim.js` | Give the app its storage, user and downloads API (`claude.use('db')`, `'user'`, `'downloads'`), implemented on Firebase. |
 | `firebase/firestore.rules` | Security rules. Paste into Firebase console → Firestore → Rules after any change. |
@@ -35,11 +36,12 @@ Cloudflare (Workers Builds, connected to this GitHub repo) runs `python3 build.p
 
 ```bash
 python3 build.py                 # build
-cd tests && python3 run.py       # main suite; also run2.py … run57.py (run43 is on the parked finnish-translation branch)
+python3 tests/run.py            # core regressions
+python3 tests/run80.py          # scheduling, concurrent edits, live results, backups
 node tests/worker-test.mjs       # the calendar Worker (run26.py runs it too)
 ```
 
-Every test ends by printing `ERRORS [...]`; an empty list means it passed. In `run.py` the one `invalid_argument` line is expected, because that test checks a refused write on purpose. Set `CHROME=/path/to/chrome` if Chrome isn't at `/usr/bin/google-chrome`.
+Browser tests use Python Playwright and Chrome. Set `CHROME` to the browser executable if Chrome isn't at `/usr/bin/google-chrome`. Run numbered scripts from `tests/` (2 through 80, excluding 43). Check each exit status and its printed result. Older tests print an error list even when the process exits successfully. See [the December audit](docs/audit-2026-12-14.md) for the known baseline failures.
 
 Rules of the road:
 - Data lives in Firestore collections: `league` (doc `main`), `teams`, `players`, `matches` (with `events` subcollections for live matches), `ledger`, `brackets`, `lists`, `members`, `roles`. Firestore can't store arrays inside arrays or `undefined`; the tests check every write for this.
@@ -53,7 +55,9 @@ Rules of the road:
 - Undo: `undoToast()` puts the previous documents back and deletes the treasury entries the action created.
 - Career events and injuries added by hand live on the player (`ev`, `inj`) and are counted in `derive()` alongside match reports.
 - Game rules follow Blood Bowl Third Season. Check the rulebook before changing costs, tables or SPP.
-- Calendars: matches only have a date, so they are all-day events. Phones subscribe to the feed addresses (webcal://…), so new and moved fixtures appear by themselves. The Firebase project id is written in `worker/index.js` as well as in `firebase/fb-config.js`.
+- The fixture and schedule forms accept a kickoff in Helsinki time and an optional venue. Overlap warnings use a two-hour window per team and allow deliberate exceptions. Downloaded calendars, feeds and Google Calendar use the same start and end. Dated games with no time are all-day events. Team-list games stay separate from league feeds. The Firebase project ID is in both `worker/index.js` and `firebase/fb-config.js`.
+- Firebase transactions check the match version for fixture and report edits. Turn commits save events with the scoreboard. For pre-game and post-game rolls, independent fields can be saved concurrently. When a conflict is reported, review the latest state before retrying. The single-file preview's basic document API does not provide production transactions.
+- Bulk schedule deletion applies only to unstarted current-season league fixtures. It skips records changed during confirmation.
 - Team lists: EuroBowl Flowing Funds are one shared pool. Going over the team budget, the Skill Gold or both draws on it automatically; the list is only over budget when the overspend adds up to more than the Flowing Funds. Rules data (tiers, budgets, SPP, inducement prices and limits) was checked against bbtc.pl's EuroBowl 2026 and World Cup 2027 v3.0 rulesets in December 2026.
 - Matches page: two parts. "Upcoming matches" holds everything not played yet (soonest date first, undated last); "Past matches" holds every match with a result, newest first, whatever its date says, so a result entered for a wrongly dated match still lands there. Both keep the usual round / Playoffs / Friendlies cards, ordered by their matches' dates. The Show filter hides the part that doesn't apply (`tests/run36.py`).
 - Mottos: teams and players can have a `motto` (up to 120 characters), shown in quotation marks in a handwriting font (Dancing Script, from Google Fonts) at the right of the banner. Coaches who can edit the team click that space on the banner to set, change or remove it; while there is none it reads "Set up a motto here", which the ✕ hides (`mottoHint: false`; the space stays clickable and the motto dialog can bring the text back). `tests/run37.py`.
@@ -72,7 +76,7 @@ Rules of the road:
 - Match calendar: for coaches every day is clickable, and the chosen day shows "＋ Add a match", which opens the Add match form with that date filled in (`matchForm(null, date)`). Visitors only see days that have matches as buttons.
 - Stat blocks: `#block-<list id>` (team lists) and `#teamblock-<team id>` (league teams) show the roster to read at the table instead of a printout. They use the same data as the printable sheets (`listSheetData`, `teamSheetData`); on a phone each player becomes a small card with the stats in a row of boxes. A team list's stat block hides the site menu and side panels (`html[data-blk]`) and leaves out the extra-skill cost line; Back returns to the top of the list.
 - Training ground: `#training`, a menu tab open to everyone. Four practices (tackle zones, dodging, blocking, passing) plus an empty pitch; drag players or move them with the arrow keys, tap to choose who acts, tick skills per player. Nothing is written to Firestore; the pitch is kept per device in localStorage `tbb-training`. On phones the pitch turns upright. Pass ranges come from `PASS_CHART` / `passBand()` in `src/data.js`: the Third Season range chart the commissioner supplied (December 2026), copied square by square (in a straight line: quick 1–3, short 4–6, long 7–10, long bomb 11–13). The passing range chart popup (the ball button in the header), the printable chart in Rules → Downloads and the pitch shading all read it, so they can't disagree; change ranges there only. Not yet checked against the rulebook (marked on the page): the −3 interception modifier. Tested by `run33.py`.
-- Backups: "Download backup" stores the time in `league/main.lastBackup`; admins get a reminder on the home page once results pile up after it.
+- Admin JSON exports include match event logs under `matchEvents`, including archived seasons and team-list games. This reads each match's event collection. A successful download request or clipboard write updates the backup reminder. The commissioner can still import older files without logs. Import validates IDs, duplicates and match references before writing. It merges by ID and leaves unrelated records in place. Sign-in accounts, roles, member profiles, news and pictures are not restored. Avoid live play during restores. A restore interrupted by a write error may be partial.
 - Run the tests before pushing. A push to `main` goes live straight away.
 
 ## First-time setup

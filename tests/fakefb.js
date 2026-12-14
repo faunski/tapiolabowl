@@ -56,6 +56,33 @@ export function doc(a, path) {
   if (path.split('/').length % 2 !== 0) throw err('invalid-argument', 'bad doc ' + path); return { type: 'doc', path, id: path.split('/').pop() };
 }
 export async function getDoc(r) { return docSnap(r.path); }
+export async function runTransaction(fs, fn) {
+  const reads = new Map(), writes = [];
+  const result = await fn({
+    async get(ref) {
+      reads.set(ref.path, S.store.get(ref.path));
+      return docSnap(ref.path);
+    },
+    set(ref, data, opts) {
+      const current = S.store.get(ref.path);
+      writes.push([ref, opts?.merge ? deepMerge(clone(current) || {}, data) : data]);
+    },
+    delete(ref) { writes.push([ref, null]); },
+  });
+  for (const [path, original] of reads) {
+    if (original !== S.store.get(path)) throw err('aborted', 'Concurrent update');
+  }
+  for (const [ref, data] of writes) {
+    checkData(data);
+    if (!allowed(ref.path, S.store.get(ref.path), data)) throw err('permission-denied', 'Write refused');
+  }
+  for (const [ref, data] of writes) {
+    if (data === null) S.store.delete(ref.path);
+    else S.store.set(ref.path, stripUndef(data));
+  }
+  S.save(); W.__fkWrites = (W.__fkWrites || 0) + writes.length; notify();
+  return result;
+}
 export async function getDocs(r) { return colSnap(r.path); }
 export async function setDoc(r, data, opt) {
   if (!W.__FBopts?.ignoreUndefinedProperties && hasUndef(data)) throw err('invalid-argument', 'undefined');

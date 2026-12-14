@@ -146,10 +146,10 @@ with sync_playwright() as p:
     # player derived
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'\b10\s*\n\s*Unspent SPP', t), t[:900]   # 2 TD*3 + MVP 4
+    assert re.search(r'\b10\s*\n\s*Unspent SPP', t, re.I), t[:900]   # 2 TD*3 + MVP 4
     page.goto(PAGE + '#player-' + pid['Grak']); page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'\b5\s*\n\s*Unspent SPP', t), t[:900]   # brutes: TD 2 + CAS 3? -> 2+3=5
+    assert re.search(r'\b5\s*\n\s*Unspent SPP', t, re.I), t[:900]   # brutes: TD 2 + CAS 3? -> 2+3=5
     page.goto(PAGE + '#roster-' + tid['Reikland Reavers']); page.wait_for_timeout(150)
     t = text(page)
     assert 'Griff' in t and 'Can advance' in t and '10 SPP' in t, t[:1500]
@@ -185,13 +185,13 @@ with sync_playwright() as p:
     submit(page); assert not dlg_open(page)
     page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'-9\s*\n\s*Unspent SPP', t) and '185k' in t, t[:1200]   # 85k + Fend 20k + ST 80k
+    assert re.search(r'-9\s*\n\s*Unspent SPP', t, re.I) and '185k' in t, t[:1200]   # 85k + Fend 20k + ST 80k
     assert re.search(r'\n4\s*\nStrength \(ST\) · base 3', t), t[:1200]
     # remove the ST advancement
     page.click('[data-act=delAdv][data-i="1"]'); page.wait_for_timeout(100)
     submit(page); page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'\b7\s*\n\s*Unspent SPP', t) and '105k' in t, t[:1200]
+    assert re.search(r'\b7\s*\n\s*Unspent SPP', t, re.I) and '105k' in t, t[:1200]
 
     # second Reavers game clears MNG
     ms = store(page, 'matches')
@@ -265,11 +265,14 @@ with sync_playwright() as p:
     page.click('[data-act=delPlayer]'); page.wait_for_timeout(100)
     assert "Can't delete" in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
     # read-only after refused write
+    before_denied = len(errors)
     page.evaluate('window.__denyWrites=true')
     page.goto(PAGE + '#team-' + tid['Grudgebearers']); page.wait_for_timeout(100)
     page.click('[data-act=editTeam]'); page.wait_for_timeout(100); submit(page); page.wait_for_timeout(200)
     assert 'view-only for you' in text(page) and page.locator('[data-act=editTeam]').count() == 0
     page.evaluate('window.__denyWrites=false')
+    if errors[before_denied:] == ['console: {code: invalid_argument, message: denied}']:
+        errors.pop()  # expected only for this deliberate denial
 
     for theme in ['light', 'dark']:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"')

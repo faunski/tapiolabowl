@@ -62,7 +62,7 @@ function backupNote(){
   if(!adminUI())return '';const l=bkLast(),n=bkSince();if(!n)return '';
   try{if(num(localStorage.getItem('tbb-backup-later'))>Date.now())return ''}catch{}
   if(l&&n<3&&Date.now()-l<7*864e5)return '';   // a result or two, recently backed up: no need yet
-  return `<section class="note bknote"><div><b>Time for a backup</b><div class="small">${l?`${n} result${n===1?' has':'s have'} been added since the last backup (${esc(ago(l))}).`:`No backup has been downloaded yet, and the league has ${n} result${n===1?'':'s'}.`} A backup file keeps everything (teams, players, results) safe in case something goes wrong.</div></div><div class="row"><button type="button" class="btn sm pri" data-act="export">Download backup</button><button type="button" class="btn sm" data-act="bkLater">Remind me later</button></div></section>`;
+  return `<section class="note bknote"><div><b>Time for a backup</b><div class="small">${l?`${n} result${n===1?' has':'s have'} been added since the last backup (${esc(ago(l))}).`:`No backup has been downloaded yet, and the league has ${n} result${n===1?'':'s'}.`} Back up teams, players, results and match logs. News, pictures and sign-in accounts are separate.</div></div><div class="row"><button type="button" class="btn sm pri" data-act="export">Download backup</button><button type="button" class="btn sm" data-act="bkLater">Remind me later</button></div></section>`;
 }
 function roundSummary(){   // the latest league round with a result: its scores and what stood out
   const d=derive(),lp=d.played.filter(m=>kindOf(m)==='league'&&int0(m.round)>0);if(!lp.length)return null;
@@ -179,7 +179,7 @@ function vFixtures(){   // two parts: matches still to play (soonest first) and 
   ${none?`<div class="sec"><div class="empty">${fxFilter.team||kd!=='all'?'No matches match this filter.':'No matches here yet.'}${!fxFilter.team&&kd==='all'&&adminUI()?' Use “Generate schedule” to create a round-robin, or add matches one by one.':''}</div></div>`:''}
   ${!none&&st!=='played'?`<section class="sec fxpart" id="fxUp"><h2 class="fxh">Upcoming matches</h2>${up.length||lfUp.length?cards(up,cmpM)+lfBox(lfUp):'<div class="empty">Nothing left to play.</div>'}</section>`:''}
   ${!none&&st!=='scheduled'?`<section class="sec fxpart" id="fxPast"><h2 class="fxh">Past matches</h2>${pastBox}</section>`:''}
-  ${adminUI()&&d.ms.some(m=>kindOf(m)==='league'&&m.status!=='played')?'<p class="sec"><button class="btn dng sm" data-act="clearSched">Delete all unplayed league fixtures</button></p>':''}`;
+  ${adminUI()&&!d.view&&d.ms.some(untouchedFixture)?'<p class="sec"><button class="btn dng sm" data-act="clearSched">Delete unstarted league fixtures</button></p>':''}`;
 }
 function mLabelText(m){if(m.archived)return `${m.archived} · ${mLabelText({...m,archived:''})}`;const k=kindOf(m);if(k==='league')return m.round?'Round '+m.round:'League';if(k==='playoff')return 'Playoff'+(m.roundLabel?' · '+m.roundLabel:'');return 'Friendly'}
 function resultText(m){
@@ -308,23 +308,57 @@ function scoutCompareHtml(m){
     <div class="scout-pills">${pills||'<span class="tiny mute">No key threat skills yet.</span>'}</div></div>`};
   return `<div class="scout-sec"><div class="scout-title">Opponent scouting &amp; threat skills</div><div class="scout-grid">${box(ht,hs)}${box(at,as)}</div></div>`;
 }
+function scheduleFields(m){
+  return fld('Date','date',m.date||'','type="date"')+
+    fld('Kickoff (Helsinki time)','time',m.time||'','type="time"','lgonly')+
+    fld('Venue / location (optional)','venue',m.venue||'','maxlength="100" placeholder="e.g. Tapiola Club, Table 2"','full lgonly')+
+    '<div class="full small note warn" id="scheduleWarning" role="status" hidden></div>';
+}
+function readSchedule(g,match){
+  const date=g('date'),time=g('time'),venue=g('venue').slice(0,100);
+  if(date&&!isDate(date))bad('Use a valid date.');
+  if(time&&!date)bad('Choose a date for the kickoff time, or clear the time.');
+  if(time&&kickoffMs(date,time)==null)bad('Choose a valid kickoff time in Helsinki. The clocks may change on that date.');
+  match.date=date;
+  if(time)match.time=time;else delete match.time;
+  if(venue)match.venue=venue;else delete match.venue;
+}
+function watchSchedule(m){
+  const note=dform.querySelector('#scheduleWarning');
+  if(m.archived||m.status==='played')return;
+  const field=k=>dform.elements.namedItem(k)?.value;
+  const refresh=()=>{
+    note.hidden=true;
+    if(field('kind')==='lists')return;
+    const start=kickoffMs(field('date'),field('time'));
+    if(start==null)return;
+    const teams=new Set([field('home')??m.home,field('away')??m.away].filter(Boolean));
+    const collisions=[];
+    for(const x of S.data.matches.values()){
+      if(x.id===m.id||x.archived||x.status==='played'||!x.time||!(teams.has(x.home)||teams.has(x.away)))continue;
+      const otherStart=kickoffMs(x.date,x.time);
+      if(otherStart!=null&&Math.abs(start-otherStart)<matchDurationMs)
+        collisions.push(`${tname(x.home)} v ${tname(x.away)} (${fmtDate(x.date)}, ${x.time})`);
+    }
+    note.hidden=!collisions.length;
+    note.textContent=collisions.length?'Possible double booking. Allowing two hours per match, this overlaps with '+collisions.join(', ')+'. You can still save.':'';
+  };
+  const fields=note.closest('.fields');
+  fields.addEventListener('input',refresh);
+  fields.addEventListener('change',refresh);
+  refresh();
+}
 function scheduleForm(id){
-  const m=M(id);if(!m)return;
-  openDlg('Schedule date & place',`<p class="small mute" style="margin:0 0 10px">${esc(tname(m.home))} v ${esc(tname(m.away))}. Updating the date also updates everyone’s league calendar.</p><div class="fields">
-  ${fld('Date','date',m.date||'','type="date"')}
-  ${fld('Time (optional)','time',m.time||'','type="time"')}
-  ${fld('Venue / location (optional)','venue',m.venue||'','maxlength="100" placeholder="e.g. Tapiola Club, Table 2"','full')}</div>`,{submit:'Save schedule',handler:async g=>{
-    const date=g('date');if(date&&!isDate(date))bad('Use a valid date.');
-    const time=g('time').trim().slice(0,10),venue=g('venue').trim().slice(0,100);
-    const cur=M(id);if(!cur)bad('This match was deleted.');
-    const o={...strip(cur),date,updatedAt:Date.now()};
-    if(time)o.time=time;else delete o.time;
-    if(venue)o.venue=venue;else delete o.venue;
-    await put('matches',id,o);
-    const desc=[date?fmtDate(date):'',time,venue].filter(Boolean).join(' · ')||'date cleared';
+  const m=M(id);if(!m||m.status==='played')return;
+  openDlg('Schedule date & place',`<p class="small mute" style="margin:0 0 10px">${esc(tname(m.home))} v ${esc(tname(m.away))}. Leave kickoff blank for an all-day calendar entry.</p><div class="fields">${scheduleFields(m)}</div>`,{submit:'Save schedule',handler:async g=>{
+    const o={...strip(m),updatedAt:Date.now()};
+    readSchedule(g,o);
+    await saveMatchEdit(m,o);
+    const desc=[o.date?fmtDate(o.date):'',o.time,o.venue].filter(Boolean).join(' · ')||'date cleared';
     logEv(`Scheduled ${tname(o.home)} v ${tname(o.away)} (${desc})`,'#match-'+id);
     toast('Match schedule saved.');
   }});
+  watchSchedule(m);
 }
 async function matchRecapPng(id){
   const m=M(id);if(!m||m.status!=='played')return;
@@ -613,20 +647,13 @@ const calName=key=>key==='league'?cfg().name||'Tapiola Blood Bowl':key.startsWit
 const calIcs=key=>icsCalendar({name:calName(key),matches:calMatches(key),teamName:tname,base:SITE});
 function calAdd(key){
   if(key.startsWith('m:')){const m=M(key.slice(2));if(!m)return;
-    if(!isDate(m.date)){toast('This match has no date yet.');return}
-    const day=m.date.replace(/-/g,''),nx=addDays(m.date,1).replace(/-/g,'');
-    const tm=String(m.time||'').trim().match(/^(\d{1,2}):(\d{2})$/);
-    let dates=day+'/'+nx;
-    if(tm){
-      const sh=Math.min(23,int0(tm[1])),sm=Math.min(59,int0(tm[2]));
-      const eh=(sh+2)%24,ed=sh+2>=24?nx:day;
-      const pad=n=>String(n).padStart(2,'0');
-      dates=`${day}T${pad(sh)}${pad(sm)}00/${ed}T${pad(eh)}${pad(sm)}00`;
-    }
+    const slot=calendarSlot(m);
+    if(!slot){toast('This match has no date yet.');return}
+    const dates=slot.start+'/'+slot.end;
     const q={action:'TEMPLATE',text:`Blood Bowl: ${tname(m.home)} v ${tname(m.away)}`,dates,details:`${mLabelText(m)} · ${cfg().name||'Tapiola Blood Bowl'}\n${SITE}/#match-${m.id}`};
     if(m.venue)q.location=m.venue;
     const g='https://calendar.google.com/calendar/render?'+new URLSearchParams(q);
-    openDlg('Add this match to your calendar',`<p class="small">${esc(tname(m.home))} v ${esc(tname(m.away))} · ${esc(fmtDate(m.date))}${tm?' · '+esc(m.time):' (all day)'}${m.venue?' · '+esc(m.venue):''}.</p>
+    openDlg('Add this match to your calendar',`<p class="small">${esc(tname(m.home))} v ${esc(tname(m.away))} · ${esc(fmtDate(m.date))}${slot.timed?' · '+esc(m.time)+' Helsinki time':' (all day)'}${m.venue?' · '+esc(m.venue):''}.</p>
     <div class="calopts"><a class="btn pri" href="${esc(g)}" target="_blank" rel="noopener">Google Calendar</a><button type="button" class="btn" data-act="calFile" data-id="${esc(key)}">Other calendars (download the file)</button></div>
     <p class="tiny mute" style="margin:12px 0 0">Want every match without adding them one by one? Use “Add to calendar” on your team's page or on the Matches page: it keeps itself up to date.</p>`,{submit:''});return}
   const n=key==='league'?null:T(key);if(key!=='league'&&!n)return;

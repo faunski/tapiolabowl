@@ -64,7 +64,7 @@ with sync_playwright() as p:
     # 3. Commissioner clears treasury log while keeping current balance (875k)
     as_user(page, 'own', True, 'games-reds')
     assert page.locator('[data-act=clearLedger]').count() == 1
-    assert '875k' in page.inner_text('#app')
+    assert '875k' in page.text_content('#app h2:has-text("Treasury")')
     page.click('[data-act=clearLedger]'); page.wait_for_timeout(150)
     assert dlg(page)
     dtxt = page.inner_text('#dlgForm')
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     assert 'preBuf' not in reds_t and 'ledgerCut' not in reds_t
     assert reds_t.get('ledgerSince', {}).get('mids') == ['m1'], reds_t
     assert page.locator('#app table.ledger tbody tr').count() == 1
-    assert '875k' in page.inner_text('#app') and 'Treasury balance' in page.inner_text('#app')
+    assert '875k' in page.text_content('#app h2:has-text("Treasury")') and 'Treasury balance' in page.inner_text('#app')
 
     # 4. Mobile 390px check before full clear
     page.set_viewport_size({'width': 390, 'height': 800})
@@ -101,7 +101,7 @@ with sync_playwright() as p:
     assert len(reds_led2) == 0, reds_led2
     assert store(page, 'teams')['reds'].get('ledgerSince', {}).get('mids') == ['m1']
     app_txt = page.inner_text('#app')
-    assert 'No treasury entries.' in app_txt and '0k' in app_txt, app_txt
+    assert 'No treasury entries.' in app_txt and '0k' in page.text_content('#app h2:has-text("Treasury")'), app_txt
     assert page.locator('[data-act=clearLedger]').count() == 0
 
     b.close()
