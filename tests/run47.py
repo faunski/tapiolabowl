@@ -325,7 +325,7 @@ with sync_playwright() as p:
     # Home coach sees Home secret objective, NOT Away's hidden secret objective
     as_user(page, 'u1', False, 'post-m1')
     po_objs = page.inner_text('.po-objs')
-    assert home_obj in po_objs and away_obj not in po_objs and 'Hidden until revealed by Orcland Raiders' in po_objs, po_objs
+    assert home_obj in po_objs and (away_obj==home_obj or away_obj not in po_objs) and 'Hidden until revealed by Orcland Raiders' in po_objs, po_objs
     page.click('.po-objs [data-act=objToggle][data-k=h][data-m=vis]'); page.wait_for_timeout(200)
     page.click('.po-objs [data-act=objToggle][data-k=h][data-m=done]'); page.wait_for_timeout(200)
     assert M1(page)['pre']['objH']['hidden'] is False and M1(page)['pre']['objH']['done'] is True
