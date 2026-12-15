@@ -720,7 +720,7 @@ const CHAPTERS = [
       ]},
       { h: 'Post-Game Sequence & Winnings', ul: [
         '1. Winnings = (Fan Attendance ÷ 2 + Touchdowns Scored + 1 if your team never Stalled) × 10,000 gp.',
-        '2. Update Dedicated Fans: If you won, roll D6—if higher than current DF, +1 DF. If you lost, roll D6—if lower than current DF, −1 DF (min 1). Draw = no change.',
+        '2. Update Dedicated Fans: If you won, roll D6—if equal to or higher than current DF (D6 ≥ DF), +1 DF. If you lost, roll D6—if lower than current DF (D6 < DF), −1 DF (min 1). Draw = no change.',
         '3. Award & Spend SPP (see tables below).',
         '4. Hire, Fire & Temporarily Retire: Hire new players BEFORE firing old ones (confirmed May 2026 FAQ). Re-rolls bought after league start cost double!',
         '5. Expensive Mistakes: If you still hold 100k+ in Treasury, roll D6—higher treasuries risk Minor Incident (lose D3×10k), Major Incident (lose half), or Catastrophe (keep only 2D6×10k).'
@@ -1052,7 +1052,7 @@ function genCheatSheet() {
           <tr><td>Characteristic (D16)</td><td class="c">14</td><td class="c">16</td><td class="c">20</td><td class="c">24</td><td class="c">28</td><td class="c">38</td></tr>
         </tbody></table>
         <h2>Post-Game Sequence (League)</h2>
-        <p style="margin:3px 0;font-size:8.2pt"><b>Winnings:</b> (Fan Attendance ÷ 2 + TDs + 1 if no Stalling) × 10k · <b>Dedicated Fans:</b> Win D6 &gt; DF (+1), Loss D6 &lt; DF (−1) · <b>Hire before Firing</b> · <b>Expensive Mistakes:</b> roll D6 if Treasury ≥ 100k.</p>
+        <p style="margin:3px 0;font-size:8.2pt"><b>Winnings:</b> (Fan Attendance ÷ 2 + TDs + 1 if no Stalling) × 10k · <b>Dedicated Fans:</b> Win D6 &ge; DF (+1), Loss D6 &lt; DF (&minus;1) · <b>Hire before Firing</b> · <b>Expensive Mistakes:</b> roll D6 if Treasury &ge; 100k.</p>
       </div>
     </div>
     <div class="foot"><span>Blood Bowl Third Season (BB2025) Quick Reference</span><span>tapiolabowl.org</span></div>

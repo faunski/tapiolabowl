@@ -211,13 +211,22 @@ function toast(msg,o={}){const t=$('#toast');t.textContent=msg;toast.undo=o.undo
   if(o.undo){const b=document.createElement('button');b.type='button';b.id='undoBtn';b.textContent='Undo';t.append(' ',b)}
   t.classList.toggle('u',!!o.undo);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>{t.classList.remove('on','u');toast.undo=null;toast.undoTid=null},o.undo?8000:3800)}
 document.addEventListener('click',e=>{if(e.target.id!=='undoBtn'||!toast.undo)return;const f=toast.undo,ut=toast.undoTid;toast.undo=null;toast.undoTid=null;$('#toast').classList.remove('on','u');if(ut&&preFlushing[ut])return;Promise.resolve(f()).catch(fail)});
+async function copyText(txt,ok='Copied.',title='Copy text'){try{await navigator.clipboard.writeText(txt);toast(ok)}catch{openDlg(title,`<p class="small">Copy this text:</p><textarea readonly style="min-height:240px">${esc(txt)}</textarea>`,{submit:''})}}
+const matchInds=(t,mid)=>(t?.inducements||[]).filter(x=>!mid||!x.mid||x.mid===mid);
+const srSpan=sr=>{if(!sr)return '';const info=typeof starSrInfo==='function'?starSrInfo(sr):null;return info?`<span class="star-sr sr-pop" role="button" tabindex="0" data-srpop="${esc(info.k)}" title="Tap to see special rule">★ ${esc(sr)}</span>`:`<span class="star-sr">★ ${esc(sr)}</span>`};
+const starStatRowHtml=p=>`<div class="sp-stats">${p.lbl?`<span class="sp-pnm">${esc(p.lbl)}</span>`:''}<span class="sp-stat"><i>MA</i><b>${p.ma}</b></span><span class="sp-stat"><i>ST</i><b>${p.st}</b></span><span class="sp-stat"><i>AG</i><b>${tgt(p.ag)}</b></span><span class="sp-stat"><i>PA</i><b>${tgt(p.pa)}</b></span><span class="sp-stat"><i>AV</i><b>${p.av}+</b></span></div>`;
+const starProfsHtml=sp=>sp.pair
+  ?sp.pair.map(mp=>`${starStatRowHtml({...mp,lbl:mp.n})}<div class="sp-sk">${esc(mp.sk)}</div>`).join('')+`<div class="sp-sk">${srSpan(sp.sr)}</div>`
+  :`${starStatRowHtml(sp)}<div class="sp-sk">${srSpan(sp.sr)}${sp.sk?`<span> · </span>${esc(sp.sk)}`:''}</div>`;
 /* Undo: put documents back as they were. list = [[collection, id, previous document or null to delete]] */
 const snap=o=>o?JSON.parse(JSON.stringify(o)):null;
 async function restoreDocs(list){for(const [c,id,prev] of list){
   // only admins can delete treasury entries, so for everyone else an undo adds an entry that cancels it out
   if(c==='ledger'&&!isAdm()){if(prev)continue;const e=S.data.ledger.get(id);if(e&&num(e.amount))await put('ledger',uid(),{teamId:e.teamId,amount:-num(e.amount),note:'Undone: '+(e.note||'entry'),date:today(),at:Date.now()});continue}
-  if(prev){const o=strip(prev);await put(c,id,o);if(S.data[c]){S.data[c].set(id,{...o,id});ver++}}
-  else{await del(c,id);if(S.data[c]){S.data[c].delete(id);ver++}}
+  if(prev){const o=strip(prev);await put(c,id,o);
+    if(c==='matches'&&o.kind==='lists'){S.data.matches.delete(id);S.lfx.set(id,{...o,id});ver++}
+    else if(S.data[c]){if(c==='matches')S.lfx.delete(id);S.data[c].set(id,{...o,id});ver++}}
+  else{await del(c,id);if(c==='matches')S.lfx.delete(id);if(S.data[c]){S.data[c].delete(id);ver++}}
   if(c==='teams'){clearTimeout(preTimers[id]);delete preTimers[id];if(prev?.preBuf)armPreFlush(id)}
 }schedule()}
 function undoToast(msg,list,what,tid){const at0=tid?num(T(tid)?.updatedAt):0;toast(msg,{tid,undo:async()=>{if(tid&&at0&&num(T(tid)?.updatedAt)!==at0)return toast("Can't undo: the team changed after this action.");await restoreDocs(list);toast('Undone.');logEv('Undid: '+(what||msg))}})}

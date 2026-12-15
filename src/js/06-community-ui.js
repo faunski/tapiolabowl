@@ -55,7 +55,7 @@ function editMemberForm(uid){
   const linked=[...S.data.teams.values()].filter(t=>t.ownerId===uid);
   openDlg(`Edit coach — ${m.name||'Unnamed'}`,`<div class="fields">
     ${fld('Coach name','name',m.name||'','required maxlength="40"','full')}
-    ${linked.length?`<div class="full">${chk(`Also update the coach name on their ${linked.length} team${linked.length===1?'':'s'} (${linked.map(t=>t.name).join(', ')})`,'syncTeams',true)}</div>`:''}
+    ${linked.length?`<div class="full">${chk(`Also update the coach name on their ${linked.length} team${linked.length===1?'':'s'} (${linked.map(t=>esc(t.name)).join(', ')})`,'syncTeams',true)}</div>`:''}
     ${isGoogle?`<div class="full note small"><b>Google sign-in</b>${meta.email?` (${esc(meta.email)})`:''} — email and password are managed by Google.</div>`
       :`${fld('Email address (for admin reference & password resets)','email',meta.email,'type="email" maxlength="120" placeholder="coach@example.com"','full')}
         ${sel('Sign-in method','provider',[['password','Email & password'],['google','Google'],['','Unknown']],meta.provider||'password','full')}
@@ -607,7 +607,7 @@ function teamIssues(t){
   return out;
 }
 function teamAuditOver(t){
-  const tm=teamMoney(t),cap=teamBuildCap(t),extraFans=Math.max(0,(int0(t.fans)||1)-1),fansCost=extraFans*DF_COST;
+  const tm=teamMoney(t),cap=teamBuildCap(t),baseFans=Math.max(1,int0(t.baseFans)||1),extraFans=Math.max(0,(int0(t.fans)||1)-baseFans),fansCost=extraFans*DF_COST;
   const total=tm.tv+tm.treasury+fansCost,over=total-cap;
   return {tv:tm.tv,treasury:tm.treasury,extraFans,fansCost,total,cap,over:over>0?over:0};
 }
@@ -985,15 +985,22 @@ function roleNote(){
 }
 /* staff & inducements on the team page */
 const STAFF={rerolls:{n:'Team re-rolls',max:8},assistants:{n:'Assistant coaches',max:6},cheerleaders:{n:'Cheerleaders',max:6},fans:{n:'Dedicated fans',max:7,min:1},apothecary:{n:'Apothecary',max:1}};
+const minFansOf=t=>!started()?Math.max(1,int0(t?.baseFans)||1):1;
+const fansLockedRedraft=t=>!started()&&(t?.baseFans!=null||num(t?.redraftCap)>0);
 function staffPrice(t,k){const c=cfg();return k==='rerolls'?num(t.rerollCost)*(started()?2:1):k==='assistants'?c.staff.asst:k==='cheerleaders'?c.staff.cheer:k==='apothecary'?c.staff.apo:k==='fans'?DF_COST:0}
 function staffCard(t){
   const ed=canTeam(t.id),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
   const apo=v('apothecary'),apoOk=!(RT&&!RT.apo);
   const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired${started()?'':'; given back in full if removed before the league starts'}`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
-  const row=(k,sub)=>{const mx=!started()&&k==='fans'?6:STAFF[k].max;return `<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=(STAFF[k].min||0)?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=mx||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`};
+  const row=(k,sub)=>{const mn=k==='fans'?minFansOf(t):(STAFF[k].min||0),mx=!started()&&k==='fans'?Math.max(6,mn):STAFF[k].max;return `<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=mn?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=mx||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`};
+  const fansHtml=started()
+    ?(adminUI()?row('fans','Changes in the post-game; commissioner can correct it here'):`<div class="stp"><div><b>Dedicated fans</b><div class="tiny mute">Changes in the post-game</div></div><div class="ctl"><span class="val">${v('fans')}</span></div></div>`)
+    :fansLockedRedraft(t)
+      ?(adminUI()?row('fans','Kept from last season; commissioner can adjust if needed'):`<div class="stp"><div><b>Dedicated fans</b><div class="tiny mute">Kept from last season</div></div><div class="ctl"><span class="val">${v('fans')}</span></div></div>`)
+      :row('fans',`${fmtK(DF_COST)} each while building the team, up to 6 (1 is free)`);
   return `<section class="card"><h3 style="margin-bottom:4px">${hico('reroll','Re-rolls &amp; sideline staff')}</h3>
-  ${row('rerolls',`${fmtK(staffPrice(t,'rerolls'))} to buy now · ${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${started()?(adminUI()?row('fans','Changes in the post-game; commissioner can correct it here'):`<div class="stp"><div><b>Dedicated fans</b><div class="tiny mute">Changes in the post-game</div></div><div class="ctl"><span class="val">${v('fans')}</span></div></div>`):row('fans',`${fmtK(DF_COST)} each while building the team, up to 6 (1 is free)`)}${apoRow}
-  <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away. ${started()?'The league has started: re-rolls cost double, and removing staff gives nothing back.':'Until the league starts, re-rolls cost their normal price and removing anything gives back everything that was paid.'}`:''}</p></section>`;
+  ${row('rerolls',`${fmtK(staffPrice(t,'rerolls'))} to buy now · ${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${fansHtml}${apoRow}
+  <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away. ${started()?'The league has started: re-rolls cost double, and removing staff gives nothing back.':'Until the league starts, re-rolls cost their normal price and removing anything newly bought gives back what was paid.'}`:''}</p></section>`;
 }
 function indCard(t){
   const ed=canTeam(t.id),L=t.inducements||[],tot=L.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0);
@@ -1022,18 +1029,19 @@ async function saveTeam(t,patch,ledger){
   schedule();return lid;
 }
 /* Re-rolls and sideline staff: buying takes the price from the treasury and removing gives back what was paid.
-   staffPaid keeps what was paid for each item (newest last); items from before this was recorded refund at the base price. */
+   staffPaid keeps what was paid for each item (newest last); items from before this was recorded refund at the base price (unless carryOver cleared staffPaid). */
 const staffBusy=new Set();
 const staffNoun=k=>({rerolls:'team re-roll',assistants:'assistant coach',cheerleaders:'cheerleader',apothecary:'apothecary',fans:'dedicated fan'})[k],aN=k=>(/^[aeiou]/.test(staffNoun(k))?'an ':'a ')+staffNoun(k);
 const paidList=(t,k)=>{const v=(t.staffPaid||{})[k];return Array.isArray(v)?v.map(num):[]};
-const staffRefund=(t,k)=>{const L=paidList(t,k);return L.length?L[L.length-1]:k==='rerolls'?num(t.rerollCost):staffPrice(t,k)};
+const staffRefund=(t,k)=>{const L=paidList(t,k);return L.length?L[L.length-1]:t?.carryOver?0:k==='rerolls'?num(t.rerollCost):staffPrice(t,k)};
 const staffCount=(t,k)=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]);
 async function staffBuy(tid,k){
   if(staffBusy.has(tid))return;staffBusy.add(tid);
   try{
     await waitPreFlush(tid);
     const t=T(tid),def=STAFF[k],RT=TEAMS[t?.raceKey];if(!t||!def)return;
-    const cur=staffCount(t,k),max=k==='fans'?6:def.max;if(cur>=max)return toast(`${def.n}: ${max} is the most ${k==='fans'?'you can buy when building a team':'a team can have'}.`);
+    if(k==='fans'&&fansLockedRedraft(t)&&!isAdm())return toast('Returning teams keep their dedicated fans from last season.');
+    const cur=staffCount(t,k),max=k==='fans'?Math.max(6,minFansOf(t)):def.max;if(cur>=max)return toast(`${def.n}: ${max} is the most ${k==='fans'?'you can buy when building a team':'a team can have'}.`);
     if(k==='apothecary'&&RT&&!RT.apo)return toast(`${RT.n} teams can't hire an apothecary.`);
     const price=staffPrice(t,k),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t);
     if(price>tr)return toast(`Not enough in the treasury: ${aN(k)} costs ${fmtK(price)} and there's ${fmtK(tr)}.`);
@@ -1058,7 +1066,7 @@ async function staffRemove(tid,k){
   if(staffBusy.has(tid))return;staffBusy.add(tid);
   try{
     await waitPreFlush(tid);
-    const t=T(tid),cur=staffCount(t,k);if(cur<=(def.min||0))return;
+    const t=T(tid),cur=staffCount(t,k),mn=k==='fans'?minFansOf(t):(def.min||0);if(cur<=mn)return;
     const pre=!started(),back=pre?staffRefund(t,k):0,note=k==='apothecary'?'Apothecary left (refund)':'Removed '+aN(k)+' (refund)';
     const buf=pre&&back?nextPreBuf(t,{kind:'st',k,d:-1,amt:back}):null;
     const prev=snap(t),lid=await saveTeam(t,{[k]:k==='apothecary'?false:cur-1,staffPaid:{...(t.staffPaid||{}),[k]:paidList(t,k).slice(0,-1)},...(pre&&back?{preBuf:buf}:{})},pre||!back?null:{amount:back,note});
@@ -1070,17 +1078,19 @@ async function staffRemove(tid,k){
 function apoToggle(tid){const t=T(tid);if(!t)return;return t.apothecary?staffRemove(tid,'apothecary'):staffBuy(tid,'apothecary')}
 function staffAct(tid,el){
   const t=T(tid),k=el.dataset.k,def=STAFF[k];if(!t||!def)return;
-  const up=el.dataset.d!=='-1',next=staffCount(t,k)+(up?1:-1);
-  if(next<(def.min||0)||next>def.max)return;
+  const up=el.dataset.d!=='-1',next=staffCount(t,k)+(up?1:-1),mn=k==='fans'&&!isAdm()?minFansOf(t):(def.min||0);
+  if(next<mn||next>def.max)return;
   if(k==='fans'){   // bought (10k each, up to 6) only while building teams; afterwards they change in the post-game, or by the commissioner
-    if(started()){if(!isAdm())return toast('Dedicated fans change in the post-game once the league has started.');return saveTeam(t,{fans:next}).then(()=>{logEv(`${t.name}: dedicated fans set to ${next} (commissioner)`,'#team-'+tid);toast('Dedicated fans: '+next)}).catch(fail)}
+    if(started()||(fansLockedRedraft(t)&&isAdm())){if(!isAdm())return toast('Dedicated fans change in the post-game once the league has started.');return saveTeam(t,{fans:next,...(fansLockedRedraft(t)?{baseFans:next}:{})}).then(()=>{logEv(`${t.name}: dedicated fans set to ${next} (commissioner)`,'#team-'+tid);toast('Dedicated fans: '+next)}).catch(fail)}
     return up?staffBuy(tid,k):staffRemove(tid,k)}
   return up?staffBuy(tid,k):staffRemove(tid,k);
 }
+const indSrcLabel=x=>x.src==='split'?`${fmtK(x.pettyCost)} petty + ${fmtK(x.trCost)} treasury`:x.src==='petty'?'Petty':x.src==='treasury'?'Treasury':x.src==='free'?'Free':'Earlier';
 function indForm(tid,ctx){
   if(!T(tid))return;
   const st={tab:'std',src:'',q:'',msg:'',err:false};
   let busy=false;
+  const POOL=typeof LEAGUE_IND==='object'?LEAGUE_IND:IND;
   openDlg(`Inducements — ${tname(tid)}`,'<div id="indModal"></div>',{submit:'',med:true,top:true});
   const box=()=>$('#indModal');
   const setMsg=(m,err=true)=>{st.msg=m;st.err=err;const el=$('#indMsg');if(el)el.innerHTML=m?`<p class="${err?'err':'small'}" style="margin:0">${esc(m)}</p>`:''};
@@ -1093,56 +1103,77 @@ function indForm(tid,ctx){
     const dogTrLeft=role==='dog'?Math.min(tr,dogTrCap):tr;
     const srcOpts=!ctx?[['treasury',`Treasury (${fmtK(tr)})`],['','Free / already paid']]
       :role==='fav'?[['treasury',`Treasury (${fmtK(tr)})`],['free','Agreed / no cost']]
-      :role==='dog'?[['petty',`Petty cash (${fmtK(pettyLeft)} left)`],['treasury',`Dip into treasury (${fmtK(dogTrLeft)} left)`],['free','Agreed / no cost']]
+      :role==='dog'?[['petty',`Petty cash${dogTrLeft?` (+ up to ${fmtK(dogTrLeft)} treasury)`:''} (${fmtK(pettyLeft+dogTrLeft)})`],['treasury',`Treasury only (${fmtK(dogTrLeft)} left)`],['free','Agreed / no cost']]
       :[['free','Agreed / no cost']];
     return {cur,m,I,tr,role,pettyLeft,dogTrCap,dogTrLeft,srcOpts};
   };
   const buyInd=async({k,name,qty,cost,slots=1})=>{
-    if(busy)return;const S1=ctxState(),{cur,I,tr,role,pettyLeft,dogTrCap}=S1;if(!cur)return;
-    const RT=TEAMS[cur.raceKey],tt=RT||{rules:'',leagues:''};
+    if(busy)return;const S1=ctxState(),{cur,I,tr,role,pettyLeft,dogTrCap,dogTrLeft}=S1;if(!cur)return;
+    const RT=TEAMS[cur.raceKey],tt=RT||{rules:'',leagues:''},scoped=matchInds(cur,ctx?.mid);
     qty=Math.min(9,Math.max(1,int0(qty)));
-    if(IND[k]){
-      cost=IND[k].c(tt);name=IND[k].n;
-      if(RT&&IND[k].ok&&!IND[k].ok(RT))return setMsg(`${name}: ${IND[k].why}.`);
-      const have=(cur.inducements||[]).filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0);
-      if(have+qty>indMax(IND[k],RT))return setMsg(`${name}: at most ${indMax(IND[k],RT)} per game.`);
+    if(POOL[k]){
+      cost=POOL[k].c(tt);name=POOL[k].n;
+      if(RT&&POOL[k].ok&&!POOL[k].ok(RT))return setMsg(`${name}: ${POOL[k].why}.`);
+      const have=scoped.filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0);
+      if(have+qty>indMax(POOL[k],RT))return setMsg(`${name}: at most ${indMax(POOL[k],RT)} per game.`);
     }else if(k==='star'){
-      const starCur=(cur.inducements||[]).filter(x=>x.k==='star');
+      const starCur=scoped.filter(x=>x.k==='star');
       const used=starCur.reduce((a,x)=>a+(starInfo(x.name)?.pair?2:1),0);
       if(used+slots>2)return setMsg(used>=2?'At most 2 Star Players per game.':'Only 1 Star Player slot left.');
     }else{
       cost=Math.min(1000,Math.max(0,Math.round(num(cost)/5)*5));name=String(name||'').trim()||'Inducement';
     }
-    const tot=cost*qty,src=S1.srcOpts.some(([v])=>v===st.src)?st.src:S1.srcOpts[0][0];
+    const tot=cost*qty,pickedSrc=S1.srcOpts.some(([v])=>v===st.src)?st.src:S1.srcOpts[0][0];
+    let finalSrc=pickedSrc,fromPetty=0,fromTr=0;
     if(ctx){
-      if(src==='petty'&&I&&I.pettySpent+tot>I.petty)return setMsg(`That needs ${fmtK(tot)} but only ${fmtK(pettyLeft)} petty cash is left.`);
-      if(src==='treasury'&&role==='dog'&&I&&I.dogTreasury+tot>50)return setMsg(`The underdog may add at most 50k from its treasury (${fmtK(dogTrCap)} left).`);
-      if(src==='treasury'&&tot>tr)return setMsg(`Only ${fmtK(tr)} in the treasury.`);
-    }else if(src==='treasury'&&tot>tr)return setMsg(`Only ${fmtK(tr)} in the treasury.`);
+      if(pickedSrc==='petty'&&role==='dog'&&I){
+        if(tot>pettyLeft+dogTrLeft){
+          if(tot<=pettyLeft+dogTrCap&&tr<dogTrCap)return setMsg(`Needs ${fmtK(tot)}: ${fmtK(pettyLeft)} petty cash + only ${fmtK(tr)} in treasury.`);
+          return setMsg(`That needs ${fmtK(tot)}, more than ${fmtK(pettyLeft)} petty cash + ${fmtK(dogTrLeft)} treasury cap (${fmtK(pettyLeft+dogTrLeft)} total).`);
+        }
+        fromPetty=Math.min(tot,pettyLeft);
+        fromTr=tot-fromPetty;
+        finalSrc=fromPetty>0&&fromTr>0?'split':fromTr>0?'treasury':'petty';
+      }else if(pickedSrc==='petty'){
+        if(I&&I.pettySpent+tot>I.petty)return setMsg(`That needs ${fmtK(tot)} but only ${fmtK(pettyLeft)} petty cash is left.`);
+        fromPetty=tot;
+      }else if(pickedSrc==='treasury'){
+        if(role==='dog'&&I&&I.dogTreasury+tot>50)return setMsg(`The underdog may add at most 50k from its treasury (${fmtK(dogTrCap)} left).`);
+        if(tot>tr)return setMsg(`Only ${fmtK(tr)} in the treasury.`);
+        fromTr=tot;
+      }
+    }else if(pickedSrc==='treasury'){
+      if(tot>tr)return setMsg(`Only ${fmtK(tr)} in the treasury.`);
+      fromTr=tot;
+    }
     const list=[...(cur.inducements||[])];
-    const idx=IND[k]?list.findIndex(x=>x.k===k&&(x.src||'')===(src||'')&&(!ctx||x.mid===ctx.mid)&&num(x.cost)===cost):-1;
-    if(idx>=0)list[idx]={...list[idx],qty:(int0(list[idx].qty)||1)+qty};
-    else list.push({id:uid(),k,name,qty,cost,...(src?{src}:{}),...(ctx?{mid:ctx.mid}:{})});
+    const idx=POOL[k]&&finalSrc!=='split'?list.findIndex(x=>x.k===k&&(x.src||'')===(finalSrc||'')&&(!ctx||x.mid===ctx.mid)&&num(x.cost)===cost):-1;
+    if(idx>=0){
+      const prev=list[idx];
+      list[idx]={...prev,qty:(int0(prev.qty)||1)+qty,...(fromPetty?{pettyCost:num(prev.pettyCost)+fromPetty}:{}),...(fromTr?{trCost:num(prev.trCost)+fromTr}:{})};
+    }else{
+      list.push({id:uid(),k,name,qty,cost,...(finalSrc?{src:finalSrc}:{}),...(fromPetty?{pettyCost:fromPetty}:{}),...(fromTr?{trCost:fromTr}:{}),...(ctx?{mid:ctx.mid}:{})});
+    }
     busy=true;setMsg('');
     try{
-      await saveTeam(cur,{inducements:list},src==='treasury'?{amount:-tot,note:'Inducement: '+(qty>1?qty+' × ':'')+name}:null);
-      toast(`Added ${name}.`);draw();
+      await saveTeam(cur,{inducements:list},fromTr>0?{amount:-fromTr,note:'Inducement: '+(qty>1?qty+' × ':'')+name+(fromPetty>0?` (${fmtK(fromPetty)} petty + ${fmtK(fromTr)} treasury)`:'')}:null);
+      toast(fromPetty>0&&fromTr>0?`Added ${name} (${fmtK(fromPetty)} petty cash + ${fmtK(fromTr)} treasury).`:`Added ${name}.`);draw();
     }catch(e){console.error(e);fail(e);setMsg('Not saved.')}finally{busy=false}
   };
   const draw=(keepFocus=false)=>{
     const el=box();if(!el)return;
-    const S1=ctxState(),{cur,I,tr,role,pettyLeft,dogTrCap,srcOpts}=S1;if(!cur)return;
+    const S1=ctxState(),{cur,I,tr,role,pettyLeft,dogTrCap,dogTrLeft,srcOpts}=S1;if(!cur)return;
     if(!st.src||!srcOpts.some(([v])=>v===st.src))st.src=srcOpts[0][0];
     const RT=TEAMS[cur.raceKey],tt=RT||{rules:'',leagues:''};
-    const sortK=Object.keys(IND).sort((a,b)=>IND[a].c(tt)-IND[b].c(tt)||IND[a].n.localeCompare(IND[b].n));
+    const sortK=Object.keys(POOL).sort((a,b)=>POOL[a].c(tt)-POOL[b].c(tt)||POOL[a].n.localeCompare(POOL[b].n));
     const ls=cur.raceKey?legalStars(cur.raceKey,'custom'):{allowed:false,legal:[]};
-    const starCur=(cur.inducements||[]).filter(x=>x.k==='star');
+    const curInd=matchInds(cur,ctx?.mid);
+    const starCur=curInd.filter(x=>x.k==='star');
     const starUsed=starCur.reduce((a,x)=>a+(starInfo(x.name)?.pair?2:1),0);
     const hiredStars=new Set(starCur.map(x=>starKey(x.name)).filter(Boolean));
     const curFavs=new Set();
     for(const x of starCur){const sp=starInfo(x.name);const pf=sp&&RT&&starPlaysFor(sp,RT);if(pf&&pf.needFav)curFavs.add(pf.needFav)}
-    const curInd=cur.inducements||[];
-    const availGold=st.src==='petty'?pettyLeft:st.src==='treasury'?(role==='dog'?S1.dogTrLeft:tr):1e9;
+    const availGold=st.src==='petty'?(role==='dog'?pettyLeft+dogTrLeft:pettyLeft):st.src==='treasury'?(role==='dog'?dogTrLeft:tr):1e9;
     const pct=role==='dog'&&I&&I.petty?Math.round(pettyLeft/I.petty*100):0;
     const hudHtml=`<div class="ind-hud">
       ${role==='eq'?'<p class="note small" style="margin:0">Current team values are equal — only add an inducement if both coaches agree.</p>':''}
@@ -1155,23 +1186,21 @@ function indForm(tid,ctx){
     let tabHtml='';
     if(st.tab==='std'){
       const elig=[],inelig=[];
-      for(const k of sortK){const d=IND[k];(!RT||!d.ok||d.ok(RT)?elig:inelig).push(k)}
-      const rowHtml=(k,ok)=>{const d=IND[k],cost=d.c(tt),mx=indMax(d,RT),have=curInd.filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0),atMax=have>=mx,can=ok&&!atMax&&cost<=availGold;
+      for(const k of sortK){const d=POOL[k];(!RT||!d.ok||d.ok(RT)?elig:inelig).push(k)}
+      const rowHtml=(k,ok)=>{const d=POOL[k],cost=d.c(tt),mx=indMax(d,RT),have=curInd.filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0),atMax=have>=mx,can=ok&&!atMax&&cost<=availGold;
         return `<div class="ind-row${atMax||!ok?' maxed':''}"><div class="ind-info"><div class="ind-title"><b>${esc(d.n)}</b><span class="ind-have${have?' on':''}">${have}/${mx}</span></div>${d.why?`<span class="tiny mute">${esc(d.why)}</span>`:''}</div><div class="ind-act"><span class="ind-cost">${fmtK(cost)}</span>${ok?`<button type="button" class="btn sm${can?' pri':''}" data-ind-add="${k}"${atMax?' disabled':''}>${atMax?'Max':'+ Add'}</button>`:'<span class="tiny mute">N/A</span>'}</div></div>`};
       tabHtml=`<div class="ind-list">${elig.map(k=>rowHtml(k,true)).join('')}</div>
       ${inelig.length?`<details class="ind-unavail"><summary>Unavailable for ${esc(RT?.n||cur.race)} (${inelig.length})</summary><div class="ind-list" style="margin-top:6px;max-height:28vh">${inelig.map(k=>rowHtml(k,false)).join('')}</div></details>`:''}`;
     }else if(st.tab==='star'){
       const q=st.q.trim().toLowerCase();
       const stars=(ls.legal||[]).filter(sp=>!q||[sp.n,sp.sr,sp.sk||'',sp.needFav||'',...(sp.pair?sp.pair.flatMap(x=>[x.n,x.sk]):[])].join(' ').toLowerCase().includes(q));
-      const statLine=p=>`<div class="sp-stats">${p.lbl?`<span class="sp-pnm">${esc(p.lbl)}</span>`:''}<span class="sp-stat"><i>MA</i><b>${p.ma}</b></span><span class="sp-stat"><i>ST</i><b>${p.st}</b></span><span class="sp-stat"><i>AG</i><b>${tgt(p.ag)}</b></span><span class="sp-stat"><i>PA</i><b>${tgt(p.pa)}</b></span><span class="sp-stat"><i>AV</i><b>${p.av}+</b></span></div>`;
       tabHtml=`<div class="sp-bar"><input id="indSpSearch" type="search" value="${esc(st.q)}" autocomplete="off" placeholder="Search legal Star Players for ${esc(RT?.n||cur.race)}…"><span class="pill${starUsed>=2?' gold':''}">${starUsed}/2 Star slots</span></div>
       <div class="sp-list" style="max-height:44vh;overflow-y:auto">${stars.length?stars.map(sp=>{
         const slots=sp.pair?2:1;let why='';
         if(hiredStars.has(starKey(sp.n)))why='Hired';
         else if(starUsed+slots>2)why=starUsed>=2?'Max 2':'Needs 2 slots';
         else if(sp.needFav&&curFavs.size&&!curFavs.has(sp.needFav))why='Conflicts';
-        const profs=sp.pair?sp.pair.map(mp=>`${statLine({...mp,lbl:mp.n})}<div class="sp-sk">${esc(mp.sk)}</div>`).join('')+`<div class="sp-sk"><span class="star-sr">★ ${esc(sp.sr)}</span></div>`:`${statLine(sp)}<div class="sp-sk"><span class="star-sr">★ ${esc(sp.sr)}</span>${esc(sp.sk)}</div>`;
-        return `<div class="sp-card${why?' dis':''}"><div class="sp-top"><div class="sp-title"><b>${esc(sp.n)}</b>${sp.pair?'<span class="pill">Pair</span>':''}${sp.needFav?`<span class="pill">${esc(sp.needFav)}</span>`:''}</div><div class="sp-act"><span class="sp-cost">${sp.c}k</span><button type="button" class="btn sm${!why&&sp.c<=availGold?' pri':''}" data-ind-star="${esc(sp.n)}"${why?' disabled':''}>${why?esc(why):'+ Hire'}</button></div></div>${profs}</div>`}).join(''):'<p class="mute small" style="margin:8px 0">No matching Star Players.</p>'}</div>`;
+        return `<div class="sp-card${why?' dis':''}"><div class="sp-top"><div class="sp-title"><b>${esc(sp.n)}</b>${sp.pair?'<span class="pill">Pair</span>':''}${sp.needFav?`<span class="pill">${esc(sp.needFav)}</span>`:''}</div><div class="sp-act"><span class="sp-cost">${sp.c}k</span><button type="button" class="btn sm${!why&&sp.c<=availGold?' pri':''}" data-ind-star="${esc(sp.n)}"${why?' disabled':''}>${why?esc(why):'+ Hire'}</button></div></div>${starProfsHtml(sp)}</div>`}).join(''):'<p class="mute small" style="margin:8px 0">No matching Star Players.</p>'}</div>`;
     }else{
       tabHtml=`<div class="fields" style="margin-top:4px">
         <label class="f full">Name<input id="indCustName" type="text" maxlength="60" placeholder="Custom inducement or house-rule item"></label>
@@ -1179,8 +1208,9 @@ function indForm(tid,ctx){
         <label class="f">Price each (k)<input id="indCustCost" type="number" min="0" step="5" value="0" inputmode="numeric"></label>
       </div><p style="margin:10px 0 0"><button type="button" class="btn pri" id="indCustAdd">Add custom inducement</button></p>`;
     }
-    const curHtml=curInd.length?`<div class="ind-cur"><div class="ind-stat-k">Current inducements (${curInd.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0)}k total)</div><div class="ind-cur-list">${curInd.map(x=>`<span class="ind-chip">${int0(x.qty)>1?int0(x.qty)+' × ':''}<b>${esc(x.name)}</b> <span class="mute">${fmtK(num(x.cost)*(int0(x.qty)||1))} · ${x.src==='petty'?'Petty':x.src==='treasury'?'Treasury':x.src==='free'?'Free':'Earlier'}</span>${isAdm()?`<button type="button" data-ind-del="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button>`:''}</span>`).join('')}</div></div>`:'';
+    const curHtml=curInd.length?`<div class="ind-cur"><div class="ind-stat-k">Current inducements (${curInd.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0)}k total)</div><div class="ind-cur-list">${curInd.map(x=>`<span class="ind-chip">${int0(x.qty)>1?int0(x.qty)+' × ':''}<b>${esc(x.name)}</b> <span class="mute">${fmtK(num(x.cost)*(int0(x.qty)||1))} · ${indSrcLabel(x)}</span>${isAdm()?`<button type="button" data-ind-del="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button>`:''}</span>`).join('')}</div></div>`:'';
     el.innerHTML=`${hudHtml}<div class="qrtabs" role="tablist"><button type="button" class="qrtab" data-ind-tab="std" aria-selected="${st.tab==='std'}">Inducements</button><button type="button" class="qrtab" data-ind-tab="star" aria-selected="${st.tab==='star'}">Star Players</button><button type="button" class="qrtab" data-ind-tab="custom" aria-selected="${st.tab==='custom'}">Custom</button></div>${tabHtml}${curHtml}`;
+    if(typeof skillPass==='function')skillPass(el);
     if(keepFocus){const spIn=$('#indSpSearch');if(spIn&&st.tab==='star'){spIn.focus();spIn.setSelectionRange(spIn.value.length,spIn.value.length)}}
   };
   box()?.addEventListener('click',e=>{

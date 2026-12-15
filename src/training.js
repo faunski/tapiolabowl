@@ -170,7 +170,7 @@ function trJumpCalc(p,x,y){
 function trAssists(att,def){
   const help=(side,vs,main)=>trS.pl.filter(q=>q.team===side.team&&q!==side&&trUp(q)&&trAdj(q,main)).map(q=>{
     const other=trMarkers(q,q.team,main===def?def:att);
-    const defen=main===def&&other.some(o=>trHas(o,'Defensive'));
+    const defen=main===def&&trHas(q,'Guard')&&other.some(o=>trHas(o,'Defensive'));
     const guard=trHas(q,'Guard')&&!defen;
     return {q,ok:!other.length||guard,other,guard,defen}});
   return {off:help(att,def,def),def:help(def,att,att)};

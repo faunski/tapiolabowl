@@ -405,15 +405,67 @@ function scoringText(c){
   const tb=(Array.isArray(c.tb)?c.tb:DEF.tb).filter(k=>TBK[k]).map(k=>TBK[k].n.toLowerCase());
   return `Win ${c.ptsW} · Draw ${c.ptsD} · Loss ${c.ptsL} · Conceded game ${c.ptsConc} points.${b.length?' Bonus points: '+b.join(', ')+'.':''} Ties on points are broken by ${tb.length?tb.join(', then '):'team name'}${tb.length?', then team name':''}.`;
 }
-function groupedStandings(d,compact){
-  if(d.groups.length===1)return standingsTable(d.groups[0].rows,compact);
-  return d.groups.map(g=>`<h3 style="margin:${compact?'12px':'18px'} 0 8px">${esc(g.name)}</h3>${standingsTable(g.rows,compact)}`).join('');
+let standFull=false,standView='table';
+function playoffCutFor(d){
+  const cfgCut=int0(d.c?.playoffCut);
+  if(cfgCut>0)return cfgCut;
+  const bs=[...S.data.brackets.values()].filter(b=>d.view?b.archived===d.view:!b.archived);
+  if(!bs.length)return 0;
+  const maxSeeds=Math.max(0,...bs.map(b=>(b.seeds||[]).length));
+  if(maxSeeds<2)return 0;
+  if(d.groups.length>1)return maxSeeds%d.groups.length===0?maxSeeds/d.groups.length:0;
+  return maxSeeds;
 }
-let standFull=false;
-function standingsTable(rows,compact){
+function groupedStandings(d,compact){
+  const cut=compact?0:playoffCutFor(d);
+  if(!compact&&standView==='matrix'&&d.table.length>=2){
+    if(d.groups.length===1)return standCrossTable(d.groups[0].rows,d,cut);
+    return d.groups.map(g=>`<h3 style="margin:18px 0 8px">${esc(g.name)}</h3>${standCrossTable(g.rows,d,cut)}`).join('');
+  }
+  if(d.groups.length===1)return standingsTable(d.groups[0].rows,compact,cut);
+  return d.groups.map(g=>`<h3 style="margin:${compact?'12px':'18px'} 0 8px">${esc(g.name)}</h3>${standingsTable(g.rows,compact,cut)}`).join('');
+}
+function standingsTable(rows,compact,cut=0){
   if(!rows.length)return `<div class="empty">No teams yet.${writer()?' Add the first one on the Teams tab.':''}</div>`;
-  const leg=compact?'P Played · W-D-L Win-Draw-Loss · TD± Touchdown diff · CAS± Casualty diff · Pts Points':'P Played · W-D-L Win-Draw-Loss · TD+/− Touchdowns for/against · CAS+/− Casualties for/against · Pts Points';
-  return `<div class="scroll"><table class="stand-tbl${standFull?' stand-full':''}"><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th>${compact?'':'<th class="n st-ex">TD+</th><th class="n st-ex">TD−</th>'}<th class="n">TD±</th>${compact?'':'<th class="n st-ex">CAS+</th><th class="n st-ex">CAS−</th>'}<th class="n st-ex">CAS±</th><th class="n st-pts">Pts</th>${compact?'':'<th class="st-ex">Form</th>'}</tr></thead><tbody>${rows.map((x,i)=>{const mine=S.me.id&&T(x.id)?.ownerId===S.me.id;return `<tr${mine?' class="mine"':''}><td class="n">${rankCell(i,x.p>0)}</td><td>${tl(x.id,22,{max:compact?22:28,tight:14})}${compact?'':`<div class="tiny mute">${esc(T(x.id)?.race||'')}${T(x.id)?.coach?' · '+esc(T(x.id).coach):''}</div>`}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.d}</td><td class="n">${x.l}</td>${compact?'':`<td class="n st-ex">${x.tf}</td><td class="n st-ex">${x.ta}</td>`}<td class="n">${sign(x.tf-x.ta)}</td>${compact?'':`<td class="n st-ex">${x.cf}</td><td class="n st-ex">${x.ca}</td>`}<td class="n st-ex">${sign(x.cf-x.ca)}</td><td class="n st-pts"><b>${x.pts}</b>${!compact&&x.bonus?`<div class="tiny mute">incl. ${sign(x.bonus)} bonus</div>`:''}</td>${compact?'':`<td class="st-ex"><span class="fcell">${formChips(x.form)}${streakTag(x.form)}</span></td>`}</tr>`}).join('')}</tbody></table></div><p class="legend">${leg}</p>`;
+  const hasCut=!compact&&cut>0&&cut<rows.length;
+  const leg=(compact?'P Played · W-D-L Win-Draw-Loss · TD± Touchdown diff · CAS± Casualty diff · Pts Points':'P Played · W-D-L Win-Draw-Loss · TD+/− Touchdowns for/against · CAS+/− Casualties for/against · Pts Points')+(hasCut?` · Gold line = top ${cut} playoff cut`:'');
+  return `<div class="scroll"><table class="stand-tbl${standFull?' stand-full':''}"><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th>${compact?'':'<th class="n st-ex">TD+</th><th class="n st-ex">TD−</th>'}<th class="n">TD±</th>${compact?'':'<th class="n st-ex">CAS+</th><th class="n st-ex">CAS−</th>'}<th class="n st-ex">CAS±</th><th class="n st-pts">Pts</th>${compact?'':'<th class="st-ex">Form</th>'}</tr></thead><tbody>${rows.map((x,i)=>{const mine=S.me.id&&T(x.id)?.ownerId===S.me.id,cls=[mine?'mine':'',hasCut&&i===cut-1?'po-cut':''].filter(Boolean).join(' ');return `<tr${cls?` class="${cls}"`:''}><td class="n">${rankCell(i,x.p>0)}</td><td>${tl(x.id,22,{max:compact?22:28,tight:14})}${compact?'':`<div class="tiny mute">${esc(T(x.id)?.race||'')}${T(x.id)?.coach?' · '+esc(T(x.id).coach):''}</div>`}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.d}</td><td class="n">${x.l}</td>${compact?'':`<td class="n st-ex">${x.tf}</td><td class="n st-ex">${x.ta}</td>`}<td class="n">${sign(x.tf-x.ta)}</td>${compact?'':`<td class="n st-ex">${x.cf}</td><td class="n st-ex">${x.ca}</td>`}<td class="n st-ex">${sign(x.cf-x.ca)}</td><td class="n st-pts"><b>${x.pts}</b>${!compact&&x.bonus?`<div class="tiny mute">incl. ${sign(x.bonus)} bonus</div>`:''}</td>${compact?'':`<td class="st-ex"><span class="fcell">${formChips(x.form)}${streakTag(x.form)}</span></td>`}</tr>`}).join('')}</tbody></table></div><p class="legend">${leg}</p>`;
+}
+function standCrossTable(rows,d,cut=0){
+  if(!rows.length)return '<div class="empty">No teams yet.</div>';
+  const ids=new Set(rows.map(r=>r.id)),lms=d.ms.filter(m=>kindOf(m)==='league'&&ids.has(m.home)&&ids.has(m.away));
+  const hasCut=cut>0&&cut<rows.length;
+  const cell=(a,b)=>{
+    if(a===b)return '<td class="n h2h-self" aria-hidden="true">—</td>';
+    const ms=lms.filter(m=>(m.home===a&&m.away===b)||(m.home===b&&m.away===a)).sort(cmpM);
+    if(!ms.length)return '<td class="n h2h-empty mute tiny">·</td>';
+    const chips=ms.map(m=>{
+      if(m.status!=='played'){
+        const lbl=m.round?`R${int0(m.round)}`:m.date?fmtDay(m.date):'vs';
+        return `<a class="h2h-c up" href="#match-${esc(m.id)}" title="Scheduled: ${esc(tname(a))} vs ${esc(tname(b))}${m.date?' · '+esc(fmtDate(m.date)):''}">${esc(lbl)}</a>`;
+      }
+      const isH=m.home===a,my=isH?int0(m.hs):int0(m.as),op=isH?int0(m.as):int0(m.hs),res=mRes(m)[isH?0:1];
+      return `<a class="h2h-c r${res}" href="#match-${esc(m.id)}" title="${esc(tname(a))} ${my}–${op} ${esc(tname(b))}${m.date?' · '+esc(fmtDate(m.date)):''}">${my}–${op}</a>`;
+    }).join('');
+    return `<td class="n h2h-td"><div class="h2h-chips">${chips}</div></td>`;
+  };
+  return `<div class="scroll"><table class="stand-tbl h2h-mat"><thead><tr><th class="n">#</th><th>Team</th><th class="n">W-D-L</th><th class="n st-pts">Pts</th>${rows.map((r,j)=>`<th class="n h2h-col" title="${j+1}. ${esc(tname(r.id))}">${crest(T(r.id),18)}<span class="tiny">${j+1}</span></th>`).join('')}</tr></thead><tbody>${rows.map((x,i)=>{
+    const mine=S.me.id&&T(x.id)?.ownerId===S.me.id,cls=[mine?'mine':'',hasCut&&i===cut-1?'po-cut':''].filter(Boolean).join(' ');
+    return `<tr${cls?` class="${cls}"`:''}><td class="n">${rankCell(i,x.p>0)}</td><td>${tl(x.id,20,{max:24,tight:12})}</td><td class="n tiny" style="white-space:nowrap">${x.w}-${x.d}-${x.l}</td><td class="n st-pts"><b>${x.pts}</b></td>${rows.map(y=>cell(x.id,y.id)).join('')}</tr>`;
+  }).join('')}</tbody></table></div><p class="legend">Row team’s score listed first (green = win, gold = draw, red = loss; R# = scheduled round)${hasCut?` · Gold line = top ${cut} playoff cut`:''}.</p>`;
+}
+function standingsText(){
+  const d=derive(),c=d.c,cut=playoffCutFor(d),seasonLbl=d.view||c.season||'';
+  const lines=[`${c.name||'Blood Bowl League'}${seasonLbl?' — '+seasonLbl:''} Standings`];
+  for(const g of d.groups){
+    if(d.groups.length>1)lines.push('',`[${g.name}]`);
+    g.rows.forEach((x,i)=>{
+      const td=sign(x.tf-x.ta),cas=sign(x.cf-x.ca);
+      lines.push(`${i+1}. ${tname(x.id)} — ${x.pts} pts (${x.w}-${x.d}-${x.l}, TD ${td}, CAS ${cas})`);
+      if(cut>0&&cut<g.rows.length&&i===cut-1)lines.push(`--- Top ${cut} playoff cut ---`);
+    });
+  }
+  return lines.join('\n');
 }
 function seasonPs(games,c){
   const out={};
@@ -538,6 +590,8 @@ const CAL_ACT={bkLater(){try{localStorage.setItem('tbb-backup-later',String(Date
   calJump(d){CAL_ACT.calDay(d)},
   calMove(n,el){const [y,m]=calSt.month.split('-').map(Number),d=new Date(y,m-1+Number(n),1);calSt.month=ymd(d).slice(0,7);schedule();const id=el.id;afterRender(()=>document.getElementById(id)?.focus({preventScroll:true}))},
   calToday(){calSt.day=today();calSt.month=calSt.day.slice(0,7);schedule()},
+  standView(_,el){const v=el?.dataset?.v==='matrix'?'matrix':'table';if(standView!==v){standView=v;schedule()}},
+  async standCopy(){const txt=standingsText();try{await navigator.clipboard.writeText(txt);toast('Standings copied. Paste into your group chat.')}catch{openDlg('League standings',`<p class="small">Copy this text:</p><textarea readonly style="min-height:240px">${esc(txt)}</textarea>`,{submit:''})}},
   async roundCopy(){const txt=roundText();try{await navigator.clipboard.writeText(txt);toast('Round summary copied. Paste it into your group chat.')}catch{openDlg('Round summary',`<p class="small">Copy this text:</p><textarea readonly style="min-height:240px">${esc(txt)}</textarea>`,{submit:''})}},
   calAdd:id=>calAdd(id),calFile:id=>calFile(id),
   async calCopy(){const i=$('#calUrl');if(!i)return;try{await navigator.clipboard.writeText(i.value);toast('Address copied.')}catch{i.select();toast('Press Ctrl+C (or long-press) to copy.')}}};

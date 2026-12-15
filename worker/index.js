@@ -42,6 +42,7 @@ export async function calendar(url) {   // the calendar for a /calendar/… addr
   const m = url.pathname.match(/^\/calendar\/([A-Za-z0-9_-]{1,60})\.ics$/);
   if (!m) return null;
   const [lr, teams, matches] = await Promise.all([fetch(FS + 'league/main?mask.fieldPaths=name'), list('teams', ['name']), list('matches', MATCH_FIELDS)]);
+  if (!lr.ok && lr.status !== 404) throw new Error(`Firestore league/main: ${lr.status}`);
   const league = lr.ok ? doc(await lr.json()) : {};
   const name = league.name || 'Tapiola Blood Bowl', names = new Map(teams.map(t => [t.id, t.name || 'Team']));
   const team = m[1] === 'league' ? null : m[1];

@@ -446,4 +446,55 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .tname-fit.is-acr .tn-full{display:none}
 .tname-fit.is-acr .tn-acr{display:inline}
 
+/* Standings playoff cutline & Head-to-Head cross-table matrix */
+table.stand-tbl tr.po-cut td{border-bottom:2px dashed var(--gold)}
+.h2h-mat th.h2h-col{min-width:44px;padding:6px 4px;text-align:center}
+.h2h-mat th.h2h-col .crest{display:block;margin:0 auto 2px}
+.h2h-mat td.h2h-self,.h2h-mat td.h2h-empty{text-align:center;color:var(--mute)}
+.h2h-mat td.h2h-self{background:color-mix(in srgb,var(--line) 35%,transparent)}
+.h2h-mat td.h2h-td{padding:4px;vertical-align:middle;text-align:center}
+@media(max-width:600px){
+  .ttabs.stabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:visible}
+  .ttabs.stabs a{min-width:0;padding:7px 4px;font-size:12.5px}
+}
+.h2h-chips{display:inline-flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.h2h-c{display:inline-block;padding:2px 6px;border-radius:2px;font:700 12.5px/1.2 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;text-decoration:none;border:1px solid var(--line);white-space:nowrap;transition:filter .12s,border-color .12s}
+.h2h-c:hover,.h2h-c:focus-visible{text-decoration:none;filter:brightness(1.12);border-color:currentColor}
+.h2h-c.rW{background:color-mix(in srgb,var(--win) 18%,var(--card));color:var(--win);border-color:color-mix(in srgb,var(--win) 45%,var(--line))}
+.h2h-c.rD{background:color-mix(in srgb,var(--gold) 18%,var(--card));color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.h2h-c.rL{background:color-mix(in srgb,var(--red) 16%,var(--card));color:var(--red);border-color:color-mix(in srgb,var(--red) 42%,var(--line))}
+.h2h-c.up{background:var(--soft);color:var(--mute);border-style:dashed}
+
+/* Season Honours (#stats-awards) */
+.hon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:12px}
+.hon-card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:3px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.hon-card.gold{border-top-color:var(--gold)}.hon-card.pitch{border-top-color:var(--win)}.hon-card.blood{border-top-color:var(--red)}
+.hon-top{display:flex;align-items:center;gap:10px}
+.hon-ico{flex:none;width:32px;height:32px;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 12%,var(--soft));color:var(--ink)}
+.hon-card.gold .hon-ico{background:color-mix(in srgb,var(--gold) 16%,var(--soft));color:var(--gold)}
+.hon-card.pitch .hon-ico{background:color-mix(in srgb,var(--win) 16%,var(--soft));color:var(--win)}
+.hon-card.blood .hon-ico{background:color-mix(in srgb,var(--red) 15%,var(--soft));color:var(--red)}
+.hon-k{font:700 16px/1.15 "Saira Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+.hon-v{font:800 26px/1.05 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:2px}
+.hon-card.gold .hon-v{color:var(--gold)}.hon-card.pitch .hon-v{color:var(--win)}.hon-card.blood .hon-v{color:var(--red)}
+.hon-w{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hon-d{line-height:1.35;margin-top:auto;padding-top:4px}
+
+/* Stat block modified characteristics, MNG dimming & clickable Star Player ★ Special Rules */
+table.sbt td.b-st.up{color:var(--win)}
+table.sbt td.b-st.dn{color:var(--red)}
+table.sbt tr.mng{opacity:.58}
+.star-sr{color:var(--gold);font-weight:600}
+.star-sr.sr-pop{cursor:pointer;border-radius:2px;padding:0 3px;margin:0 -3px;text-decoration:underline dotted color-mix(in srgb,var(--gold) 60%,transparent);text-underline-offset:2px;transition:background-color .12s}
+.star-sr.sr-pop:hover,.star-sr.sr-pop:focus-visible{background:color-mix(in srgb,var(--gold) 16%,transparent);text-decoration-style:solid;outline:none}
+
+/* Redraft planner sandbox & Kick-off / Weather live BB2025 rule callouts */
+.rdc-list{display:flex;flex-direction:column;gap:4px;max-height:380px;overflow-y:auto;padding-right:2px}
+.rdc-row{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:3px;background:var(--bg);cursor:pointer;transition:border-color .12s,background-color .12s}
+.rdc-row.on{background:color-mix(in srgb,var(--acc) 8%,var(--card));border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.rdc-row input{margin-top:3px;accent-color:var(--acc);flex:none}
+.rdc-who{flex:1;min-width:0;font-size:13.5px;line-height:1.3}
+.rdc-cost{flex:none;text-align:right;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:flex-end}
+.ko-rule{padding:8px 11px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:3px;background:color-mix(in srgb,var(--gold) 8%,var(--card));line-height:1.35}
+
 

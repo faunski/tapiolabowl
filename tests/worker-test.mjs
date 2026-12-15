@@ -61,8 +61,22 @@ ok(rPost.status === 405 && rPost.headers.get('allow') === 'GET, HEAD', 'POST ret
 docs.teams.push(['t4', { name: S('Örkki Äijät') }]);
 const rUtf = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t4.ics'), env, ctx);
 ok(rUtf.status === 200 && /filename="[^"]+\.ics"; filename\*=UTF-8''/.test(rUtf.headers.get('content-disposition') || ''), 'UTF-8 team name emits RFC 5987 Content-Disposition');
+docs.matches.push(['m7', { home: S('t1'), away: S('t4'), date: S('2026-12-18'), time: S('23:30'), venue: S('OMG Espoo'), status: S('scheduled'), round: I(3), kind: S('league') }]);
+const lgTimed = await calendar(new URL('https://tapiolabowl.org/calendar/league.ics'));
+const tt = unfold(lgTimed.body);
+ok(lgTimed.body.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75), 'timed calendar lines folded at 75 bytes');
+ok(tt.includes('BEGIN:VTIMEZONE') && tt.includes('TZID:Europe/Helsinki'), 'timed calendar includes Europe/Helsinki VTIMEZONE');
+ok(tt.includes('DTSTART;TZID=Europe/Helsinki:20261218T233000') && tt.includes('DTEND;TZID=Europe/Helsinki:20261219T013000'), '2-hour timed event rolls cleanly past midnight');
+ok(tt.includes('LOCATION:OMG Espoo') && tt.includes('TRANSP:OPAQUE'), 'timed event includes LOCATION and TRANSP:OPAQUE');
 ok(await (await worker.fetch(new Request('https://tapiolabowl.org/index.html'), env, ctx)).text() === 'asset /index.html', 'other addresses go to the site files');
 ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/x/y'), env, ctx)).status === 404, 'not a calendar: 404');
+// Partial outage: league/main returning 503 must NOT cache a degraded calendar (502 instead), whereas 404 falls back to default name
+const origFetch = globalThis.fetch;
+globalThis.fetch = async u => String(u).includes('league/main') ? new Response('busy', { status: 503 }) : origFetch(u);
+store.clear();
+ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 502 && store.size === 0, 'league/main 503 returns 502 and is not cached');
+globalThis.fetch = async u => String(u).includes('league/main') ? new Response('{}', { status: 404 }) : origFetch(u);
+ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 200, 'league/main 404 falls back to default name');
 globalThis.fetch = async () => new Response('down', { status: 503 });
 store.clear();
 ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 502, 'Firestore down: a clear error');
