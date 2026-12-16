@@ -108,6 +108,13 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .sideback{position:fixed;inset:0;z-index:39;background:rgba(5,7,11,.58);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s}
 .sideback.open{opacity:1;visibility:visible;pointer-events:auto}
 .side .sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.side .sbox.folded .sh{margin-bottom:0}
+.side .sfold{display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:2px 0;margin:0;border:0;background:none;color:inherit;cursor:pointer;text-align:left}
+.side .sfold:hover h3,.side .sfold:focus-visible h3{color:var(--ink)}
+.side .sfold:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.side .sfold-cnt{font:700 var(--fs-11)/1 Barlow,sans-serif;padding:2px 6px;border-radius:99px;background:var(--soft);color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.side .sfold .schev{margin-left:auto;flex:none;color:var(--mute);transition:transform .18s ease}
+.side .sbox.folded .sfold .schev{transform:rotate(-90deg)}
 .side h3{font-size:var(--fs-18);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .side h4{font-size:var(--fs-13);text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:16px 0 6px;font-family:Barlow,sans-serif;font-weight:700}
 .steam{display:flex;align-items:center;gap:10px;text-decoration:none;padding:8px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,var(--card))}

@@ -799,11 +799,15 @@ const SHIELD='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"
 const sideTeams=()=>S.me.id?myTeams().filter(t=>!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
 const sideLists=()=>S.me.id?[...S.data.lists.values()].filter(L=>L.ownerId===S.me.id).sort((a,b)=>num(b.updatedAt)-num(a.updatedAt)):[];
 const sideLabel=()=>{const n=sideTeams().length;return n?'My team'+(n>1?'s':''):'My team lists'};
+const sideFold=()=>{try{return JSON.parse(localStorage.getItem('tbb-side-fold')||'{}')||{}}catch{return {}}};
+const setSideFold=(k,on)=>{const m=sideFold();m[k]=!!on;try{localStorage.setItem('tbb-side-fold',JSON.stringify(m))}catch{}};
+const SCHEV='<svg class="schev" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 function renderSide(){
   const el=$('#side');if(!el)return;
   const ok=S.db&&S.ready.size>=COLS.length,mine=ok?sideTeams():[],lists=ok?listGroups(sideLists()):[];
   if(!mine.length&&!lists.length){el.hidden=true;el.innerHTML='';sideOpen(false);return}
   el.hidden=false;
+  const sf=sideFold(),fTeams=!!sf.teams,fLists=!!sf.lists;
   const r=route(),wideHome=r.v==='home'&&calWideMQ.matches&&!homeEdit,hide=wideHome?homePrefs().hide:[];
   const showMineRight=wideHome&&mine.length&&!hide.includes('mine');
   const showTodoLeft=wideHome&&mine.length&&!hide.includes('todo');
@@ -819,11 +823,11 @@ function renderSide(){
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
     return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)} title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${tDisp(tname(opp),{max:18})}</span></span><span class="meta">${mine.length>1?tDisp(tname(ours),{max:16})+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
   const advRow=x=>`<li><span class="adv-todo">${mine.length>1?crest(x.t,16):''}<a class="adv-nm" href="#player-${esc(x.p.id)}">${esc(x.p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${x.free} SPP</span></span><a class="btn xs" href="#player-${esc(x.p.id)}">Advance</a></li>`;
-  el.innerHTML=(mine.length?`<section class="sbox" aria-label="My team${mine.length>1?'s':''}"><div class="sh"><h3>My team${mine.length>1?'s':''}</h3>${X}</div>${mine.map(team).join('')}
+  el.innerHTML=(mine.length?`<section class="sbox${fTeams?' folded':''}" data-skey="teams" aria-label="My team${mine.length>1?'s':''}"><div class="sh"><button type="button" class="sfold" data-sfold="teams" aria-expanded="${!fTeams}"><h3>My team${mine.length>1?'s':''}</h3><span class="sfold-cnt">${mine.length}</span>${SCHEV}</button>${X}</div><div class="sbody"${fTeams?' hidden':''}>${mine.map(team).join('')}
   ${showMineRight?'':`<h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`}
-  ${!showTodoLeft&&advs.length?`<h4>Advancements</h4><ul class="sadvs">${advs.slice(0,8).map(advRow).join('')}</ul>${advs.length>8?`<p class="tiny mute" style="margin:6px 0 0">…and ${advs.length-8} more.</p>`:''}`:''}</section>`:'')
-  +(lists.length?`<section class="sbox" aria-label="My team lists"><div class="sh"><h3>My team lists</h3>${mine.length?'':X}</div>${lists.slice(0,6).map(list).join('')}
-  <a class="smore" href="#lists">${lists.length>6?`All ${lists.length} team lists`:'All team lists'} →</a></section>`:'')
+  ${!showTodoLeft&&advs.length?`<h4>Advancements</h4><ul class="sadvs">${advs.slice(0,8).map(advRow).join('')}</ul>${advs.length>8?`<p class="tiny mute" style="margin:6px 0 0">…and ${advs.length-8} more.</p>`:''}`:''}</div></section>`:'')
+  +(lists.length?`<section class="sbox${fLists?' folded':''}" data-skey="lists" aria-label="My team lists"><div class="sh"><button type="button" class="sfold" data-sfold="lists" aria-expanded="${!fLists}"><h3>My team lists</h3><span class="sfold-cnt">${lists.length}</span>${SCHEV}</button>${mine.length?'':X}</div><div class="sbody"${fLists?' hidden':''}>${lists.slice(0,6).map(list).join('')}
+  <a class="smore" href="#lists">${lists.length>6?`All ${lists.length} team lists`:'All team lists'} →</a></div></section>`:'')
   +(showTodoLeft?todoSideCard():'');
 }
 function sideOpen(on){
@@ -833,6 +837,12 @@ function sideOpen(on){
   if(on){fitTeamNames(el);el.querySelector('a')?.focus({preventScroll:true})}
 }
 document.addEventListener('click',e=>{
+  const sf=e.target.closest('#side .sfold');
+  if(sf){
+    const k=sf.dataset.sfold,box=sf.closest('.sbox'),body=box?.querySelector('.sbody');
+    if(box&&body){const next=!box.classList.contains('folded');box.classList.toggle('folded',next);body.hidden=next;sf.setAttribute('aria-expanded',next?'false':'true');setSideFold(k,next);if(!next)fitTeamNames(box)}
+    return;
+  }
   if(e.target.closest('#myBtn')){sideOpen(!$('#side').classList.contains('open'));return}
   if(e.target.closest('#sideX')||e.target.id==='sideBack'){sideOpen(false);$('#myBtn')?.focus();return}
   if(e.target.closest('#side a'))sideOpen(false);

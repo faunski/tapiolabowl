@@ -52,19 +52,30 @@ with sync_playwright() as p:
     put(page, 'lists/l3', {'name': 'Cup Gobbos', 'coach': 'Coach One', 'race': 'goblin', 'rules': 'wc27', 'players': [], 'ownerId': 'c1', 'createdAt': 3, 'updatedAt': 3})
     put(page, 'lists/l4', {'name': 'Rotters', 'coach': 'Coach Two', 'race': 'shambling-undead', 'rules': 'eb26', 'players': [], 'ownerId': 'c2', 'createdAt': 4, 'updatedAt': 4})
     as_user(page, 'own', True, 'lists')
-    # ---------- each card's colour strip uses the list's own colours, the same ones its colour pickers show (older lists without any: the race colour and off-white)
+    # ---------- race categorization under each top category: click a race to open its team lists
     put(page, 'lists/l3', {**store(page, 'lists')['l3'], 'c1': '#3355ff', 'c2': '#ffcc00'})
+    assert page.locator('#app .tcard').count() == 0 and page.locator('#app .lrace-btn svg.remb').count() == 4
+    page.click('#app .lcat[data-cat=wc27] .lrace-btn[data-race=goblin]'); page.wait_for_timeout(150)
     page.wait_for_function("""getComputedStyle(document.querySelector('#app a[href="#list-l3"].tcard')).getPropertyValue('--pri') === '#3355ff'""")
+    page.click('#app .lcat[data-cat=eb26] .lrace-btn[data-race=shambling-undead]'); page.wait_for_timeout(150)
     cv = lambda n: page.locator('#app .tcard', has_text=n).evaluate('c=>[getComputedStyle(c).getPropertyValue("--pri"),getComputedStyle(c).getPropertyValue("--sec")]')
     assert cv('Cup Gobbos') == ['#3355ff', '#ffcc00'] and cv('Rotters') == ['#565d65', '#f2f6f0'], (cv('Cup Gobbos'), cv('Rotters'))
     assert page.locator('#app .tcard', has_text='Rotters').locator('.tcoach').inner_text() == 'Coach Coach Two'
     go(page, 'list-l4'); assert [page.input_value('#l-c1'), page.input_value('#l-c2')] == ['#565d65', '#f2f6f0']
     go(page, 'lists')
-    # ---------- emblems: on the list cards, the list page, the side panel and the stat block
-    assert page.locator('#app .tcard svg.remb').count() == 4
+    # ---------- emblems: on the race cards, list cards, the list page, the side panel and the stat block
+    assert page.locator('#app .lrace-btn svg.remb').count() == 4 and page.locator('#app .tcard svg.remb').count() >= 2
     go(page, 'list-l1'); assert page.locator('#app .lhead svg.remb').count() == 1 and 'Euro Vikings' in page.text_content('#app .lhead h2')
     go(page, 'block-l1'); assert page.locator('#app .sbhead svg.remb').count() == 1
     page.set_viewport_size({'width': 1900, 'height': 1000}); go(page, 'home'); assert page.locator('#side .sbox').nth(1).locator('svg.remb').count() == 2
+    # ---------- left sidebar (#side): My team and My team lists can be consolidated and stay collapsed across navigation
+    assert page.locator('#side .sbox[data-skey=teams] .sbody').is_visible() and page.locator('#side .sbox[data-skey=lists] .sbody').is_visible()
+    page.click('#side .sfold[data-sfold=teams]'); page.click('#side .sfold[data-sfold=lists]'); page.wait_for_timeout(100)
+    assert page.locator('#side .sbox[data-skey=teams] .sbody').is_hidden() and page.locator('#side .sbox[data-skey=lists] .sbody').is_hidden()
+    go(page, 'teams')
+    assert page.locator('#side .sbox[data-skey=teams] .sbody').is_hidden() and page.locator('#side .sbox[data-skey=lists] .sbody').is_hidden()
+    page.click('#side .sfold[data-sfold=teams]'); page.click('#side .sfold[data-sfold=lists]'); page.wait_for_timeout(100)
+    assert page.locator('#side .sbox[data-skey=teams] .sbody').is_visible() and page.locator('#side .sbox[data-skey=lists] .sbody').is_visible()
     page.set_viewport_size({'width': 1280, 'height': 900})
     go(page, 'teams'); assert page.locator('#app .tcard .rlab svg.remb').count() == 2
     go(page, 'team-t1'); assert page.locator('#app .racelink svg.remb').count() == 1 and page.inner_text('#app .racelink').replace('›', '').strip() == 'Norse'
@@ -95,8 +106,10 @@ with sync_playwright() as p:
     page.select_option('#l-variant', 'l1'); page.wait_for_timeout(300); assert page.url.endswith('#list-l1')
     assert 'Team lists' in page.inner_text('#app .back') or 'Home' in page.inner_text('#app .back')
     assert store(page, 'lists')['l1'].get('pickedAt', 0) > store(page, 'lists')[nid].get('pickedAt', 0)   # remembered on the list, for your other devices
-    # ... and the site remembers it: the side panel and stat block link open the variant you were last on; the overview shows each team under every ruleset category where it has a variant
+    # ... and the site remembers it: the side panel and stat block link open the variant you were last on; the overview opens race lists per category
     go(page, 'lists')
+    page.click('#app .lcat[data-cat=eb26] .lrace-btn[data-race=norse]'); page.wait_for_timeout(120)
+    page.click('#app .lcat[data-cat=wc27] .lrace-btn[data-race=norse]'); page.wait_for_timeout(120)
     assert page.get_attribute('#app .lcat[data-cat=eb26] .tcard:has-text("Euro Vikings")', 'href') == '#list-l1'
     assert page.get_attribute('#app .lcat[data-cat=wc27] .tcard:has-text("Euro Vikings")', 'href') == '#list-' + nid
     assert page.locator('#app .lcat[data-cat=custom]').count() == 0   # empty categories are hidden
@@ -119,11 +132,12 @@ with sync_playwright() as p:
     page.fill('#app [data-lf=notes]', 'Cup notes'); page.wait_for_timeout(1800)
     L = store(page, 'lists'); assert L['l1']['vname'] == 'Euro A' and L[nid]['notes'] == 'Cup notes', (L['l1'].get('vname'), L[nid]['notes'])
     page.select_option('#l-variant', 'l1'); page.wait_for_timeout(250); page.fill('#l-vname', 'Euro'); page.wait_for_timeout(1600); page.select_option('#l-variant', nid); page.wait_for_timeout(250)
-    # overview groups by EuroBowl 2026 and World Cup 2027 (Fjord Raiders appears in both); side panel keeps one entry per team
+    # overview groups by EuroBowl 2026 and World Cup 2027, then by race; clicking Norse opens Fjord Raiders (and Cup Raiders in WC)
     go(page, 'lists')
     cats = page.eval_on_selector_all('#app .lcat', 'es=>es.map(e=>e.dataset.cat)')
     assert cats == ['eb26', 'wc27'], cats
-    assert page.locator('#app .tcard').count() == 5
+    page.click('#app .lcat[data-cat=eb26] .lrace-btn[data-race=norse]'); page.wait_for_timeout(120)
+    page.click('#app .lcat[data-cat=wc27] .lrace-btn[data-race=norse]'); page.wait_for_timeout(120)
     c_eb = page.locator('#app .lcat[data-cat=eb26] .tcard', has_text='Fjord Raiders')
     c_wc = page.locator('#app .lcat[data-cat=wc27] .tcard', has_text='Fjord Raiders')
     assert c_eb.count() == 1 and 'Euro' in c_eb.inner_text() and c_eb.get_attribute('href') == '#list-l1', c_eb.inner_text()
@@ -162,7 +176,7 @@ with sync_playwright() as p:
     fill(page, {'name': 'Big Spenders', 'rules': 'custom', 'budget': '1600', 'race': 'ogre'}); assert '1600k' in page.inner_text('#tierHint') or 'treasury' in page.inner_text('#tierHint')
     submit(page); L = store(page, 'lists'); bs = [k for k, v in L.items() if v.get('name') == 'Big Spenders'][0]
     assert L[bs]['budget'] == 1600 and L[bs]['group'] == bs and page.url.endswith('#list-' + bs)
-    # Custom budget appears last on #lists, grouped by existing budgets (add an 1150k list too so we verify multiple budget buckets in ascending order)
+    # Custom budget appears last on #lists, grouped by existing budgets and then by race
     go(page, 'lists'); page.click('#app [data-act=newList]'); page.wait_for_timeout(250)
     fill(page, {'name': 'Mid Budget', 'rules': 'custom', 'budget': '1150', 'race': 'halfling'}); submit(page)
     go(page, 'lists')
@@ -170,9 +184,14 @@ with sync_playwright() as p:
     assert cats == ['eb26', 'wc27', 'custom'], cats
     buds = page.eval_on_selector_all('#app .lcat[data-cat=custom] .lcat-sub', 'es=>es.map(e=>e.dataset.budget)')
     assert buds == ['1150', '1600'], buds
-    assert page.locator('#app .lcat[data-cat=custom] .lcat-sub[data-budget="1150"] .tcard', has_text='Mid Budget').count() == 1
-    assert page.locator('#app .lcat[data-cat=custom] .lcat-sub[data-budget="1600"] .tcard', has_text='Fjord Raiders').get_attribute('href') == '#list-' + cid
-    assert page.locator('#app .lcat[data-cat=custom] .lcat-sub[data-budget="1600"] .tcard', has_text='Big Spenders').count() == 1
+    page.click('#app .lcat-sub[data-budget="1150"] .lrace-btn[data-race=halfling]'); page.wait_for_timeout(120)
+    assert page.locator('#app .lcat-sub[data-budget="1150"] .tcard', has_text='Mid Budget').count() == 1
+    page.click('#app .lcat-sub[data-budget="1600"] .lrace-btn[data-race=norse]'); page.wait_for_timeout(120)
+    assert page.locator('#app .lcat-sub[data-budget="1600"] .tcard', has_text='Fjord Raiders').get_attribute('href') == '#list-' + cid
+    page.click('#app .lcat-sub[data-budget="1600"] .lrace-btn[data-race=ogre]'); page.wait_for_timeout(120)
+    assert page.locator('#app .lcat-sub[data-budget="1600"] .tcard', has_text='Big Spenders').count() == 1
+    page.click('#app .lcat-sub[data-budget="1600"] .lrace-btn[data-race=ogre]'); page.wait_for_timeout(120)
+    assert page.locator('#app .lcat-sub[data-budget="1600"] .lrace-panel').count() == 0
     page.screenshot(path=OUT + '/lists-categorized.png', full_page=True)
 
     # ---------- friendlies show both emblems and which variant played

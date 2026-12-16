@@ -160,6 +160,8 @@ function skillOptions(pos,cur,slot,rules,first,extraHave){
   const secOk=!(rules==='eb26'&&slot===1);
   return `<option value="">${slot?'Second skill (stack)':'No extra skill'}</option>${cats(pos.pri||'','P')}${secOk?cats(pos.sec||'','S'):''}`;
 }
+const listOpenRace={};
+const RCHEV='<svg class="lrace-chev" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 function vLists(){
   const ls=[...S.data.lists.values()].sort((a,b)=>num(b.updatedAt)-num(a.updatedAt));
   const card=G=>{
@@ -169,11 +171,29 @@ function vLists(){
       :allVs.length>1?`<div class="tiny mute" style="margin-top:8px">Variant: <b>${esc(vLabel(L))}</b></div>`:'';
     return `<a class="tcard" href="#list-${esc(L.id)}" style="--pri:${listCols(L)[0]};--sec:${listCols(L)[1]}">${raceWatermark(L.race)}<div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start">${raceEmblem(L.race,40)}<div><h3>${esc(L.name||'Untitled list')}</h3><div class="mute small tmeta"><span>${esc(t?t.n:'?')} · ${esc(RULESETS[L.rules]?.short||'')}</span><span class="tcoach">${L.coach?'Coach '+esc(L.coach):'No coach set'}</span></div></div></div>${vInfo}<div class="row small tpills"><span class="pill">${(L.players||[]).length} players</span><span class="pill">${r.gold}k / ${r.budget}k</span>${r.ok?'<span class="pill grn">Legal</span>':`<span class="pill red">${r.err.length} problem${r.err.length===1?'':'s'}</span>`}</div></div></a>`;
   };
-  const cnt=n=>`${n} team${n===1?'':'s'}`;
+  const cnt=n=>`${n} team${n===1?'':'s'}`,rcnt=n=>`${n} race${n===1?'':'s'}`;
+  const raceBlock=(bkey,btitle,items)=>{
+    const byR=new Map();
+    for(const L of items){const rk=L.race||'unknown';if(!byR.has(rk))byR.set(rk,[]);byR.get(rk).push(L)}
+    const races=[...byR.keys()].sort((a,b)=>(TEAMS[a]?.n||a).localeCompare(TEAMS[b]?.n||b));
+    const openRk=listOpenRace[bkey]&&byR.has(listOpenRace[bkey])?listOpenRace[bkey]:'';
+    if(!openRk&&listOpenRace[bkey])delete listOpenRace[bkey];
+    const btns=races.map(rk=>{
+      const gs=listGroups(byR.get(rk)),nm=TEAMS[rk]?.n||rk,rc=RACE_EMBLEM[rk]?.[0]||'#6b7280',on=rk===openRk;
+      return `<button type="button" class="lrace-btn${on?' on':''}" data-act="lRace" data-bucket="${esc(bkey)}" data-race="${esc(rk)}" aria-expanded="${on}" style="--rc:${esc(rc)}">${raceEmblem(rk,30)}<span class="lrace-m"><b>${esc(nm)}</b><span class="tiny mute">${cnt(gs.length)}</span></span>${RCHEV}</button>`;
+    }).join('');
+    let pan='';
+    if(openRk){
+      const gs=listGroups(byR.get(openRk)),nm=TEAMS[openRk]?.n||openRk;
+      pan=`<div class="lrace-panel" data-bucket="${esc(bkey)}" data-race="${esc(openRk)}"><div class="lrace-ph"><span class="row" style="gap:8px">${raceEmblem(openRk,24)}<h4>${esc(nm)}</h4><span class="tiny mute">${esc(btitle)} · ${cnt(gs.length)}</span></span><button type="button" class="btn xs ghost" data-act="lRace" data-bucket="${esc(bkey)}" data-race="${esc(openRk)}" aria-label="Close ${esc(nm)}">✕</button></div><div class="grid lcat-grid">${gs.map(card).join('')}</div></div>`;
+    }
+    const teamsN=listGroups(items).length;
+    return {html:`<div class="lrace-grid">${btns}</div>${pan}`,racesN:races.length,teamsN};
+  };
   const secs=[];
   for(const [rk,title] of [['eb26',EB.short],['wc27',WC.short]]){
-    const sub=listGroups(ls.filter(L=>L.rules===rk));
-    if(sub.length)secs.push(`<section class="lcat" data-cat="${rk}"><div class="lcat-h"><h3>${esc(title)}</h3><span class="tiny mute">${cnt(sub.length)}</span></div><div class="grid lcat-grid">${sub.map(card).join('')}</div></section>`);
+    const items=ls.filter(L=>L.rules===rk);
+    if(items.length){const blk=raceBlock(rk,title,items);secs.push(`<section class="lcat" data-cat="${rk}"><div class="lcat-h"><h3>${esc(title)}</h3><span class="tiny mute">${rcnt(blk.racesN)} · ${cnt(blk.teamsN)}</span></div>${blk.html}</section>`)}
   }
   const cus=ls.filter(L=>L.rules==='custom');
   if(cus.length){
@@ -181,12 +201,12 @@ function vLists(){
     for(const L of cus){const b=listBudget(L);if(!byB.has(b))byB.set(b,[]);byB.get(b).push(L)}
     const buds=[...byB.keys()].sort((a,b)=>a-b);
     const teamsN=new Set(cus.map(lgrp)).size;
-    secs.push(`<section class="lcat" data-cat="custom"><div class="lcat-h"><h3>${esc(CUSTOM.short)}</h3><span class="tiny mute">${cnt(teamsN)}${buds.length>1?` · ${buds.length} budgets`:''}</span></div>${buds.map(b=>{const sub=listGroups(byB.get(b));return `<div class="lcat-sub" data-budget="${b}"><div class="lcat-sh"><span class="lcat-bud">${b}k</span><span class="tiny mute">${cnt(sub.length)}</span></div><div class="grid lcat-grid">${sub.map(card).join('')}</div></div>`}).join('')}</section>`);
+    secs.push(`<section class="lcat" data-cat="custom"><div class="lcat-h"><h3>${esc(CUSTOM.short)}</h3><span class="tiny mute">${cnt(teamsN)}${buds.length>1?` · ${buds.length} budgets`:''}</span></div>${buds.map(b=>{const blk=raceBlock('custom:'+b,`${b}k ${CUSTOM.short}`,byB.get(b));return `<div class="lcat-sub" data-budget="${b}"><div class="lcat-sh"><span class="lcat-bud">${b}k</span><span class="tiny mute">${rcnt(blk.racesN)} · ${cnt(blk.teamsN)}</span></div>${blk.html}</div>`}).join('')}</section>`);
   }
-  const other=listGroups(ls.filter(L=>!['eb26','wc27','custom'].includes(L.rules)));
-  if(other.length)secs.push(`<section class="lcat" data-cat="other"><div class="lcat-h"><h3>Other</h3><span class="tiny mute">${cnt(other.length)}</span></div><div class="grid lcat-grid">${other.map(card).join('')}</div></section>`);
+  const oth=ls.filter(L=>!['eb26','wc27','custom'].includes(L.rules));
+  if(oth.length){const blk=raceBlock('other','Other',oth);secs.push(`<section class="lcat" data-cat="other"><div class="lcat-h"><h3>Other</h3><span class="tiny mute">${rcnt(blk.racesN)} · ${cnt(blk.teamsN)}</span></div>${blk.html}</section>`)}
   return `<div class="row between"><h2>Team lists for one-off games</h2>${writer()?'<button class="btn pri" data-act="newList">New team list</button>':''}</div>
-  <p class="mute small" style="max-width:70ch">Build tournament or one-off rosters for EuroBowl 2026, World Cup 2027, or custom budgets — separate from your league teams.</p>
+  <p class="mute small" style="max-width:70ch">Build tournament or one-off rosters for EuroBowl 2026, World Cup 2027, or custom budgets — separate from your league teams. Pick a race under any category to see its team lists.</p>
   ${secs.length?secs.join(''):`<div class="empty sec">No team lists yet.${writer()?' Press “New team list” to build one.':''}</div>`}`;
 }
 const lpCost=(n,c)=>n>0?`${n} × ${c}k = ${n*c}k`:`${c}k`;   // a pick row's price, and what the ones bought cost together
@@ -930,6 +950,16 @@ function starPickerDlg(id){
 }
 const LIST_ACT={
   sbMng(){sbHideMng=!sbHideMng;schedule()},
+  lRace(_,el){
+    const bk=el.dataset.bucket,rk=el.dataset.race;if(!bk||!rk)return;
+    const opening=listOpenRace[bk]!==rk;
+    if(opening)listOpenRace[bk]=rk;else delete listOpenRace[bk];
+    render();
+    if(opening&&window.innerWidth<=600){
+      const pan=$(`.lrace-panel[data-bucket="${CSS.escape(bk)}"]`);
+      if(pan)pan.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }
+  },
   lVariant(id){variantForm(id)},
   varHelp(){openDlg('Variants',`<p>${esc(VAR_HELP)}</p>`,{submit:''})},
   newList:()=>newListForm(),
