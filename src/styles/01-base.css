@@ -134,7 +134,7 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .sadvs .adv-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .smine li{display:flex;flex-direction:column;gap:6px;padding:8px 8px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 50%,var(--card))}.smine li+li{margin-top:8px}
 .smine .smtop{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit}.smine .smtop:hover .smvs b{text-decoration:underline}
-.smine .smvs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs-14);line-height:1.25}.smine .smvs .crest{flex:none}
+.smine .smvs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs-13);line-height:1.25}.smine .smvs .crest{flex:none}
 .smine .smfoot{display:flex;align-items:center;justify-content:space-between;gap:6px}.smine .smmeta{font-size:var(--fs-12);color:var(--mute);min-width:0;overflow-wrap:anywhere}
 /* race emblems (emblems.js) and the team-list header with its variant menu */
 .remb{flex:none;display:inline-block;vertical-align:middle}.rlab{display:inline-flex;align-items:center;gap:4px}

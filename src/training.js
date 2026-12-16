@@ -22,7 +22,7 @@ const TR_SK_GROUPS=[
   ['jump','Jumping & leaping',['Leap','Pogo','Very Long Legs','Prehensile Tail','Diving Tackle','Stunty']],
   ['push','Pushbacks & crowd surf',['Sidestep','Grab','Stand Firm','Fend','Frenzy','Juggernaut']],
   ['pass','Passing and catching',['Pass','Accurate','Cannoneer','Nerves of Steel','Cloud Burster','Catch','Diving Catch','Extra Arms','Very Long Legs','Disturbing Presence']],
-  ['foul','Fouling',['Dirty Player','Sneaky Git','Put the Boot In','Lone Fouler']],
+  ['foul','Fouling',['Dirty Player','Sneaky Git','Put the Boot In','Lone Fouler','Defensive']],
   ['pickup','Ball handling',['Sure Hands','Big Hand','Extra Arms']],
 ];
 const TR_SIDE={h:{n:'Reds',c:'#c8312b',c2:'#8e1b17'},a:{n:'Blues',c:'#265dd1',c2:'#163a8b'}};
@@ -219,13 +219,23 @@ function trPush(att,tgt){
   }
   // If user selected one of the occupied chain-push squares, compute secondary push squares!
   let chain=null;
-  const chainPick=trS.sq&&sqs.find(s=>s.kind==='chain'&&s.x===trS.sq[0]&&s.y===trS.sq[1])||sqs.find(s=>s.kind==='chain');
-  if(chainPick&&mode==='chain'){
-    const p2=chainPick.p,r2=trPushSquares(tgt,p2);
-    const o2=r2.filter(([x,y])=>trIn(x,y)&&!trAt(x,y));
-    const c2=r2.filter(([x,y])=>!trIn(x,y));
-    const k2=r2.filter(([x,y])=>trIn(x,y)&&trAt(x,y));
-    chain={p:p2,sf:trHas(p2,'Stand Firm'),open:o2,crowd:c2,occ:k2};
+  const explicitChain=trS.sq&&sqs.find(s=>s.kind==='chain'&&s.x===trS.sq[0]&&s.y===trS.sq[1]);
+  const chainPick=explicitChain||(mode==='chain'?sqs.find(s=>s.kind==='chain'):null);
+  if(chainPick){
+    const p2=chainPick.p,ss=trHas(p2,'Sidestep');
+    const adj2=[];
+    if(ss){
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+        if(!dx&&!dy)continue;
+        const x=p2.x+dx,y=p2.y+dy;
+        if(trIn(x,y)&&!trAt(x,y))adj2.push([x,y]);
+      }
+    }
+    const r2=trPushSquares(tgt,p2);
+    const o2=ss&&adj2.length?adj2:r2.filter(([x,y])=>trIn(x,y)&&!trAt(x,y));
+    const c2=ss&&adj2.length?[]:r2.filter(([x,y])=>!trIn(x,y));
+    const k2=ss&&adj2.length?[]:r2.filter(([x,y])=>trIn(x,y)&&trAt(x,y));
+    chain={p:p2,sf:trHas(p2,'Stand Firm'),ss:ss&&adj2.length>0,open:o2,crowd:c2,occ:k2};
   }
   return {mode,chooser,sqs,standFirm,jugg,grab,grabBlocked,sidestep,sidestepCancelled,fend,frenzy,chain};
 }
@@ -296,8 +306,8 @@ function trPickup(p,sq){
   if(trHas(p,'Extra Arms'))mods.push([1,trSkLink('Extra Arms')]);
   const t=trNeed(p.ag,mods.reduce((s,m)=>s+m[0],0));
   const secOk=near2.length===0;
-  const secRoll=trNeed(2,trS.rain?-1:0);
-  return {mods,t,rr:trHas(p,'Sure Hands'),secOk,near2,secRoll};
+  const secRoll=trNeed(2,trS.rain&&!big?-1:0);
+  return {mods,t,rr:trHas(p,'Sure Hands'),secOk,near2,secRoll,big};
 }
 
 /* ---- drawing ---- */
@@ -604,7 +614,7 @@ function trExplain(){
     const R=trBlock(sel,tgt),who=R.who==='att'?`${esc(trName(sel))}'s coach chooses the result`:R.who==='def'?`<b>${esc(trName(tgt))}'s coach</b> chooses the result`:'';
     const row=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Guard')}`:'not marked by anyone else'):(x.defen?`${trSkLink('Guard')} switched off by ${trSkLink('Defensive')} on ${x.other.filter(o=>trHas(o,'Defensive')).map(o=>esc(trName(o))).join(', ')}`:`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't help`)}</li>`;
     return `<div class="trres"><p class="trbig"><b>${R.dice} block ${R.dice===1?'die':'dice'}</b>${who?`, ${who}`:''}.</p><p>Strength ${R.sa} against ${R.sd}: ${esc(trName(sel))} ST ${sel.st}${R.horns?` +1 ${trSkLink('Horns')} (blitz)`:''}${R.oa?` +${R.oa} assist${R.oa===1?'':'s'}`:''}, ${esc(trName(tgt))} ST ${tgt.st}${R.da?` +${R.da} assist${R.da===1?'':'s'}`:''}.</p></div>
-    <p><b>Assists</b> are team-mates next to the opponent (or, for the defender, next to the blocker) who aren't marked by anyone else. ${trSkLink('Guard')} lets a player assist even when marked.</p>
+    <p><b>Assists</b> are team-mates next to the opponent (or, for the defender, next to the blocker) who aren't marked by anyone else. ${trSkLink('Guard')} lets a player assist even when marked (unless switched off during the opponent's turn by an adjacent ${trSkLink('Defensive')} marker).</p>
     ${R.A.off.length?`<p class="small"><b>Helping ${esc(trName(sel))}:</b></p><ul class="trmods">${R.A.off.map(row).join('')}</ul>`:''}${R.A.def.length?`<p class="small"><b>Helping ${esc(trName(tgt))}:</b></p><ul class="trmods">${R.A.def.map(row).join('')}</ul>`:''}
     <p class="small mute">Equal strength: 1 die. Stronger: 2 dice, more than twice as strong: 3; the stronger side chooses which die counts.</p>`;
   }
@@ -621,12 +631,13 @@ function trExplain(){
     if(R.sidestep)notes.push(`<b>${trSkLink('Sidestep')}:</b> ${esc(trName(tgt))}'s coach chooses <b>any empty adjacent square</b> instead of the blocker.`);
     if(R.fend)notes.push(`<b>${trSkLink('Fend')}:</b> ${esc(trName(sel))} cannot follow up into the vacated square.`);
     else if(trHas(tgt,'Fend')&&R.jugg)notes.push(`<b>${trSkLink('Juggernaut')} (Blitz):</b> cancels ${trSkLink('Fend')} so ${esc(trName(sel))} may follow up.`);
-    if(R.frenzy)notes.push(`<b>${trSkLink('Frenzy')}:</b> ${esc(trName(sel))} <b>must follow up</b>, and if ${esc(trName(tgt))} stays standing must immediately throw a 2nd block (great for surfing off the sideline!).`);
+    if(R.frenzy&&R.fend)notes.push(`<b>${trSkLink('Frenzy')} vs ${trSkLink('Fend')}:</b> ${trSkLink('Fend')} stops ${esc(trName(sel))} from following up when ${esc(trName(tgt))} is pushed back, preventing the 2nd ${trSkLink('Frenzy')} block${R.standFirm?` (unless ${esc(trName(tgt))} stays adjacent via ${trSkLink('Stand Firm')})`:''}!`);
+    else if(R.frenzy)notes.push(`<b>${trSkLink('Frenzy')}:</b> ${esc(trName(sel))} <b>must follow up</b>, and if ${esc(trName(tgt))} stays standing must immediately throw a 2nd block${trS.blitz?' (costs 1 MA on a Blitz — Rush if needed)':''} (great for surfing off the sideline!).`);
     const headline=R.mode==='crowd'?'Crowd Surf available!':R.mode==='chain'?'Chain Push required!':R.mode==='grab'?'Grab: blocker picks any empty square':R.mode==='sidestep'?'Sidestep: target picks any empty square':'Standard Pushback (3 squares away)';
     const chainTxt=R.chain?(R.chain.sf?`<p class="small"><b>Chain target ${esc(trName(R.chain.p))}:</b> has ${trSkLink('Stand Firm')}, so they can refuse to move and block that chain lane!</p>`:
-      `<p class="small"><b>Chain pushing ${esc(trName(R.chain.p))}:</b> ${R.chain.open.length?`pushed into one of ${R.chain.open.length} empty square${R.chain.open.length===1?'':'s'}`:R.chain.crowd.length?'<b>pushed off the pitch into the CROWD</b> (immediate Injury roll, skip Armour!)':'all 3 squares behind them are also occupied — the chain continues!'}</p>`):'';
+      `<p class="small"><b>Chain pushing ${esc(trName(R.chain.p))}:</b> ${R.chain.ss?`has ${trSkLink('Sidestep')} (not cancelled by ${trSkLink('Grab')} on a chain push!), so their coach picks any of ${R.chain.open.length} empty adjacent square${R.chain.open.length===1?'':'s'}`:R.chain.open.length?`pushed into one of ${R.chain.open.length} empty square${R.chain.open.length===1?'':'s'}`:R.chain.crowd.length?'<b>pushed off the pitch into the CROWD</b> (immediate Injury roll, skip Armour!)':'all 3 squares behind them are also occupied — the chain continues!'}</p>`):'';
     return `<div class="trres"><p class="trbig"><b>${headline}</b></p>
-      <p>${R.mode==='crowd'?`All on-pitch push squares are blocked, so ${esc(trName(tgt))} can be pushed <b>off the pitch into the Crowd</b> (skip Armour, straight to an Injury roll!).`:R.mode==='chain'?`All 3 squares away from ${esc(trName(sel))} are occupied — tap an amber occupied square to inspect the secondary Chain Push.`:`You must push ${esc(trName(tgt))} into an empty highlighted square if one exists.`}</p>
+      <p>${R.mode==='crowd'?`All on-pitch push squares are blocked, so ${esc(trName(tgt))} can be pushed <b>off the pitch into the Crowd</b> (skip Armour, straight to an Injury roll!)${R.sqs.some(s=>s.kind==='chain')?' — or tap an amber occupied square to inspect a Chain Push instead.':'.'}`:R.mode==='chain'?`All 3 squares away from ${esc(trName(sel))} are occupied — tap an amber occupied square to inspect the secondary Chain Push.`:`You must push ${esc(trName(tgt))} into an empty highlighted square if one exists.`}</p>
       ${chainTxt}</div>
       ${notes.length?`<ul class="trmods">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
       <p class="small mute">Pushbacks always move 1 square away (3 squares behind for straight or diagonal blocks). Follow-up is free (0 MA).</p>`;
@@ -656,7 +667,7 @@ function trExplain(){
       <p class="small"><b>Send-off risk:</b> Any natural double on Armour or Injury (17% per roll) sends ${esc(trName(sel))} off (Turnover)${R.sneaky?` — except ${trSkLink('Sneaky Git')} ignores an Armour double if armour isn't broken!`:'.'}</p></div>
       ${R.off.length?`<p class="small"><b>Offensive assists (optional):</b></p><ul class="trmods">${R.off.map(rowOff).join('')}</ul>`:''}
       ${R.def.length?`<p class="small"><b>Defensive assists (always applied):</b></p><ul class="trmods">${R.def.map(rowDef).join('')}</ul>`:''}
-      <p class="small mute">1 Foul action per turn. If caught by the ref, you can Argue the Call (6+ cancels send-off; 1 ejects Head Coach) or spend Bribes (2+).</p>`;
+      <p class="small mute">1 Foul action per turn. If caught by the ref, you can Argue the Call (6 sends fouler to Reserves, still a Turnover; 1 ejects Head Coach) or spend Bribes (2+ stays on pitch, no Turnover).</p>`;
   }
 
   if(m==='pickup'){
@@ -666,7 +677,7 @@ function trExplain(){
     const R=trPickup(sel,trS.sq);
     return `<div class="trres"><p class="trbig">Standard Pick-Up: ${trRoll(R.t,R.rr)} <span class="mute">(AG ${sel.ag}+)</span></p>${li(R.mods)}${R.rr?`<p class="small">${trSkLink('Sure Hands')} lets them re-roll a failed standard pick-up.</p>`:''}</div>
     <div class="trres"><p class="trbig">Secure the Ball (3rd Season): ${R.secOk?`<span class="trgood">Legal — ${trRoll(R.secRoll,false)}</span>`:`<span class="trbad">Not allowed</span>`}</p>
-      ${R.secOk?`<p class="small">No standing opponent is within 2 squares of the ball (green zone). Roll D6: <b>${R.secRoll.roll}+</b>${trS.rain?' (Pouring Rain −1 applies!)':''} — ignores AG and TZ, ends activation immediately. (${trSkLink('Sure Hands')} cannot re-roll Secure the Ball; Big Guys &amp; Unsteady can't declare it.)</p>`
+      ${R.secOk?`<p class="small">No standing opponent is within 2 squares of the ball (green zone). Roll D6: <b>${R.secRoll.roll}+</b>${trS.rain?(R.big?` (${trSkLink('Big Hand')} ignores Pouring Rain −1!)`:' (Pouring Rain −1 applies!)'):''} — ignores AG and TZ, ends activation immediately. (${trSkLink('Sure Hands')} cannot re-roll Secure the Ball; Big Guys &amp; Unsteady can't declare it.)</p>`
       :`<p class="small">Blocked by ${R.near2.map(o=>esc(trName(o))).join(', ')} standing within <b>2 squares</b> of the ball (highlighted in red). Drag them outside the 2-square zone to make Secure the Ball legal!</p>`}</div>`;
   }
   return '';

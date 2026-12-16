@@ -279,10 +279,10 @@ with sync_playwright() as pw:
 
     go(page, 'list-l_cu')
     fan_row = page.inner_text('.lpick:has([data-act=lStaff][data-k=fans])')
-    assert '(10k)' in fan_row and '0–5' in fan_row, f'CUSTOM Extra Dedicated Fans should be 10k / 0–5: {fan_row}'
-    for _ in range(5):
+    assert '(5k)' in fan_row and '0–2' in fan_row, f'CUSTOM Extra Dedicated Fans should be 5k / 0–2: {fan_row}'
+    for _ in range(2):
         page.click('[data-act=lStaff][data-k=fans][data-d="1"]'); page.wait_for_timeout(60)
-    assert page.is_disabled('[data-act=lStaff][data-k=fans][data-d="1"]'), 'CUSTOM Dedicated Fans should cap at 5'
+    assert page.is_disabled('[data-act=lStaff][data-k=fans][data-d="1"]'), 'CUSTOM Dedicated Fans should cap at 2'
 
     # 5. Clickable Star Player ★ Special Rule popover (#skPop) + #teamblock-t1 modified stats, MNG toggle & Quick ref
     go(page, 'block-l_wc')

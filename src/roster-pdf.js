@@ -537,6 +537,7 @@
     for (const fl of row.flags || []) {
       if (runs.length) runs.push({ t: '  ', font: 'F1', color: C.inkSoft });
       if (fl.k === 'mng') runs.push({ t: fl.t, font: 'F2', color: C.badInk });
+      else if (fl.k === 'cap') runs.push({ t: fl.t, font: 'F2', color: C.goldDark });
       else runs.push({ t: fl.t, font: 'F2', color: C.niInk });
     }
     if (!runs.length) runs.push({ t: '—', font: 'F1', color: C.mute });

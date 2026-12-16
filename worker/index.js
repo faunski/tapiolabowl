@@ -50,7 +50,7 @@ export async function calendar(url) {   // the calendar for a /calendar/… addr
   const team = m[1] === 'league' ? null : m[1];
   if (team && !names.has(team)) return { status: 404, body: 'There is no such team.' };
   const ms = matches.filter(x => !x.archived && x.kind !== 'lists' && x.home && x.away && (!team || x.home === team || x.away === team))
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.time || '').localeCompare(String(b.time || '')) || String(a.id || '').localeCompare(String(b.id || '')));
   return {
     status: 200, file: (team ? names.get(team) : name).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'matches',
     body: icsCalendar({ name: team ? `${names.get(team)} · ${name}` : name, matches: ms, teamName: id => names.get(id) || 'Deleted team', base: url.origin }),

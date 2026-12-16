@@ -168,23 +168,23 @@ with sync_playwright() as p:
     assert '1,050k / 1,000k' in page.inner_text('.ckl') and 'to fix' in page.inner_text('.ckl'), page.inner_text('.ckl')
 
     # ---------- 6b. Admin-only pre-start over-budget alert (TV + treasury + extra dedicated fans > starting treasury)
-    # Exact 1000k team (900k TV + 70k treasury + 3 extra DF [fans=4 -> 30k] = 1000k): NO admin alert
-    put(page, 'teams/auditok', {'name': 'Exact Budget', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'rerolls': 2, 'fans': 4, 'ownerId': 'u2'})
+    # Exact 1000k team (650k TV + 340k treasury + 2 extra DF [fans=3 -> 10k at BB2025 5k each] = 1000k): NO admin alert
+    put(page, 'teams/auditok', {'name': 'Exact Budget', 'raceKey': 'human', 'race': 'Human', 'rerollCost': 50, 'rerolls': 2, 'fans': 3, 'ownerId': 'u2'})
     put(page, 'ledger/aok', {'teamId': 'auditok', 'amount': 70, 'note': 'Remaining', 'date': '2026-12-01', 'at': 1})
     for i in range(11):
         cost_i = 85 if i < 4 else (75 if i < 8 else (80 if i == 8 else 90))
         put(page, f'players/ao{i}', {'teamId': 'auditok', 'num': i + 1, 'name': f'Ok{i+1}', 'pos': 'Human Lineman', 'posKey': 'Human Lineman', 'ma': 6, 'st': 3, 'ag': 3, 'pa': 4, 'av': 9, 'cost': 50, 'skills': '', 'pri': 'G', 'sec': 'ASD', 'status': 'active', 'paid': 50, 'adv': []})
-    # 11 * 50 = 550k players + 2 * 50 = 100k RR = 650k TV; set treasury = 320k + 30k extra DF = 1000k exact!
-    put(page, 'ledger/aok', {'teamId': 'auditok', 'amount': 320, 'note': 'Remaining', 'date': '2026-12-01', 'at': 1})
+    # 11 * 50 = 550k players + 2 * 50 = 100k RR = 650k TV; set treasury = 340k + 10k extra DF = 1000k exact!
+    put(page, 'ledger/aok', {'teamId': 'auditok', 'amount': 340, 'note': 'Remaining', 'date': '2026-12-01', 'at': 1})
     go(page, 'team-auditok'); page.wait_for_timeout(200)
     assert page.locator('.ckl-alert').count() == 0, page.inner_text('.ckl')
-    # Now bump fans from 4 -> 6 (+20k extra DF -> 650 TV + 320 treasury + 50 extra DF = 1,020k, +20k over!):
+    # Now bump fans from 3 -> 7 (+20k extra DF -> 650 TV + 340 treasury + 30 extra DF = 1,020k, +20k over!):
     # Admin MUST see the alert (checklist auto-opened) AND see it in Start the league; coach must NOT see it!
-    put(page, 'teams/auditok', {**store(page, 'teams')['auditok'], 'fans': 6})
+    put(page, 'teams/auditok', {**store(page, 'teams')['auditok'], 'fans': 7})
     go(page, 'team-auditok'); page.wait_for_timeout(200)
     assert page.locator('.ckl-alert').count() == 1 and page.locator('.ckl').evaluate('e=>e.open') is True
     al_txt = page.locator('.ckl-alert').inner_text()
-    assert 'Admin alert' in al_txt and '650k' in al_txt and '320k' in al_txt and '50k' in al_txt and '1,020k' in al_txt and '20k' in al_txt, al_txt
+    assert 'Admin alert' in al_txt and '650k' in al_txt and '340k' in al_txt and '30k' in al_txt and '1,020k' in al_txt and '20k' in al_txt, al_txt
     go(page, 'league'); page.click('[data-act=startLeague]'); page.wait_for_timeout(150)
     assert 'Over starting budget by +20k' in page.inner_text('#dlgForm'), page.inner_text('#dlgForm')
     page.click('#dlgForm [data-close]')

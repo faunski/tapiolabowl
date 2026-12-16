@@ -279,7 +279,7 @@ function vMatch(id){
   ${(()=>{const st=newsList().filter(n=>n.mid===m.id);return st.length||(played&&isCoach())?`<section class="sec"><div class="row between" style="margin-bottom:10px"><h3>Match story</h3>${played&&isCoach()?`<button class="btn sm" data-act="newsWrite" data-mid="${esc(m.id)}">${ICO.edit}${st.length?'Add another story':'Add a story or pictures'}</button>`:''}</div>${st.length?`<div class="nlist">${st.map(n=>newsCard(n,true)).join('')}</div>`:'<p class="small mute">No match report yet.</p>'}</section>`:''})()}`;
 }
 const SCOUT_THREATS=[
-  ['Claw','hot'],['Mighty Blow','hot'],['Dirty Player','hot'],['Frenzy','hot'],
+  ['Claws','hot'],['Mighty Blow','hot'],['Dirty Player','hot'],['Frenzy','hot'],
   ['Guard','key'],['Block','key'],['Dodge','key'],['Tackle','key'],['Strip Ball','key'],
   ['Wrestle',''],['Sure Hands',''],['Sneaky Git',''],['Sidestep',''],['Stand Firm',''],['Leader',''],['Regeneration','']
 ];
@@ -292,7 +292,7 @@ function scoutTeam(tid,onlyAvail=false){
     const s=pStats(p);ma+=s.ma;st+=s.st;av+=s.av;if(s.ag>0&&s.ag<7){ag+=s.ag;nAg++}
     const sks=new Set(pSkills(p).map(x=>x.replace(/\s*\([^)]*\)\s*$/,'').trim()));
     for(const [nm] of SCOUT_THREATS){
-      for(const sk of sks){if(sk.toLowerCase()===nm.toLowerCase()){if(!bySk.has(nm))bySk.set(nm,[]);bySk.get(nm).push(p);break}}
+      for(const sk of sks){if(sk.toLowerCase()===nm.toLowerCase()||(nm==='Claws'&&sk.toLowerCase()==='claw')){if(!bySk.has(nm))bySk.set(nm,[]);bySk.get(nm).push(p);break}}
     }
   }
   const n=list.length,avgMa=ma/n,avgSt=st/n,avgAg=nAg?ag/nAg:4,avgAv=av/n;
@@ -718,11 +718,11 @@ const statBetter=(s,k)=>k==='pa'?(s.base.pa==null?s.pa!=null:s.pa!=null&&s.pa<s.
 function captainBar(t,act){
   if(!t||!hasCaptainRule(t.raceKey))return '';
   const elig=(act||[]).filter(p=>canBeCaptain(t,p));
-  const curId=teamCaptainId(t),curP=curId?P(curId):null,ed=canTeam(t.id);
-  if(ed){
+  const curId=teamCaptainId(t),curP=curId?P(curId):null,ed=canTeam(t.id),canPick=ed&&(!started()||adminUI()||!curP);
+  if(canPick){
     return `<div class="capbar" role="region" aria-label="Team Captain"><span class="capbar-lbl"><span class="pill gold cap-pill">★ Team Captain</span><span class="tiny mute">Free <a class="skl" href="#skill-pro">Pro</a> · excludes Big Guys</span></span>${elig.length?`<select class="capbar-sel" data-cap-team="${esc(t.id)}" aria-label="Choose Team Captain"><option value="">None (pick captain)</option>${elig.map(p=>`<option value="${esc(p.id)}"${p.id===curId?' selected':''}>#${esc(p.num??'')} ${esc(p.name||'Unnamed')} — ${esc(p.pos||'')}</option>`).join('')}</select>`:'<span class="tiny mute">Hire a non-Big Guy player to appoint a captain.</span>'}</div>`;
   }
-  return curP?`<div class="capbar" role="region" aria-label="Team Captain"><span class="capbar-lbl"><span class="pill gold cap-pill">★ Team Captain</span><a class="plink" href="#player-${esc(curP.id)}"><b>#${esc(curP.num??'')} ${esc(curP.name||'Unnamed')}</b></a><span class="tiny mute">(${esc(curP.pos||'')} · free <a class="skl" href="#skill-pro">Pro</a>)</span></span></div>`:'';
+  return curP?`<div class="capbar" role="region" aria-label="Team Captain"><span class="capbar-lbl"><span class="pill gold cap-pill">★ Team Captain</span><a class="plink" href="#player-${esc(curP.id)}"><b>#${esc(curP.num??'')} ${esc(curP.name||'Unnamed')}</b></a><span class="tiny mute">(${esc(curP.pos||'')} · free <a class="skl" href="#skill-pro">Pro</a>${ed&&started()?' · locked for season':''})</span></span></div>`:'';
 }
 function rosterTable(list,tid,drag){
   const c=cfg();drag=!!drag&&canTeam(tid)&&list.length>1;
@@ -1146,15 +1146,16 @@ function vTeam(id,tab='team'){
   }
   const gal=pics.length?`<section class="sec card sheet tgal-card"><div class="row between"><h3>${hico('camera',`Team gallery <span class="mute small" style="font-weight:600">${pics.length}</span>`)}</h3>${canTeam(id)?`<button class="btn sm" data-act="teamPhotos" data-id="${esc(id)}">Manage photos</button>`:''}</div><div class="tgal">${pics.map(pid=>`<button type="button" class="tgal-it" data-act="picView" data-id="${esc(pid)}" aria-label="Show team photo larger">${picImg(pid,'')}${pid===bpic?'<span class="tgal-b">Banner</span>':''}</button>`).join('')}</div></section>`:'';
   const tvOpen=tvBreakOpen.has('team:'+id);
-  const tvTile=`<button type="button" class="tile tv-btn${tvOpen?' open':''}" data-act="tvToggle" data-id="team:${esc(id)}" aria-expanded="${tvOpen}" aria-controls="tvbd-${esc(id)}"><span class="tico" data-ico="scales">${ICO.scales}</span><div class="v">${fmtK($m.ctv)}<span class="tv-caret" aria-hidden="true">${tvOpen?'▴':'▾'}</span></div><div class="k">Current team value</div></button>`;
+  const tvTile=`<button type="button" class="tile tv-btn${tvOpen?' open':''}" data-act="tvToggle" data-id="team:${esc(id)}" aria-expanded="${tvOpen}" aria-controls="tvbd-${esc(id)}"><span class="tico" data-ico="scales">${ICO.scales}</span><div class="v">${fmtK($m.ctv)}</div><div class="k">Current team value</div></button>`;
   const tvRows=[
     ['Players (base)',fmtK($m.playersBase)],
     ...($m.playersAdv?[['Advancements','+'+fmtK($m.playersAdv)]]:[]),
     ['Re-rolls'+`${int0(t.rerolls)?` (×${int0(t.rerolls)})`:''}`,fmtK($m.rerolls)],
     ['Sideline staff',fmtK($m.sideline)],
+    ...($m.lowCostVal?[[`Low Cost Linemen (${$m.lowCostCount})`,'−'+fmtK($m.lowCostVal),'neg']]:[]),
     ...($m.mngVal?[[`Misses next game (${$m.mngCount})`,'−'+fmtK($m.mngVal),'neg']]:[]),
     ['Current team value (CTV)',fmtK($m.ctv),'tot'],
-    ...($m.mngVal?[['Full team value (TV)',fmtK($m.tv),'sub']]:[]),
+    ...(($m.mngVal||$m.lowCostVal)?[['Full team value (TV)',fmtK($m.tv),'sub']]:[]),
     ...($m.indVal?[['Next-game inducements (not in CTV)',fmtK($m.indVal),'sub']]:[]),
   ];
   const tvBreak=tvOpen?`<div class="tvbd card" id="tvbd-${esc(id)}" role="region" aria-label="Team value breakdown"><div class="tvbd-grid">${tvRows.map(([k,v,cls])=>`<span class="tvbd-k${cls?' '+cls:''}">${esc(k)}</span><span class="tvbd-v${cls?' '+cls:''}">${esc(v)}</span>`).join('')}</div></div>`:'';
@@ -1170,7 +1171,10 @@ const paidFor=p=>p.paid!=null?num(p.paid):num(p.cost);
 const pUsed=id=>[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
 const fireBusy=new Set();
 async function firePlayer(id){
-  const p=P(id);if(!p||!pActive(p)||fireBusy.has(id))return;const pre0=!started(),back0=pre0?paidFor(p):0,used0=pUsed(id),nm=p.name||'this player';
+  const p=P(id);if(!p||!pActive(p)||fireBusy.has(id))return;
+  const pre0=!started(),back0=pre0?paidFor(p):0,used0=pUsed(id),nm=p.name||'this player';
+  if(!pre0&&!isAdm()&&isTeamCaptain(p)&&!pst(id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
+    return toast(`${nm} is the Team Captain and can only be fired during the season if they suffer a Lasting Injury.`);
   const txt=pre0?`Fire ${nm}? The league hasn't started yet, so ${back0?'the hire price of '+fmtK(back0)+' goes back to the treasury':'nothing was paid, so nothing goes back'}${used0?' and the player is marked Released.':' and the player is taken off the roster.'}`
     :`Fire ${nm}? The league has started, so no money comes back. The player is marked Released and stays in the records.`;
   const ok=await confirmDlg('Fire '+nm,txt,'Fire');closeDlg();if(!ok)return;
@@ -1180,12 +1184,14 @@ async function firePlayer(id){
     const pre=!started(),back=pre?paidFor(cur):0,used=pUsed(id);
     if(back)await waitPreFlush(cur.teamId);
     const cur2=P(id);if(!cur2||!pActive(cur2))return;
-    const prev=snap(cur2),prevT=back?snap(T(cur2.teamId)):null;
+    const tm=T(cur2.teamId),wasCap=tm?.captainId===id;
+    const prev=snap(cur2),prevT=(back||wasCap)?snap(tm):null;
     if(pre&&!used){await del('players',id);S.data.players.delete(id);ver++}
     else{const po={...strip(cur2),status:'released',...(back?{refunded:back}:{}),updatedAt:Date.now()};await put('players',id,po);S.data.players.set(id,{...po,id});ver++}
+    if(wasCap&&tm){const to={...strip(T(cur2.teamId)),captainId:'',updatedAt:Date.now()};await put('teams',cur2.teamId,to);S.data.teams.set(cur2.teamId,{...to,id:cur2.teamId});ver++}
     if(back)await recordPreBuf(cur2.teamId,{kind:'pl',pid:id,amt:back,name:nm,pos:cur2.pos||''});
     const what=`${tname(cur2.teamId)}: fired ${nm}${back?' ('+fmtK(back)+' back)':''}`;logEv(what,'#team-'+cur2.teamId);
-    location.hash='#team-'+cur2.teamId;undoToast(`${nm} fired.${back?' '+fmtK(back)+' back in the treasury.':''}`,[['players',id,prev],...(back&&prevT?[['teams',cur2.teamId,prevT]]:[])],what,back?cur2.teamId:null);
+    location.hash='#team-'+cur2.teamId;undoToast(`${nm} fired.${back?' '+fmtK(back)+' back in the treasury.':''}`,[['players',id,prev],...((back||wasCap)&&prevT?[['teams',cur2.teamId,prevT]]:[])],what,back?cur2.teamId:null);
   }catch(e){fail(e)}finally{fireBusy.delete(id)}
 }
 function careerForm(id){

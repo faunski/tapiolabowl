@@ -60,15 +60,15 @@ with sync_playwright() as p:
     tid = [k for k, v in store(page, 'teams').items() if v['name'] == 'Grots'][0]; t = store(page, 'teams')[tid]
     assert t['rerollCost'] == 60 and t['fans'] == 1 and t['rerolls'] == 0 and t['ownerId'] == 'u2', t
     assert treasury(page, tid) == 1000, treasury(page, tid)
-    for i in range(5):   # extra fans on the team page instead: 10k each while building
+    for i in range(2):   # extra fans on the team page instead: 5k each while building (up to 3 total)
         page.click('[data-act=staff][data-k=fans][data-d="1"]'); page.wait_for_timeout(200)
         if page.locator('#dlg[open]').count(): submit(page); page.wait_for_timeout(200)
-    assert store(page, 'teams')[tid]['fans'] == 6 and treasury(page, tid) == 1000 - 50, (store(page, 'teams')[tid], treasury(page, tid))
+    assert store(page, 'teams')[tid]['fans'] == 3 and treasury(page, tid) == 1000 - 10, (store(page, 'teams')[tid], treasury(page, tid))
 
-    # ---------- fans while building: 10k each, refundable; max 6
+    # ---------- fans while building: 5k each, refundable; max 3
     assert page.locator('[data-act=staff][data-k=fans][data-d="1"]').is_disabled()   # at the most you can buy, "+" is greyed out
     page.click('[data-act=staff][data-k=fans][data-d="-1"]'); page.wait_for_timeout(250)
-    assert not dlg(page) and store(page, 'teams')[tid]['fans'] == 5 and treasury(page, tid) == 1000 - 40
+    assert not dlg(page) and store(page, 'teams')[tid]['fans'] == 2 and treasury(page, tid) == 1000 - 5
 
     # ---------- hiring: roster profile only, limits are hard for coaches
     page.click('#app [data-act=addPlayer]'); page.wait_for_timeout(150)
@@ -109,13 +109,13 @@ with sync_playwright() as p:
     fill(page, {'skill': 'Guard'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
     a = store(page, 'players')[pid]['adv'][0]; assert a['vt'] == 'pe' and a['spp'] == 6 and a['value'] == 30, a   # Guard is elite
     for _ in range(2):
-        page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '1', 'vt': 'ma'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
-    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '1'}); page.wait_for_timeout(50)
+        page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '3', 'vt': 'ma'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '3'}); page.wait_for_timeout(50)
     assert page.locator('#dlgForm [name=vt] option[value=ma]').evaluate('e=>e.disabled') and "MA can't go any higher" in page.inner_text('#rcWhat'), page.inner_text('#rcWhat')
     fill(page, {'vt': 'av'}); submit(page); page.wait_for_timeout(300); assert not dlg(page), page.inner_text('#dmsg')
-    st = store(page, 'players')[pid]; assert [a.get('roll') for a in st['adv'][1:]] == [1, 1, 1], st['adv']
-    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '9'}); page.wait_for_timeout(50)
-    assert page.locator('#dlgForm [name=vt] option[value=av]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled')   # AV maxed at 11+, ST not on a 9
+    st = store(page, 'players')[pid]; assert [a.get('roll') for a in st['adv'][1:]] == [3, 3, 3], st['adv']
+    page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'rc', 'rcRoll': '2'}); page.wait_for_timeout(50)
+    assert page.locator('#dlgForm [name=vt] option[value=av]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled')   # AV maxed at 11+, ST not on a 2
     page.click('#dlgForm [data-close]')
     put(page, 'players/' + pid, {**store(page, 'players')[pid], 'ev': []}); go(page, 'player-' + pid)
     page.click('[data-act=addAdv]'); page.wait_for_timeout(150); fill(page, {'track': 'cs', 'skill': 'Block'}); submit(page); page.wait_for_timeout(200)

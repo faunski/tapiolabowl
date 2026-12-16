@@ -438,7 +438,7 @@ with sync_playwright() as p:
     go(p2, 'player-p4')
     p2.click('[data-act=addAdv]'); p2.wait_for_timeout(150)
     p2.select_option('#dlgForm [name=track]', 'rc'); p2.wait_for_timeout(120)
-    p2.select_option('#dlgForm [name=rcRoll]', '10'); p2.wait_for_timeout(120)
+    p2.select_option('#dlgForm [name=rcRoll]', '2'); p2.wait_for_timeout(120)
     pa_dis = p2.eval_on_selector('#dlgForm [name=vt] option[value="pa"]', 'o => o.disabled')
     assert pa_dis is True, 'PA – player should have PA stat improvement disabled!'
     close_dlg(p2)

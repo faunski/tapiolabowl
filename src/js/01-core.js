@@ -147,7 +147,7 @@ function loadMod(k){
 const DEF={name:'Blood Bowl League',season:'Season 1',ptsW:3,ptsD:1,ptsL:0,ptsConc:0,bTd:0,bTdN:3,bCas:0,bCasN:3,bClose:0,tb:['tdd','casd','tdf','none'],rosterMax:16,startTr:1000,
   spp:{td:3,cas:2,cp:1,int:2,ttm:1,land:1,mvp:4,bruteTd:2,bruteCas:3},
   adv:{rp:[3,4,6,8,10,15],cp:[6,8,12,16,20,30],cs:[10,12,16,20,24,34],rc:[14,16,20,24,28,38]},
-  val:{p:20,pe:30,s:40,se:50,ma:20,st:80,ag:40,pa:20,av:10},
+  val:{p:20,pe:30,s:40,se:50,ma:20,st:60,ag:30,pa:20,av:10},
   staff:{apo:50,asst:10,cheer:10},notice:'',rules:''};
 const TBK={tdd:{n:'Touchdown difference',f:x=>x.tf-x.ta},casd:{n:'Casualty difference',f:x=>x.cf-x.ca},tdf:{n:'Touchdowns scored',f:x=>x.tf},casf:{n:'Casualties caused',f:x=>x.cf},tda:{n:'Fewest touchdowns conceded',f:x=>-x.ta},wins:{n:'Most wins',f:x=>x.w},h2h:{n:'Head-to-head points',f:x=>x.h2h}};
 const PRESETS={bb25:{n:'Third Season league: win 3, draw 1, loss 0',ptsW:3,ptsD:1,ptsL:0,ptsConc:0},t520:{n:'Tournament: win 5, draw 2, loss 0',ptsW:5,ptsD:2,ptsL:0,ptsConc:0},t210:{n:'Classic: win 2, draw 1, loss 0',ptsW:2,ptsD:1,ptsL:0,ptsConc:0}};
@@ -157,15 +157,15 @@ const STAT_VT=new Set(['ma','st','ag','pa','av']);
 /* Characteristic limits (Blood Bowl Second/Third Season): best MA 9, ST 8, AG 1+, PA 1+, AV 11+; worst MA 1, ST 1, AG 6+, PA 6+, AV 3+.
    A characteristic can be improved at most twice. */
 const LIM={ma:[1,9],st:[1,8],ag:[1,6],pa:[1,6],av:[3,11]};
-/* Random characteristic table (Blood Bowl 3): roll a D16; on any result a secondary skill can be taken instead. */
-const RC_ROLL=r=>r>=16?['ma','st','ag','pa','av']:r===15?['st','ag']:r===14?['ag','pa']:r>=8?['ma','pa','av']:r>=1?['ma','av']:[];
-const RC_TXT=r=>{const a=RC_ROLL(r).map(k=>k.toUpperCase());return r>=16?'improve any characteristic':`improve ${a.slice(0,-1).join(', ')}${a.length>1?' or ':''}${a[a.length-1]}`};
+/* Random characteristic table (Third Season, D8): on any result a primary or secondary skill can be taken instead. */
+const RC_ROLL=r=>r>=8?['ma','st','ag','pa','av']:r===7?['ag','st']:r===6?['ag','ma']:r===5?['ma','pa']:r>=3?['av','ma','pa']:r===2?['av','pa']:r===1?['av']:[];
+const RC_TXT=r=>{const a=RC_ROLL(r).map(k=>k.toUpperCase());return r>=8?'improve any characteristic':`improve ${a.slice(0,-1).join(', ')}${a.length>1?' or ':''}${a[a.length-1]}`};
 const clampStat=(k,v)=>Math.min(LIM[k][1],Math.max(LIM[k][0],int0(v)||LIM[k][0]));
 const INJ={bh:'Badly Hurt',sh:'Seriously Hurt (MNG)',si:'Serious Injury (NI + MNG)','li-av':'Lasting Injury: −1 AV','li-ma':'Lasting Injury: −1 MA','li-pa':'Lasting Injury: −1 PA','li-ag':'Lasting Injury: −1 AG','li-st':'Lasting Injury: −1 ST',dead:'Dead'};
 /* Casualty table (D16): Third Season: 1-8 Badly Hurt, 9-10 Seriously Hurt, 11-12 Serious Injury, 13-14 Lasting Injury (D6), 15-16 Dead.
-   Lasting Injury (D6): 1-2 Head Injury −1 AV, 3 Smashed Knee −1 MA, 4 Broken Arm −1 PA, 5 Neck Injury −1 AG, 6 Dislocated Shoulder −1 ST. */
+   Lasting Injury (D6): 1-2 Head Injury −1 AV, 3 Smashed Knee −1 MA, 4 Broken Arm −1 PA, 5 Dislocated Hip −1 AG, 6 Broken Shoulder −1 ST. */
 const CAS_ROLL=r=>r<=8?'bh':r<=10?'sh':r<=12?'si':r<=14?'li':'dead';
-const LI_ROLL=r=>r<=2?['li-av','Head Injury']:r===3?['li-ma','Smashed Knee']:r===4?['li-pa','Broken Arm']:r===5?['li-ag','Neck Injury']:['li-st','Dislocated Shoulder'];
+const LI_ROLL=r=>r<=2?['li-av','Head Injury']:r===3?['li-ma','Smashed Knee']:r===4?['li-pa','Broken Arm']:r===5?['li-ag','Dislocated Hip']:['li-st','Broken Shoulder'];
 const MNG_KINDS=new Set(['sh','si','li-av','li-ma','li-pa','li-ag','li-st']);
 const STATKEYS=['td','cas','cp','int','ttm','land','mvp'];
 const STATLBL={td:'TD',cas:'CAS',cp:'CP',int:'INT',ttm:'TTM',land:'Landed',mvp:'MVP'};
@@ -196,9 +196,7 @@ const lg=()=>S.data.league.get('main')||{};
 const started=()=>lg().started===true;   // league officially started: teams locked in
 const sppOf=(c,k,brute)=>k==='td'?(brute?c.spp.bruteTd:c.spp.td):k==='cas'?(brute?c.spp.bruteCas:c.spp.cas):num(c.spp[k]);
 const EVN={td:'Touchdown',cas:'Casualty caused',cp:'Completed pass',int:'Interception',ttm:'Team-mate throw',land:'Safe landing',mvp:'MVP award'};
-function cfg(){const l=lg(),o={...DEF,...l};for(const k of ['spp','adv','val','staff'])o[k]={...DEF[k],...(l[k]||{})};
-  if(num(o.val.st)===60&&num(o.val.ag)===30){o.val={...o.val,st:80,ag:40}}   // the site's old defaults; Blood Bowl 3 values ST +80k, AG +40k
-  return o}
+function cfg(){const l=lg(),o={...DEF,...l};for(const k of ['spp','adv','val','staff'])o[k]={...DEF[k],...(l[k]||{})};return o}
 const T=id=>S.data.teams.get(id);
 const P=id=>S.data.players.get(id);
 const tname=id=>T(id)?.name||'Deleted team';
@@ -391,6 +389,7 @@ function standingsAt(m){
 const pst=id=>derive().ps[id]||{gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false};
 function pDead(p){return pst(p.id).dead||p.status==='dead'}
 function pActive(p){return !pDead(p)&&(p.status||'active')==='active'}
+function pTakesSlot(p){return pActive(p)||(!pDead(p)&&p.status==='retired')}
 function pValue(p){return num(p.cost)+(p.adv||[]).reduce((s,a)=>s+num(a.value),0)}
 function pSppFree(p){return pst(p.id).spp+num(p.sppAdj)-(p.adv||[]).reduce((s,a)=>s+num(a.spp),0)}
 function pStats(p){
@@ -402,7 +401,7 @@ function pStats(p){
 }
 const hasCaptainRule=rk=>hasRule(TEAMS[rk],'Team Captain');
 const isBigGuyPos=(rk,pos)=>!!TEAMS[rk]?.p.find(q=>q.n===pos)?.bg;
-const canBeCaptain=(t,p)=>!!t&&hasCaptainRule(t.raceKey)&&!!p&&pActive(p)&&!p.journeyman&&!isBigGuyPos(t.raceKey,p.pos);
+const canBeCaptain=(t,p)=>!!t&&hasCaptainRule(t.raceKey)&&!!p&&pActive(p)&&!p.journeyman&&!isBigGuyPos(t.raceKey,p.posKey||p.pos);
 const teamCaptainId=t=>t&&t.captainId&&canBeCaptain(t,P(t.captainId))?t.captainId:'';
 const isTeamCaptain=p=>!!p&&teamCaptainId(T(p.teamId))===p.id;
 function pSkills(p){const s=(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean);for(const a of p.adv||[])if(!STAT_VT.has(a.vt)&&a.skill)s.push(a.skill.trim());if(isTeamCaptain(p)&&!s.some(x=>normSk(x)==='pro'))s.push('Pro');return s}
@@ -573,15 +572,17 @@ async function recordPreBuf(tid,op){
   schedule();return buf;
 }
 function teamMoney(t){
-  const d=derive(),c=d.c,act=roster(t.id).filter(pActive);
+  const d=derive(),c=d.c,act=roster(t.id).filter(pActive),RT=TEAMS[t.raceKey],lowCost=hasRule(RT,'Low Cost Linemen');
+  const isLowLm=p=>lowCost&&!!RT?.p.find(q=>q.n===(p.posKey||p.pos)&&q.max>=12);
   const rerolls=int0(t.rerolls)*num(t.rerollCost);
   const sideline=int0(t.assistants)*c.staff.asst+int0(t.cheerleaders)*c.staff.cheer+(t.apothecary?c.staff.apo:0);
   const staff=rerolls+sideline;
   const playersBase=act.reduce((s,p)=>s+num(p.cost),0),pv=act.reduce((s,p)=>s+pValue(p),0),playersAdv=pv-playersBase;
   const mngPs=act.filter(p=>pst(p.id).mng),mngV=mngPs.reduce((s,p)=>s+pValue(p),0);
+  const lowPs=lowCost?act.filter(p=>!pst(p.id).mng&&isLowLm(p)):[],lowCostVal=lowPs.reduce((s,p)=>s+num(p.cost),0);
   const indVal=(t.inducements||[]).reduce((s,x)=>s+num(x.cost)*Math.max(1,int0(x.qty)||1),0);
-  return {tv:pv+staff,ctv:pv-mngV+staff,treasury:(d.ledgerSum[t.id]||0)+teamWin(t,d)+preBufAmt(t),count:act.length,staff,
-    players:pv,playersBase,playersAdv,mngVal:mngV,mngCount:mngPs.length,rerolls,sideline,indVal};
+  return {tv:pv+staff,ctv:pv-mngV-lowCostVal+staff,treasury:(d.ledgerSum[t.id]||0)+teamWin(t,d)+preBufAmt(t),count:act.length,staff,
+    players:pv,playersBase,playersAdv,mngVal:mngV,mngCount:mngPs.length,lowCostVal,lowCostCount:lowPs.length,rerolls,sideline,indVal};
 }
 function captureMatchSnap(mObj){
   const ht=T(mObj.home),at=T(mObj.away);if(!ht||!at)return null;

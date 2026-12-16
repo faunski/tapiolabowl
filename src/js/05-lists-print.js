@@ -90,19 +90,23 @@ function checkList(L){
   if(stars.length){
     if(stars.some(s=>!s.name||!(num(s.cost)>0)))o.err.push('Give every Star Player a name and a cost.');
     if(starSlotsUsed>2)o.err.push(`At most 2 Star Players may be hired (${starSlotsUsed} slots used).`);
-    const seenStars=new Set(),favNeeds=new Set();
-    let hasSWStar=false;
+    const seenStars=new Set(),favNeeds=new Set(),tLgs=(t.leagues||'').split(', ').filter(Boolean);
+    let lgOk=tLgs.slice(),hasSWStar=false;
     for(const s of stars){
       const sp=starInfo(s.name),k=starKey(s.name);
       if(k){if(seenStars.has(k))o.err.push(`${s.name} can only be hired once.`);seenStars.add(k)}
       if(sp){
         const pf=starPlaysFor(sp,t);
         if(!pf.ok)o.err.push(`${sp.n} doesn't play for ${t.n} teams.`);
-        else if(pf.needFav)favNeeds.add(pf.needFav);
+        else{
+          if(pf.needFav)favNeeds.add(pf.needFav);
+          if(tLgs.length>1)lgOk=lgOk.filter(l=>starTeamLeagues(sp,t).includes(l));
+        }
         if(starHasSW(sp))hasSWStar=true;
       }
     }
     if(favNeeds.size>1)o.err.push(`Can't combine ${[...favNeeds].join(' and ')} Star Players on the same team.`);
+    if(tLgs.length>1&&seenStars.size>1&&!lgOk.length)o.err.push(`Can't combine Star Players from different leagues on a ${t.n} team (choose one of ${tLgs.join(' or ')}).`);
     if(isEB){
       if(tier.n<5)o.err.push(`Tier ${tier.n} teams can't take Star Players in EuroBowl 2026.`);
       else{const kindOfStar=s=>{const k=starEbKind(s.name);return k==='leg'||k==='vet'?k:(s.kind==='leg'?'leg':'vet')};
@@ -202,7 +206,7 @@ function vList(id){
   const indRows=r.R.ind.map(k=>{const d=IND[k],okT=!d.ok||d.ok(t),mx=indMax(d,t),cost=d.c(t),val=int0((L.ind||{})[k]);return `<div class="lpick${val>0?' has':''}${okT?'':' off'}"><div class="lpick-lbl"><span>${esc(d.n)}<span class="lpick-sr"> (${cost}k, 0-${mx})</span></span><span class="lpick-sub">${okT?`0–${mx}`:esc(d.why)}</span></div><span class="lpick-cost" aria-hidden="true">${lpCost(val,cost)}</span><div class="lpick-ctl"><button type="button" class="btn sm" data-act="lInd" data-id="${esc(id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${esc(d.n)}"${ro||val<=0?' disabled':''}>−</button><span class="lpick-val" id="l-ind-${k}">${val}</span><button type="button" class="btn sm" data-act="lInd" data-id="${esc(id)}" data-k="${k}" data-d="1" aria-label="More ${esc(d.n)}"${ro||!okT||val>=mx||availGold<cost?' disabled':''}>+</button></div></div>`}).join('');
   const ownerOpts=()=>{const o=[['','Nobody (admins only)'],...[...S.data.members.entries()].filter(([mid])=>roleOf(mid)==='coach'||roleOf(mid)==='admin').sort((a,b)=>String(a[1].name||'').localeCompare(String(b[1].name||''))).map(([mid,m])=>[mid,m.name||'Unnamed'])];if(L.ownerId&&!o.some(([mid])=>mid===L.ownerId))o.push([L.ownerId,mName(L.ownerId)]);return o};
   const ltvOpen=tvBreakOpen.has('list:'+id);
-  const meterBtn=(used,max,unit,label,cov)=>{const c=used<=max?'':cov?'var(--gold)':'var(--red)';return `<button type="button" class="tile tv-btn${ltvOpen?' open':''}" data-act="tvToggle" data-id="list:${esc(id)}" aria-expanded="${ltvOpen}" aria-controls="tvbd-l-${esc(id)}"><div class="v"${c?` style="color:${c}"`:''}>${used}${unit}<span class="mute" style="font-size:.55em"> / ${max}${unit}</span><span class="tv-caret" aria-hidden="true">${ltvOpen?'▴':'▾'}</span></div><div class="k">${esc(label)}</div></button>`};
+  const meterBtn=(used,max,unit,label,cov)=>{const c=used<=max?'':cov?'var(--gold)':'var(--red)';return `<button type="button" class="tile tv-btn${ltvOpen?' open':''}" data-act="tvToggle" data-id="list:${esc(id)}" aria-expanded="${ltvOpen}" aria-controls="tvbd-l-${esc(id)}"><div class="v"${c?` style="color:${c}"`:''}>${used}<span class="mute" style="font-size:.55em">/${max}${unit}</span></div><div class="k">${esc(label)}</div></button>`};
   const ltvRows=[
     ['Players',r.plGold+'k'],
     ['Stars',r.starGold+'k'],
@@ -329,7 +333,7 @@ function lfxCompileFromEvents(list){
     else if(e.t==='cas'){add(s,e.pid,'cas');if(e.vpid&&e.out)injs[o].push({p:e.vpid,kind:e.out})}
     else if(e.t==='cp')add(s,e.pid,'cp');
     else if(e.t==='int')add(s,e.pid,'int');
-    else if(e.t==='ttm'){add(s,e.pid,'ttm');if(e.land)add(s,e.tpid,'land')}
+    else if(e.t==='ttm'){if(e.land&&e.superb!==false)add(s,e.pid,'ttm');if(e.land)add(s,e.tpid,'land')}
     else if((e.t==='inj'||e.t==='ccas')&&e.vpid&&e.out)injs[s].push({p:e.vpid,kind:e.out});
   }
   return {stats,injs};
@@ -823,8 +827,13 @@ function starPickerDlg(id){
   const hiredKeys=new Set(cur.map(s=>starKey(s.name)).filter(Boolean));
   const curVet=isEB&&cur.some(s=>(starEbKind(s.name)||s.kind)!=='leg');
   const curLeg=isEB&&cur.some(s=>(starEbKind(s.name)||s.kind)==='leg');
-  const curFavs=new Set();
-  for(const s of cur){const sp=starInfo(s.name);const pf=sp&&starPlaysFor(sp,t);if(pf&&pf.needFav)curFavs.add(pf.needFav)}
+  const curFavs=new Set(),tLgs=(t.leagues||'').split(', ').filter(Boolean);
+  let curLgs=tLgs.slice();
+  for(const s of cur){
+    const sp=starInfo(s.name),pf=sp&&starPlaysFor(sp,t);
+    if(pf&&pf.needFav)curFavs.add(pf.needFav);
+    if(sp&&tLgs.length>1)curLgs=curLgs.filter(l=>starTeamLeagues(sp,t).includes(l));
+  }
   const remGold=Math.max(0,r.budget-r.gold);
   const summary=isEB
     ? `Tier ${tier.n} · ${ls.legal.length} legal · Veteran +${tier.vet}k SG (up to 2) or Legend +${tier.leg}k SG (1 max) · ${remGold}k gold left${r.ff?` (+${Math.max(0,r.ff-r.ffUsed)}k FF)`:''}.`
@@ -840,6 +849,7 @@ function starPickerDlg(id){
       if(sp.kind==='leg'&&curVet)return 'Can’t mix w/ Vet';
     }
     if(sp.needFav&&curFavs.size&&!curFavs.has(sp.needFav))return `Conflicts (${[...curFavs][0].replace('Favoured of ','')})`;
+    if(tLgs.length>1&&cur.length&&!curLgs.some(l=>starTeamLeagues(sp,t).includes(l)))return 'League conflict';
     return '';
   };
   const card=sp=>{

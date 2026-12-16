@@ -66,14 +66,19 @@ with sync_playwright() as p:
     assert '135k' in page.inner_text('#indModal .ind-hud')
     page.click('#dlgForm [data-ind-add="bribes"]'); page.wait_for_timeout(200)   # 100 petty -> 35k left
     assert '35k' in page.inner_text('#indModal .ind-hud')
-    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(150)
-    assert 'only 35k petty cash' in page.inner_text('#indMsg'), page.inner_text('#indMsg')
+    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(200)     # 35k petty + 15k treasury split!
+    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(150)     # 15 + 50 > 50k underdog treasury cap
+    assert '35k treasury cap' in page.inner_text('#indMsg'), page.inner_text('#indMsg')
     page.click('#dlgForm [data-ind-src="treasury"]'); page.wait_for_timeout(80)
-    page.click('#dlgForm [data-ind-add="kegs"]'); page.wait_for_timeout(200)     # 50 from treasury
-    page.click('#dlgForm [data-ind-add="mascot"]'); page.wait_for_timeout(150)
+    page.click('#dlgForm [data-ind-add="mascot"]'); page.wait_for_timeout(200)   # +25k treasury (40k used)
+    page.click('#dlgForm [data-ind-add="tempCh"]'); page.wait_for_timeout(150)   # +5k treasury (45k used)
+    page.click('#dlgForm [data-ind-add="tempCh"]'); page.wait_for_timeout(150)   # +5k treasury (50k used)
+    page.click('#dlgForm [data-ind-add="tempCh"]'); page.wait_for_timeout(150)   # over 50k cap
     assert 'at most 50k' in page.inner_text('#indMsg'), page.inner_text('#indMsg')
     page.click('#dlgForm [data-close]'); page.wait_for_timeout(150); assert not dlg(page)
-    led = store(page, 'ledger'); assert any(e['amount'] == -50 and e['teamId'] == 'blues' for e in led.values()) and any(e['amount'] == -50 and e['teamId'] == 'reds' for e in led.values())
+    led = store(page, 'ledger')
+    assert any(e['amount'] == -50 and e['teamId'] == 'blues' for e in led.values())
+    assert sum(e['amount'] for e in led.values() if e['teamId'] == 'reds' and e['amount'] < 0) == -50
     assert not any(e['amount'] == -100 for e in led.values())  # petty cash not charged
     # fans: roll buttons
     page.click('[data-act=preRoll][data-k=d3H]'); page.wait_for_timeout(100)

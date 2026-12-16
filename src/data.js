@@ -303,13 +303,14 @@ const IND={
 const indMax=(d,t)=>d.mx&&t?d.mx(t):d.max;
 const LEAGUE_IND={
  ...IND,
+ bugman:{n:'Infamous Coaching Staff: Josef Bugman',c:()=>100,max:1},
  ett:{n:'Extra Team Training',c:()=>100,max:8},
  prayers:{n:'Prayers to Nuffle',c:()=>25,max:3},
- tempAc:{n:'Part-Time Assistant Coaches',c:()=>20,max:3},
- tempCh:{n:'Temp Agency Cheerleaders',c:()=>5,max:4},
+ tempAc:{n:'Part-Time Assistant Coaches',c:()=>20,max:5},
+ tempCh:{n:'Temp Agency Cheerleaders',c:()=>5,max:5},
  wizard:{n:'Hireling Sports-Wizard',c:()=>150,max:1}};
 /* Custom budget: no tournament pack; the coach sets the treasury (e.g. 1600k) and extra skills are paid from it at the league's advancement values. */
-const CUSTOM={id:'custom',name:'Custom budget (set your own treasury)',short:'Custom budget',ind:Object.keys(IND),dflt:1000,fanCost:10,fanMax:5};
+const CUSTOM={id:'custom',name:'Custom budget (set your own treasury)',short:'Custom budget',ind:Object.keys(IND),dflt:1000,fanCost:5,fanMax:2};
 const RULESETS={eb26:EB,wc27:WC,custom:CUSTOM};
 
 /* ---------- Blood Bowl Third Season (BB2025) Star Players ---------- */
@@ -405,6 +406,18 @@ function starPlaysFor(sp,team){
     if(favAny&&tag.startsWith('Favoured of ')&&tag!=='Favoured of Hashut')favNeed=tag;
   }
   return favNeed?{ok:true,needFav:favNeed}:{ok:false,needFav:''};
+}
+function starTeamLeagues(sp,team){
+  if(!sp||!team)return [];
+  const lg=(team.leagues||'').split(', ').filter(Boolean);
+  if(lg.length<=1)return lg;
+  const rl=(team.rules||'').split(', ').filter(Boolean),f=sp.f||[];
+  if(f.includes('Any')||(f.includes('AnyExcept:Sylvanian Spotlight')&&!lg.includes('Sylvanian Spotlight')))return lg;
+  const hit=lg.filter(l=>f.includes(l));
+  if(team.n==='Norse'&&f.includes('Favoured of Khorne')&&!hit.includes('Chaos Clash')&&lg.includes('Chaos Clash'))hit.push('Chaos Clash');
+  if(hit.length)return hit;
+  if(f.some(tag=>rl.includes(tag)||(rl.includes('Favoured of (choose)')&&tag.startsWith('Favoured of ')&&tag!=='Favoured of Hashut')))return lg;
+  return [];
 }
 function legalStars(raceKey,rulesId){
   const t=TEAMS[raceKey];
