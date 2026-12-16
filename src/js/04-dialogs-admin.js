@@ -702,7 +702,8 @@ function redraftCalcDlg(tid){
     if(inRedraft){
       if(isUns&&p.resign!=null){const cs=num(p.resign);return {val,cost:cs,fee:Math.max(0,cs-val),seas:Math.max(1,int0(p.seasons)||1)}}
       const seas=int0(p.seasons);
-      if(!seas&&!isUns){const cs=num(p.paid)||val;return {val,cost:cs,fee:Math.max(0,cs-val),seas:0}}
+      if(!isUns&&p.paid!=null){const cs=num(p.paid);return {val,cost:cs,fee:Math.max(0,cs-val),seas}}
+      if(!seas&&!isUns){return {val,cost:val,fee:0,seas:0}}
       const s=Math.max(1,seas||1),cs=val+st.fee*s;return {val,cost:cs,fee:st.fee*s,seas:s};
     }
     const seas=int0(p.seasons)+1,fee=st.fee*seas;

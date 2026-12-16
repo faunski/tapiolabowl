@@ -16,7 +16,7 @@ function lfxRosterEntries(m,s){
     const pos=rt?.p.find(z=>z.n===p.pos)||null,numVal=p.num||i+1,nm=String(p.name||'').trim(),isCap=i===capIdx;
     const pid=`#${numVal} ${nm||p.pos||'Player'}`;
     const rawSk=pos?.sk||'',skBase=isCap&&!rawSk.split(',').map(normSk).includes('pro')?(rawSk?rawSk+', Pro':'Pro'):rawSk;
-    out.push({pid,num:numVal,name:nm||p.pos||'Player',pos:p.pos||'',ma:pos?.ma??'–',st:pos?.st??'–',ag:pos?.ag??null,pa:pos?.pa??null,av:pos?.av??'–',skBase,skExtra:(p.skills||[]).filter(Boolean),star:false,captain:isCap});
+    out.push({pid,num:numVal,name:nm||p.pos||'Player',pos:p.pos||'',ma:pos?.ma??'–',st:pos?.st??'–',ag:pos?.ag??null,pa:pos?.pa??null,av:pos?.av??'–',skBase,skExtra:(p.skills||[]).filter(Boolean).map(sk=>[String(sk).trim(),pos?skAccess(pos,sk):'P']),star:false,captain:isCap});
   });
   for(const st of (L.stars||[])){
     if(!st||!st.name)continue;
@@ -42,7 +42,7 @@ function liveStatPills(st){
 }
 function lfxPlRow(p,extra=null){
   const dead=!!extra?.dead,out=!dead&&!!extra?.out,sent=!!extra?.sent,off=dead||out||sent;
-  const sk=skCell(p.skBase,(p.skExtra||[]).map(s=>[String(s).trim(),'P']));
+  const sk=skCell(p.skBase,(p.skExtra||[]).map(x=>Array.isArray(x)?x:[String(x).trim(),'P']));
   return `<div class="plr${off?' off':''}" data-pid="${esc(p.pid)}"><span class="pln">${esc(p.num)}</span><span class="plm"><b>${esc(p.name)}</b><span class="plp">${esc(p.pos)}${p.captain?' <span class="pill gold cap-pill">★ Captain</span>':''}${p.star?' <span class="pill gold">Star</span>':''}${liveStatPills(extra?.st)}${dead?' <span class="pill red">Dead</span>':out?' <span class="pill red">Injured</span>':''}${sent?' <span class="pill red">Sent off</span>':''}</span></span><span class="plst">${[['MA',p.ma],['ST',p.st],['AG',p.ag!=null?tgt(p.ag):'–'],['PA',p.pa!=null?tgt(p.pa):'–'],['AV',p.av!=='–'?p.av+'+':'–']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>${sk?`<span class="plsk">${sk}</span>`:''}</div>`;
 }
 async function patch(colName,id,obj){if(!S.db)throw {code:'unavailable'};await withRetry(()=>S.db.doc(colName+'/'+id).update(obj))}
@@ -201,7 +201,6 @@ async function hireJourneyman(pid){
   logHire(p);toast(`${p.name} is now a permanent player.`);
 }
 function journeyPositions(t){const RT=TEAMS[t?.raceKey];return RT?RT.p.filter(p=>p.max>=11):[]}
-function journeyPos(t){return journeyPositions(t)[0]||null}
 function sideInfo(m,s){
   const tid=tidOf(m,s),t=T(tid);if(!t)return null;
   const $m=teamMoney(t),act=roster(tid).filter(pActive),avail=act.filter(p=>!pst(p.id).mng);
@@ -622,7 +621,12 @@ async function undoCommittedEvent(id,ev){
   if(ev.t==='rr'||ev.t==='bribe'||ev.t==='apo'){
     const s=ev.team==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),sameHalf=(int0(ev.half)||1)===(int0(L.half)||1),cnt=Math.max(1,int0(ev.count)||1);
     const snap={...ensureTurnSnap(m)};
-    if(ev.t==='apo'){p['apo'+S_]=false;if(R.apoMax>1)p['apoN'+S_]=Math.max(0,R.apoUsedCount-1);snap['apo'+S_]=false;p.turnSnap=snap}
+    if(ev.t==='apo'){
+      const nxtA=Math.max(0,R.apoUsedCount-cnt),nxtS=Math.max(0,int0(snap['apoN'+S_])-cnt);
+      p['apo'+S_]=nxtA>=R.apoMax;if(R.apoMax>1)p['apoN'+S_]=nxtA;
+      snap['apo'+S_]=nxtS>=R.apoMax;if(R.apoMax>1)snap['apoN'+S_]=nxtS;
+      p.turnSnap=snap;
+    }
     else if(ev.t==='bribe'){p['bribe'+S_]=Math.max(0,R.bribeUsed-cnt);snap['bribe'+S_]=Math.max(0,int0(snap['bribe'+S_])-cnt);p.turnSnap=snap}
     else if(sameHalf){
       if(ev.kind==='add'){p['rr'+S_]=Math.max(0,R.rr-cnt);snap['rr'+S_]=Math.max(0,int0(snap['rr'+S_])-cnt)}
@@ -849,7 +853,7 @@ function vLive(id){
   const fRight=`<button type="button" class="btn sm fbact" data-act="lvDrawer" data-id="${esc(id)}" data-tab="roster" data-tog="1" aria-controls="lvDrawer" aria-expanded="${!!u.drawer&&u.dTab==='roster'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 18.5c.4-3 2.6-4.5 5.5-4.5s5.1 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M16.5 14c2.1.2 3.8 1.4 4.2 4.5"/></svg><span>Roster</span></button><button type="button" class="btn sm fbact" data-act="lvDrawer" data-id="${esc(id)}" data-tab="menu" data-tog="1" aria-controls="lvDrawer" aria-expanded="${!!u.drawer&&u.dTab!=='roster'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>Menu</span></button>`;
   const poss=n=>/s$/i.test(n)?n+'’':n+'’s';
   const tp=ed&&u.toPrompt?`<div class="to-prompt sec" role="alert" aria-live="assertive"><div class="to-prompt-main">${evIcon('to')}<div class="to-prompt-txt"><b>Turnover! ${u.toPrompt.nextTeam?`Turn advanced to ${esc(u.toPrompt.nextTeam)}`:`End of the ${u.toPrompt.half===2?'match':'half'}`}</b><span>${esc(u.toPrompt.why)} ended ${esc(poss(u.toPrompt.prevTeam))} turn.${u.toPrompt.nextTeam?` Now <b>${esc(u.toPrompt.nextTeam)} · Turn ${int0(u.toPrompt.nextTurn)}/8</b>.`:''}</span></div></div><button type="button" class="btn sm" data-act="toPromptOff" data-id="${esc(id)}">Got it</button></div>`:'';
-  const mtabs=ed?`<div class="lv-mtabs" role="tablist" aria-label="Team actions">${['h','a'].map(s=>{const X=mSide(m,s);return `<button type="button" class="btn" role="tab" data-act="lvTab" data-id="${esc(id)}" data-s="${s}" aria-pressed="${mSide_===s}" aria-selected="${mSide_===s}" title="${esc(X.name)}">${X.crest(18)}<span class="lv-mt-nm">${tDisp(X.name,{max:13})}</span>${L.active===s?'<span class="lv-dot" title="Active turn" aria-label="Active turn"></span>':''}</button>`}).join('')}</div>`:'';
+  const mtabs=ed?`<div class="lv-mtabs" role="tablist" aria-label="Team actions">${['h','a'].map(s=>{const X=mSide(m,s);return `<button type="button" class="btn" role="tab" data-act="lvTab" data-id="${esc(id)}" data-s="${s}" aria-pressed="${mSide_===s}" aria-selected="${mSide_===s}" title="${esc(X.name)}">${X.crest(18)}<span class="lv-mt-nm">${tDisp(X.name)}</span>${L.active===s?'<span class="lv-dot" title="Active turn" aria-label="Active turn"></span>':''}</button>`}).join('')}</div>`:'';
   const slideDir=u.slideDir||'';if(slideDir)u.slideDir='';
   const sideTitle=s=>{const X=mSide(m,s);if(!lfx)return tl(X.id,28);const inner=`${X.crest(28)}<span>${esc(X.name)}${X.race?` <span class="trace">(${esc(X.race)})</span>`:''}</span>`;return X.href?`<a class="tlink crh" href="${esc(X.href)}">${inner}</a>`:`<span class="tlink crh">${inner}</span>`};
   const mQuick=ed?`<div class="lv-mquick">${isCoach()?`<button type="button" class="btn lv-mq-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn lv-undo')}${lvClkHtml(id)}<button type="button" class="btn" data-act="lvDrawer" data-id="${esc(id)}" data-tab="feed"><span>Feed${feedN?` (${feedN})`:''}</span></button>${lfx?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div>`:'';
@@ -885,7 +889,7 @@ function vLive(id){
   }
   const wxk=liveWxKey(m.pre?.weather);
   const headSide=(s,right)=>{const X=mSide(m,s),e=X.crest(34),tag=lfx?(X.race?`<span class="trace">(${esc(X.race)})</span>`:''):raceFormTag(X.id);
-    const inner=(right?'':e)+`<span class="tnn">${tDisp(X.name,{max:24,tight:14})}${tag}</span>`+(right?e:'');
+    const inner=(right?'':e)+`<span class="tnn">${tDisp(X.name)}${tag}</span>`+(right?e:'');
     return X.href?`<a class="tn${right?' r':''}" href="${esc(X.href)}" title="${esc(X.name)}">${inner}</a>`:`<span class="tn${right?' r':''}" title="${esc(X.name)}">${inner}</span>`};
   const backBtn=`<a href="#${lfx?'fixtures':'match-'+esc(id)}" class="btn sm back">← ${lfx?'Matches':'Match'}</a>`;
   const skinBtn=`<button type="button" class="btn sm lv-skin-btn${fanOn?' on':''}" data-act="lvSkin" data-id="${esc(id)}" aria-pressed="${fanOn}" title="Toggle medieval Fantasy Tavern theme">⚔ ${fanOn?'Standard':'Fantasy'}</button>`;
@@ -1568,7 +1572,7 @@ function vPost(id){
     const rowHtml=pid=>{const p=P(pid),st=pStats(p),mSt=src.stats[pid]||{},ni=noms.indexOf(pid),on=ni>=0,inWin=mv.includes(pid),cap=!on&&atMax;
       const gSpp=matchSpp(p)+(inWin?c_.spp.mvp:0),sppNow=pSppFree(p)-already(p)+gSpp;
       const hits=['td','cas','cp','int','ttm','land'].filter(k=>int0(mSt[k])).map(k=>`${int0(mSt[k])} ${SH[k]}`).join(', ');
-      const injs=injMap.get(pid)||[],dead=deadOf(pid),mng=!dead&&(injs.some(k=>MNG_KINDS.has(k))||pst(pid).mng),isCap=isTeamCaptain(T(p.teamId),p);
+      const injs=injMap.get(pid)||[],dead=deadOf(pid),mng=!dead&&(injs.some(k=>MNG_KINDS.has(k))||pst(pid).mng),isCap=isTeamCaptain(p);
       const baseSk=isCap&&!(p.skills||'').split(',').some(x=>x.trim().toLowerCase()==='pro')?(p.skills?p.skills+', Pro':'Pro'):p.skills;
       const sk=skCell(baseSk,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]));
       const inner=`${ed?`<input type="checkbox" data-nom="${s}" value="${esc(pid)}"${on?' checked':''}${lk||cap||dead?' disabled':dis} aria-label="Nominate #${esc(p.num??'')} ${esc(p.name||'Player')} (${esc(p.pos||'')})">`:''}<span class="pln">${esc(p.num??'')}</span><span class="plm"><span class="mvp-nm"><b>${esc(p.name||'Unnamed')}</b>${on&&ni<6?` <span class="pill" title="D6 number ${ni+1}">D6: ${ni+1}</span>`:''}${inWin?' <span class="pill gold">MVP</span>':''}</span><span class="plp">${esc(p.pos||'Position not set')}${hits?` · <span class="mvp-hits">${hits}</span>`:''}${isCap?' <span class="pill gold" title="Team Captain (free Pro)">★ Captain</span>':''}${p.journeyman?' <span class="pill gold">Journeyman</span>':''}${dead?' <span class="pill red">Dead</span>':mng?' <span class="pill red">MNG</span>':''}</span></span><span class="plst">${[['MA',st.ma],['ST',st.st],['AG',tgt(st.ag)],['PA',tgt(st.pa)],['AV',st.av+'+']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}<span class="spp" title="Unspent SPP${gSpp?` (incl. +${gSpp} this game)`:''}"><i>SPP</i>${sppNow}</span></span>${sk?`<span class="plsk">${sk}</span>`:''}`;
@@ -1892,7 +1896,8 @@ const MD_ACT={
     try{await stageTurnEvent(id,{t:'rr',kind:'use',team:s,left:R.rr-1,half:int0(L.half)||1,turn:liveTurnOf(L,s),at:Date.now(),by:S.me.id||''},{['rr'+S_]:R.rr-1,['rrMax'+S_]:R.rrMax,['rrUsed'+S_]:R.rrUsed+1,last:`Re-roll used ${mSideName(m,s)}`});toast(`Re-roll used: ${R.rr-1} left.`)}catch(e){el.disabled=false;fail(e)}},
   rrAdd(id,el){const m=MA(id);if(!isAnyLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{},snm=mSideName(m,s),list=evAll(m);
     const lastKick=[...list].reverse().find(e=>e.t==='kick');
-    const hasLeader=isLfx(m)?lfxRosterEntries(m,s).some(p=>/\bleader\b/i.test([p.skBase,...(p.skExtra||[])].join(', '))):(roster(tidOf(m,s)).some(p=>pActive(p)&&!pst(p.id).mng&&pSkills(p).some(sk=>/^leader$/i.test(sk)))||matchInds(T(tidOf(m,s)),m.id).some(x=>x.k==='star'&&(STAR_BY_NAME.get(x.name)?.sk||[]).some(sk=>/^leader$/i.test(sk))));
+    const starHasLeader=nm=>{const sp=starInfo(nm);if(!sp)return false;return /\bleader\b/i.test(sp.pair?sp.pair.map(p=>p.sk||'').join(', '):(sp.sk||''))};
+    const hasLeader=isLfx(m)?lfxRosterEntries(m,s).some(p=>/\bleader\b/i.test([p.skBase,...(p.skExtra||[]).map(x=>Array.isArray(x)?x[0]:x)].join(', '))):(roster(tidOf(m,s)).some(p=>pActive(p)&&!pst(p.id).mng&&pSkills(p).some(sk=>/^leader$/i.test(sk)))||matchInds(T(tidOf(m,s)),m.id).some(x=>x.k==='star'&&starHasLeader(x.name)));
     const brilliant=lastKick&&int0(lastKick.roll)===7;
     const hints=[brilliant?'The latest kick-off was <b>Brilliant Coaching</b> (7).':'',hasLeader?'This team has a player with <b>Leader</b> on its roster.':'',list.some(e=>e.t==='prayer'&&e.team===s)?'This team has a Prayer to Nuffle in the feed.':''].filter(Boolean);
     openDlg(`Add a re-roll: ${snm}`,`<div class="fields">${sel('What earned the re-roll?','why',[['','Choose the reason…'],['Brilliant Coaching (kick-off)','Brilliant Coaching (kick-off)'],['Leader skill','Leader skill'],['Prayer to Nuffle','Prayer to Nuffle'],['Other','Other (explain below)']],brilliant?'Brilliant Coaching (kick-off)':'','full')}${fld('Note (optional)','text','','maxlength="120" placeholder="e.g. won the Brilliant Coaching roll"','full')}</div>
@@ -2013,7 +2018,7 @@ const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=
   delLedger:()=>isAdm(),clearLedger:()=>isAdm(),dbTeams:()=>isAdm(),dbPlayers:()=>isAdm(),
   editPlayer:id=>canTeam(P(id)?.teamId),addAdv:id=>canTeam(P(id)?.teamId),delAdv:()=>isAdm(),delPlayer:()=>isAdm()&&started(),firePlayer:id=>canTeam(P(id)?.teamId),resign:id=>canTeam(P(id)?.teamId),letGo:id=>canTeam(P(id)?.teamId),addEv:()=>isAdm(),addInj:()=>isAdm(),delEv:()=>isAdm(),delInj:()=>isAdm(),
   report:id=>canMatch(S.data.matches.get(id)),unplay:id=>canMatch(S.data.matches.get(id)),
-  lAdd:id=>canList(draftOf(id)),lVariant:id=>canList(draftOf(id)),varHelp:()=>true,lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lStaff:id=>canList(draftOf(id)),lInd:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
+  lAdd:id=>canList(draftOf(id)),lRace:()=>true,lVariant:id=>canList(draftOf(id)),varHelp:()=>true,lName:id=>canList(draftOf(id)),lNameAll:id=>canList(draftOf(id)),lDel:id=>canList(draftOf(id)),lRenum:id=>canList(draftOf(id)),lStar:id=>canList(draftOf(id)),lStarDel:id=>canList(draftOf(id)),lStaff:id=>canList(draftOf(id)),lInd:id=>canList(draftOf(id)),lDelList:id=>canList(draftOf(id)),
 };
 
 const RULES_ACT={
@@ -2133,7 +2138,14 @@ const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...C
       await deleteMany('ledger',[...S.data.ledger.values()].filter(e=>e.teamId===id).map(e=>e.id),'Deleting entries');
       const L0=lg(),lPatch={};
       if(Array.isArray(L0.seeds)&&L0.seeds.includes(id))lPatch.seeds=L0.seeds.filter(x=>x!==id);
-      if(Array.isArray(L0.byes)&&L0.byes.includes(id))lPatch.byes=L0.byes.filter(x=>x!==id);
+      if(L0.byes&&typeof L0.byes==='object'&&!Array.isArray(L0.byes)){
+        let byesCh=false;const nb={};
+        for(const [rk,arr] of Object.entries(L0.byes)){
+          if(Array.isArray(arr)){const f=arr.filter(x=>x!==id);if(f.length!==arr.length)byesCh=true;if(f.length)nb[rk]=f}
+          else nb[rk]=arr;
+        }
+        if(byesCh)lPatch.byes=nb;
+      }else if(Array.isArray(L0.byes)&&L0.byes.includes(id))lPatch.byes=L0.byes.filter(x=>x!==id);
       if(Object.keys(lPatch).length)await put('league','main',{...strip(L0),...lPatch,updatedAt:Date.now()});
       await del('teams',id);
       logEv(`Deleted team ${t.name}`,'#teams');

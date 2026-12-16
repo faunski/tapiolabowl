@@ -208,8 +208,13 @@ with sync_playwright() as p:
     go(page, 'list-' + nid); page.click('#app [data-act=lDup]'); page.wait_for_timeout(500)
     L = store(page, 'lists'); dup = [k for k, v in L.items() if v.get('name') == 'Fjord Raiders (copy)'][0]; assert L[dup]['group'] == dup and L[dup]['vname'] == ''
 
-    # ---------- someone else's list: the variant menu is there to switch, but not to create
-    as_user(page, 'c2', False, 'list-l1')
+    # ---------- someone else's list: the variant menu is there to switch, but not to create; non-admins can still open race categories on #lists
+    as_user(page, 'c2', False, 'lists')
+    page.click('#app .lcat[data-cat=eb26] .lrace-btn[data-race=norse]'); page.wait_for_timeout(120)
+    assert page.locator('#app .lcat[data-cat=eb26] .tcard', has_text='Fjord Raiders').count() == 1
+    page.click('#app .lcat[data-cat=eb26] .lrace-btn[data-race=norse]'); page.wait_for_timeout(120)
+    assert page.locator('#app .lcat[data-cat=eb26] .lrace-panel').count() == 0
+    go(page, 'list-l1')
     opts = page.eval_on_selector_all('#l-variant option', 'os=>os.map(o=>o.textContent)'); assert '＋ New variant…' not in opts and len(opts) == 2, opts
 
     # ---------- the team list's stat block: no site menu, one line per player, and back to the top of the list

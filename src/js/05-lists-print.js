@@ -327,7 +327,7 @@ function listTier(L,rk){
 function lfxRow(m){
   const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away'),lv=lfxLive(m),played=m.status==='played';
   const num=v=>v==null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs">${v}</span>`;
-  const side=(x,home)=>{const e=raceEmblem(x.rk,30),inner=(home?'':e)+`<span class="fxn">${tDisp(x.name,{max:24,tight:14})}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(home?e:'');return x.L?`<a class="fxt" href="#list-${esc(x.id)}" title="${esc(x.name)}">${inner}</a>`:`<span class="fxt" title="${esc(x.name)}">${inner}</span>`};
+  const side=(x,home)=>{const e=raceEmblem(x.rk,30),inner=(home?'':e)+`<span class="fxn">${tDisp(x.name)}${x.race?`<span class="trace">(${esc(x.race)})</span>`:''}</span>`+(home?e:'');return x.L?`<a class="fxt" href="#list-${esc(x.id)}" title="${esc(x.name)}">${inner}</a>`:`<span class="fxt" title="${esc(x.name)}">${inner}</span>`};
   const hR=h.L&&RULESETS[h.L.rules]?.short||'',aR=a.L&&RULESETS[a.L.rules]?.short||'';
   const sameRule=hR&&hR===aR?hR:'';
   const ev=played?lfxEvs(m):[];
@@ -701,7 +701,7 @@ function listText(L){
 const safeName=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'roster').slice(0,80);
 /* Skills on rosters and stat blocks: badges are coloured by category; skills gained later are italic and highlighted in blue (primary) or green (secondary). */
 const SK_LEGEND_APP='Skills in <i>italics</i> were added after hiring: primary skills are <span class="sk-leg sk-p">highlighted with blue</span>, secondary skills are <span class="sk-leg sk-s">highlighted with green</span>.';
-const SK_LEGEND='Skills in <i>italics</i> were added after hiring: primary skills are <span class="sk-leg sk-p">highlighted with blue</span>, secondary skills are <span class="sk-leg sk-s">highlighted with green</span>.';
+const SK_LEGEND=SK_LEGEND_APP;
 function skCell(base,extra){
   const e=esc,b=String(base||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>e(x));
   const x=extra.map(([s,k])=>`<span class="sk-add${k==='P'?' sk-p':k==='S'?' sk-s':''}">${e(s)}</span>`);
@@ -732,7 +732,7 @@ function rosterGlossary(pdfRows){
 }
 const advKind=(p,a)=>/^p/.test(a.vt||'')?'P':/^s/.test(a.vt||'')?'S':skAccess(p,a.skill);
 function sheetHTML(o){
-  const e=esc,c1=col(o.c1,'#1b5a35'),c2=col(o.c2,'#e8dec5'),gl=o.glossary||[];
+  const e=esc,c1=col(o.c1,'#1b5a35'),gl=o.glossary||[];
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${e(o.title)}</title><style>
 @page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:9.5pt/1.35 "Segoe UI",Arial,Helvetica,sans-serif;color:#13201a;margin:0;padding:16px;background:#fff}

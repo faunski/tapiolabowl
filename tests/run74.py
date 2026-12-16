@@ -73,13 +73,20 @@ with sync_playwright() as p:
     assert 'The Reikland Reavers' in mh_a and 'TRR' not in mh_a, mh_a
     rs = page.inner_text('.rsres')
     assert 'Order of the Golden Fleece' in rs and 'The Reikland Reavers' in rs, rs
-    # Standings compact on desktop: normal names stay full; only the extreme 56-char name that would misalign/stack collapses to TVLLCT
-    st_txt = page.inner_text('.stand-tbl')
-    assert 'Order of the Golden Fleece' in st_txt and 'The Reikland Reavers' in st_txt and 'Supercalifragilistic' in st_txt and 'Bad Moon' in st_txt, st_txt
+    # Standings compact on desktop (.hstand): names that fit on 1 line stay full; multi-word names that would wrap onto 2+ lines collapse to acronyms (OGF, TVLLCT)
+    st_txt = page.inner_text('.hstand .stand-tbl')
+    assert 'The Reikland Reavers' in st_txt and 'Supercalifragilistic' in st_txt and 'Bad Moon' in st_txt, st_txt
+    assert 'OGF' in st_txt and 'Order of the Golden Fleece' not in st_txt, st_txt
     assert 'TVLLCT' in st_txt and 'The Very Long Legendary Championship Team of Great Glory' not in st_txt, st_txt
-    assert page.locator('.stand-tbl .tname-fit.is-acr').first.get_attribute('title') == 'The Very Long Legendary Championship Team of Great Glory'
+    titles = page.eval_on_selector_all('.hstand .stand-tbl .tname-fit.is-acr', 'es => es.map(e => e.getAttribute("title"))')
+    assert 'Order of the Golden Fleece' in titles and 'The Very Long Legendary Championship Team of Great Glory' in titles, titles
     # Non-collapsed names should not carry redundant title attributes
     assert page.locator('.heronext .tname-fit:not(.is-acr)').first.get_attribute('title') is None
+    # Full #standings table on desktop has ample width so Order of the Golden Fleece stays full there
+    go(page, 'standings')
+    full_st = page.inner_text('.stand-tbl')
+    assert 'Order of the Golden Fleece' in full_st and 'The Reikland Reavers' in full_st, full_st
+    go(page, 'home')
 
     # 3. Wide desktop (1800px): center stays full, narrow right sidebar Calendar & Your upcoming matches collapse to prevent wrapping/misalignment
     page.set_viewport_size({'width': 1800, 'height': 960}); page.wait_for_timeout(250)

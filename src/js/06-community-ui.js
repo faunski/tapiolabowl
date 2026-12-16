@@ -673,7 +673,7 @@ function abbrPass(root){
     if(full){el.title=full;el.classList.add('abbr')}
   }
 }
-document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tacr,.tname-fit.is-acr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;const lbl=(a.querySelector('.tn-acr')?.textContent||a.textContent).trim().split(/\s/)[0];toast(`${lbl}: ${a.title}`)});
+document.addEventListener('click',e=>{const a=e.target.closest('.abbr,.tname-fit.is-acr');if(!a||a.closest('a,button,tbody tr,.plr')||!a.title)return;const lbl=(a.querySelector('.tn-acr')?.textContent||a.textContent).trim().split(/\s/)[0];toast(`${lbl}: ${a.title}`)});
 /* ---------- rows and cards that light up on hover open their main link when clicked anywhere ---------- */
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button!==0)return;const box=e.target.closest('tbody tr, .ngrid .ncard, .nlist .ncard');if(!box)return;
@@ -727,8 +727,8 @@ function teamReady(t){
 }
 const teamReadyMark=()=>'<span class="tready" title="Ready to play" aria-label="Ready to play"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>';
 function checklistCard(t){
-  const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t),iss=teamIssues(t);
-  const posOk=!RT||(RT.p.every(q=>act.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||act.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
+  const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),slots=roster(t.id).filter(pTakesSlot),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t),iss=teamIssues(t);
+  const posOk=!RT||(RT.p.every(q=>slots.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||slots.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
   const ov=adminUI()?teamAuditOver(t):null,hasOver=!!(ov&&ov.over>0);
   const row=(ok,txt)=>`<li class="${ok?'ok':'no'}"><span aria-hidden="true">${ok?'✓':'!'}</span><span class="ct">${txt}</span></li>`;
   const ok=!iss.length&&!hasOver,f=cklFold[t.id],open=f&&f.ok===ok?f.open:!ok;   // folded up once everything passes; the coach can open or close it, until it passes or fails anew
@@ -737,7 +737,7 @@ function checklistCard(t){
     :'<span class="pill grn">Ready to play</span>';
   const alertBox=hasOver?`<div class="note warn small ckl-alert" role="alert" style="margin:8px 0 6px"><b>Admin alert:</b> Team value (${fmtK(ov.tv)}) + treasury (${fmtK(ov.treasury)}) + extra dedicated fans (${fmtK(ov.fansCost)}${ov.extraFans?`, ${ov.extraFans} × ${fmtK(DF_COST)}`:''}) = <b>${fmtK(ov.total)}</b> — <b>${fmtK(ov.over)}</b> over the ${fmtK(ov.cap)} starting treasury.</div>`:'';
   return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>Team building checklist</h3>${pill}</summary>
-  ${alertBox}<ul>${row(act.length>=11&&act.length<=c.rosterMax,`Players: <b>${act.length}</b> (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tm.tv<=cap,`Team value: <b>${fmtK(tm.tv)}</b> / ${fmtK(cap)}`)}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|Team value is |treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
+  ${alertBox}<ul>${row(act.length>=11&&slots.length<=c.rosterMax,`Players: <b>${act.length}</b>${slots.length>act.length?` (${slots.length} slots)`:''} (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tm.tv<=cap,`Team value: <b>${fmtK(tm.tv)}</b> / ${fmtK(cap)}`)}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|Team value is |treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
   <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league, firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></details>`;
 }
 const cklFold={};   // team id → open/closed as the coach left it (this visit only)
@@ -790,7 +790,7 @@ function upcomingSideCard(){
   const mine=sideTeams();if(!mine.length)return '';
   const up=myUpcomingList(mine);
   const row=m=>{const live=m.live&&m.live.on,ph=mPhase(m),href=live?'#live-'+m.id:ph==='post'?'#post-'+m.id:canMatch(m)?'#pre-'+m.id:'#match-'+m.id,b=live?'Watch':ph==='post'?'Post-game':canMatch(m)?'Pre-game':'Open';
-    return `<li><a class="smtop" href="#match-${esc(m.id)}" title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${tDisp(tname(m.home),{max:13})}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${tDisp(tname(m.away),{max:13})}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
+    return `<li><a class="smtop" href="#match-${esc(m.id)}" title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="smvs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(m.home),18)}<b>${tDisp(tname(m.home))}</b><span class="mute">v</span>${crest(T(m.away),18)}<b>${tDisp(tname(m.away))}</b></span></a><div class="smfoot"><span class="smmeta">${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span><a class="btn xs" href="${esc(href)}">${b}</a></div></li>`};
   return `<section class="sbox smine" aria-label="Your upcoming matches"><div class="sh"><h3>Your upcoming matches</h3><a class="tiny" href="#fixtures">All →</a></div>
   ${up.length?`<ul>${up.map(row).join('')}</ul>`:'<p class="small mute" style="margin:0">No upcoming matches.</p>'}</section>`;
 }
@@ -821,7 +821,7 @@ function renderSide(){
     <div class="slinks"><a href="#block-${esc(L.id)}"${cur('#block-'+L.id)}>Stat block</a><a href="#list-${esc(L.id)}"${cur('#list-'+L.id)}>${canList(L)?'Edit':'Open'}</a></div></div>`};
   const X='<button type="button" class="btn sm sx" id="sideX" aria-label="Close">✕</button>';
   const game=m=>{const home=ids.has(m.home),opp=home?m.away:m.home,ours=home?m.home:m.away,live=m.live&&m.live.on;
-    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)} title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${tDisp(tname(opp),{max:18})}</span></span><span class="meta">${mine.length>1?tDisp(tname(ours),{max:16})+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
+    return `<a class="smatch" href="#match-${esc(m.id)}"${cur('#match-'+m.id)} title="${esc(tname(m.home))} v ${esc(tname(m.away))}"><span class="vs">${live?'<span class="livepill sm">Live</span>':''}${crest(T(opp),22)}<span>${home?'v':'@'} ${tDisp(tname(opp))}</span></span><span class="meta">${mine.length>1?tDisp(tname(ours))+' · ':''}${mLabel(m)}${m.date?' · '+esc(fmtDate(m.date)):''}</span></a>`};
   const advRow=x=>`<li><span class="adv-todo">${mine.length>1?crest(x.t,16):''}<a class="adv-nm" href="#player-${esc(x.p.id)}">${esc(x.p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${x.free} SPP</span></span><a class="btn xs" href="#player-${esc(x.p.id)}">Advance</a></li>`;
   el.innerHTML=(mine.length?`<section class="sbox${fTeams?' folded':''}" data-skey="teams" aria-label="My team${mine.length>1?'s':''}"><div class="sh"><button type="button" class="sfold" data-sfold="teams" aria-expanded="${!fTeams}"><h3>My team${mine.length>1?'s':''}</h3><span class="sfold-cnt">${mine.length}</span>${SCHEV}</button>${X}</div><div class="sbody"${fTeams?' hidden':''}>${mine.map(team).join('')}
   ${showMineRight?'':`<h4>Upcoming games</h4>${up.length?up.map(game).join(''):'<p class="mute small" style="margin:0">No games scheduled.</p>'}`}
@@ -834,7 +834,7 @@ function sideOpen(on){
   const el=$('#side'),bk=$('#sideBack');if(!el)return;
   el.classList.toggle('open',!!on);if(bk)bk.classList.toggle('open',!!on);
   const b=$('#myBtn');if(b)b.setAttribute('aria-expanded',on?'true':'false');
-  if(on){fitTeamNames(el);el.querySelector('a')?.focus({preventScroll:true})}
+  if(on){fitTeamNames(el);(el.querySelector('.sbox:not(.folded) a,.sfold,a'))?.focus({preventScroll:true})}
 }
 document.addEventListener('click',e=>{
   const sf=e.target.closest('#side .sfold');
@@ -1241,15 +1241,23 @@ function indForm(tid,ctx){
       const have=scoped.filter(x=>x.k===k).reduce((a,x)=>a+(int0(x.qty)||1),0);
       if(have+qty>indMax(POOL[k],RT))return setMsg(`${name}: at most ${indMax(POOL[k],RT)} per game.`);
     }else if(k==='star'){
+      if(starCur.some(x=>starKey(x.name)&&starKey(x.name)===starKey(name)))return setMsg(`${name} is already hired.`);
       if(starCur.length>=2)return setMsg('At most 2 Star Players per game.');
       const starModels=starCur.reduce((a,x)=>a+(starInfo(x.name)?.pair?2:1),0);
       if(fieldPlayers+starModels+models>cfg().rosterMax)return setMsg(`Hiring ${name} would exceed the ${cfg().rosterMax}-player match roster limit.`);
       if(starKey(name)===BUGMAN_K&&scoped.some(x=>x.k==='bugman'))return setMsg('Josef Bugman is already hired as Infamous Coaching Staff.');
       const sp=starInfo(name),tLgs=(RT?.leagues||'').split(', ').filter(Boolean);
-      if(sp&&RT&&tLgs.length>1&&starCur.length){
-        let lgOk=tLgs.slice();
-        for(const x of starCur){const sx=starInfo(x.name);if(sx)lgOk=lgOk.filter(l=>starTeamLeagues(sx,RT).includes(l))}
-        if(!lgOk.some(l=>starTeamLeagues(sp,RT).includes(l)))return setMsg(`${name} belongs to a different League choice than your already-hired Star Player.`);
+      if(sp&&RT&&starCur.length){
+        const pf=starPlaysFor(sp,RT);
+        if(pf?.needFav){
+          const curFavs=new Set(starCur.map(x=>{const sx=starInfo(x.name);return sx&&starPlaysFor(sx,RT)?.needFav}).filter(Boolean));
+          if(curFavs.size&&!curFavs.has(pf.needFav))return setMsg(`Can't combine ${[...curFavs,pf.needFav].join(' and ')} Star Players on the same team.`);
+        }
+        if(tLgs.length>1){
+          let lgOk=tLgs.slice();
+          for(const x of starCur){const sx=starInfo(x.name);if(sx)lgOk=lgOk.filter(l=>starTeamLeagues(sx,RT).includes(l))}
+          if(!lgOk.some(l=>starTeamLeagues(sp,RT).includes(l)))return setMsg(`${name} belongs to a different League choice than your already-hired Star Player.`);
+        }
       }
     }else{
       cost=Math.min(1000,Math.max(0,Math.round(num(cost)/5)*5));name=String(name||'').trim()||'Inducement';

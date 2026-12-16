@@ -105,21 +105,23 @@ function fitTeamNames(root=document){
   // 4. Match timeline legend & H2H rows: only collapse if a team name wraps or overflows
   for(const leg of root.querySelectorAll('.mtl-leg'))collapseGroup(leg,()=>leg.scrollWidth>leg.clientWidth+2||[...leg.querySelectorAll('.tname-fit:not(.is-acr) .tn-full')].some(f=>tnLines(f)>1));
   for(const a of root.querySelectorAll('.h2list a'))collapseGroup(a,()=>a.scrollWidth>a.clientWidth+2||[...a.querySelectorAll('.tname-fit:not(.is-acr) .tn-full')].some(f=>tnLines(f)>1));
-  // 5. Individual slots: scoreboards (.big.mhead), fixture rows (.fx) and standings (.stand-tbl) comfortably wrap to 2 lines
-  //    and only swap when clipping, overflowing, or stacking to 3+ lines; compact single-row slots swap if clipping or wrapping >1 line
+  // 5. Individual slots: scoreboards (.big.mhead), fixture rows (.fx) and full standings (.stand-tbl outside .hstand) comfortably wrap to 2 lines
+  //    and only swap when clipping, overflowing, or stacking to 3+ lines; compact front-page standings (.hstand .stand-tbl) and compact single-row slots swap if clipping or wrapping >1 line
   for(const el of fits){
     if(handled.has(el)||!vis(el))continue;
     const full=el.querySelector('.tn-full');if(!full)continue;
-    const maxL=el.closest('.big.mhead,.fx,.stand-tbl')?2:1;
+    const maxL=el.closest('.big.mhead,.fx')||(el.closest('.stand-tbl')&&!el.closest('.hstand'))?2:1;
     const host=el.closest('.big.mhead,.fx,.cgame,.rsres a,.bracket .tm');
     const hostOver=host&&host.scrollWidth>host.clientWidth+2;
     if(tnClips(el)||hostOver||tnLines(full)>maxL)setAcr(el);
   }
-  // 6. Standings table scroll wrapper: if a table still horizontally overflows, collapse longest team name(s) until it fits
+  // 6. Standings table scroll wrapper: if a table still horizontally overflows, collapse longest team name(s) that actually reduce width until it fits
   for(const tbl of root.querySelectorAll('.stand-tbl')){
     const sc=tbl.closest('.scroll');if(!sc||!vis(tbl)||sc.scrollWidth<=sc.clientWidth+2)continue;
     for(const el of byLen([...tbl.querySelectorAll('.tname-fit:not(.is-acr)')])){
+      const before=sc.scrollWidth;
       setAcr(el);
+      if(sc.scrollWidth>=before){el.classList.remove('is-acr');el.removeAttribute('title')}
       if(sc.scrollWidth<=sc.clientWidth+2)break;
     }
   }

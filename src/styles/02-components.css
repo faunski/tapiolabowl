@@ -460,7 +460,7 @@ tr.dragging>td{background:color-mix(in srgb,var(--acc) 12%,var(--card))}
 .dbid{display:inline-block;font:var(--fs-11)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);background:color-mix(in srgb,var(--ink) 6%,transparent);padding:1px 4px;border-radius:4px;margin-top:2px;word-break:break-all}
 .dbflags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.dbsum{margin:8px 0 0;padding-left:18px}.dbsum li{margin:4px 0}
 /* Team name acronym consolidation — applied dynamically by fitTeamNames() only when full name clips, overflows, or wraps/misaligns */
-.tacr,.tn-acr{letter-spacing:.03em;white-space:nowrap}
+.tn-acr{letter-spacing:.03em;white-space:nowrap}
 .tname-fit{display:inline}
 .tname-fit .tn-acr{display:none}
 .tname-fit.is-acr .tn-full{display:none}
