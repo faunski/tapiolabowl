@@ -68,8 +68,8 @@ input[type=checkbox].lswitch:focus-visible{outline:2px solid var(--gold);outline
 .lstar-compact{padding:12px 16px}
 .lnotes textarea{min-height:76px}
 .bar{height:6px;border-radius:8px;background:var(--soft);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--win)}
-.ltab input{min-height:38px;padding:6px 8px;min-width:120px}.ltab input.nin{width:62px;min-width:0;text-align:center}.ltab select{min-height:38px;padding:6px;min-width:170px;font-size:var(--fs-15)}
-.ltab td,.ltab th{padding:6px 6px}
+.ltab input{min-height:38px;padding:6px 8px;min-width:120px}.ltab input.nin{width:52px;min-width:0;text-align:center}.ltab select{min-height:38px;padding:6px;min-width:156px;font-size:var(--fs-15)}
+.ltab td,.ltab th{padding:6px 5px}
 .ltab td.ltab-cost{font-weight:800;font-size:var(--fs-15);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
 .ltab td.ltab-sc{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--acc-tx)}
 .ltab tr.star-row td{background:color-mix(in srgb,var(--gold) 10%,transparent)}

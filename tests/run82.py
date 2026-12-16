@@ -530,6 +530,30 @@ with sync_playwright() as pw:
             assert tab_ok, '390px .ttabs.stabs tab labels clipped or overflowed!'
         page.screenshot(path=_os.path.join(OUT, shot_nm))
 
+    # 13. Team list roster width: never shrinks when widening the window, zero horizontal scroll from 1200px to 2560px, clears docked #side at >=1760px
+    go(page, 'list-l_wc')
+    prev_cw = 0
+    for vw in (390, 1200, 1440, 1759, 1760, 1920, 2560):
+        page.set_viewport_size({'width': vw, 'height': 960})
+        page.wait_for_timeout(120)
+        m = page.evaluate('''() => {
+            const main = document.querySelector('main'), sc = document.querySelector('.lroster .scroll'), side = document.querySelector('#side');
+            const mr = main.getBoundingClientRect();
+            const sr = side && !side.hidden ? side.getBoundingClientRect() : null;
+            return {
+                scCW: sc.clientWidth, scSW: sc.scrollWidth,
+                mainL: Math.round(mr.left), sideR: sr ? Math.round(sr.right) : 0,
+                docOvf: document.documentElement.scrollWidth - window.innerWidth,
+            };
+        }''')
+        assert m['scCW'] >= prev_cw, f'Team list roster shrank at {vw}px: {m["scCW"]} < {prev_cw}'
+        prev_cw = m['scCW']
+        assert m['docOvf'] <= 1, f'Page overflowed at {vw}px: {m["docOvf"]}'
+        if vw >= 1200:
+            assert m['scSW'] <= m['scCW'], f'Team list roster overflowed horizontally at {vw}px: {m["scSW"]} > {m["scCW"]}'
+        if vw >= 1760:
+            assert m['sideR'] < m['mainL'], f'Docked #side overlapped main at {vw}px: sideR={m["sideR"]}, mainL={m["mainL"]}'
+
     b.close()
 
 print('ERRORS', errors)
