@@ -1024,7 +1024,7 @@ const skIcon=c=>`<svg class="ski" viewBox="0 0 24 24" width="15" height="15" fil
 let glossQ='',glossCat='',skStart=null,glossView=(()=>{try{return localStorage.getItem('tbb-gloss-view')==='list'?'list':'cards'}catch{return 'cards'}})();   // cards or list, remembered on this device
 const skPlain=s=>{const v=skInfo(s);return v?v.d.replace(/\[([^\]]+)\]/g,'$1'):''};
 const skDesc=d=>esc(d).replace(/\[([^\]]+)\]/g,(m,n)=>{const v=skInfo(n);return v?`<a class="skl" href="#skill-${v.k}">${n}</a>`:n});
-const skTags=v=>{const c=SKCAT[v.k]||'T';return `<div class="gtags"><span class="pill">${c==='T'?'Trait':esc(CATN[c])+' skill'}</span>${ELITE.has(v.n)?'<span class="pill gold" title="Elite skills cost more as advancements">Elite</span>':''}<span class="pill" title="${v.a==='A'?'Used by choice or when its moment comes':'Always in effect'}">${v.a==='A'?'Active':'Passive'}</span></div>`};
+const skTags=v=>{const c=SKCAT[v.k]||'T';return `<div class="gtags"><span class="pill sk-cat-pill" data-cat="${c}">${c==='T'?'Trait':esc(CATN[c])+' skill'}</span>${ELITE.has(v.n)?'<span class="pill gold" title="Elite skills cost more as advancements">Elite</span>':''}<span class="pill" title="${v.a==='A'?'Used by choice or when its moment comes':'Always in effect'}">${v.a==='A'?'Active':'Passive'}</span></div>`};
 function skStarters(k){   // the positions that start with a skill, by race
   if(!skStart){skStart={};for(const rk of TEAM_KEYS)for(const p of TEAMS[rk].p)for(const s of String(p.sk||'').split(', ')){const v=skInfo(s);if(!v)continue;const L=skStart[v.k]||(skStart[v.k]=[]);const last=L[L.length-1];if(last&&last.rk===rk){if(!last.ps.includes(p.n))last.ps.push(p.n)}else L.push({rk,ps:[p.n]})}}
   return skStart[k]||[];
@@ -1037,13 +1037,13 @@ function vSkills(focus){
     return `<article class="gsk${v.k===focus?' hit':''}" ${data(v)}><h3>${skIcon(c)}<a href="#skill-${v.k}">${esc(v.n)}</a></h3>${skTags(v)}<p>${skDesc(v.d)}</p>
     ${n?`<details><summary>Starting ${c==='T'?'trait':'skill'} of ${n} position${n===1?'':'s'}</summary><p>${st.map(x=>`<a href="#race-${esc(x.rk)}">${esc(TEAMS[x.rk].n)}</a>: ${esc(x.ps.join(', '))}`).join('<br>')}</p></details>`:''}</article>`};
   const row=v=>{const c=SKCAT[v.k]||'T';   // list view: one line per skill, like a table
-    return `<div class="gsk grow${v.k===focus?' hit':''}" role="row" ${data(v)}><b class="gn" role="cell">${skIcon(c)}${esc(v.n)}${ELITE.has(v.n)?' <span class="pill gold" title="Elite skills cost more as advancements">Elite</span>':''}</b><span class="gc" role="cell">${c==='T'?'Trait':esc(CATN[c])}</span><span class="ga" role="cell" title="${v.a==='A'?'Used by choice or when its moment comes':'Always in effect'}">${v.a==='A'?'Active':'Passive'}</span><span class="gd" role="cell">${skDesc(v.d)}</span></div>`};
+    return `<div class="gsk grow${v.k===focus?' hit':''}" role="row" ${data(v)}><b class="gn" role="cell">${skIcon(c)}${esc(v.n)}${ELITE.has(v.n)?' <span class="pill gold" title="Elite skills cost more as advancements">Elite</span>':''}</b><span class="gc" role="cell"><span class="pill sk-cat-pill" data-cat="${c}">${c==='T'?'Trait':esc(CATN[c])}</span></span><span class="ga" role="cell" title="${v.a==='A'?'Used by choice or when its moment comes':'Always in effect'}">${v.a==='A'?'Active':'Passive'}</span><span class="gd" role="cell">${skDesc(v.d)}</span></div>`};
   if(typeof BBRules==='undefined'&&LAZY_MODS.rules)loadMod('rules').then(()=>schedule()).catch(()=>{});
   const basics=typeof BBRules!=='undefined'?BBRules.SKILL_BASICS:[];
   return `<div class="rhead"><div><h2>${hico('book','Skills &amp; traits')}</h2>
   <p class="mute small" style="max-width:75ch;margin-top:4px">Every skill and trait in Blood Bowl Third Season, in brief. The summaries are written for this site; the rulebook has the full wording. Skill names on rosters, team lists, stat blocks, player pages and the rules open these too.</p></div>${typeof BBRules!=='undefined'?BBRules.subNav('skills'):''}</div>
   ${basics.length?`<details class="gbasics"><summary>How skills and traits work</summary><ul>${basics.map(t=>`<li>${skDesc(t)}</li>`).join('')}</ul></details>`:''}
-  <div class="gtools"><input id="skq" type="search" placeholder="Search, e.g. dodge, armour or foul" value="${esc(glossQ)}" aria-label="Search skills and traits" autocomplete="off"><div class="gcat" role="group" aria-label="Show">${cats.map(([c,l])=>`<button type="button" class="btn sm" data-gcat="${c}" aria-pressed="${glossCat===c?'true':'false'}">${c?skIcon(c):''}${l}</button>`).join('')}</div>
+  <div class="gtools"><input id="skq" type="search" placeholder="Search, e.g. dodge, armour or foul" value="${esc(glossQ)}" aria-label="Search skills and traits" autocomplete="off"><div class="gcat" role="group" aria-label="Show">${cats.map(([c,l])=>`<button type="button" class="btn sm" data-gcat="${c}"${c?` data-cat="${c}"`:''} aria-pressed="${glossCat===c?'true':'false'}">${c?skIcon(c):''}${l}</button>`).join('')}</div>
 </div>
   <div class="gbar"><p class="tiny mute" id="skCount"></p><div class="gview" role="group" aria-label="View as"><button type="button" class="btn sm" data-act="glossView" data-id="cards" aria-pressed="${!list}" title="Cards, with the positions that start with each skill">${ICO.cards}Cards</button><button type="button" class="btn sm" data-act="glossView" data-id="list" aria-pressed="${list}" title="A compact list, one line per skill">${ICO.rows}List</button></div></div>
   ${list?`<div class="glisthead" aria-hidden="true"><span>Skill</span><span>Category</span><span>Type</span><span>What it does</span></div><div class="glist rows" role="table" aria-label="Skills and traits">${all.map(row).join('')}</div>`:`<div class="glist">${all.map(card).join('')}</div>`}<div class="empty" id="skNone" hidden>No skill or trait matches that.</div>`;
@@ -1054,8 +1054,50 @@ function glossFilter(){   // search and category: hide what doesn't match, and p
   const c=$('#skCount'),none=$('#skNone');if(c)c.textContent=`${n} ${n===1?'entry':'entries'}${ws.length?', names that match first':''}`;if(none)none.hidden=!!n;
   for(const b of document.querySelectorAll('#app [data-gcat]'))b.setAttribute('aria-pressed',b.dataset.gcat===glossCat?'true':'false');
 }
-document.addEventListener('input',e=>{if(e.target.id==='skq'){glossQ=e.target.value;glossFilter()}});
-document.addEventListener('click',e=>{const b=e.target.closest('#app [data-gcat]');if(b){glossCat=b.dataset.gcat;glossFilter()}});
+let starsQ='',starsRace='';
+let _starTeams=null;
+function starEligibleTeams(sp){
+  if(!_starTeams){_starTeams={};for(const s of STARS){const k=starKey(s.n);_starTeams[k]=TEAM_KEYS.map(rk=>({rk,pf:starPlaysFor(s,TEAMS[rk])})).filter(x=>x.pf.ok).sort((a,b)=>TEAMS[a.rk].n.localeCompare(TEAMS[b.rk].n))}}
+  return _starTeams[starKey(sp.n)]||[];
+}
+function vStars(focus){
+  if(typeof BBRules==='undefined'&&LAZY_MODS.rules)loadMod('rules').then(()=>schedule()).catch(()=>{});
+  const all=STARS.slice().sort((a,b)=>a.n.localeCompare(b.n));
+  const raceOpts=TEAM_KEYS.slice().sort((a,b)=>TEAMS[a].n.localeCompare(TEAMS[b].n));
+  const fLabel=f=>f==='Any'?'Any team':f==='AnyExcept:Sylvanian Spotlight'?'Any except Sylvanian Spotlight':f;
+  const card=sp=>{
+    const k=starKey(sp.n),tms=starEligibleTeams(sp),rks=tms.map(x=>x.rk).join(' ');
+    const sr=typeof starSrInfo==='function'?starSrInfo(sp.sr):null;
+    const hay=[sp.n,sp.sr,sr?sr.d:'',sp.sk||'',...(sp.f||[]).map(fLabel),...(sp.pair?sp.pair.flatMap(x=>[x.n,x.sk]):[]),...tms.map(x=>TEAMS[x.rk].n)].join(' ').toLowerCase();
+    const tags=[...(sp.pair?['<span class="pill">Pair · 2 players</span>']:[]),...(starHasSW(sp)?['<span class="pill">Secret Weapon</span>']:[]),...(sp.f||[]).map(f=>`<span class="pill">${esc(fLabel(f))}</span>`)].join('');
+    return `<article class="gsk star-dir-card${k===focus?' hit':''}" id="star-${esc(k)}" data-n="${esc(sp.n.toLowerCase())}" data-q="${esc(hay)}" data-races="${esc(rks)}">
+      <div class="sp-top"><h3 style="margin:0"><a href="#star-${esc(k)}">${esc(sp.n)}</a></h3><span class="sp-cost">${sp.c}k</span></div>
+      <div class="gtags">${tags}</div>
+      ${starProfsHtml(sp)}
+      ${sr?`<p class="star-sr-desc tiny mute"><b>★ ${esc(sr.n)}:</b> ${skDesc(sr.d)}</p>`:''}
+      <details><summary>Plays for ${tms.length} race${tms.length===1?'':'s'}</summary><p>${tms.map(x=>`<a href="#race-${esc(x.rk)}">${esc(TEAMS[x.rk].n)}</a>${x.pf.needFav?` <span class="tiny mute">(${esc(x.pf.needFav)})</span>`:''}`).join(' · ')}</p></details>
+    </article>`;
+  };
+  return `<div class="rhead"><div><h2>${hico('star','Star Players')}</h2>
+  <p class="mute small" style="max-width:75ch;margin-top:4px">Every Blood Bowl Third Season Star Player, their profile, skills, and special rule. Filter by race to see who your team can hire as an inducement.</p></div>${typeof BBRules!=='undefined'?BBRules.subNav('stars'):''}</div>
+  <div class="gtools"><input id="starsQ" type="search" placeholder="Search by name, skill, special rule, or league…" value="${esc(starsQ)}" aria-label="Search Star Players" autocomplete="off"><label class="f stars-race-f"><span class="sr">Filter by race</span><select id="starsRace" aria-label="Filter Star Players by race"><option value="">All races (${STARS.length} Star Players)</option>${raceOpts.map(rk=>`<option value="${esc(rk)}"${starsRace===rk?' selected':''}>${esc(TEAMS[rk].n)}</option>`).join('')}</select></label></div>
+  <div class="gbar"><p class="tiny mute" id="starsCount"></p></div>
+  <div class="glist star-grid">${all.map(card).join('')}</div><div class="empty" id="starsNone" hidden>No Star Player matches that filter.</div>`;
+}
+function starsFilter(){
+  const ws=starsQ.toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0;
+  for(const el of document.querySelectorAll('#app .star-dir-card')){
+    const rList=(el.dataset.races||'').split(' ');
+    const ok=(!starsRace||rList.includes(starsRace))&&ws.every(w=>el.dataset.q.includes(w));
+    el.hidden=!ok;el.style.order=ws.length&&ws.every(w=>el.dataset.n.includes(w))?-1:'';
+    if(ok)n++;
+  }
+  const c=$('#starsCount'),none=$('#starsNone');
+  if(c)c.textContent=`${n} Star Player${n===1?'':'s'}${starsRace&&TEAMS[starsRace]?` legal for ${TEAMS[starsRace].n}`:''}${ws.length?', name matches first':''}`;
+  if(none)none.hidden=!!n;
+}
+document.addEventListener('input',e=>{if(e.target.id==='skq'){glossQ=e.target.value;glossFilter()}else if(e.target.id==='starsQ'){starsQ=e.target.value;starsFilter()}});
+document.addEventListener('click',e=>{const b=e.target.closest('#app [data-gcat]');if(b){glossCat=b.dataset.gcat;glossFilter();return}const sr=e.target.closest('[data-stars-race]');if(sr){starsRace=sr.dataset.starsRace||''}});
 /* skill names in rosters, team lists, stat blocks, race pages, player pages and rules prose become links (a pass over the drawn page, like abbrPass) */
 let _skProseRe=null;
 const _SK_AMBI=new Set(['Block','Dodge','Tackle','Kick','Pass','Catch','Accurate','Defensive']);
@@ -1074,14 +1116,26 @@ function skillPass(root){
   if(!root)return;
   for(const box of root.querySelectorAll('.skills,.rsk,.b-sk,.skchips .skc,.plsk,.sk-adv,.sp-sk')){
     if(box.closest('a,button,select,textarea'))continue;
+    const badgeMode=!box.classList.contains('skc');
     const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
     for(const t of nodes){
       if(t.parentElement.closest('a,button,select,option,textarea'))continue;
       const parts=t.nodeValue.split(/(,\s*|\s+·\s+)/);if(!parts.some(x=>x.trim()&&skInfo(x.trim())))continue;
       const frag=document.createDocumentFragment();
-      for(const x of parts){const nm=x.trim(),v=nm&&!/^(?:,|\s*·)/.test(x)&&skInfo(nm);if(!v){frag.append(x);continue}
-        const lead=x.match(/^\s*/)[0],trail=x.slice(lead.length+nm.length),a=document.createElement('a');a.className='skl';a.href='#skill-'+v.k;a.textContent=nm;
-        if(lead)frag.append(lead);frag.append(a);if(trail)frag.append(trail)}
+      for(const x of parts){
+        const nm=x.trim(),v=nm&&!/^(?:,|\s*·)/.test(x)&&skInfo(nm);
+        if(!v){
+          if(badgeMode&&/^,\s*$/.test(x)){const sp=document.createElement('span');sp.className='sk-sep';sp.textContent=x;frag.append(sp)}
+          else frag.append(x);
+          continue;
+        }
+        const lead=x.match(/^\s*/)[0],trail=x.slice(lead.length+nm.length),a=document.createElement('a');
+        const cat=SKCAT[v.k]||'T';
+        a.className=badgeMode?'skl sk-badge':'skl';
+        if(badgeMode)a.dataset.cat=cat;
+        a.href='#skill-'+v.k;a.textContent=nm;
+        if(lead)frag.append(lead);frag.append(a);if(trail)frag.append(trail);
+      }
       t.replaceWith(frag);
     }
   }
@@ -1168,12 +1222,13 @@ document.addEventListener('keydown',e=>{
     for(const st of document.querySelectorAll('.mtl-stage.has-ev'))st.classList.remove('has-ev');
   }
 });
-function skChips(p){   // the player page's skill list: an icon for each skill's category; skills from advancements in italics (blue primary, green secondary)
+function skChips(p){   // the player page's skill list: an icon & category tint for each skill; advancements in italics, Captain Pro marked
   const base=String(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>[x,'']);
   const gained=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)||'X']);
-  const all=[...base,...gained];if(!all.length)return '<p class="mute">None</p>';
-  return `<div class="skchips">${all.map(([nm,k])=>{const c=SKCAT[normSk(nm)]||'T';return `<span class="skc${k?' sk-add':''}${k==='P'?' sk-p':k==='S'?' sk-s':''}" title="${esc(c==='T'?'Trait or special skill':CATN[c]+' skill')}${k?' · from an advancement':''}">${skIcon(c)}${esc(nm)}</span>`}).join('')}</div>
-  <p class="tiny mute sklegend">${['G','A','S','P','M','D','T'].map(c=>`<span>${skIcon(c)}${c==='T'?'Trait':CATN[c]}</span>`).join('')}</p>`;
+  const cap=isTeamCaptain(p)&&![...base,...gained].some(([nm])=>normSk(nm)==='pro');
+  const all=[...base,...(cap?[['Pro','C']]:[]),...gained];if(!all.length)return '<p class="mute">None</p>';
+  return `<div class="skchips">${all.map(([nm,k])=>{const c=SKCAT[normSk(nm)]||'T',isAdv=k&&k!=='C';return `<span class="skc${isAdv?' sk-add':''}${k==='P'?' sk-p':k==='S'?' sk-s':k==='C'?' sk-cap':''}" data-cat="${c}" title="${esc(c==='T'?'Trait or special skill':CATN[c]+' skill')}${k==='C'?' · Team Captain (free)':isAdv?' · from an advancement':''}">${skIcon(c)}${esc(nm)}${k==='C'?' <small class="cap-sub">★</small>':''}</span>`}).join('')}</div>
+  <p class="tiny mute sklegend">${['G','A','S','P','M','D','T'].map(c=>`<span class="skleg-c" data-cat="${c}">${skIcon(c)}${c==='T'?'Trait':CATN[c]}</span>`).join('')}</p>`;
 }
 const SKULL='<svg class="skull" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0c0 2.2-1 3.6-2.5 4.4V19h-9v-3.6C6 14.6 5 13.2 5 11z"/><circle cx="9.3" cy="11.2" r="1.6" fill="currentColor"/><circle cx="14.7" cy="11.2" r="1.6" fill="currentColor"/><path d="M10.5 19v-2.2M13.5 19v-2.2"/></svg>';
 function injBanner(p,x){   // a clear red notice on the player page while a player is dead, out injured, or carries lasting injuries
@@ -1903,7 +1958,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)}).then(()=>toast('Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,standToggle:()=>true,standView:()=>true,standCopy:()=>true,sbMng:()=>true,redraftCalc:()=>true,statsScope:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,editMember:()=>isAdm(),resetCoachPw:()=>isAdm(),copyEmail:()=>isAdm(),logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,tvToggle:()=>true,standToggle:()=>true,standView:()=>true,standCopy:()=>true,sbMng:()=>true,redraftCalc:()=>true,statsScope:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,editMember:()=>isAdm(),resetCoachPw:()=>isAdm(),copyEmail:()=>isAdm(),logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
@@ -2097,6 +2152,7 @@ const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...C
   consolidate:id=>consolidateForm(id),
   unconsolidate(id){const t=T(id);if(t)return saveTeam(t,{ledgerCut:null}).then(()=>toast('Treasury log shows every entry again.')).catch(fail)},
   ledgerToggle(id){if(ledgerOpen.has(id))ledgerOpen.delete(id);else ledgerOpen.add(id);ver++;schedule()},
+  tvToggle(id){if(tvBreakOpen.has(id))tvBreakOpen.delete(id);else tvBreakOpen.add(id);schedule()},
   rMode(id,el){rosterMode=el.dataset.m==='table'?'table':'cards';try{localStorage.setItem('bb.rosterMode',rosterMode)}catch{}ver++;schedule()},
   rGroup(){rosterGroup=!rosterGroup;ver++;schedule()},
   rBatch:id=>rosterBatchForm(id),
@@ -2114,7 +2170,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(!ok){toast(!live()?'You can view the league but not edit it.':myRole()==='none'?'Sign up as a coach to make changes.':myRole()==='pending'?'Your sign-up is waiting for approval.':'Only the commissioner or an admin can do that.');return}
   if(b.closest('#lvDrawer')&&!['lvDrawer','dice','evDel','lvUndo'].includes(b.dataset.act)){const r=route();if(liveUi[r.id]){liveUi[r.id].drawer=false;schedule()}}
   Promise.resolve(f(b.dataset.id,b)).catch(err=>{console.error(err);fail(err)})});
-document.addEventListener('change',e=>{if(e.target.id==='raceSel'&&TEAMS[e.target.value]){navReplace=true;location.replace('#race-'+e.target.value);return}if(e.target.id==='fxTeam'){fxFilter.team=e.target.value;schedule()}if(e.target.id==='fxStatus'){fxFilter.status=e.target.value;schedule()}if(e.target.id==='fxKind'){fxFilter.kind=e.target.value;schedule()}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='raceSel'&&TEAMS[e.target.value]){navReplace=true;location.replace('#race-'+e.target.value);return}
+  if(e.target.id==='starsRace'){starsRace=e.target.value||'';starsFilter();return}
+  if(e.target.dataset.capTeam){
+    const tid=e.target.dataset.capTeam,t=T(tid);if(!t||!canTeam(tid)||!hasCaptainRule(t.raceKey))return;
+    const pid=e.target.value||'';if(pid&&!canBeCaptain(t,P(pid))){toast('Big Guys and inactive players cannot be Team Captain.');schedule();return}
+    saveTeam(t,{captainId:pid}).then(()=>{const cp=pid?P(pid):null;const msg=cp?`${t.name}: appointed ${cp.name} as Team Captain`:`${t.name}: cleared Team Captain`;logEv(msg,'#team-'+tid);toast(cp?`${cp.name} is now Team Captain (free Pro).`:'Team Captain cleared.')}).catch(fail);
+    return;
+  }
+  if(e.target.id==='fxTeam'){fxFilter.team=e.target.value;schedule()}if(e.target.id==='fxStatus'){fxFilter.status=e.target.value;schedule()}if(e.target.id==='fxKind'){fxFilter.kind=e.target.value;schedule()}
+});
 document.addEventListener('input',e=>{if(e.target.id==='rulesSearch'&&typeof BBRules!=='undefined'){BBRules.st.ruleQ=e.target.value;schedule()}else if(e.target.id==='nafSearch'&&typeof BBRules!=='undefined'){BBRules.st.nafQ=e.target.value;schedule()}});
 
 /* ---------- boot ---------- */

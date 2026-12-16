@@ -1309,6 +1309,7 @@ function subNav(active) {
     <a class="rsub-a" role="tab" aria-selected="${active === 'guide'}" href="#rules">Rules Guide</a>
     <a class="rsub-a" role="tab" aria-selected="${active === 'naf'}" href="#rules-naf">NAF Competitive</a>
     <a class="rsub-a" role="tab" aria-selected="${active === 'skills'}" href="#skills">Skill glossary</a>
+    <a class="rsub-a" role="tab" aria-selected="${active === 'stars'}" href="#stars">Star Players</a>
     <a class="rsub-a" role="tab" aria-selected="${active === 'downloads'}" href="#rules-downloads">Downloads</a>
   </div>`;
 }

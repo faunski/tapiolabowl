@@ -400,7 +400,12 @@ function pStats(p){
   return {ma:clampStat('ma',num(p.ma)+ad.ma+m.ma),st:clampStat('st',num(p.st)+ad.st+m.st),ag:clampStat('ag',num(p.ag)+ad.ag+m.ag),pa:hasPa?clampStat('pa',num(p.pa)+ad.pa+m.pa):(ad.pa<0?clampStat('pa',7+ad.pa+m.pa):null),av:clampStat('av',num(p.av)+ad.av+m.av),
     base:{ma:num(p.ma),st:num(p.st),ag:num(p.ag),pa:hasPa?num(p.pa):null,av:num(p.av)}};
 }
-function pSkills(p){const s=(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean);for(const a of p.adv||[])if(!STAT_VT.has(a.vt)&&a.skill)s.push(a.skill.trim());return s}
+const hasCaptainRule=rk=>hasRule(TEAMS[rk],'Team Captain');
+const isBigGuyPos=(rk,pos)=>!!TEAMS[rk]?.p.find(q=>q.n===pos)?.bg;
+const canBeCaptain=(t,p)=>!!t&&hasCaptainRule(t.raceKey)&&!!p&&pActive(p)&&!p.journeyman&&!isBigGuyPos(t.raceKey,p.pos);
+const teamCaptainId=t=>t&&t.captainId&&canBeCaptain(t,P(t.captainId))?t.captainId:'';
+const isTeamCaptain=p=>!!p&&teamCaptainId(T(p.teamId))===p.id;
+function pSkills(p){const s=(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean);for(const a of p.adv||[])if(!STAT_VT.has(a.vt)&&a.skill)s.push(a.skill.trim());if(isTeamCaptain(p)&&!s.some(x=>normSk(x)==='pro'))s.push('Pro');return s}
 const pOrd=p=>p.ord!=null&&isFinite(p.ord)?num(p.ord):1e6+num(p.num);   // the order the coach dragged the players into; players added later go to the end, by number
 const byRosterOrder=(a,b)=>pOrd(a)-pOrd(b)||num(a.num)-num(b.num)||String(a.name||'').localeCompare(String(b.name||''));
 const roster=tid=>[...S.data.players.values()].filter(p=>p.teamId===tid).sort(byRosterOrder);
@@ -569,9 +574,14 @@ async function recordPreBuf(tid,op){
 }
 function teamMoney(t){
   const d=derive(),c=d.c,act=roster(t.id).filter(pActive);
-  const staff=int0(t.rerolls)*num(t.rerollCost)+int0(t.assistants)*c.staff.asst+int0(t.cheerleaders)*c.staff.cheer+(t.apothecary?c.staff.apo:0);
-  const pv=act.reduce((s,p)=>s+pValue(p),0),mngV=act.filter(p=>pst(p.id).mng).reduce((s,p)=>s+pValue(p),0);
-  return {tv:pv+staff,ctv:pv-mngV+staff,treasury:(d.ledgerSum[t.id]||0)+teamWin(t,d)+preBufAmt(t),count:act.length,staff};
+  const rerolls=int0(t.rerolls)*num(t.rerollCost);
+  const sideline=int0(t.assistants)*c.staff.asst+int0(t.cheerleaders)*c.staff.cheer+(t.apothecary?c.staff.apo:0);
+  const staff=rerolls+sideline;
+  const playersBase=act.reduce((s,p)=>s+num(p.cost),0),pv=act.reduce((s,p)=>s+pValue(p),0),playersAdv=pv-playersBase;
+  const mngPs=act.filter(p=>pst(p.id).mng),mngV=mngPs.reduce((s,p)=>s+pValue(p),0);
+  const indVal=(t.inducements||[]).reduce((s,x)=>s+num(x.cost)*Math.max(1,int0(x.qty)||1),0);
+  return {tv:pv+staff,ctv:pv-mngV+staff,treasury:(d.ledgerSum[t.id]||0)+teamWin(t,d)+preBufAmt(t),count:act.length,staff,
+    players:pv,playersBase,playersAdv,mngVal:mngV,mngCount:mngPs.length,rerolls,sideline,indVal};
 }
 function captureMatchSnap(mObj){
   const ht=T(mObj.home),at=T(mObj.away);if(!ht||!at)return null;

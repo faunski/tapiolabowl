@@ -27,8 +27,13 @@ function listGroups(ls){   // one entry per team: the variant you were last on f
 function ebTier(k){const n=EB.tierOf[k];return n?{n,...EB.tiers[n]}:null}
 const wcStarTax=c=>c<=200?18:c<=300?24:32;
 function listLabel(p,i){return p.name?p.name:`#${p.num||i+1} ${p.pos}`}
+function listCaptainIdx(L){
+  if(!L||!hasCaptainRule(L.race))return -1;
+  const t=TEAMS[L.race];if(!t)return -1;
+  return (L.players||[]).findIndex(p=>p&&p.captain&&!t.p.find(x=>x.n===p.pos)?.bg);
+}
 function checkList(L){
-  const t=TEAMS[L.race],R=RULESETS[L.rules],o={err:[],note:[],rows:[],gold:0,skill:0,budget:0,skillBudget:0,staff:0,ind:0,starSlots:0,ff:0,ffUsed:0,unit:L.rules==='wc27'?'SPP':'k',t,R};
+  const t=TEAMS[L.race],R=RULESETS[L.rules],o={err:[],note:[],rows:[],gold:0,skill:0,budget:0,skillBudget:0,plGold:0,rrGold:0,sidelineGold:0,staff:0,ind:0,starGold:0,starSlots:0,ff:0,ffUsed:0,unit:L.rules==='wc27'?'SPP':'k',t,R};
   if(!t||!R){o.err.push('This list has an unknown team or ruleset.');return o}
   const isEB=R===EB,isCU=R===CUSTOM,tier=isEB?ebTier(L.race):null,wc=isEB||isCU?null:WC.teams[L.race];
   if(isEB&&!tier){o.err.push(`${t.n} teams aren't in the EuroBowl 2026 tier list.`);return o}
@@ -37,12 +42,13 @@ function checkList(L){
   if(isEB){o.budget=tier.tb;o.skillBudget=tier.sg;o.ff=tier.ff;o.tierText=`Tier ${tier.n}: team budget ${tier.tb}k, Skill Gold ${tier.sg}k, Flowing Funds ${tier.ff}k`}
   else if(isCU){const v=cfg().val;o.budget=listBudget(L);o.skillBudget=0;o.tierText=`Treasury ${o.budget}k, set by you; extra skills are paid from it (primary ${v.p}k, secondary ${v.s}k; elite ${v.pe}k / ${v.se}k)`}
   else{o.budget=wc[0];o.skillBudget=wc[1];o.stacks=(wc[1]>=60?2:1);o.starsOk=wc[1]>=60;o.tierText=`${wc[0]}k gold and ${wc[1]} SPP; ${o.stacks===2?'two skills on up to two players':'two skills on one player'}; Star Players ${o.starsOk?'allowed':'not allowed'}`}
-  const P=L.players||[],counts={};let bgc=0,insig=0,secN=0,stackN=0;
+  const P=L.players||[],counts={},capIdx=listCaptainIdx(L);let bgc=0,insig=0,secN=0,stackN=0;
   P.forEach((pl,i)=>{
     const pos=t.p.find(x=>x.n===pl.pos),row={gold:0,sc:0,kinds:[],label:listLabel(pl,i)};o.rows.push(row);
     if(!pos){o.err.push(`${row.label}: ${pl.pos} isn't a ${t.n} position.`);return}
-    row.pos=pos;row.gold=pos.cost;counts[pos.n]=(counts[pos.n]||0)+1;if(pos.bg)bgc++;if(/Insignificant/.test(pos.sk))insig++;
+    row.pos=pos;row.gold=pos.cost;o.plGold+=pos.cost;counts[pos.n]=(counts[pos.n]||0)+1;if(pos.bg)bgc++;if(/Insignificant/.test(pos.sk))insig++;
     const base=new Set(pos.sk.split(', ').map(normSk)),sks=(pl.skills||[]).filter(Boolean),seen=new Set(),curHave=pos.sk.split(', ').filter(Boolean);
+    if(i===capIdx&&!base.has('pro')){base.add('pro');curHave.push('Pro')}
     for(const sk of sks){const kd=skAccess(pos,sk);row.kinds.push(kd);
       if(!kd)o.err.push(`${row.label}: ${sk} isn't in this player's primary or secondary skills.`);
       const isBase=base.has(normSk(sk)),isDup=seen.has(normSk(sk));
@@ -69,7 +75,7 @@ function checkList(L){
   const rr=int0(L.rr),ac=int0(L.ac),ch=int0(L.ch),fans=int0(L.fans),fanMax=R.fanMax||3,fanCost=R.fanCost||5;
   if(rr>8)o.err.push('At most 8 team re-rolls.');if(ac>6)o.err.push('At most 6 assistant coaches.');if(ch>6)o.err.push('At most 6 cheerleaders.');if(fans>fanMax)o.err.push(`At most ${fanMax} extra dedicated fans.`);
   if(L.apo&&!t.apo)o.err.push(`${t.n} teams can't hire an apothecary.`);
-  o.staff=rr*t.rr+(L.apo&&t.apo?50:0)+ac*10+ch*10+fans*fanCost;o.gold+=o.staff;
+  o.rrGold=rr*t.rr;o.sidelineGold=(L.apo&&t.apo?50:0)+ac*10+ch*10+fans*fanCost;o.staff=o.rrGold+o.sidelineGold;o.gold+=o.staff;
   // inducements
   o.ind=0;
   for(const [k,v] of Object.entries(L.ind||{})){const n=int0(v);if(!n)continue;const d=IND[k];
@@ -141,8 +147,8 @@ function checkList(L){
   }
   o.secN=secN;o.stackN=stackN;o.ok=!o.err.length;return o;
 }
-function skillOptions(pos,cur,slot,rules,first){
-  const have=[...pos.sk.split(', ').filter(Boolean),...(slot===1&&first?[first]:[])];
+function skillOptions(pos,cur,slot,rules,first,extraHave){
+  const have=[...pos.sk.split(', ').filter(Boolean),...(extraHave||[]),...(slot===1&&first?[first]:[])];
   const cats=(l,kind)=>[...l].filter(c=>SKILLS[c]).map(c=>{
     const opts=SKILLS[c].filter(s=>s===cur||skLegalFor(have,s).ok);
     return opts.length?`<optgroup label="${kind==='P'?'Primary':'Secondary'}: ${CATN[c]}">${opts.map(s=>`<option value="${esc(s)}"${s===cur?' selected':''} title="${esc(skPlain(s))}">${esc(s)}${ELITE.has(s)?' (elite)':''}</option>`).join('')}</optgroup>`:'';
@@ -195,6 +201,21 @@ function vList(id){
   const apoRow=`<div class="lpick lpick-apo${L.apo?' has':''}${t.apo?'':' off'}"><label class="lpick-lbl" for="l-apo"><span>Apothecary<span class="lpick-sr"> (50k)</span></span><span class="lpick-sub">${t.apo?'Optional · 0–1':'Not available to this team'}</span></label><span class="lpick-cost" aria-hidden="true">50k</span><span class="lpick-chk"><input id="l-apo" type="checkbox" role="switch" class="lswitch" data-lf="apo"${L.apo?' checked':''}${dis||!t.apo||(!L.apo&&availGold<50)?' disabled':''}><span class="lpick-yn" aria-hidden="true">${L.apo?'Yes':'No'}</span></span></div>`;
   const indRows=r.R.ind.map(k=>{const d=IND[k],okT=!d.ok||d.ok(t),mx=indMax(d,t),cost=d.c(t),val=int0((L.ind||{})[k]);return `<div class="lpick${val>0?' has':''}${okT?'':' off'}"><div class="lpick-lbl"><span>${esc(d.n)}<span class="lpick-sr"> (${cost}k, 0-${mx})</span></span><span class="lpick-sub">${okT?`0–${mx}`:esc(d.why)}</span></div><span class="lpick-cost" aria-hidden="true">${lpCost(val,cost)}</span><div class="lpick-ctl"><button type="button" class="btn sm" data-act="lInd" data-id="${esc(id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${esc(d.n)}"${ro||val<=0?' disabled':''}>−</button><span class="lpick-val" id="l-ind-${k}">${val}</span><button type="button" class="btn sm" data-act="lInd" data-id="${esc(id)}" data-k="${k}" data-d="1" aria-label="More ${esc(d.n)}"${ro||!okT||val>=mx||availGold<cost?' disabled':''}>+</button></div></div>`}).join('');
   const ownerOpts=()=>{const o=[['','Nobody (admins only)'],...[...S.data.members.entries()].filter(([mid])=>roleOf(mid)==='coach'||roleOf(mid)==='admin').sort((a,b)=>String(a[1].name||'').localeCompare(String(b[1].name||''))).map(([mid,m])=>[mid,m.name||'Unnamed'])];if(L.ownerId&&!o.some(([mid])=>mid===L.ownerId))o.push([L.ownerId,mName(L.ownerId)]);return o};
+  const ltvOpen=tvBreakOpen.has('list:'+id);
+  const meterBtn=(used,max,unit,label,cov)=>{const c=used<=max?'':cov?'var(--gold)':'var(--red)';return `<button type="button" class="tile tv-btn${ltvOpen?' open':''}" data-act="tvToggle" data-id="list:${esc(id)}" aria-expanded="${ltvOpen}" aria-controls="tvbd-l-${esc(id)}"><div class="v"${c?` style="color:${c}"`:''}>${used}${unit}<span class="mute" style="font-size:.55em"> / ${max}${unit}</span><span class="tv-caret" aria-hidden="true">${ltvOpen?'▴':'▾'}</span></div><div class="k">${esc(label)}</div></button>`};
+  const ltvRows=[
+    ['Players',r.plGold+'k'],
+    ['Stars',r.starGold+'k'],
+    ['Inducements',r.ind+'k'],
+    ['Re-rolls'+(int0(L.rr)?` (×${int0(L.rr)})`:''),r.rrGold+'k'],
+    ['Staff',r.sidelineGold+'k'],
+    ...(isCU&&r.skill?[['Extra skills',r.skill+'k']]:[]),
+    [isCU?'Total treasury spent':'Total team budget',r.gold+'k','tot'],
+  ];
+  const ltvBreak=ltvOpen?`<div class="tvbd card" id="tvbd-l-${esc(id)}" role="region" aria-label="Team budget breakdown"><div class="tvbd-grid">${ltvRows.map(([k,v,cls])=>`<span class="tvbd-k${cls?' '+cls:''}">${esc(k)}</span><span class="tvbd-v${cls?' '+cls:''}">${esc(v)}</span>`).join('')}</div></div>`:'';
+  const capIdx=listCaptainIdx(L),capElig=hasCaptainRule(L.race)?P.map((p,i)=>({p,i,pos:t.p.find(x=>x.n===p.pos)})).filter(x=>x.pos&&!x.pos.bg):[];
+  const lCapBar=hasCaptainRule(L.race)?(ro?(capIdx>=0?`<div class="capbar" role="region" aria-label="Team Captain"><span class="capbar-lbl"><span class="pill gold cap-pill">★ Team Captain</span><b>#${esc(P[capIdx].num||capIdx+1)} ${esc(P[capIdx].name||P[capIdx].pos)}</b><span class="tiny mute">(free <a class="skl" href="#skill-pro">Pro</a>)</span></span></div>`:'')
+    :`<div class="capbar" role="region" aria-label="Team Captain"><span class="capbar-lbl"><span class="pill gold cap-pill">★ Team Captain</span><span class="tiny mute">Free <a class="skl" href="#skill-pro">Pro</a> · excludes Big Guys</span></span>${capElig.length?`<select class="capbar-sel" data-lcap="${esc(id)}" aria-label="Choose Team Captain"><option value="-1">None (pick captain)</option>${capElig.map(x=>`<option value="${x.i}"${x.i===capIdx?' selected':''}>#${esc(x.p.num||x.i+1)} ${esc(x.p.name||x.pos.n)} — ${esc(x.pos.n)}</option>`).join('')}</select>`:'<span class="tiny mute">Add a non-Big Guy player to appoint a captain.</span>'}</div>`):'';
   return `<p><a href="#lists" class="btn sm back">← Team lists</a></p>
   <div class="lhead has-kit" style="--pri:${listCols(L)[0]};--sec:${listCols(L)[1]}">${raceWatermark(L.race)}${raceEmblem(L.race,52,t.n)}<div><h2>${esc(L.name||'Untitled list')}</h2><div class="mute small">${esc(t.n)}${L.coach?' · Coach '+esc(L.coach):''}</div></div>
     <div class="ltop">${vs.length>1?`<label class="f vpick" title="${esc(VAR_HELP)}"><span>Variant <span class="tiny mute">· ${vs.length} in total</span> <button type="button" class="vhelp" data-act="varHelp" aria-label="What are variants?">i</button></span><select id="l-variant" aria-label="Variant of this team">${vs.map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(vLabel(x))} · ${esc(RULESETS[x.rules]?.short||'')}${x.rules==='custom'?' '+listBudget(x)+'k':''}</option>`).join('')}${ro?'':'<option value="__new">＋ New variant…</option>'}</select></label>`
@@ -208,15 +229,16 @@ function vList(id){
   <div style="flex:0 0 92px"><label class="f">Secondary<input id="l-c2" type="color" data-lf="c2" value="${esc(listCols(L)[1])}"${dis} aria-label="Secondary colour"></label></div>
   ${vs.length>1?`<div style="flex:1 1 180px"><label class="f">Variant name<input id="l-vname" data-lf="vname" value="${esc(L.vname||'')}" maxlength="40" placeholder="${esc(vLabel({...L,id}))}"${dis}></label></div>`:''}</div>
   <p class="small" style="margin-top:10px"><b>${esc(t.n)}</b>${r.tierText?' · '+esc(r.tierText):''}${t.rules?' · '+esc(t.rules):''} <span class="mute savest">· ${st}</span></p>
-  <div class="hero ticker sec" style="margin-top:12px">${isCU?`${meter(r.gold,r.budget,'k','Treasury spent')}<div class="tile"><div class="v">${r.skill}k</div><div class="k">Of it on extra skills</div></div>`:`${meter(r.gold,r.budget,'k',isEB&&r.ffGold?`Team budget · +${r.ffGold}k from Flowing Funds`:'Team budget',ffOk)}${meter(r.skill,r.skillBudget,r.unit==='k'?'k':' SPP',isEB?(r.ffSkill?`Skill Gold · +${r.ffSkill}k from Flowing Funds`:'Skill Gold'):'SPP for skills',ffOk)}`}${isEB&&tier?meter(r.ffUsed,r.ff,'k','Flowing Funds used'):''}<div class="tile"><div class="v">${P.length}${starSlotsUsed?`<span class="mute" style="font-size:.55em"> +${starSlotsUsed}★</span>`:''}</div><div class="k">Players (11–16)</div></div><div class="tile"><div class="v" style="color:${r.ok?'var(--win)':'var(--red)'}">${r.ok?'Legal':r.err.length+' to fix'}</div><div class="k">${isEB?`Secondary ${r.secN||0}/3 · Stacks ${r.stackN||0}/3`:isCU?'Custom budget':`Stacks ${r.stackN||0}/${r.stacks||0}`}</div></div></div>
+  <div class="hero ticker sec" style="margin-top:12px">${isCU?`${meterBtn(r.gold,r.budget,'k','Treasury spent')}<div class="tile"><div class="v">${r.skill}k</div><div class="k">Of it on extra skills</div></div>`:`${meterBtn(r.gold,r.budget,'k',isEB&&r.ffGold?`Team budget · +${r.ffGold}k from Flowing Funds`:'Team budget',ffOk)}${meter(r.skill,r.skillBudget,r.unit==='k'?'k':' SPP',isEB?(r.ffSkill?`Skill Gold · +${r.ffSkill}k from Flowing Funds`:'Skill Gold'):'SPP for skills',ffOk)}`}${isEB&&tier?meter(r.ffUsed,r.ff,'k','Flowing Funds used'):''}<div class="tile"><div class="v">${P.length}${starSlotsUsed?`<span class="mute" style="font-size:.55em"> +${starSlotsUsed}★</span>`:''}</div><div class="k">Players (11–16)</div></div><div class="tile"><div class="v" style="color:${r.ok?'var(--win)':'var(--red)'}">${r.ok?'Legal':r.err.length+' to fix'}</div><div class="k">${isEB?`Secondary ${r.secN||0}/3 · Stacks ${r.stackN||0}/3`:isCU?'Custom budget':`Stacks ${r.stackN||0}/${r.stacks||0}`}</div></div></div>${ltvBreak}
   ${isEB&&tier?`<p class="tiny mute" style="margin:6px 0 0">Flowing Funds (${r.ff}k) cover overspend on team budget or Skill Gold automatically.</p>`:''}
   ${r.err.length?`<div class="note warn bulletin sec small"><b>To fix</b><ul style="margin:6px 0 0">${r.err.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}
   ${r.note.length?`<div class="note bulletin small" style="margin-top:10px">${r.note.map(esc).join('<br>')}</div>`:''}
   <section class="sec"><h3 style="margin-bottom:10px">Add players</h3><div class="posgrid">${t.p.map((pos,i)=>{const n=P.filter(p=>p.pos===pos.n).length;return `<button class="btn posb" data-act="lAdd" data-id="${esc(id)}" data-i="${i}"${ro||n>=pos.max?' disabled':''}><span class="posb-l"><span class="posb-n">${esc(pos.n)}</span><span class="posb-m">${n}/${pos.max}${pos.bg?' · Big Guy':''}</span></span><span class="posb-c">${pos.cost}k</span></button>`}).join('')}${starBtn}</div><p class="tiny mute lstar-hint">${esc(starHint)}</p></section>
-  <section class="card sheet lroster sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster <a class="small" href="#skills" style="font-family:Barlow,sans-serif;font-weight:600;text-transform:none;letter-spacing:0;margin-left:8px">Skill glossary →</a></h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip (or use arrow keys) to reorder players for the printable roster.</p>':''}${P.length||stars.length?`<div class="scroll frost"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':isCU?'Skills':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
-    const sk=p.skills||[],showSecond=!!sk[0]&&(!isEB||skAccess(pos,sk[0])!=='S'||!!sk[1]);
-    return `<tr data-row="${i}">${ro?'':`<td class="gripc"><button type="button" class="grip" id="l-mv-${i}" data-mv="${i}" title="Drag to move" aria-label="Move ${esc(p.name||pos.n)} (arrow keys move it up or down)"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></g></svg></button></td>`}<td class="n"><input id="l-num-${i}" class="nin" type="number" min="1" max="99" data-pf="num" data-i="${i}" value="${esc(p.num??'')}"${dis} aria-label="Number"></td><td><div class="inrow"><input id="l-pn-${i}" data-pf="name" data-i="${i}" value="${esc(p.name||'')}" placeholder="Name" maxlength="40"${dis} aria-label="Player name" style="min-width:130px">${ro?'':`<button class="btn sm ico" data-act="lName" data-id="${esc(id)}" data-i="${i}" title="Random name" aria-label="Random name for this player">${DIE}</button>`}</div></td><td style="white-space:nowrap">${esc(pos.n)}<div class="tiny mute">${esc(pos.pri||'–')} / ${esc(pos.sec||'–')}</div></td><td class="n">${pos.ma}</td><td class="n">${pos.st}</td><td class="n">${tgt(pos.ag)}</td><td class="n">${tgt(pos.pa)}</td><td class="n">${pos.av}+</td><td class="skills tiny">${esc(pos.sk||'—')}</td>
-    <td><select id="l-s0-${i}" data-sk="0" data-i="${i}"${dis} aria-label="Extra skill">${skillOptions(pos,sk[0],0,L.rules)}</select>${showSecond?`<select id="l-s1-${i}" data-sk="1" data-i="${i}"${dis} style="margin-top:4px" aria-label="Second skill">${skillOptions(pos,sk[1],1,L.rules,sk[0])}</select>`:''}</td>
+  <section class="card sheet lroster sec"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Roster <a class="small" href="#skills" style="font-family:Barlow,sans-serif;font-weight:600;text-transform:none;letter-spacing:0;margin-left:8px">Skill glossary →</a></h3>${!ro&&P.length?`<div class="row" style="gap:6px">${P.length>1?`<button class="btn sm" data-act="lRenum" data-id="${esc(id)}" title="Give the players numbers 1, 2, 3… in the order shown">Number in this order</button>`:''}<button class="btn sm ico" data-act="lNameAll" data-id="${esc(id)}">${DIE}${P.some(p=>!String(p.name||'').trim())?'Name the unnamed':'Reroll all names'}</button></div>`:''}</div>${lCapBar}${!ro&&P.length>1?'<p class="tiny mute" style="margin:-4px 0 8px">Drag the grip (or use arrow keys) to reorder players for the printable roster.</p>':''}${P.length||stars.length?`<div class="scroll frost"><table class="ltab" data-list="${esc(id)}"><thead><tr>${ro?'':'<th class="gripc"><span class="sr">Move</span></th>'}<th class="n">#</th><th>Name</th><th>Position</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Extra skills</th><th class="n">${isEB?'Skill Gold':isCU?'Skills':'SPP'}</th><th class="n">Cost</th><th></th></tr></thead><tbody>${P.map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos),row=r.rows[i]||{};if(!pos)return `<tr data-row="${i}">${ro?'':'<td></td>'}<td colspan="13" class="err">${esc(p.pos)} isn't a ${esc(t.n)} position. <button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}">Remove</button></td></tr>`;
+    const sk=p.skills||[],showSecond=!!sk[0]&&(!isEB||skAccess(pos,sk[0])!=='S'||!!sk[1]),isCap=i===capIdx;
+    const baseSk=isCap&&!pos.sk.split(', ').map(normSk).includes('pro')?(pos.sk?pos.sk+', Pro':'Pro'):pos.sk;
+    return `<tr data-row="${i}">${ro?'':`<td class="gripc"><button type="button" class="grip" id="l-mv-${i}" data-mv="${i}" title="Drag to move" aria-label="Move ${esc(p.name||pos.n)} (arrow keys move it up or down)"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></g></svg></button></td>`}<td class="n"><input id="l-num-${i}" class="nin" type="number" min="1" max="99" data-pf="num" data-i="${i}" value="${esc(p.num??'')}"${dis} aria-label="Number"></td><td><div class="inrow"><input id="l-pn-${i}" data-pf="name" data-i="${i}" value="${esc(p.name||'')}" placeholder="Name" maxlength="40"${dis} aria-label="Player name" style="min-width:130px">${ro?'':`<button class="btn sm ico" data-act="lName" data-id="${esc(id)}" data-i="${i}" title="Random name" aria-label="Random name for this player">${DIE}</button>`}</div></td><td style="white-space:nowrap">${esc(pos.n)}${isCap?' <span class="pill gold cap-pill" title="Team Captain: gains Pro for free">★ Captain</span>':''}<div class="tiny mute">${esc(pos.pri||'–')} / ${esc(pos.sec||'–')}</div></td><td class="n">${pos.ma}</td><td class="n">${pos.st}</td><td class="n">${tgt(pos.ag)}</td><td class="n">${tgt(pos.pa)}</td><td class="n">${pos.av}+</td><td class="skills tiny">${esc(baseSk||'—')}</td>
+    <td><select id="l-s0-${i}" data-sk="0" data-i="${i}"${dis} aria-label="Extra skill">${skillOptions(pos,sk[0],0,L.rules,'',isCap?['Pro']:[])}</select>${showSecond?`<select id="l-s1-${i}" data-sk="1" data-i="${i}"${dis} style="margin-top:4px" aria-label="Second skill">${skillOptions(pos,sk[1],1,L.rules,sk[0],isCap?['Pro']:[])}</select>`:''}</td>
     <td class="n ltab-sc">${row.sc?(isEB||isCU?row.sc+'k':row.sc):''}</td><td class="n ltab-cost">${pos.cost}k</td><td>${ro?'':`<button class="btn sm" data-act="lDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove player">✕</button>`}</td></tr>`}).join('')}</tbody>${stars.length?`<tbody class="star-tb">${starRows}</tbody>`:''}</table></div>`:'<div class="empty">No players yet. Pick positions above to build your roster.</div>'}</section>
   ${leftBar}<div class="lbuild sec" style="margin-top:12px"><div class="lbuild-col"><section class="card"><div class="row between" style="margin-bottom:6px"><h3>Re-rolls &amp; sideline staff</h3>${r.staff?`<span class="pill ltot">${r.staff}k</span>`:''}</div><div class="lpick-list">${staffRows}${apoRow}</div>
     <p class="tiny mute" style="margin:8px 0 0">Staff, re-rolls and inducements come out of the team budget. Total: ${r.staff+r.ind}k.</p></section>${notesCard}</div>
@@ -560,6 +582,7 @@ document.addEventListener('change',e=>{const el=e.target,id=route().id;if(route(
   else if(el.id==='l-variant'){if(el.value==='__new'){el.value=id;variantForm(id)}else if(el.value!==id)switchVariant(el.value)}
   else if(['name','coach','notes','vname'].includes(el.dataset.lf))schedule();
   else if(el.dataset.pf==='num')listEdit(id,L=>{L.players[i].num=Math.min(99,Math.max(1,int0(el.value)||1))},true);
+  else if(el.dataset.lcap!==undefined){const ci=parseInt(el.value,10);listEdit(id,L=>{(L.players||[]).forEach((p,idx)=>{if(idx===ci)p.captain=true;else delete p.captain})},true)}
   else if(el.dataset.sk!==undefined)listEdit(id,L=>{const p=L.players[i],s=[...(p.skills||[])];s[+el.dataset.sk]=el.value;p.skills=s[0]?[s[0],s[1]].filter(Boolean):[]},true);
 });
 function newListForm(){
@@ -609,9 +632,9 @@ function variantForm(id){   // another version of the same team (same race), e.g
   dform.rules.addEventListener('change',hint);hint();
 }
 function listText(L){
-  const r=checkList(L),t=r.t,isEB=L.rules==='eb26',lines=[];
+  const r=checkList(L),t=r.t,isEB=L.rules==='eb26',lines=[],capIdx=listCaptainIdx(L);
   lines.push(`${L.name||'Untitled'} — ${t?t.n:'?'}${L.coach?' — Coach '+L.coach:''}`,`${r.R?r.R.name:''} · ${r.tierText||''}`,`${L.rules==='custom'?`Treasury ${r.gold}k / ${r.budget}k (extra skills ${r.skill}k)`:`Team budget ${r.gold}k / ${r.budget}k · ${isEB?'Skill Gold':'SPP'} ${r.skill}/${r.skillBudget}${isEB?'k':''}`}${isEB?` · Flowing Funds ${r.ffUsed}/${r.ff}k`:''} · ${r.ok?'Legal':'NOT LEGAL: '+r.err.join(' ')}`,'');
-  (L.players||[]).forEach((p,i)=>{const pos=t&&t.p.find(x=>x.n===p.pos);if(!pos)return;lines.push(`#${p.num||i+1} ${p.name||''} — ${pos.n} — MA${pos.ma} ST${pos.st} AG${tgt(pos.ag)} PA${tgt(pos.pa)} AV${pos.av}+ — ${[pos.sk,...(p.skills||[]).map(s=>s+' (new)')].filter(Boolean).join(', ')||'no skills'} — ${pos.cost}k`)});
+  (L.players||[]).forEach((p,i)=>{const pos=t&&t.p.find(x=>x.n===p.pos);if(!pos)return;const isCap=i===capIdx,bSk=isCap&&!pos.sk.split(', ').map(normSk).includes('pro')?(pos.sk?pos.sk+', Pro': 'Pro'):pos.sk;lines.push(`#${p.num||i+1} ${p.name||''}${isCap?' (Captain)':''} — ${pos.n} — MA${pos.ma} ST${pos.st} AG${tgt(pos.ag)} PA${tgt(pos.pa)} AV${pos.av}+ — ${[bSk,...(p.skills||[]).map(s=>s+' (new)')].filter(Boolean).join(', ')||'no skills'} — ${pos.cost}k`)});
   for(const s of L.stars||[]){
     const sp=starInfo(s.name),kd=isEB?(starEbKind(s.name)||s.kind||'vet'):'';
     const tag=isEB?`, ${kd==='leg'?'Legend':'Veteran'}`:'';
@@ -689,11 +712,13 @@ ${gl.length?`<section class="gsec"><div class="hdr"><div><h1>${e(o.title)} — S
 }
 function listSheet(L){return sheetHTML(listSheetData(L))}
 function listSheetData(L,block){
-  const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc;
+  const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc,capIdx=listCaptainIdx(L);
   const pdfRows=[];
   const rows=(L.players||[]).map((p,i)=>{const pos=t.p.find(x=>x.n===p.pos)||{};const nw=(p.skills||[]).map(s=>[s,skAccess(pos,s)]);const sc=!block&&r.rows[i]?.sc?`+${r.rows[i].sc}${isEB?'k SG':L.rules==='custom'?'k skills':' SPP'}`:'';
-    pdfRows.push({num:String(p.num||i+1),star:false,pos:pos.n||p.pos||'',name:p.name||'',ma:pos.ma??'',st:pos.st??'',ag:tgt(pos.ag),pa:tgt(pos.pa),av:(pos.av||'')+'+',skills:skTokens(pos.sk,nw),flags:[],val:(pos.cost||0)+'k',subVal:sc});
-    return [e(p.num||i+1),e(pos.n||p.pos),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(pos.sk,nw),e((pos.cost||0)+'k')+(sc?`<br><small>${e(sc)}</small>`:'')]});
+    const isCap=i===capIdx,bSk=isCap&&!String(pos.sk||'').split(', ').map(normSk).includes('pro')?(pos.sk?pos.sk+', Pro':'Pro'):(pos.sk||'');
+    const flags=isCap?[{t:'★ Captain',k:'cap'}]:[];
+    pdfRows.push({num:String(p.num||i+1),star:false,pos:pos.n||p.pos||'',name:p.name||'',ma:pos.ma??'',st:pos.st??'',ag:tgt(pos.ag),pa:tgt(pos.pa),av:(pos.av||'')+'+',skills:skTokens(bSk,nw),flags,val:(pos.cost||0)+'k',subVal:sc});
+    return [e(p.num||i+1),e(pos.n||p.pos)+(isCap?' <span class="pill gold cap-pill">★ Captain</span>':''),e(p.name||''),pos.ma,pos.st,tgt(pos.ag),tgt(pos.pa),(pos.av||'')+'+',skCell(bSk,nw),e((pos.cost||0)+'k')+(sc?`<br><small>${e(sc)}</small>`:'')]});
   for(const s of L.stars||[]){
     const sp=starInfo(s.name),kd=isEB?(starEbKind(s.name)||s.kind||'vet'):'';
     const stPos='Star Player'+(isEB?` (${kd==='leg'?'Legend':'Veteran'})`:'');
@@ -724,8 +749,10 @@ function teamSheet(tid){return sheetHTML(teamSheetData(tid))}
 function teamSheetData(tid){
   const t=T(tid),$m=teamMoney(t),c=cfg(),e=esc,act=roster(tid).filter(pActive);
   const pdfRows=[],rowMeta=[];
-  const rows=act.map(p=>{const s=pStats(p),x=pst(p.id),ex=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]);
-    const flags=[];if(x.mng)flags.push({t:'(misses next game)',k:'mng'});if(x.ni)flags.push({t:`NI ×${x.ni}`,k:'ni'});
+  const rows=act.map(p=>{const s=pStats(p),x=pst(p.id),ex=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]),cap=isTeamCaptain(p);
+    const hasPro=String(p.skills||'').split(',').map(normSk).includes('pro')||ex.some(([sk])=>normSk(sk)==='pro');
+    const bSk=cap&&!hasPro?(p.skills?p.skills+', Pro':'Pro'):(p.skills||'');
+    const flags=[];if(cap)flags.push({t:'★ Captain',k:'cap'});if(x.mng)flags.push({t:'(misses next game)',k:'mng'});if(x.ni)flags.push({t:`NI ×${x.ni}`,k:'ni'});
     const mods={},tips={};
     [['ma',3,false],['st',4,false],['ag',5,true],['pa',6,true],['av',7,false]].forEach(([k,idx,tgtMode])=>{
       if(s[k]===s.base[k])return;
@@ -735,8 +762,8 @@ function teamSheetData(tid){
       tips[idx]=`Base ${b0} → ${cur}`;
     });
     rowMeta.push({mng:!!x.mng,mods,tips});
-    pdfRows.push({num:String(p.num??''),star:false,pos:p.pos||'',name:p.name||'',ma:s.ma,st:s.st,ag:tgt(s.ag),pa:tgt(s.pa),av:s.av+'+',skills:skTokens(p.skills,ex),flags,spp:String(pSppFree(p)),val:fmtK(pValue(p)),subVal:''});
-    return [e(p.num??''),e(p.pos||''),e(p.name||''),s.ma,s.st,tgt(s.ag),tgt(s.pa),s.av+'+',skCell(p.skills,ex)+(x.mng?' <b>(misses next game)</b>':'')+(x.ni?` <small>NI ×${x.ni}</small>`:''),pSppFree(p),e(fmtK(pValue(p)))]});
+    pdfRows.push({num:String(p.num??''),star:false,pos:p.pos||'',name:p.name||'',ma:s.ma,st:s.st,ag:tgt(s.ag),pa:tgt(s.pa),av:s.av+'+',skills:skTokens(bSk,ex),flags,spp:String(pSppFree(p)),val:fmtK(pValue(p)),subVal:''});
+    return [e(p.num??''),e(p.pos||'')+(cap?' <span class="pill gold cap-pill">★ Captain</span>':''),e(p.name||''),s.ma,s.st,tgt(s.ag),tgt(s.pa),s.av+'+',skCell(bSk,ex)+(x.mng?' <b>(misses next game)</b>':'')+(x.ni?` <small>NI ×${x.ni}</small>`:''),pSppFree(p),e(fmtK(pValue(p)))]});
   const hasUp=!!(t.logo&&LOGO_RE.test(t.logo));
   return ({kind:'team',title:t.name,sub:`${t.race||''}${t.coach?' · Coach '+t.coach:''} · ${c.name} ${c.season||''}`,ok:true,status:'',
     c1:col(t.c1,'#1b5a35'),c2:col(t.c2,'#f2f6f0'),crestSvg:hasUp?'':crest(t,120),logoData:hasUp?t.logo:'',rerolls:int0(t.rerolls),playerCount:act.length,starCount:0,errors:[],seasonLabel:[c.name,c.season].filter(Boolean).join(' · '),
@@ -784,7 +811,7 @@ async function offerSheet(name,sheetData,text){
     openDlg('Printable roster',`<p class="small">The download didn't go through here, so here's the roster as text to copy.</p><textarea readonly style="min-height:300px">${esc(text)}</textarea>`,{submit:''})}
 }
 function teamText(tid){const t=T(tid),$m=teamMoney(t);const lines=[`${t.name} (${t.race||'?'})${t.coach?' — Coach '+t.coach:''}`,`TV ${fmtK($m.tv)} · CTV ${fmtK($m.ctv)} · Treasury ${fmtK($m.treasury)} · Re-rolls ${int0(t.rerolls)} · Fans ${int0(t.fans)||1} · Apothecary ${t.apothecary?'yes':'no'} · Assistants ${int0(t.assistants)} · Cheerleaders ${int0(t.cheerleaders)}`,''];
-  for(const p of roster(tid).filter(pActive)){const s=pStats(p);lines.push(`#${p.num??''} ${p.name} — ${p.pos||''} — MA${s.ma} ST${s.st} AG${tgt(s.ag)} PA${tgt(s.pa)} AV${s.av}+ — ${pSkills(p).join(', ')||'no skills'} — SPP ${pSppFree(p)} — ${fmtK(pValue(p))}${pst(p.id).mng?' — MNG':''}`)}
+  for(const p of roster(tid).filter(pActive)){const s=pStats(p);lines.push(`#${p.num??''} ${p.name}${isTeamCaptain(p)?' (Captain)':''} — ${p.pos||''} — MA${s.ma} ST${s.st} AG${tgt(s.ag)} PA${tgt(s.pa)} AV${s.av}+ — ${pSkills(p).join(', ')||'no skills'} — SPP ${pSppFree(p)} — ${fmtK(pValue(p))}${pst(p.id).mng?' — MNG':''}`)}
   return lines.join('\n')}
 function starPickerDlg(id){
   const L=draftOf(id);if(!L)return;

@@ -201,6 +201,14 @@ function vRace(k){   // a race: short background, how the team plays, its rules 
   const L=RACE_LORE[k]||['',''],mine=[...S.data.teams.values()].filter(t=>t.raceKey===k&&!t.retired).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const acc=x=>x?[...x].map(c=>`<abbr title="${esc(CATN[c]||c)}">${esc(c)}</abbr>`).join(''):'–';
   const fact=(n,v)=>`<div class="rfact"><dt>${n}</dt><dd>${v}</dd></div>`;
+  const raceStars=STARS.map(sp=>({sp,pf:starPlaysFor(sp,R)})).filter(x=>x.pf.ok).sort((a,b)=>a.sp.c-b.sp.c||a.sp.n.localeCompare(b.sp.n));
+  const starRow=({sp,pf})=>{
+    const skey=starKey(sp.n),fav=pf.needFav?` <span class="pill" title="Requires choosing this special rule">${esc(pf.needFav)}</span>`:'',sw=starHasSW(sp)?' <span class="pill">Secret Weapon</span>':'';
+    if(sp.pair){
+      return sp.pair.map((mp,pi)=>`<tr${pi?' class="star-sub"':''}><td>${pi?`<span class="mute">↳ ${esc(mp.n)}</span>`:`<a class="plink" href="#star-${esc(skey)}"><b>${esc(sp.n)}</b></a> <span class="pill">Pair</span>${fav}${sw}<div class="tiny mute">${esc(mp.n)}</div>`}</td><td class="n">${pi?'<span class="tiny mute">pair</span>':fmtK(sp.c)}</td><td class="n">${mp.ma}</td><td class="n">${mp.st}</td><td class="n">${tgt(mp.ag)}</td><td class="n">${tgt(mp.pa)}</td><td class="n">${tgt(mp.av)}</td><td class="rsk">${esc(mp.sk||'–')}${pi===0?` · ${srSpan(sp.sr)}`:''}</td></tr>`).join('');
+    }
+    return `<tr><td><a class="plink" href="#star-${esc(skey)}"><b>${esc(sp.n)}</b></a>${fav}${sw}</td><td class="n">${fmtK(sp.c)}</td><td class="n">${sp.ma}</td><td class="n">${sp.st}</td><td class="n">${tgt(sp.ag)}</td><td class="n">${tgt(sp.pa)}</td><td class="n">${tgt(sp.av)}</td><td class="rsk">${esc(sp.sk||'–')} · ${srSpan(sp.sr)}</td></tr>`;
+  };
   return `${backBtn('#teams','Teams')}
   <div class="racehead"><div><span class="tag">Race</span><h1>${raceEmblem(k,44)}${esc(R.n)}</h1><div class="sub">${esc(R.leagues)}</div></div>
     <label class="f racesel">Other races<select id="raceSel">${TEAM_KEYS.map(x=>`<option value="${esc(x)}"${x===k?' selected':''}>${esc(TEAMS[x].n)}</option>`).join('')}</select></label></div>
@@ -210,7 +218,11 @@ function vRace(k){   // a race: short background, how the team plays, its rules 
   <section class="card glass sec"><h3>Positions</h3><p class="small mute" style="margin:4px 0 10px">Starting profiles and costs. "Up to" is the most of that position a team may have. Click a skill to see what it does, or open the <a href="#skills">skill glossary</a>.</p>
   <div class="scroll"><table class="rpos"><thead><tr><th class="n">Up to</th><th>Position</th><th class="n">Cost</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th>Primary</th><th>Secondary</th></tr></thead>
   <tbody>${R.p.map(q=>`<tr><td class="n">${q.max}</td><td><b>${esc(q.n)}</b>${q.bg?' <span class="pill">Big Guy</span>':''}</td><td class="n">${q.cost}k</td><td class="n">${q.ma}</td><td class="n">${q.st}</td><td class="n">${tgt(q.ag)}</td><td class="n">${tgt(q.pa)}</td><td class="n">${tgt(q.av)}</td><td class="rsk">${esc(q.sk||'–')}</td><td>${acc(q.pri)}</td><td>${acc(q.sec)}</td></tr>`).join('')}</tbody></table></div>
-  <p class="tiny mute" style="margin-top:8px">Skill access: ${Object.entries(CATN).map(([c,n])=>`${c} ${n}`).join(', ')}. Rosters follow Blood Bowl Third Season.</p></section>`;
+  <p class="tiny mute" style="margin-top:8px">Skill access: ${Object.entries(CATN).map(([c,n])=>`${c} ${n}`).join(', ')}. Rosters follow Blood Bowl Third Season.</p></section>
+  <section class="card glass sec"><div class="row between" style="margin-bottom:6px"><h3>${hico('star',`Legal Star Players <span class="mute small" style="font-weight:600">${raceStars.length}</span>`)}</h3><a class="btn sm" href="#stars" data-stars-race="${esc(k)}">All Star Players →</a></div>
+  <p class="small mute" style="margin:0 0 10px">Star Players available to ${esc(R.n)} teams as inducements (${esc(R.leagues)}${R.rules?` · ${esc(R.rules)}`:''}). Click any skill or ★ special rule to see what it does.</p>
+  <div class="scroll"><table class="rstars"><thead><tr><th>Star Player</th><th class="n">Cost</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; special rule</th></tr></thead>
+  <tbody>${raceStars.map(starRow).join('')}</tbody></table></div></section>`;
 }
 function vMatch(id){
   const m=S.data.matches.get(id);if(!m)return `<div class="empty">This match doesn't exist (it may have been deleted). <a class="btn sm" href="#fixtures">Back to fixtures</a></div>`;
@@ -703,30 +715,43 @@ const P_TIERS=[[6,'Legend','★★★'],[5,'Super Star','★★★'],[4,'Star','
 function pTier(p){const n=(p?.adv||[]).length;for(const [lvl,name,stars] of P_TIERS)if(n>=lvl)return {lvl,name,stars,n};return null}
 function pTierBadge(p,short=false){const tr=pTier(p);if(!tr)return '';return `<span class="tier t${tr.lvl}" title="${tr.name}: ${tr.n} advancement${tr.n===1?'':'s'}">${tr.stars}${short?'':' '+tr.name}</span>`}
 const statBetter=(s,k)=>k==='pa'?(s.base.pa==null?s.pa!=null:s.pa!=null&&s.pa<s.base.pa):k==='ag'?s.ag<s.base.ag:s[k]>s.base[k];
+function captainBar(t,act){
+  if(!t||!hasCaptainRule(t.raceKey))return '';
+  const elig=(act||[]).filter(p=>canBeCaptain(t,p));
+  const curId=teamCaptainId(t),curP=curId?P(curId):null,ed=canTeam(t.id);
+  if(ed){
+    return `<div class="capbar" role="region" aria-label="Team Captain"><span class="capbar-lbl"><span class="pill gold cap-pill">★ Team Captain</span><span class="tiny mute">Free <a class="skl" href="#skill-pro">Pro</a> · excludes Big Guys</span></span>${elig.length?`<select class="capbar-sel" data-cap-team="${esc(t.id)}" aria-label="Choose Team Captain"><option value="">None (pick captain)</option>${elig.map(p=>`<option value="${esc(p.id)}"${p.id===curId?' selected':''}>#${esc(p.num??'')} ${esc(p.name||'Unnamed')} — ${esc(p.pos||'')}</option>`).join('')}</select>`:'<span class="tiny mute">Hire a non-Big Guy player to appoint a captain.</span>'}</div>`;
+  }
+  return curP?`<div class="capbar" role="region" aria-label="Team Captain"><span class="capbar-lbl"><span class="pill gold cap-pill">★ Team Captain</span><a class="plink" href="#player-${esc(curP.id)}"><b>#${esc(curP.num??'')} ${esc(curP.name||'Unnamed')}</b></a><span class="tiny mute">(${esc(curP.pos||'')} · free <a class="skl" href="#skill-pro">Pro</a>)</span></span></div>`:'';
+}
 function rosterTable(list,tid,drag){
   const c=cfg();drag=!!drag&&canTeam(tid)&&list.length>1;
   if(!list.length)return '<div class="empty">No players on the roster yet.</div>';
-  return `<div class="scroll frost"><table${drag?` data-rorder="${esc(tid)}"`:''}><thead><tr>${drag?'<th class="gripc"><span class="sr">Move</span></th>':''}<th class="n">#</th><th>Position</th><th>Player</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th class="n">SPP</th><th class="n">Value</th><th>Status</th></tr></thead><tbody>${list.map(p=>{const s=pStats(p),x=pst(p.id),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tb=pTierBadge(p),nAdv=(p.adv||[]).length,nxt=nAdv<6?num((c.adv.rp||[])[Math.min(nAdv,5)]):0;
+  return `<div class="scroll frost"><table${drag?` data-rorder="${esc(tid)}"`:''}><thead><tr>${drag?'<th class="gripc"><span class="sr">Move</span></th>':''}<th class="n">#</th><th>Position</th><th>Player</th><th class="n">MA</th><th class="n">ST</th><th class="n">AG</th><th class="n">PA</th><th class="n">AV</th><th>Skills &amp; traits</th><th class="n">SPP</th><th class="n">Value</th><th>Status</th></tr></thead><tbody>${list.map(p=>{const s=pStats(p),x=pst(p.id),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tb=pTierBadge(p),nAdv=(p.adv||[]).length,nxt=nAdv<6?num((c.adv.rp||[])[Math.min(nAdv,5)]):0,cap=isTeamCaptain(p);
   const fmtS=(k,v)=>k==='ag'||k==='pa'?tgt(v):k==='av'?v+'+':v;
   const ch=k=>s[k]!==s.base[k]?` style="color:var(${statBetter(s,k)?'--win':'--red'});font-weight:700" title="Base ${fmtS(k,s.base[k])} → ${fmtS(k,s[k])}"`:'';
   const flags=[pDead(p)?'<span class="pill red">Dead</span>':'',x.mng&&!pDead(p)?'<span class="pill red">Misses next game</span>':'',x.ni?`<span class="pill">NI ×${x.ni}</span>`:'',p.status==='retired'?'<span class="pill">Retired</span>':'',p.status==='released'?'<span class="pill">Released</span>':'',p.status==='unsigned'?'<span class="pill gold">Not re-signed</span>':'',free<0?'<span class="pill red">SPP overspent</span>':''].filter(Boolean).join(' ');
   const advB=nxt&&free>=nxt&&pActive(p)?' <span class="pill grn">Can advance</span>':'';
-  return `<tr data-pid="${esc(p.id)}">${drag?`<td class="gripc">${rGrip(p)}</td>`:''}<td class="n">${esc(p.num??'')}</td><td>${esc(p.pos||'')}</td><td><a class="plink" href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a>${tb?' '+tb:''}${p.journeyman?' <span class="pill" title="Free for one game; can be hired permanently after it">Journeyman</span>':''}</td><td class="n"${ch('ma')}>${s.ma}</td><td class="n"${ch('st')}>${s.st}</td><td class="n"${ch('ag')}>${tgt(s.ag)}</td><td class="n"${ch('pa')}>${tgt(s.pa)}</td><td class="n"${ch('av')}>${s.av}+</td><td class="skills">${skCell(p.skills,(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]))||'<span class="mute">–</span>'}</td><td class="n" title="Unspent / earned">${free} <span class="mute tiny">/ ${totSpp}</span></td><td class="n">${fmtK(pValue(p))}</td><td>${(flags||'<span class="pill grn">Ready</span>')+advB}</td></tr>`}).join('')}</tbody></table></div><p class="legend">MA Movement · ST Strength · AG Agility · PA Passing · AV Armour · SPP Star Player Points</p>`;
+  const advSk=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)]);
+  const hasPro=(String(p.skills||'').split(',').map(normSk).includes('pro'))||advSk.some(([sk])=>normSk(sk)==='pro');
+  const capBase=cap&&!hasPro?(p.skills?p.skills+', Pro':'Pro'):p.skills;
+  return `<tr data-pid="${esc(p.id)}">${drag?`<td class="gripc">${rGrip(p)}</td>`:''}<td class="n">${esc(p.num??'')}</td><td>${esc(p.pos||'')}</td><td><a class="plink" href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a>${cap?' <span class="pill gold cap-pill" title="Team Captain: gains Pro for free">★ Captain</span>':''}${tb?' '+tb:''}${p.journeyman?' <span class="pill" title="Free for one game; can be hired permanently after it">Journeyman</span>':''}</td><td class="n"${ch('ma')}>${s.ma}</td><td class="n"${ch('st')}>${s.st}</td><td class="n"${ch('ag')}>${tgt(s.ag)}</td><td class="n"${ch('pa')}>${tgt(s.pa)}</td><td class="n"${ch('av')}>${s.av}+</td><td class="skills">${skCell(capBase,advSk)||'<span class="mute">–</span>'}</td><td class="n" title="Unspent / earned">${free} <span class="mute tiny">/ ${totSpp}</span></td><td class="n">${fmtK(pValue(p))}</td><td>${(flags||'<span class="pill grn">Ready</span>')+advB}</td></tr>`}).join('')}</tbody></table></div><p class="legend">MA Movement · ST Strength · AG Agility · PA Passing · AV Armour · SPP Star Player Points</p>`;
   void c;void tid;
 }
 let rosterMode=(()=>{try{return localStorage.getItem('bb.rosterMode')==='table'?'table':'cards'}catch{return 'cards'}})();
 function pCard(p,t){
-  const s=pStats(p),x=pst(p.id),c=cfg(),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tr=pTier(p),nAdv=(p.adv||[]).length;
+  const s=pStats(p),x=pst(p.id),c=cfg(),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tr=pTier(p),nAdv=(p.adv||[]).length,cap=isTeamCaptain(p);
   const better=k=>statBetter(s,k);
   const show=k=>k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k];
   const base=(p.skills||'').split(',').map(v=>v.trim()).filter(Boolean),gained=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>a.skill.trim());
-  const skPill=(k,gain)=>{const v=skInfo(k);return v?`<span class="sk${gain?' gain':''} skl-chip" role="button" tabindex="0" data-skpop="${v.k}" title="${gain?'Advancement · ':''}Click to see what ${esc(k)} does">${esc(k)}</span>`:`<span class="sk${gain?' gain':''}"${gain?' title="Advancement"':''}>${esc(k)}</span>`};
+  const capPro=cap&&![...base,...gained].some(k=>normSk(k)==='pro');
+  const skPill=(k,gain,isCap)=>{const v=skInfo(k),cat=SKCAT[normSk(k)]||'T';return v?`<span class="sk${gain?' gain':''}${isCap?' sk-cap':''} skl-chip" data-cat="${cat}" role="button" tabindex="0" data-skpop="${v.k}" title="${isCap?'Team Captain (free) · ':gain?'Advancement · ':''}${esc(cat==='T'?'Trait':CATN[cat]+' skill')} · Click to see what ${esc(k)} does">${esc(k)}</span>`:`<span class="sk${gain?' gain':''}" data-cat="${cat}"${gain?' title="Advancement"':''}>${esc(k)}</span>`};
   const next=nAdv<6?num((c.adv.rp||[])[Math.min(nAdv,5)]):0,pct=next?Math.max(0,Math.min(100,Math.round(free/next*100))):100;
-  const flags=[tr?pTierBadge(p):'',pDead(p)?'<span class="pill red">Dead</span>':'',x.mng&&!pDead(p)?'<span class="pill red">Misses next game</span>':'',x.ni?`<span class="pill">NI ×${x.ni}</span>`:'',p.status==='retired'?'<span class="pill">Retired</span>':'',p.status==='released'?'<span class="pill">Released</span>':'',p.status==='unsigned'?'<span class="pill gold">Not re-signed</span>':'',free<0?'<span class="pill red">SPP overspent</span>':'',next&&free>=next&&pActive(p)?'<span class="pill grn">Can advance</span>':''].filter(Boolean).join('');
+  const flags=[cap?'<span class="pill gold cap-pill" title="Team Captain: gains Pro for free">★ Captain</span>':'',tr?pTierBadge(p):'',pDead(p)?'<span class="pill red">Dead</span>':'',x.mng&&!pDead(p)?'<span class="pill red">Misses next game</span>':'',x.ni?`<span class="pill">NI ×${x.ni}</span>`:'',p.status==='retired'?'<span class="pill">Retired</span>':'',p.status==='released'?'<span class="pill">Released</span>':'',p.status==='unsigned'?'<span class="pill gold">Not re-signed</span>':'',free<0?'<span class="pill red">SPP overspent</span>':'',next&&free>=next&&pActive(p)?'<span class="pill grn">Can advance</span>':''].filter(Boolean).join('');
   return `<a class="pcard${x.mng||pDead(p)?' out':''}${tr&&tr.lvl>=4?' tier-hi':''}" href="#player-${esc(p.id)}" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">
   <div class="pc-top"><span class="pc-num">${esc(p.num??'')}</span><div class="pc-id"><b>${esc(p.name||'Unnamed')}</b><span>${esc(p.pos||'Position not set')}</span></div><span class="pc-val">${fmtK(pValue(p))}</span></div>
   <div class="pc-stats">${['ma','st','ag','pa','av'].map(k=>`<span class="${s[k]!==s.base[k]?(better(k)?'up':'down'):''}"><i>${k.toUpperCase()}</i>${show(k)}</span>`).join('')}</div>
-  <div class="pc-sk">${base.map(k=>skPill(k,false)).join('')}${gained.map(k=>skPill(k,true)).join('')}${!base.length&&!gained.length?'<span class="tiny mute">No skills</span>':''}</div>
+  <div class="pc-sk">${base.map(k=>skPill(k,false,false)).join('')}${capPro?skPill('Pro',false,true):''}${gained.map(k=>skPill(k,true,false)).join('')}${!base.length&&!gained.length&&!capPro?'<span class="tiny mute">No skills</span>':''}</div>
   <div class="pc-foot"><span class="tiny"><b>${free}</b> SPP${next?` · next at ${next}`:' · fully advanced'}</span><span class="pc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>${flags?`<span class="pc-flags">${flags}</span>`:''}</div></a>`;
 }
 let rosterSort='order',rosterFilt='all',rosterGroup=false;
@@ -760,6 +785,7 @@ function vRoster(id,act,gone){
   }else body=renderList(A,dr);
   return `<div class="row between" style="align-items:flex-end;margin-bottom:12px"><div><h2 style="margin:0">${hico('helmet','Roster')}</h2><div class="small mute">${A0.length} of ${c.rosterMax} players · ${fmtK(val)} in players · ${fmtK(teamMoney(t).tv)} team value</div></div>
   <div class="rtools">${A0.length>1?`<select id="rosterSort" aria-label="Sort players">${[['order','Custom order'],['num','Sort: #'],['val','Sort: Value'],['spp','Sort: SPP'],['pos','Sort: Position']].map(([v,l])=>`<option value="${v}"${rosterSort===v?' selected':''}>${l}</option>`).join('')}</select>`:''}${hasMng||hasAdv?`<select id="rosterFilt" aria-label="Filter players">${filtOpts.map(([v,l])=>`<option value="${v}"${rosterFilt===v?' selected':''}>${l}</option>`).join('')}</select>`:''}${A0.length>1?`<button type="button" class="btn sm" data-act="rGroup" aria-pressed="${rosterGroup}">Group by position</button>`:''}${canTeam(id)&&A0.length?`<button type="button" class="btn sm" data-act="rBatch" data-id="${esc(id)}">${ICO.edit}Batch edit</button>`:''}<div class="seg" role="group" aria-label="Roster layout"><button class="btn sm" data-act="rMode" data-m="cards" aria-pressed="${rosterMode!=='table'}">Cards</button><button class="btn sm" data-act="rMode" data-m="table" aria-pressed="${rosterMode==='table'}">Table</button></div></div></div>
+  ${captainBar(t,A0)}
   ${chips||custom?`<div class="poschips">${chips}${custom?`<span class="poschip">Custom <b>${custom}</b></span>`:''}</div>`:''}
   ${dr?'<p class="tiny mute rohint">Drag a player by the ⠿ handle (or focus it and use the arrow keys) to change the order. Shirt numbers stay the same.</p>':canTeam(id)&&A0.length>1&&(rosterSort!=='order'||rosterFilt!=='all'||rosterGroup)?'<p class="tiny mute rohint">Switch back to Custom order, All players and ungrouped view to drag-reorder.</p>':''}${body}
   ${G.length?`<details class="sec gonebox"><summary>Dead, retired and released (${G.length})</summary><div style="margin-top:12px">${rosterMode==='table'?rosterTable(G,id):`<div class="pgrid">${G.map(p=>pCard(p,t)).join('')}</div>`}</div></details>`:''}`;
@@ -1119,9 +1145,22 @@ function vTeam(id,tab='team'){
     <section>${ledgerBox(t,led)}<p class="tiny mute">Match winnings are added automatically from match reports.${adminUI()?' Add manual adjustments with “Treasury entry”.':''}</p></section></div>`;
   }
   const gal=pics.length?`<section class="sec card sheet tgal-card"><div class="row between"><h3>${hico('camera',`Team gallery <span class="mute small" style="font-weight:600">${pics.length}</span>`)}</h3>${canTeam(id)?`<button class="btn sm" data-act="teamPhotos" data-id="${esc(id)}">Manage photos</button>`:''}</div><div class="tgal">${pics.map(pid=>`<button type="button" class="tgal-it" data-act="picView" data-id="${esc(pid)}" aria-label="Show team photo larger">${picImg(pid,'')}${pid===bpic?'<span class="tgal-b">Banner</span>':''}</button>`).join('')}</div></section>`:'';
-  return top+`<div class="hero ticker sec">${tileHtml(fmtK($m.ctv),'Current team value','scales')}<div class="tile"><span class="tico" data-ico="coin">${COIN}</span><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','crowd')}</div>
+  const tvOpen=tvBreakOpen.has('team:'+id);
+  const tvTile=`<button type="button" class="tile tv-btn${tvOpen?' open':''}" data-act="tvToggle" data-id="team:${esc(id)}" aria-expanded="${tvOpen}" aria-controls="tvbd-${esc(id)}"><span class="tico" data-ico="scales">${ICO.scales}</span><div class="v">${fmtK($m.ctv)}<span class="tv-caret" aria-hidden="true">${tvOpen?'▴':'▾'}</span></div><div class="k">Current team value</div></button>`;
+  const tvRows=[
+    ['Players (base)',fmtK($m.playersBase)],
+    ...($m.playersAdv?[['Advancements','+'+fmtK($m.playersAdv)]]:[]),
+    ['Re-rolls'+`${int0(t.rerolls)?` (×${int0(t.rerolls)})`:''}`,fmtK($m.rerolls)],
+    ['Sideline staff',fmtK($m.sideline)],
+    ...($m.mngVal?[[`Misses next game (${$m.mngCount})`,'−'+fmtK($m.mngVal),'neg']]:[]),
+    ['Current team value (CTV)',fmtK($m.ctv),'tot'],
+    ...($m.mngVal?[['Full team value (TV)',fmtK($m.tv),'sub']]:[]),
+    ...($m.indVal?[['Next-game inducements (not in CTV)',fmtK($m.indVal),'sub']]:[]),
+  ];
+  const tvBreak=tvOpen?`<div class="tvbd card" id="tvbd-${esc(id)}" role="region" aria-label="Team value breakdown"><div class="tvbd-grid">${tvRows.map(([k,v,cls])=>`<span class="tvbd-k${cls?' '+cls:''}">${esc(k)}</span><span class="tvbd-v${cls?' '+cls:''}">${esc(v)}</span>`).join('')}</div></div>`:'';
+  return top+`<div class="hero ticker sec">${tvTile}<div class="tile"><span class="tico" data-ico="coin">${COIN}</span><div class="v" ${$m.treasury<0?'style="color:var(--red)"':''}>${fmtK($m.treasury)}</div><div class="k">Treasury</div></div>${tileHtml(`${$m.count}<span class="mute" style="font-size:.6em">/${c.rosterMax}</span>`,'Players available or injured','helmet')}${tileHtml(int0(t.fans)||1,'Dedicated fans','crowd')}</div>${tvBreak}
   ${!started()&&(canTeam(id)||adminUI())?checklistCard(t):''}${resignCard(t)}
-  <section class="sec card sheet"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${teamIdentityHtml(id)}${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
+  <section class="sec card sheet"><div class="row between" style="margin-bottom:12px"><h2>${hico('helmet',`Roster <span class="mute" style="font-weight:600">${act.length}/${c.rosterMax}</span>`)}</h2><a class="btn sm" href="#roster-${esc(id)}">Player cards &amp; more →</a></div>${captainBar(t,act)}${teamIdentityHtml(id)}${rosterTable(act,id,true)}${act.length?`<p class="tiny mute" style="margin:6px 0 0">${SK_LEGEND_APP}</p>`:''}</section>
   <div class="grid g2 sec">${staffCard(t)}${indCard(t)}</div>
   ${gal}
   <p class="small mute">Staff and re-rolls add ${fmtK($m.staff)} to current team value; players missing the next game are left out.${t.ownerId?` Managed by ${esc(mName(t.ownerId))}.`:''}${t.division?` Division: ${esc(t.division)}.`:''}</p>
@@ -1208,8 +1247,9 @@ function vPlayer(id){
   const p=P(id);if(!p)return `<div class="empty">This player doesn't exist. <a class="btn sm" href="#teams">Back to teams</a></div>`;
   const t=T(p.teamId),s=pStats(p),x=pst(id),c=cfg(),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tb=pTierBadge(p),bg=teamBannerBg(t);
   const games=derive().allPlayed.filter(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
+  const cap=isTeamCaptain(p);
   return `${backBtn('#team-'+p.teamId,tname(p.teamId))}
-  <div class="teamhead th${bg?' has-bpic':''}" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${bg||teamBannerWm(t)}${p.pic?`<button type="button" class="ppic-btn" data-act="picView" data-id="${esc(p.pic)}" title="Show player photo larger" aria-label="Show player photo larger">${picImg(p.pic,'')}</button>`:crest(t,56)}<div class="thmain pmain"><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}${p.journeyman?' · Journeyman':''}</span>${tb?' '+tb:''}<h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${t?`<a href="#team-${esc(t.id)}">${esc(t.name)}</a>`:esc(tname(p.teamId))}${pDead(p)?' · <b class="injtag">Dead</b>':''}${x.mng&&!pDead(p)?' · <b class="injtag">Misses next game</b>':''}</div></div>${mottoBox('player',p,canTeam(p.teamId))}</div>
+  <div class="teamhead th${bg?' has-bpic':''}" style="--pri:${col(t?.c1,'#555555')};--sec:${col(t?.c2,'#ffffff')}">${bg||teamBannerWm(t)}${p.pic?`<button type="button" class="ppic-btn" data-act="picView" data-id="${esc(p.pic)}" title="Show player photo larger" aria-label="Show player photo larger">${picImg(p.pic,'')}</button>`:crest(t,56)}<div class="thmain pmain"><span class="tag">#${esc(p.num??'')} · ${esc(p.pos||'Position not set')}${p.journeyman?' · Journeyman':''}</span>${cap?' <span class="tag cap-tag" title="Team Captain: gains Pro for free">★ Team Captain</span>':''}${tb?' '+tb:''}<h1 style="margin:10px 0 4px">${esc(p.name||'Unnamed')}</h1><div class="sub">${t?`<a href="#team-${esc(t.id)}">${esc(t.name)}</a>`:esc(tname(p.teamId))}${pDead(p)?' · <b class="injtag">Dead</b>':''}${x.mng&&!pDead(p)?' · <b class="injtag">Misses next game</b>':''}</div></div>${mottoBox('player',p,canTeam(p.teamId))}</div>
   ${injBanner(p,x)}
   ${p.journeyman&&pActive(p)?`<div class="note small row between" style="margin-top:16px"><span><b>Journeyman.</b> Free for one game, with Loner (4+). After the game the team can hire ${esc(p.name)} permanently for their current value, <b>${fmtK(pValue(p))}</b>; otherwise they leave.</span>${canTeam(p.teamId)?`<button class="btn sm pri" data-act="hireJm" data-id="${esc(id)}">${COIN}Hire for ${fmtK(pValue(p))}</button>`:''}</div>`:''}
   ${canTeam(p.teamId)?`<div class="tbar sec"><div class="tbar-pri">${pActive(p)||adminUI()?`<button class="btn pri" data-act="addAdv" data-id="${esc(id)}">${ICO.star}Add advancement</button>`:''}${adminUI()?`<button class="btn" data-act="addEv" data-id="${esc(id)}">${ICO.scroll}Add career event</button><button class="btn" data-act="addInj" data-id="${esc(id)}">${ICO.bandage}Add injury</button>`:''}</div><div class="tbar-sec"><button class="btn sm" data-act="editPlayer" data-id="${esc(id)}">${ICO.edit}Edit player</button><button class="btn sm" data-act="playerPhoto" data-id="${esc(id)}">${ICO.camera}${p.pic?'Change photo':'Photo'}</button>${pActive(p)||(adminUI()&&started())?'<span class="tbar-sep" aria-hidden="true"></span>':''}${pActive(p)?`<button class="btn sm dng" data-act="firePlayer" data-id="${esc(id)}">Fire player</button>`:''}${adminUI()&&started()?`<button class="btn sm dng" data-act="delPlayer" data-id="${esc(id)}">${ICO.trash}Delete player</button>`:''}</div></div>`:''}
@@ -1721,8 +1761,9 @@ let pend=false;
 function schedule(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;render()})}}
 // Where you came from, so "← Back" on a team, race, match or player page returns there (with its scroll position).
 // One entry per page; a team's tabs (summary, roster, matches) count as one page, and so does picking another race on a race page.
+const tvBreakOpen=new Set();
 const navStack=[{h:location.hash||'#home',y:0}];let navReplace=false;
-const navKey=h=>{const m=String(h).match(/^#(?:team|roster|games)-(.+)$/);return m?'#team-'+m[1]:/^#skill-/.test(h)?'#skills':h};   // the glossary is one page, whichever skill it shows
+const navKey=h=>{const m=String(h).match(/^#(?:team|roster|games)-(.+)$/);return m?'#team-'+m[1]:/^#skill-/.test(h)?'#skills':/^#star-/.test(h)?'#stars':h};   // the glossary and stars directory are one page each
 window.addEventListener('pagehide',()=>{flushAllLists();flushPreBufs(null,true)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushAllLists();flushPreBufs(null,true)}});
 let navFresh=false;   // a player link was clicked: always a new page, opened at the top (even if it's the page you were on before this one)
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#player-"]');if(a&&!a.classList.contains('back')&&a.getAttribute('href')!==location.hash)navFresh=true},true);
@@ -1731,7 +1772,7 @@ window.addEventListener('hashchange',()=>{flushAllLists();flushPreBufs(teamPageO
   const prev=navStack[navStack.length-2];
   if(!fresh&&prev&&navKey(prev.h)===navKey(h)){navStack.pop();prev.h=h;render.backY=(/^#block-/.test(top.h)&&/^#list-/.test(h))||(/^#teamblock-/.test(top.h)&&/^#(?:team|roster|games)-/.test(h))?0:prev.y;return}   // (from a stat block back to its list or team: the top of the page)   // went back (the Back button, the browser's back or a link to it)
   top.y=window.scrollY;navStack.push({h,y:0});if(navStack.length>60)navStack.splice(0,navStack.length-60)});
-const NAV_NAMES={home:'Home',standings:'Standings',fixtures:'Matches',teams:'Teams',playoffs:'Playoffs',stats:'Statistics','stats-skills':'Skills & Players','stats-teams':'Teams & Meta','stats-awards':'Honours',leaders:'Leaders',records:'Records',lists:'Team lists',skills:'Skill glossary',rules:'Rules Guide','rules-naf':'NAF Competitive','rules-downloads':'Downloads',training:'Training ground',members:'Coaches',league:'League',news:'All news',profile:'Profile'};
+const NAV_NAMES={home:'Home',standings:'Standings',fixtures:'Matches',teams:'Teams',playoffs:'Playoffs',stats:'Statistics','stats-skills':'Skills & Players','stats-teams':'Teams & Meta','stats-awards':'Honours',leaders:'Leaders',records:'Records',lists:'Team lists',skills:'Skill glossary',stars:'Star Players',rules:'Rules Guide','rules-naf':'NAF Competitive','rules-downloads':'Downloads',training:'Training ground',members:'Coaches',league:'League',news:'All news',profile:'Profile'};
 function navLabel(h){   // what to call the page at hash h on a back button ('' when it can't be named)
   const m=String(h).replace(/^#/,'');let r;
   if(r=m.match(/^race-([a-z-]+)$/))return TEAMS[r[1]]?.n||'';
@@ -1743,6 +1784,7 @@ function navLabel(h){   // what to call the page at hash h on a back button ('' 
   if(r=m.match(/^list-(.+)$/))return 'Team list';
   if(r=m.match(/^(block|teamblock)-(.+)$/))return 'Stat block';
   if(r=m.match(/^skill-(.+)$/))return 'Skill glossary';
+  if(r=m.match(/^star-(.+)$/))return 'Star Players';
   if(r=m.match(/^lfx-(.+)$/))return S.lfx.has(r[1])?'Team list one-off':'';
   if(r=m.match(/^coach-(.+)$/))return memberOf(r[1])?.name||'Coach';
   return NAV_NAMES[m||'home']||'';
@@ -1751,7 +1793,7 @@ function backBtn(href,label){   // back to the page you came from; href/label: w
   const prev=navStack[navStack.length-2],cur=navStack[navStack.length-1],l=prev&&navKey(cur.h)===navKey(location.hash||'#home')?navLabel(prev.h):'';
   return `<p><a href="${esc(l?prev.h:href)}" class="btn sm back">← ${esc(l||label)}</a></p>`;
 }
-function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const rl=h.match(/^rule-([a-z0-9-]+)$/);if(rl)return rl[1]==='skills-traits'?{v:'skills'}:{v:'rule',id:rl[1]};const co=h.match(/^coach-([A-Za-z0-9_-]+)$/);if(co)return {v:'coach',id:co[1]};/* the old skills chapter is now the glossary */const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill)-([a-z0-9_-]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
+function route(){const h=(location.hash||'#home').slice(1);const rc=h.match(/^race-([a-z-]+)$/);if(rc)return {v:'race',id:rc[1]};const rl=h.match(/^rule-([a-z0-9-]+)$/);if(rl)return rl[1]==='skills-traits'?{v:'skills'}:{v:'rule',id:rl[1]};const co=h.match(/^coach-([A-Za-z0-9_-]+)$/);if(co)return {v:'coach',id:co[1]};/* the old skills chapter is now the glossary */const m=h.match(/^(team|roster|games|match|player|list|lfx|pre|live|post|news|block|teamblock|skill|star)-([a-z0-9_-]+)$/i);return m?{v:m[1],id:m[2]}:{v:h||'home'}}
 function render(){
   if(listDrag||homeDrag||rosterDrag||dragSettling||window.__TR?.isDrag?.()){schedule.later=true;return}
   if(homeEdit&&route().v!=='home'){homeEdit=false;homeDraft=null}
@@ -1770,7 +1812,7 @@ function render(){
    if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}
    const sk=fl==='live'&&lvFantasyOn()?'fantasy':'';
    if((document.documentElement.dataset.lvskin||'')!==sk){if(sk){loadFantasyFonts();document.documentElement.dataset.lvskin=sk}else delete document.documentElement.dataset.lvskin}}
-  const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'||r.v==='leaders'||r.v==='stats'||r.v==='stats-skills'||r.v==='stats-teams'||r.v==='stats-awards'?'stats':r.v==='profile'||r.v==='coach'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'?'rules':r.v;
+  const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'||r.v==='leaders'||r.v==='stats'||r.v==='stats-skills'||r.v==='stats-teams'||r.v==='stats-awards'?'stats':r.v==='profile'||r.v==='coach'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'||r.v==='stars'||r.v==='star'?'rules':r.v;
   for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   fitNav();renderBnav(tab,r,nLive,pend);
   const app=$('#app');
@@ -1778,13 +1820,14 @@ function render(){
   if(S.ready.size<COLS.length){app.innerHTML=`<p class="mute">${S.slow?'League data can\'t be reached yet. It will appear here as soon as it loads.':'Loading the league…'}</p>`;return}
   const y=window.scrollY,same=render.last===location.hash;
   if(r.v==='skill'&&!same){glossQ='';glossCat='';render.goto='skill-'+r.id}   // a link to one skill: show it, whatever was being searched
+  if(r.v==='star'&&!same){starsQ='';starsRace='';render.goto='star-'+r.id}
   let html;
   const lazyView=(k,lbl)=>{loadMod(k).then(()=>schedule()).catch(()=>toast('Could not load '+lbl+'.'));return `<div class="empty">Loading ${lbl}…</div>`};
   try{
     if(['rule','rules','rules-naf','rules-downloads'].includes(r.v)&&typeof BBRules==='undefined'&&LAZY_MODS.rules)html=lazyView('rules','rules');
     else if(r.v==='training'&&!window.__TR&&LAZY_MODS.training)html=lazyView('training','training pitch');
-    else html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='rule'?BBRules.renderChapter(r.id,backBtn('#rules','Rules Guide')):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='block'?vListBlock(r.id):r.v==='skill'?vSkills(r.id):r.v==='teamblock'?vTeamBlock(r.id):r.v==='lfx'?vLfx(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):r.v==='coach'?vCoach(r.id):
-      ({news:vNews,profile:vProfile,members:vMembers,home:vHome,standings:vStandings,fixtures:vFixtures,teams:vTeams,playoffs:vPlayoffs,stats:()=>vStats('overview'),'stats-skills':()=>vStats('skills'),'stats-teams':()=>vStats('teams'),'stats-awards':()=>vStats('awards'),leaders:vLeaders,lists:vLists,league:vLeague,skills:vSkills,rules:()=>BBRules.renderGuide(),'rules-naf':()=>BBRules.renderNaf(),'rules-downloads':()=>BBRules.renderDownloads(),training:()=>window.__TR.vTraining()}[r.v]||vHome)();
+    else html=r.v==='news'&&r.id?vNewsItem(r.id):r.v==='team'?vTeam(r.id):r.v==='roster'?vTeam(r.id,'roster'):r.v==='games'?vTeam(r.id,'games'):r.v==='match'?vMatch(r.id):r.v==='race'?vRace(r.id):r.v==='rule'?BBRules.renderChapter(r.id,backBtn('#rules','Rules Guide')):r.v==='records'?vRecords():r.v==='player'?vPlayer(r.id):r.v==='list'?vList(r.id):r.v==='block'?vListBlock(r.id):r.v==='skill'?vSkills(r.id):r.v==='star'?vStars(r.id):r.v==='teamblock'?vTeamBlock(r.id):r.v==='lfx'?vLfx(r.id):r.v==='pre'?vPre(r.id):r.v==='live'?vLive(r.id):r.v==='post'?vPost(r.id):r.v==='coach'?vCoach(r.id):
+      ({news:vNews,profile:vProfile,members:vMembers,home:vHome,standings:vStandings,fixtures:vFixtures,teams:vTeams,playoffs:vPlayoffs,stats:()=>vStats('overview'),'stats-skills':()=>vStats('skills'),'stats-teams':()=>vStats('teams'),'stats-awards':()=>vStats('awards'),leaders:vLeaders,lists:vLists,league:vLeague,skills:vSkills,stars:vStars,rules:()=>BBRules.renderGuide(),'rules-naf':()=>BBRules.renderNaf(),'rules-downloads':()=>BBRules.renderDownloads(),training:()=>window.__TR.vTraining()}[r.v]||vHome)();
     if(['home','standings','fixtures','playoffs','stats','stats-skills','stats-teams','stats-awards','leaders'].includes(r.v))html=pastNote()+html;
     if(SA&&S.me.id&&!S.me.owner&&!memberOf(S.me.id)&&!dlg.open){let asked=false;try{asked=sessionStorage.getItem('tbb-asked-'+S.me.id)==='1';sessionStorage.setItem('tbb-asked-'+S.me.id,'1')}catch{}
       if(!asked)setTimeout(()=>{if(!dlg.open&&!memberOf(S.me.id))signUpForm()},300)}   // new account: set up the coach right away (it can be skipped)
@@ -1797,7 +1840,7 @@ function render(){
   const by=render.backY;render.backY=null;if(same)window.scrollTo(0,y);else window.scrollTo(0,by??0);
   if(render.goto&&!same){const el=document.getElementById(render.goto);render.goto=null;if(el){if(el.tagName==='DETAILS')el.open=true;el.scrollIntoView({block:'start'})}}
   if(same&&fid){const el=document.getElementById(fid);if(el){el.focus({preventScroll:true});if(sel0)try{el.setSelectionRange(sel0[0],sel0[1])}catch{}}}
-  render.last=location.hash;hydratePics();abbrPass(app);skillPass(app);if(r.v==='skills'||r.v==='skill')glossFilter();renderCalSide(r);fitTeamNames();
+  render.last=location.hash;hydratePics();abbrPass(app);skillPass(app);if(r.v==='skills'||r.v==='skill')glossFilter();if(r.v==='stars'||r.v==='star')starsFilter();renderCalSide(r);fitTeamNames();
   applyMotionAfter(app,same,hadLast,mSnap);
 }
 window.addEventListener('hashchange',()=>{if(dlg.open)closeDlg();moreOpen(false);for(const k in liveUi)liveUi[k].drawer=false;schedule()});
