@@ -33,10 +33,9 @@ def drag_to_top(page, k):   # phone-style long drag by the handle: hold near the
     g = page.locator(f'.hgrip[data-hk="{k}"]'); g.scroll_into_view_if_needed(); bb = g.bounding_box()
     page.mouse.move(bb['x'] + 15, bb['y'] + 15); page.mouse.down()
     for i in range(12): page.mouse.move(bb['x'] + 15, bb['y'] + 15 - (bb['y'] - 60) * (i + 1) / 12); page.wait_for_timeout(15)
-    for i in range(600):
-        page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(8)
-        if page.evaluate('window.scrollY') == 0 and i > 20: break
-    for i in range(8): page.mouse.move(bb['x'] + 15 + (i % 2), 50); page.wait_for_timeout(30)   # a moment at the top before letting go
+    page.mouse.move(bb['x'] + 15, 50)
+    page.wait_for_function('window.scrollY === 0', timeout=12000)
+    page.wait_for_timeout(250)   # keep still until release, as on a touch screen
     page.mouse.up(); page.wait_for_timeout(400)
 def order(page): return page.eval_on_selector_all('#app .hlist > .hblk', 'es=>es.map(e=>e.dataset.k)')
 def edit_order(page): return page.eval_on_selector_all('#hList > .hblk', 'es=>es.map(e=>e.dataset.k)')
@@ -65,7 +64,8 @@ def drag(page, k, target_k, where):   # where: 'top', 'bottom', 'left' or 'right
     glide(page, x, y, tx, ty); page.wait_for_timeout(120); page.mouse.up(); settle(page)
 def resize(page, k, to_frac, side='r'):   # pull a block's side edge to a point across the page
     into_view(page, f'#hList > .hblk[data-k="{k}"]'); page.hover(f'#hList > .hblk[data-k="{k}"]'); page.wait_for_timeout(200)
-    h = page.locator(f'#hList > .hblk[data-k="{k}"] > .hsz.{side}').bounding_box(); L = page.locator('#hList').bounding_box()
+    hz = page.locator(f'#hList > .hblk[data-k="{k}"] > .hsz.{side}'); hz.wait_for(state='visible', timeout=5000)   # (a busy machine can be slow to redraw)
+    h = hz.bounding_box(); L = page.locator('#hList').bounding_box()
     x, y = h['x'] + h['width'] / 2, h['y'] + h['height'] / 2; page.mouse.move(x, y); page.mouse.down()
     glide(page, x, y, L['x'] + L['width'] * to_frac, y, 10); page.wait_for_timeout(300); page.mouse.up(); settle(page)
 def wide(page, k, sel='#app .hlist'): return page.locator(f'{sel} > .hblk[data-k="{k}"]').evaluate("e=>e.classList.contains('w2')")

@@ -6,7 +6,7 @@ const int0=v=>Math.max(0,Math.trunc(num(v)));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
-const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const isDate=validMatchDate;
 /* "30.12." / "12/30": the date without the year, for tight spots on phones */
 const fmtDay=s=>{if(!isDate(s))return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'numeric'})};
 /* team name acronym from capital letters when a multi-word team name is too long for a tight/aligned slot */
@@ -241,6 +241,7 @@ async function withRetry(fn){
   }
 }
 function fail(e){
+  if(e?.user)return toast(e.user);
   const c=e&&e.code;
   if(c==='invalid_argument'){S.ro=true;toast(SA?"This change wasn't saved: your account isn't allowed to change it.":"This change wasn't saved: your access to this page doesn't allow editing league data.");schedule()}
   else if(c==='quota_exceeded')toast('Storage is full, so this wasn\'t saved: '+(e.message||''));
@@ -250,8 +251,72 @@ async function put(colName,id,obj){if(!S.db)throw {code:'unavailable'};await wit
 async function del(colName,id){if(!S.db)throw {code:'unavailable'};await withRetry(()=>S.db.doc(colName+'/'+id).delete())}
 const strip=o=>{const c={...o};delete c.id;return c};
 
+// Firestore map keys can come back in a different order. Compare actual
+// fields, including nested dice and line-ups that don't bump updatedAt.
+function sameRecord(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameRecord(a[k],b[k]));
+}
+async function saveMatchEdit(original,next,adjustments=[],teams=[],players=[]){
+  const id=original.id,base=strip(original);
+  const check=data=>{
+    if(!data)bad('This match was deleted. Your changes were not saved.');
+    if(!sameRecord(base,data))bad('This match changed while you were editing. Reopen it to review the latest version before saving.');
+  };
+  if(!canMatch(M(id)))bad(M(id)?'You can no longer edit this match.':'This match was deleted.');
+  check(strip(M(id)));
+  if(S.db.writeChecked){
+    const extra=adjustments.map(([key,data])=>['ledger/'+key,data]);
+    const guard=(collection,changes,label)=>{
+      for(const [record,data] of changes){
+        extra.push([collection+'/'+record.id,data,current=>{
+          if(!sameRecord(strip(record),current))bad(label+' changed during the post-game. Review the latest numbers before saving.');
+        }]);
+      }
+    };
+    guard('teams',teams,'A team');
+    guard('players',players,'A journeyman');
+    await S.db.writeChecked('matches/'+id,check,next,extra);
+  }else{
+    // Single-file preview hosts provide only the basic document API.
+    const snapshot=await S.db.doc('matches/'+id).get();
+    check(snapshot.exists?snapshot.data():null);
+    await put('matches',id,next);
+    for(const [team,data] of teams)await put('teams',team.id,data);
+    for(const [player,data] of players)await put('players',player.id,data);
+    for(const [key,data] of adjustments)await put('ledger',key,data);
+  }
+  S.data.matches.set(id,{...next,id});
+  for(const [team,data] of teams)S.data.teams.set(team.id,{...data,id:team.id});
+  for(const [player,data] of players)S.data.players.set(player.id,{...data,id:player.id});
+  for(const [key,data] of adjustments)S.data.ledger.set(key,{...data,id:key});
+  ver++;schedule();
+}
+
+// A league fixture stops being disposable as soon as either coach starts it.
+const untouchedFixture=m=>!!m&&!m.archived&&kindOf(m)==='league'&&m.status==='scheduled'&&
+  !m.phase&&!m.pre&&!m.live&&!m.post&&!m.postState&&!m.postRolls&&!m.mvpRoll&&!m.forfeit&&!m.stats&&!m.injuries;
+async function removeUntouchedFixture(m){
+  const check=data=>{
+    if(!untouchedFixture(data)||!sameRecord(strip(m),data))throw {changed:true};
+  };
+  try{
+    if(S.db.writeChecked)await S.db.writeChecked('matches/'+m.id,check,null);
+    else{
+      const doc=await S.db.doc('matches/'+m.id).get();
+      check(doc.exists?doc.data():null);
+      await del('matches',m.id);
+    }
+    S.data.matches.delete(m.id);ver++;
+    return true;
+  }catch(e){if(e?.changed)return false;throw e}
+}
+
 /* ---------- derived data ---------- */
-const cmpM=(a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||num(a.round)-num(b.round)||num(a.createdAt)-num(b.createdAt)||String(a.id).localeCompare(String(b.id));
+const fixtureTime=m=>m.date&&m.time?String(m.time).padStart(5,'0'):'99:99';
+const cmpM=(a,b)=>String(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31')||fixtureTime(a).localeCompare(fixtureTime(b))||num(a.round)-num(b.round)||num(a.createdAt)-num(b.createdAt)||String(a.id).localeCompare(String(b.id));
 function mRes(m){if(m.conc==='home')return ['L','W'];if(m.conc==='away')return ['W','L'];const h=int0(m.hs),a=int0(m.as);return h>a?['W','L']:h<a?['L','W']:['D','D']}
 function mWinner(m){if(m.conc==='home')return m.away;if(m.conc==='away')return m.home;const h=num(m.hs),a=num(m.as);if(h>a)return m.home;if(a>h)return m.away;return (m.winner===m.home||m.winner===m.away)?m.winner:null}
 function buildStandings(c,playedSeason,winMatches,archivedOnly=false){

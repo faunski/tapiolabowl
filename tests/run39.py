@@ -154,12 +154,12 @@ with sync_playwright() as p:
     assert page.evaluate("document.documentElement.dataset.theme") is None and page.evaluate("localStorage.getItem('tbb-theme')") == 'auto'
     page.reload(); page.wait_for_timeout(500); assert page.evaluate("document.documentElement.dataset.theme") is None   # the device's setting is kept
     page.click('[data-act=setTheme][data-t=light]'); page.wait_for_timeout(200); page.reload(); page.wait_for_timeout(500)
-    assert page.evaluate('document.documentElement.dataset.theme') == 'light' and page.get_attribute('#themeColor', 'content') == '#f4f6f2'
+    assert page.evaluate('document.documentElement.dataset.theme') == 'light' and page.get_attribute('#themeColor', 'content') == '#e6e0d4'
     # a new visitor (nothing saved) gets dark mode, whatever the device prefers
     page.click('[data-act=setTheme][data-t=dark]'); page.wait_for_timeout(200)
     assert page.evaluate("localStorage.getItem('tbb-theme')") is None
     page.emulate_media(color_scheme='light'); page.reload(); page.wait_for_timeout(500)
-    assert page.evaluate('document.documentElement.dataset.theme') == 'dark' and page.get_attribute('#themeColor', 'content') == '#0c1310'
+    assert page.evaluate('document.documentElement.dataset.theme') == 'dark' and page.get_attribute('#themeColor', 'content') == '#0e0f12'
     assert page.locator('[data-act=setTheme][data-t=dark]').get_attribute('aria-pressed') == 'true'
     page.emulate_media(color_scheme='no-preference')
 

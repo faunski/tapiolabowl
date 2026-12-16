@@ -33,16 +33,18 @@ async function list(col, fields) {
     if (!r.ok) throw new Error(`Firestore ${col}: ${r.status}`);
     const j = await r.json();
     for (const d of j.documents || []) out.push(doc(d));
-    token = j.nextPageToken; if (!token) break;
+    token = j.nextPageToken;
+    if (!token) return out;
   }
-  return out;
+  // Never publish a truncated subscription. Clients may drop absent games.
+  throw new Error('Incomplete Firestore calendar collection');
 }
 
 export async function calendar(url) {   // the calendar for a /calendar/… address, or null when there's no such calendar
   const m = url.pathname.match(/^\/calendar\/([A-Za-z0-9_-]{1,60})\.ics$/);
   if (!m) return null;
   const [lr, teams, matches] = await Promise.all([fetch(FS + 'league/main?mask.fieldPaths=name'), list('teams', ['name']), list('matches', MATCH_FIELDS)]);
-  if (!lr.ok && lr.status !== 404) throw new Error(`Firestore league/main: ${lr.status}`);
+  if (!lr.ok && lr.status !== 404) throw new Error('Cannot read league settings');
   const league = lr.ok ? doc(await lr.json()) : {};
   const name = league.name || 'Tapiola Blood Bowl', names = new Map(teams.map(t => [t.id, t.name || 'Team']));
   const team = m[1] === 'league' ? null : m[1];
@@ -63,12 +65,13 @@ export default {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
     }
     const cache = caches.default, key = new Request(url.origin + url.pathname);
+    const error = (status, message) => new Response(request.method === 'HEAD' ? null : message, { status });
     let res = await cache.match(key);
     if (!res) {
       let c;
-      try { c = await calendar(url) } catch (e) { return new Response('The calendar can’t be made right now. Try again in a while.', { status: 502 }) }
-      if (!c) return new Response('Not found', { status: 404 });
-      if (c.status !== 200) return new Response(request.method === 'HEAD' ? null : c.body, { status: c.status });
+      try { c = await calendar(url) } catch (e) { return error(502, 'The calendar is unavailable. Try again later.') }
+      if (!c) return error(404, 'Not found');
+      if (c.status !== 200) return error(c.status, c.body);
       const ascii = c.file.replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '').trim() || 'matches';
       res = new Response(c.body, { headers: {
         'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'public, max-age=900',

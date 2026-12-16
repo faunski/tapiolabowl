@@ -368,16 +368,16 @@ with sync_playwright() as pw:
     go(page, 'fixtures')
     page.click('[data-act=calAdd][data-id=league]'); page.wait_for_timeout(120)
     page.click('#dlg [data-act=calFile]'); page.wait_for_timeout(180)
-    ics_txt = page.evaluate('window.__saved[window.__saved.length - 1]?.data || ""')
-    assert 'BEGIN:VTIMEZONE' in ics_txt and 'TZID:Europe/Helsinki' in ics_txt, ics_txt
-    assert 'DTSTART;TZID=Europe/Helsinki:20261220T183000' in ics_txt and 'DTEND;TZID=Europe/Helsinki:20261220T203000' in ics_txt, ics_txt
-    assert 'LOCATION:Tapiola Table 2' in ics_txt, ics_txt
+    ics_txt = page.evaluate('window.__saved[window.__saved.length - 1]?.data || ""').replace('\r\n ', '')
+    assert 'X-WR-TIMEZONE:Europe/Helsinki' in ics_txt, ics_txt
+    assert 'DTSTART:20261220T163000Z' in ics_txt and 'DTEND:20261220T183000Z' in ics_txt, ics_txt
+    assert 'LOCATION:Tapiola Table 2' in ics_txt and 'TRANSP:OPAQUE' in ics_txt, ics_txt
     close_dlg(page)
 
     go(page, 'match-m_pre')
     page.click('[data-act=calAdd]'); page.wait_for_timeout(120)
     gcal_href = page.get_attribute('#dlg a[href*="calendar.google.com"]', 'href') or ''
-    assert 'ctz=Europe%2FHelsinki' in gcal_href and 'T183000' in gcal_href, gcal_href
+    assert 'ctz=Europe%2FHelsinki' in gcal_href and '20261220T163000Z' in gcal_href, gcal_href
     close_dlg(page)
     page.click('[data-act=editMatch]'); page.wait_for_timeout(120)
     assert page.input_value('#dlgForm [name=time]') == '18:30' and page.input_value('#dlgForm [name=venue]') == 'Tapiola Table 2'

@@ -173,7 +173,7 @@ with sync_playwright() as p:
     assert len(blues_led) == 1 and blues_led[0]['note'] == 'Starting treasury' and blues_led[0]['amount'] == 1040, blues_led
 
     go(page, 'games-reds'); page.wait_for_timeout(200)
-    assert '875k' in page.inner_text('#app h2:has-text("Treasury")')
+    assert '875k' in page.text_content('#app h2:has-text("Treasury")')
     assert page.locator('#app table.ledger tbody tr').count() == 1
     assert 'Starting treasury' in page.inner_text('#app table.ledger') and 'Team building' not in page.inner_text('#app table.ledger')
     for theme in ['light', 'dark']:

@@ -45,12 +45,47 @@ function lfxPlRow(p,extra=null){
   return `<div class="plr${off?' off':''}" data-pid="${esc(p.pid)}"><span class="pln">${esc(p.num)}</span><span class="plm"><b>${esc(p.name)}</b><span class="plp">${esc(p.pos)}${p.star?' <span class="pill gold">Star</span>':''}${liveStatPills(extra?.st)}${dead?' <span class="pill red">Dead</span>':out?' <span class="pill red">Injured</span>':''}${sent?' <span class="pill red">Sent off</span>':''}</span></span><span class="plst">${[['MA',p.ma],['ST',p.st],['AG',p.ag!=null?tgt(p.ag):'–'],['PA',p.pa!=null?tgt(p.pa):'–'],['AV',p.av!=='–'?p.av+'+':'–']].map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('')}</span>${sk?`<span class="plsk">${sk}</span>`:''}</div>`;
 }
 async function patch(colName,id,obj){if(!S.db)throw {code:'unavailable'};await withRetry(()=>S.db.doc(colName+'/'+id).update(obj))}
+// The production adapter checks the match on the server before writing.
+// Roll slots are independent so the two coaches can roll at the same time.
+async function patchMatch(m,delta,events=[]){
+  const path='matches/'+m.id;
+  if(!S.db.writeChecked){
+    for(const ev of events)await put(path+'/events',ev.id,strip(ev));
+    return patch('matches',m.id,delta);
+  }
+  const check=current=>{
+    if(!current)bad('This match was deleted.');
+    const conflict=()=>bad('Another coach updated the match. Check the latest state before trying again.');
+    for(const k of ['home','away','kind','status','phase','archived'])
+      if(!sameRecord(current[k],m[k]))conflict();
+    if(!!current.post?.done!==!!m.post?.done)conflict();
+    if(delta.live&&!sameRecord(current.live,m.live))conflict();
+    // A D6 result identifies a player only in the nomination order the coach saw.
+    // The other team's nominations and roll are independent.
+    for(const side of ['h','a']){
+      const key='nom'+side.toUpperCase();
+      if(delta.mvpRoll?.[side]||delta.postState?.[key]){
+        if(!sameRecord(current.postState?.[key],m.postState?.[key])||
+           !sameRecord(current.mvpRoll?.[side],m.mvpRoll?.[side])||
+           !sameRecord(current.postState?.conc,m.postState?.conc))conflict();
+      }
+    }
+    for(const group of ['pre','postRolls']){
+      for(const field of Object.keys(delta[group]||{})){
+        if(group==='pre'&&field==='at')continue;
+        if(!sameRecord(current[group]?.[field],m[group]?.[field]))conflict();
+      }
+    }
+  };
+  const writes=events.map(ev=>[path+'/events/'+ev.id,strip(ev)]);
+  await S.db.writeChecked(path,check,delta,writes,true);
+}
 const roll=n=>1+Math.floor(Math.random()*n);
 const sideOf=(m,tid)=>tid===m.home?'h':'a';
 const tidOf=(m,s)=>s==='h'?m.home:m.away;
 const other=s=>s==='h'?'a':'h';
 /* events of the match being viewed (one subscription at a time) */
-const EV={mid:null,unsub:null,list:new Map(),ready:false};
+const EV={mid:null,unsub:null,list:new Map(),ready:false,failed:false};
 /* Match-day phase, shared by everyone looking at the match: 'pre' → 'live' (kick-off pressed) → 'post' (End match pressed) → 'done' (post-game saved).
    Pages follow it, so nobody can keep logging the game after someone has moved on to the post-game. */
 const mPhase=m=>!m?'':m.status==='played'?'done':m.phase==='post'?'post':(m.live&&m.live.on)?'live':'pre';
@@ -60,7 +95,7 @@ function ensurePreStarted(m){
   if(!m||m.status==='played'||m.phase||!canMatch(m)||preStartSent.has(m.id))return;
   preStartSent.add(m.id);
   const h=sideInfo(m,'h'),a=sideInfo(m,'a'),p=m.pre||{};
-  patch('matches',m.id,{phase:'pre',pre:{d3H:int0(p.d3H),d3A:int0(p.d3A),ffH:int0(p.ffH),ffA:int0(p.ffA),weather:p.weather||'',wxRoll:p.wxRoll||'',wxLock:p.wxLock||null,useSt:p.useSt!=null?!!p.useSt:!!(p.stadium||p.stLock),stadium:p.stadium||'',stRoll:p.stRoll||'',stLock:p.stLock||null,useObj:p.useObj!=null?!!p.useObj:!!(p.objH?.name||p.objA?.name||p.objHLock||p.objALock),objH:p.objH||null,objA:p.objA||null,objHLock:p.objHLock||null,objALock:p.objALock||null,d3HLock:p.d3HLock||null,d3ALock:p.d3ALock||null,plH:h?h.avail.map(x=>x.id):[],plA:a?a.avail.map(x=>x.id):[],jmH:h?h.jm:0,jmA:a?a.jm:0,startedAt:p.startedAt||Date.now(),at:Date.now()}}).catch(()=>{preStartSent.delete(m.id)});
+  patchMatch(m,{phase:'pre',pre:{d3H:int0(p.d3H),d3A:int0(p.d3A),ffH:int0(p.ffH),ffA:int0(p.ffA),weather:p.weather||'',wxRoll:p.wxRoll||'',wxLock:p.wxLock||null,useSt:p.useSt!=null?!!p.useSt:!!(p.stadium||p.stLock),stadium:p.stadium||'',stRoll:p.stRoll||'',stLock:p.stLock||null,useObj:p.useObj!=null?!!p.useObj:!!(p.objH?.name||p.objA?.name||p.objHLock||p.objALock),objH:p.objH||null,objA:p.objA||null,objHLock:p.objHLock||null,objALock:p.objALock||null,d3HLock:p.d3HLock||null,d3ALock:p.d3ALock||null,plH:h?h.avail.map(x=>x.id):[],plA:a?a.avail.map(x=>x.id):[],jmH:h?h.jm:0,jmA:a?a.jm:0,startedAt:p.startedAt||Date.now(),at:Date.now()}}).catch(()=>{preStartSent.delete(m.id)});
 }
 function phaseRedirect(r){
   if(r.v!=='pre'&&preStartSent.size)preStartSent.clear();
@@ -85,9 +120,17 @@ function phaseRedirect(r){
 function syncEvSub(){
   const r=route(),mid=S.db&&['live','post','match','pre','lfx'].includes(r.v)?r.id:null;
   if(EV.mid===mid)return;
-  if(EV.unsub){try{EV.unsub()}catch{}}EV.unsub=null;EV.list=new Map();EV.ready=false;EV.mid=mid;
+  if(EV.unsub){try{EV.unsub()}catch{}}EV.unsub=null;EV.list=new Map();EV.ready=false;EV.failed=false;EV.mid=mid;
   if(!mid)return;
-  EV.unsub=S.db.collection('matches/'+mid+'/events').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}EV.list=m;EV.ready=true;ver++;schedule()},err=>{console.error('events',err);EV.ready=true;schedule()});
+  EV.unsub=S.db.collection('matches/'+mid+'/events').onSnapshot(snap=>{
+    if(EV.mid!==mid)return;
+    const m=new Map();
+    for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}
+    EV.list=m;EV.ready=true;EV.failed=false;ver++;schedule();
+  },err=>{
+    if(EV.mid!==mid)return;
+    console.error('events',err);EV.ready=false;EV.failed=true;schedule();
+  });
 }
 const evList=()=>[...EV.list.values()].sort((a,b)=>num(a.at)-num(b.at)||String(a.id).localeCompare(String(b.id)));
 function evTotals(list){
@@ -121,22 +164,39 @@ async function addJourneymen(mid,s){   // free journeymen for one game, to reach
   await prePatch(mid,{[k]:[...new Set([...(P[k]||[]),...ids])]});
   logEv(`${tname(X.tid)}: ${ids.length} journeym${ids.length===1?'an':'en'} for ${tname(m.home)} v ${tname(m.away)}`,'#pre-'+mid);toast(`${ids.length} journeym${ids.length===1?'an':'en'} added for this game.`);
 }
-async function hireJourneyman(pid,{quiet=false}={}){   // keep a journeyman for good: pay their current value, Loner goes
-  const p0=P(pid);if(!p0||!p0.journeyman)return;
+function permanentHire(p){
+  const cost=pValue(p),def=TEAMS[T(p.teamId)?.raceKey]?.p.find(x=>x.n===p.posKey),at=Date.now();
+  const skills=def&&!/loner/i.test(def.sk||'')?String(p.skills||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^loner/i.test(x)).join(', '):p.skills;
+  const player={...strip(p),journeyman:false,skills:skills||'',paid:cost,updatedAt:at};
+  delete player.jmMatch;
+  const payment={teamId:p.teamId,amount:-cost,note:`Hired journeyman ${p.name} permanently`,date:today(),at};
+  return {player,payment};
+}
+function logHire(p){
+  logEv(`${tname(p.teamId)}: hired journeyman ${p.name} for ${fmtK(pValue(p))}`,'#player-'+p.id);
+}
+async function hireJourneyman(pid){
+  const p0=P(pid);if(!p0?.journeyman)return;
   if(!started())await waitPreFlush(p0.teamId);
-  const p=P(pid);if(!p||!p.journeyman)return;
-  const cost=pValue(p),tm=T(p.teamId),RT=TEAMS[tm?.raceKey],def=RT&&RT.p.find(x=>x.n===p.posKey),tmNow=teamMoney(tm),cap=teamBuildCap(tm);
+  const p=P(pid);if(!p?.journeyman)return;
+  const team=T(p.teamId),RT=TEAMS[team?.raceKey],def=RT?.p.find(x=>x.n===p.posKey),money=teamMoney(team),cost=pValue(p);
   const perm=roster(p.teamId).filter(x=>x.id!==pid&&pActive(x)&&!x.journeyman);
-  if(perm.length>=cfg().rosterMax){if(!quiet)toast(`${tm?.name||'This team'} already has the maximum ${cfg().rosterMax} players.`);return false}
-  if(def&&perm.filter(x=>x.posKey===def.n).length>=def.max){if(!quiet)toast(`${tm?.name||'This team'} already has the maximum ${def.max} ${def.n} players.`);return false}
-  if(cost>tmNow.treasury){if(!quiet)toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);return false}
-  if(!started()&&tmNow.tv>cap){if(!quiet)toast(`During team building a team's value can't go above ${fmtK(cap)}.`);return false}
-  const sk=def&&!/loner/i.test(def.sk||'')?String(p.skills||'').split(',').map(x=>x.trim()).filter(x=>x&&!/^loner/i.test(x)).join(', '):p.skills;
-  const o={...strip(p),journeyman:false,skills:sk,paid:cost,updatedAt:Date.now()};delete o.jmMatch;
-  await put('players',pid,o);S.data.players.set(pid,{...o,id:pid});
-  const lid=uid(),le={teamId:p.teamId,amount:-cost,note:`Hired journeyman ${p.name} permanently`,date:today(),at:Date.now()};
-  await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++;
-  logEv(`${tname(p.teamId)}: hired journeyman ${p.name} for ${fmtK(cost)}`,'#player-'+pid);if(!quiet)toast(`${p.name} is now a permanent player.`);return true;
+  if(perm.length>=cfg().rosterMax)return toast(`${team?.name||'This team'} already has the maximum ${cfg().rosterMax} players.`);
+  if(def&&perm.filter(x=>x.posKey===def.n).length>=def.max)return toast(`${team?.name||'This team'} already has the maximum ${def.max} ${def.n} players.`);
+  if(cost>money.treasury)return toast(`Hiring ${p.name} costs ${fmtK(cost)}, more than the treasury has.`);
+  if(!started()&&money.tv>teamBuildCap(team))return toast(`During team building a team's value can't go above ${fmtK(teamBuildCap(team))}.`);
+  const {player,payment}=permanentHire(p),lid=uid();
+  if(S.db.writeChecked){
+    await S.db.writeChecked('players/'+pid,current=>{
+      if(!sameRecord(strip(p),current))bad('This journeyman has changed. Check the roster before hiring.');
+    },player,[['ledger/'+lid,payment]]);
+  }else{
+    await put('players',pid,player);
+    await put('ledger',lid,payment);
+  }
+  S.data.players.set(pid,{...player,id:pid});
+  S.data.ledger.set(lid,{...payment,id:lid});ver++;schedule();
+  logHire(p);toast(`${p.name} is now a permanent player.`);
 }
 function journeyPos(t){const RT=TEAMS[t?.raceKey];return RT?RT.p.find(p=>p.max>=11)||null:null}
 function sideInfo(m,s){
@@ -173,8 +233,10 @@ function prePatch(id,fields){
   if('d3A' in fields){delta.d3A=int0(fields.d3A);delta.ffA=delta.d3A&&a?delta.d3A+a.df:0}
   if(!m.pre?.startedAt)delta.startedAt=Date.now();
   const ph=mPhase(m);
-  S.data.matches.set(id,{...m,phase:ph,pre:{...(m.pre||{}),...delta}});ver++;schedule();
-  return patch('matches',id,{phase:ph,pre:delta});
+  if(!S.db.writeChecked){
+    S.data.matches.set(id,{...m,phase:ph,pre:{...(m.pre||{}),...delta}});ver++;schedule();
+  }
+  return patchMatch(m,{phase:ph,pre:delta});
 }
 const whoName=()=>memberOf(S.me.id)?.name||(S.me.owner?'Commissioner':'');
 function plRow(p,extra=null){   // one read-only player row in the collapsible pre-game / live roster
@@ -285,7 +347,7 @@ async function savePre(id,start){
   const o={pre,phase:start?'live':'pre'};
   if(start&&mPhase(M(id))!=='pre')throw {message:'This game has already moved on from the pre-game.'};
   if(start&&!(m.live&&m.live.on)){const tot=evTotals(evList());const initL={on:true,startedAt:Date.now(),half:1,turnH:0,turnA:0,...tot,turnBuf:[],by:S.me.id||'',updatedAt:Date.now()};initL.turnSnap=snapTurnRes(m,initL);o.live=initL}
-  await patch('matches',id,o);delete preUi[id];
+  await patchMatch(m,o);delete preUi[id];
   if(start){location.hash='#live-'+id}else toast('Pre-game saved.');
 }
 document.addEventListener('toggle',e=>{const el=e.target,r=route();if(r.v==='pre'&&el.dataset?.plfold){const u=preUi[r.id]||(preUi[r.id]={});u['plOpen'+el.dataset.plfold.toUpperCase()]=el.open}},true);
@@ -432,18 +494,19 @@ function lastUndoableEv(m){
   return null;
 }
 async function patchLiveWithTotals(id,nextBuf,liveDelta={}){
+  if(!EV.ready||EV.mid!==id)bad('Wait for the match log to load before changing the turn.');
   const m=MA(id),list=[...evList(),...nextBuf],tot=evTotals(list);
   const last=list[list.length-1];
   const lastTxt=liveDelta.last!==undefined?liveDelta.last:(last?String(evText(last,m)).replace(/<[^>]+>/g,'').trim().slice(0,120):'');
   const snap=m?.live?.turnSnap&&int0(m.live.turnSnap.half)===(int0(m.live.half)||1)?m.live.turnSnap:ensureTurnSnap(m);
   const live={...tot,...liveDelta,turnBuf:nextBuf,turnSnap:liveDelta.turnSnap||snap,updatedAt:Date.now(),last:lastTxt};
-  if(isLfx(m)){
-    const ev=list.filter(e=>e.t==='td'||e.t==='cas').map(e=>({t:e.t,s:e.team==='a'?'a':'h',p:e.pid||'',at:e.at||Date.now()}));
-    const extras={hfoul:tot.hfoul,afoul:tot.afoul,hsent:tot.hsent,asent:tot.asent,hsurf:tot.hsurf,asurf:tot.asurf,hpray:tot.hpray,apray:tot.apray};
-    await patch('matches',id,{hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,live,updatedAt:Date.now()});
-    return;
-  }
-  await patch('matches',id,{live});
+  await patchMatch(m,liveSummary(m,list,tot,live));
+}
+function liveSummary(m,list,tot,live){
+  if(!isLfx(m))return {live};
+  const ev=list.filter(e=>e.t==='td'||e.t==='cas').map(e=>({t:e.t,s:e.team==='a'?'a':'h',p:e.pid||'',at:e.at||Date.now()}));
+  const {hs,as,hcas,acas,...extras}=tot;
+  return {hs,as,hcas,acas,ev,extras,live,updatedAt:Date.now()};
 }
 async function stageTurnEvent(id,e,liveDelta={}){
   const m=MA(id),ev={...e,id:e.id||uid()};
@@ -496,29 +559,19 @@ function summarizeTurnEvents(m,buf,extraEvents=[]){
   return {events:all,liveResFix};
 }
 async function commitTurn(id,{extraEvents=[],nextLive={},last=undefined}={}){
+  if(!EV.ready||EV.mid!==id)bad('Wait for the match log to load before ending the turn.');
   const m=MA(id),L=m?.live||{},buf=turnBufOf(m);
   const {events,liveResFix}=summarizeTurnEvents(m,buf,extraEvents);
-  const written=[],writtenIds=new Set();
-  for(const ev of events){
-    const eid=uid();
-    await put('matches/'+id+'/events',eid,ev);
-    written.push({...ev,id:eid});writtenIds.add(eid);
-  }
-  const m2=MA(id)||m,L2=m2.live||L;
-  const fullList=[...evList().filter(x=>!writtenIds.has(x.id)),...written].sort((a,b)=>num(a.at)-num(b.at)||String(a.id).localeCompare(String(b.id)));
+  const written=events.map(ev=>({...ev,id:uid()}));
+  const fullList=[...evList(),...written].sort((a,b)=>num(a.at)-num(b.at)||String(a.id).localeCompare(String(b.id)));
   const tot=evTotals(fullList);
-  const mergedNextL={...L2,...liveResFix,...tot,...nextLive,turnBuf:[]};
-  const nextSnap=snapTurnRes(m2,mergedNextL);
+  const mergedNextL={...L,...liveResFix,...tot,...nextLive,turnBuf:[]};
+  const nextSnap=snapTurnRes(m,mergedNextL);
   const lastEv=fullList[fullList.length-1];
-  const lastTxt=last!==undefined?last:(lastEv?String(evText(lastEv,m2)).replace(/<[^>]+>/g,'').trim().slice(0,120):'');
+  const lastTxt=last!==undefined?last:(lastEv?String(evText(lastEv,m)).replace(/<[^>]+>/g,'').trim().slice(0,120):'');
   const livePatch={...liveResFix,...tot,...nextLive,turnBuf:[],turnSnap:nextSnap,updatedAt:Date.now(),last:lastTxt};
-  if(isLfx(m2)){
-    const evArr=fullList.filter(e=>e.t==='td'||e.t==='cas').map(e=>({t:e.t,s:e.team==='a'?'a':'h',p:e.pid||'',at:e.at||Date.now()}));
-    const extras={hfoul:tot.hfoul,afoul:tot.afoul,hsent:tot.hsent,asent:tot.asent,hsurf:tot.hsurf,asurf:tot.asurf,hpray:tot.hpray,apray:tot.apray};
-    await patch('matches',id,{hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev:evArr,extras,live:livePatch,updatedAt:Date.now()});
-  }else{
-    await patch('matches',id,{live:livePatch});
-  }
+  // Publish the event documents and the new scoreboard in the same commit.
+  await patchMatch(m,liveSummary(m,fullList,tot,livePatch),written);
   return {committed:written,list:fullList,tot};
 }
 async function undoPendingEvent(id,bufId=null){
@@ -1322,16 +1375,20 @@ const postDraft={},postUi={};
 const EM={1:['mi','mi','ma','ma','ca','ca'],2:['av','mi','mi','ma','ma','ca'],3:['av','av','mi','mi','ma','ma'],4:['av','av','av','mi','mi','ma'],5:['av','av','av','av','mi','mi'],6:['av','av','av','av','av','mi']};
 const EMN={av:'Crisis averted',mi:'Minor incident',ma:'Major incident',ca:'Catastrophe'};
 function postSource(m){
+  // A manually entered result takes precedence over a partial live log.
+  if(m.status==='played'){const stats=JSON.parse(JSON.stringify(m.stats||{}));for(const s of Object.values(stats))s.mvp=0;return {kind:'report',stats,injuries:m.injuries||[],hs:int0(m.hs),as:int0(m.as),hcas:int0(m.hcas),acas:int0(m.acas)}}
   const list=evList().filter(e=>e.t!=='lore');
-  if(list.length){const stats={},injuries=[],part={h:new Set(m.pre?.plH||[]),a:new Set(m.pre?.plA||[])};
+  // A scoreless live game can finish without a single logged event.
+  if(list.length||m.phase==='post'&&m.live){const stats={},injuries=[],part={h:new Set(m.pre?.plH||[]),a:new Set(m.pre?.plA||[])};
     const add=(pid,k,n=1)=>{if(!pid||!P(pid))return;(stats[pid]=stats[pid]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0})[k]+=n};
     for(const e of list){if(e.t==='td')add(e.pid,'td');if(e.t==='cp')add(e.pid,'cp');if(e.t==='int')add(e.pid,'int');if(e.t==='ttm'){add(e.pid,'ttm');if(e.land)add(e.tpid,'land')}if(e.t==='cas'&&e.spp)add(e.pid,'cas');
       if((e.t==='cas'||e.t==='inj'||e.t==='ccas')&&e.vpid&&e.out&&P(e.vpid))injuries.push({pid:e.vpid,kind:e.out});
       for(const k of ['pid','tpid','vpid'])if(e[k]&&P(e[k]))part[sideOf(m,P(e[k]).teamId)].add(e[k])}
     for(const s of ['h','a'])for(const pid of part[s])if(P(pid))stats[pid]=stats[pid]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0};
-    return {kind:'live',stats,injuries,...evTotals(list)};
+    const totals=evTotals(list);
+    if(!list.length)for(const k of ['hs','as','hcas','acas'])totals[k]=int0(m.live[k]);
+    return {kind:'live',stats,injuries,...totals};
   }
-  if(m.status==='played'){const stats=JSON.parse(JSON.stringify(m.stats||{}));for(const s of Object.values(stats))s.mvp=0;return {kind:'report',stats,injuries:m.injuries||[],hs:int0(m.hs),as:int0(m.as),hcas:int0(m.hcas),acas:int0(m.acas)}}
   return {kind:'none',stats:{},injuries:[],hs:0,as:0,hcas:0,acas:0};
 }
 function postOf(m){
@@ -1366,8 +1423,9 @@ function postSync(m,D){   // post-game rolls and shared state live on the match:
   return D;
 }
 async function savePostRoll(id,k,v,how,dice){
-  const m=M(id),r=(m.postRolls||{})[k];if(r&&!r.reset)return toast('That has already been rolled.');
-  try{await patch('matches',id,{postRolls:{[k]:{v:String(v),how,reset:false,dice:dice||'',by:S.me.id||'',name:whoName(),at:Date.now()}}});toast(`${how==='entered'?'Entered':'Rolled'} ${v}.`)}catch(e){fail(e)}
+  const m=M(id);if(!m||m.post?.done||mPhase(m)==='live')return;
+  const r=m.postRolls?.[k];if(r&&!r.reset)return toast('That has already been rolled.');
+  try{await patchMatch(m,{postRolls:{[k]:{v:String(v),how,reset:false,dice:dice||'',by:S.me.id||'',name:whoName(),at:Date.now()}}});toast(`${how==='entered'?'Entered':'Rolled'} ${v}.`)}catch(e){fail(e)}
 }
 function postCalc(m,D){
   const isFr=kindOf(m)==='friendly',hs=int0(D.hs),as=int0(D.as),conc=D.conc,pen=conc&&!D.concFree;
@@ -1402,7 +1460,8 @@ function postCalc(m,D){
 function vPost(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist.</div>`;
   if(m.post&&m.post.done){const p=m.post;return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Post-game: done</h2><div class="card sec small">${['h','a'].map(s=>`<p class="tl2" style="flex-wrap:wrap">${crest(T(tidOf(m,s)),22)}<b>${esc(tname(tidOf(m,s)))}</b>${raceTag(tidOf(m,s))}: winnings ${fmtK(s==='h'?m.winH:m.winA)}${p.fans?.[s]?`, dedicated fans ${sign(p.fans[s])}`:''}${p.em?.[s]?`, ${esc(EMN[p.em[s].out]||'')}${p.em[s].loss?` (−${fmtK(p.em[s].loss)})`:''}`:''}.</p>`).join('')}<p class="mute">Recorded ${esc(new Date(p.at).toLocaleString())}. Change anything else by hand on the team pages.</p></div>`}
-  if(!EV.ready&&!(m.status==='played'))return '<p class="mute">Loading the match…</p>';
+  if(EV.failed)return '<p class="note warn">Could not load the match log. Reload before saving the post-game.</p>';
+  if(!EV.ready||EV.mid!==id)return '<p class="mute">Loading the match…</p>';
   const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),ed=canMatch(m),dis=ed?'':' disabled',src=D.src,u=postUi[m.id]||(postUi[m.id]={}),c_=cfg();
   const num_=(k,v,a='')=>ed?`<input id="po-${k}" type="number" min="0" data-po="${k}" value="${esc(v)}" style="max-width:110px"${dis}${a}>`:`<span class="ro-val">${int0(v)}</span>`;
   const team=s=>esc(tname(tidOf(m,s)));
@@ -1518,27 +1577,47 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset?.m
   const D=mvpSync(m,postSync(m,postOf(m))),noms=D['nom'+S_].filter(pid=>P(pid)),d=int0(el.value),pid=noms[d-1];
   if(!pid){el.value='';return}
   if(!await confirmDlg('Enter real-dice MVP roll',`Record a D6 roll of ${d} — MVP: ${P(pid)?.name||'player'}? It can't be changed afterwards (an admin can reset it).`,'Record MVP')){el.value='';return}closeDlg();
-  try{await patch('matches',m.id,{mvpRoll:{[s]:{noms,picked:[pid],roll:`D6: ${d}`,how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}}});toast(`MVP for ${tname(tidOf(m,s))}: ${P(pid)?.name}`)}catch(err){fail(err)}});
+  try{await patchMatch(m,{mvpRoll:{[s]:{noms,picked:[pid],roll:`D6: ${d}`,how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}}});toast(`MVP for ${tname(tidOf(m,s))}: ${P(pid)?.name}`)}catch(err){fail(err)}});
 document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='post'||el.dataset.story||el.dataset.poman||el.dataset.mvpman||el.matches('[data-storypics]'))return;const m=M(r.id);if(!m||!canMatch(m))return;const D=postSync(m,postOf(m));const ps={};
   if(el.dataset.po){const k=el.dataset.po;D[k]=el.type==='checkbox'?el.checked:el.value;ps[k]=D[k];
     if(k==='conc'&&D.conc){const w=D.conc==='home'?'as':'hs',l=D.conc==='home'?'hs':'as';D[w]=Math.max(2,int0(D[w]));D[l]=0;ps[w]=D[w];ps[l]=0}
     patch('matches',m.id,{postState:ps}).catch(()=>{});schedule()}
   else if(el.dataset.jmkeep){const k=el.dataset.jmkeep;D.keepJ=el.checked?[...new Set([...(D.keepJ||[]),k])]:(D.keepJ||[]).filter(x=>x!==k);patch('matches',m.id,{postState:{keepJ:D.keepJ}}).catch(()=>{});schedule()}
-  else if(el.dataset.nom){const k='nom'+el.dataset.nom.toUpperCase(),cur=D[k].filter(pid=>P(pid)).slice(0,6);
+  else if(el.dataset.nom){const k='nom'+el.dataset.nom.toUpperCase(),previous=D[k],cur=previous.filter(pid=>P(pid)).slice(0,6);
     if(el.checked){if(cur.includes(el.value))return;if(cur.length>=6){el.checked=false;toast('You can nominate at most 6 players.');schedule();return}D[k]=[...cur,el.value]}
     else D[k]=cur.filter(x=>x!==el.value);
-    patch('matches',m.id,{postState:{[k]:D[k]}}).catch(()=>{});schedule()}
+    const proposed=D[k];
+    patchMatch(m,{postState:{[k]:proposed}}).catch(err=>{
+      // Leave unsaved match stories and the other team's draft intact.
+      if(D[k]===proposed)D[k]=previous;
+      schedule();fail(err);
+    });schedule()}
 });
+const postSaving=new Set();
 async function postSave(id){
-  const m=M(id),D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),src=D.src;
+  const m=M(id);
+  if(!m||m.post?.done||postSaving.has(id))return;
+  if(!EV.ready||EV.mid!==id)return toast('Wait for the match log to load before saving.');
+  const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),src=D.src;
   if(!isDate(D.date))return toast('Enter the date played.');
   if(O.isFr){if(!O.winD3)return toast('Roll the friendly winnings D3 first.')}
   else if(!int0(D.ffH)||!int0(D.ffA))return toast('Roll both fan factors first.');
   if(O.res[0]==='D'&&kindOf(m)==='playoff'&&!D.conc&&!D.winner)return toast('Choose who advances from the drawn playoff game.');
   for(const s of ['h','a']){if(O['fan'+s].need)return toast(`Roll the dedicated fans for ${tname(tidOf(m,s))} first.`);const E=O['em'+s];if(E&&(!E.out||E.loss==null))return toast(`Finish the expensive mistakes roll for ${tname(tidOf(m,s))} first.`);
     if(O.mvpN[s]&&D['mvp'+s.toUpperCase()].length<Math.min(O.mvpN[s],Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).length))return toast(`Roll the MVP for ${tname(tidOf(m,s))} first.`)}
-  const keep=jmOf(id).filter(p=>(D.keepJ||[]).includes(p.id));
-  if(!isAdm())for(const s of ['h','a']){const tid=tidOf(m,s),c=keep.filter(p=>p.teamId===tid).reduce((a,p)=>a+pValue(p),0),avail=num(O['tr'+s])-num(O['em'+s]?.loss);if(c&&c>avail)return toast(`Hiring those journeymen costs ${fmtK(c)}, more than ${tname(tid)} will have after expensive mistakes (${fmtK(avail)}).`)}
+  const journeymen=jmOf(id);
+  const keep=journeymen.filter(p=>(D.keepJ||[]).includes(p.id));
+  for(const s of ['h','a']){
+    const tid=tidOf(m,s),keptSide=keep.filter(p=>p.teamId===tid),cost=keptSide.reduce((a,p)=>a+pValue(p),0);
+    const available=num(O['tr'+s])-num(O['em'+s]?.loss);
+    if(cost&&cost>available)return toast(`Hiring those journeymen costs ${fmtK(cost)}, more than ${tname(tid)} will have after expensive mistakes (${fmtK(available)}).`);
+    if(keptSide.length){
+      const perm=roster(tid).filter(x=>pActive(x)&&!x.journeyman);
+      if(perm.length+keptSide.length>cfg().rosterMax)return toast(`${tname(tid)} can have at most ${cfg().rosterMax} permanent players.`);
+      const RT=TEAMS[T(tid)?.raceKey];
+      if(RT){for(const def of RT.p){const addN=keptSide.filter(x=>x.posKey===def.n).length;if(addN&&perm.filter(x=>x.posKey===def.n).length+addN>def.max)return toast(`${tname(tid)} already has the maximum ${def.max} ${def.n} players.`)}}
+    }
+  }
   const stats=JSON.parse(JSON.stringify(src.stats));
   for(const s of ['h','a'])for(const pid of D['mvp'+s.toUpperCase()].slice(0,O.mvpN[s]))if(stats[pid])stats[pid].mvp=int0(stats[pid].mvp)+1;
   if(O.pen){const cs=D.conc==='home'?'h':'a';for(const [pid,st] of Object.entries(stats))if(P(pid)?.teamId===tidOf(m,cs))for(const k of STATKEYS)st[k]=0}
@@ -1553,26 +1632,44 @@ async function postSave(id){
   }
   delete o.postState;
   if(cur.live)o.live={...cur.live,on:false,endedAt:Date.now(),...ex};
+  const adjustments=[],teams=[];
+  for(const side of ['h','a']){
+    const team=T(tidOf(m,side));
+    if(!team)return toast('One of the teams no longer exists. Review the match before saving.');
+    const fans=O['fan'+side],mistake=O['em'+side],changes={};
+    if(fans.d)changes.fans=fans.df+fans.d;
+    if(D.clearInd)changes.inducements=(team.inducements||[]).filter(x=>x.mid&&x.mid!==id);
+    if(Object.keys(changes).length)teams.push([team,{...strip(team),...changes,updatedAt:Date.now()}]);
+    if(wasPlayed&&Array.isArray(team.ledgerSince?.mids)&&team.ledgerSince.mids.includes(id)){
+      const dw=O.win[side].k-prevWin[side];
+      if(dw)adjustments.push([uid(),{teamId:team.id,amount:dw,note:'Winnings adjusted vs '+tname(tidOf(m,other(side))),date:D.date,at:Date.now()}]);
+    }
+    if(mistake?.loss)adjustments.push([uid(),{teamId:team.id,amount:-mistake.loss,
+      note:'Expensive mistakes: '+EMN[mistake.out],date:D.date,at:Date.now()}]);
+  }
+  const players=journeymen.map(p=>{
+    if(!keep.includes(p))return [p,{...strip(p),status:'released',releasedAt:o.updatedAt,updatedAt:o.updatedAt}];
+    const {player,payment}=permanentHire(p);
+    adjustments.push([uid(),payment]);
+    return [p,player];
+  });
+  let saved=false;
   try{
-    await put('matches',id,o);S.data.matches.set(id,{...o,id});ver++;
-    for(const s of ['h','a']){const t=T(tidOf(m,s));if(!t)continue;const pt={};if(O['fan'+s].d)pt.fans=O['fan'+s].df+O['fan'+s].d;if(D.clearInd)pt.inducements=(t.inducements||[]).filter(x=>x.mid&&x.mid!==id);
-      if(Object.keys(pt).length)await saveTeam(t,pt);
-      if(wasPlayed&&Array.isArray(t.ledgerSince?.mids)&&t.ledgerSince.mids.includes(id)){
-        const dw=O.win[s].k-prevWin[s];
-        if(dw){const lid=uid(),le={teamId:t.id,amount:dw,note:'Winnings adjusted vs '+tname(tidOf(m,other(s))),date:D.date,at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
-      }
-      const E=O['em'+s];if(E&&E.loss){const lid=uid(),le={teamId:t.id,amount:-E.loss,note:'Expensive mistakes: '+EMN[E.out],date:D.date,at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}}
-    const jmFail=[];
-    for(const p of jmOf(id)){if(keep.includes(p)){const ok=await hireJourneyman(p.id,{quiet:true});if(!ok)jmFail.push(p.name||'journeyman')}else{const rp={...strip(p),status:'released',releasedAt:Date.now(),updatedAt:Date.now()};await put('players',p.id,rp);S.data.players.set(p.id,{...rp,id:p.id});ver++}}   // journeymen: kept ones are hired, the rest leave
+    postSaving.add(id);
+    await saveMatchEdit(m,o,adjustments,teams,players);
+    saved=true;
+    keep.forEach(logHire);
     const ms=captureMatchSnap({...o,id});if(ms){o.snap=ms;await patch('matches',id,{snap:ms});S.data.matches.set(id,{...o,id});ver++}
     const story=(D.storyTitle||'').trim()||(D.storyText||'').trim()||(D.pics||[]).length;let storyErr=false;
     if(story){try{await saveNews({title:(D.storyTitle||'').trim()||`${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,text:D.storyText||'',mid:id,add:D.pics||[]},null)}catch(e){storyErr=true;console.error(e)}}
     delete postDraft[id];delete postUi[id];delete liveUi[id];delete liveTimer[id];lvClkStopIfIdle();
     logEv(`Result and post-game: ${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,'#match-'+id);
     if(storyErr){toast("Result saved, but the story couldn't be saved. The commissioner may need to update the database rules.");location.hash='#match-'+id;return}
-    if(jmFail.length){toast(`Result saved, but couldn't hire ${jmFail.join(', ')} (check treasury on the team page).`);location.hash='#match-'+id;return}
     toast('Result and post-game saved.');location.hash='#match-'+id;
-  }catch(e){fail(e)}
+  }catch(e){
+    if(saved)toast('Result saved. Check the match summary before continuing.');
+    else fail(e);
+  }finally{postSaving.delete(id)}
 }
 const MD_ACT={
   addJourney:(id,el)=>addJourneymen(id,el.dataset.k).catch(fail),
@@ -1767,7 +1864,7 @@ const MD_ACT={
     const picked=prevPicked.slice(),rolls=[];let guard=0;while(picked.length<Math.min(need,pool.length)&&guard++<200){const r=roll(6);rolls.push(r);if(r<=pool.length&&!picked.includes(pool[r-1]))picked.push(pool[r-1])}
     const added=picked.length-prevPicked.length,rTxt=rolls.join(', ')+(rolls.length>added?' (re-rolled)':'');
     const r={noms:pool,picked,roll:prev?`${prev.roll} + 2nd: ${rTxt}`:rolls.join(', ')+(rolls.length>picked.length?' (numbers without a nominee re-rolled)':''),how:'rolled',by:S.me.id||'',name:whoName(),at:Date.now()};
-    el.disabled=true;try{await patch('matches',id,{mvpRoll:{[s]:r}});toast(`MVP for ${tname(tidOf(m,s))}: ${picked.map(pid=>P(pid)?.name).join(' and ')}`)}catch(e){el.disabled=false;fail(e)}},
+    el.disabled=true;try{await patchMatch(m,{mvpRoll:{[s]:r}});toast(`MVP for ${tname(tidOf(m,s))}: ${picked.map(pid=>P(pid)?.name).join(' and ')}`)}catch(e){el.disabled=false;fail(e)}},
   mvpEnter(id,el){const m=M(id);if(kindOf(m)==='friendly')return toast('Friendly games do not have an MVP roll.');const D=mvpSync(m,postSync(m,postOf(m))),s=el.dataset.k,S_=s.toUpperCase(),O=postCalc(m,D),noms=D['nom'+S_].filter(pid=>P(pid));
     const parts=Object.keys(D.src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).sort((x,y)=>byRosterOrder(P(x),P(y)));
     const need=Math.min(O.mvpN[s],parts.length),prev=(m.mvpRoll||{})[s],prevPicked=prev?(prev.picked||[]).filter(pid=>P(pid)):[];
@@ -1782,7 +1879,7 @@ const MD_ACT={
       if(rem>1&&(!r2||!pool[r2-1]||r2===r1))bad('Choose two different nominated players.');
       const picked=rem>1?[pool[r1-1],pool[r2-1]]:[...prevPicked,pool[r1-1]];
       const rollTxt=prev?`${prev.roll} + 2nd D6: ${r1}`:rem>1?`D6: ${r1}, ${r2}`:`D6: ${r1}`;
-      await patch('matches',id,{mvpRoll:{[s]:{noms:pool,picked,roll:rollTxt,how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}}});
+      await patchMatch(m,{mvpRoll:{[s]:{noms:pool,picked,roll:rollTxt,how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}}});
       toast(`MVP for ${tname(tidOf(m,s))}: ${picked.map(pid=>P(pid)?.name).join(' and ')}`)}})},
   async mvpClear(id,el){const s=el.dataset.k;if(!await confirmDlg('Reset the MVP roll',`Undo the MVP roll for ${tname(tidOf(M(id),s))} so it can be rolled again? Only do this if the roll was made by mistake.`,'Reset roll'))return;closeDlg();
     try{await patch('matches',id,{mvpRoll:{[s]:null}})}catch(e){fail(e)}},
@@ -1970,10 +2067,20 @@ const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...C
       logEv(`Reset team ${o.name}`,'#team-'+id);
       closeDlg();schedule();toast(`${o.name} reset: players, matches and treasury cleared.`);
     }catch(e){closeDlg();fail(e)}},
-  async clearSched(){const ids=[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&m.status!=='played'&&!m.archived&&!(m.live&&m.live.on)&&!['pre','live','post'].includes(mPhase(m))).map(m=>m.id);
-    if(!ids.length)return toast('No unstarted league fixtures to delete.');
-    if(!await confirmDlg('Delete unplayed fixtures',`Delete all ${ids.length} unstarted league fixtures? Played games and matches currently in progress are kept.`,'Delete fixtures'))return;
-    try{await deleteMany('matches',ids,'Deleting');closeDlg();toast(ids.length+' fixtures deleted.')}catch(e){closeDlg();fail(e)}},
+  async clearSched(){
+    if(!isAdm()||derive().view)return;
+    const fixtures=derive().ms.filter(untouchedFixture);
+    if(!fixtures.length)return toast('No unstarted league fixtures to delete.');
+    const msg=`Delete ${fixtures.length} unstarted league fixture${fixtures.length===1?'':'s'} across all rounds and teams? Games in pre-game, live or post-game and completed results are kept.`;
+    if(!await confirmDlg('Delete unstarted fixtures',msg,'Delete fixtures'))return;
+    let removed=0;
+    try{
+      for(const fixture of fixtures)if(await removeUntouchedFixture(fixture))removed++;
+      const skipped=fixtures.length-removed;
+      toast(`Deleted ${removed} fixture${removed===1?'':'s'}.`+(skipped?` Skipped ${skipped} that changed.`:''));
+    }catch(e){toast(`Stopped after deleting ${removed} of ${fixtures.length} fixtures. Review the schedule before retrying.`)}
+    finally{schedule()}
+  },
   async delBracket(id){const b=S.data.brackets.get(id);if(!await confirmDlg('Delete bracket','Delete the bracket “'+(b.name||'Playoffs')+'”? Its matches stay under Matches & Results as playoff games.','Delete'))return;try{await del('brackets',id);closeDlg();toast('Bracket deleted.')}catch(e){closeDlg();fail(e)}},
   async schedSlot(id,el){const b=S.data.brackets.get(id),M=bracketModel(b),[r,i]=el.dataset.slot.split('-').map(Number),s=M.rounds[r][i];if(!s||!s.a||!s.b||s.m)return;
     try{const mid=uid();await put('matches',mid,{kind:'playoff',bracket:id,slot:s.slot,roundLabel:roundName(r,M.R),home:s.a,away:s.b,status:'scheduled',date:'',createdAt:Date.now()});toast('Playoff match scheduled.');location.hash='#match-'+mid}catch(e){fail(e)}},
@@ -1997,18 +2104,8 @@ const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...C
   recapPng:id=>matchRecapPng(id),
   authIn:()=>authForm(),
   authOut:()=>window.__auth.call('out'),
-  importData(){
-    openDlg('Import league data',`<p class="small">Pick a backup file made with “Download backup (JSON)”. Teams, players, matches, the treasury, brackets, team lists and league settings are copied in. Anything with the same ID is overwritten; nothing else is deleted. Coach accounts aren't copied, because each coach signs up again here.</p><div class="fields"><label class="f full">Backup file<input type="file" name="file" accept=".json,application/json" required></label></div>`,{submit:'Import',handler:async(g,fd)=>{
-      const f=fd.get('file');if(!f||!f.size)bad('Choose a file.');
-      let o;try{o=JSON.parse(await f.text())}catch{bad("That file isn't a league backup.")}
-      const cols=COLS.filter(c=>c!=='members'&&c!=='roles'&&Array.isArray(o[c]));if(!cols.length)bad("That file isn't a league backup.");
-      const items=cols.flatMap(c=>o[c].filter(d=>d&&typeof d==='object'&&/^[A-Za-z0-9_\-]{1,80}$/.test(String(d.id||''))).map(d=>[c,d]));
-      let n=0;for(const [c,d] of items){const {id,...rest}=d;if(c==='lists'&&!S.data.lists.has(id)&&rest.ownerId!==(S.me.id||''))await S.db.doc(c+'/'+id).set({...rest,ownerId:S.me.id||''});await S.db.doc(c+'/'+id).set(rest);n++;if(n%10===0)dmsg(`<p class="small">Imported ${n} of ${items.length}…</p>`)}
-      toast(`Imported ${n} item${n===1?'':'s'}.`)}});
-  },
-  async export(){const o={exportedAt:new Date().toISOString()};for(const c of COLS)o[c]=[...S.data[c].values()];o.matches.push(...S.lfx.values());const txt=JSON.stringify(o,null,1);
-    if(S.dl){try{await S.dl.save({filename:safeName(cfg().name||'league')+' backup '+today()+'.json',data:txt});toast('Backup saved.');bkMark();return}catch{}}
-    try{await navigator.clipboard.writeText(txt);toast('Backup copied to the clipboard.');bkMark()}catch{bkMark();openDlg('Backup',`<p class="small">Copy this text and keep it somewhere safe.</p><textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
+  importData:importLeagueBackup,
+  export:exportLeagueBackup,
 };
 window.__BB={$,esc,int0,skInfo,skPlain,passBand,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM};
 /*@TRAINING@*/

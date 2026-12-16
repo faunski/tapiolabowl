@@ -109,11 +109,15 @@ def put(page, path, obj):
 
 def assert_svg_ok(page, sel, must_contain=()):
     loc = page.locator(sel)
-    loc.first.wait_for(state='visible', timeout=5000)
+    # Statistics tiles keep the SVG in the DOM but hide it in the compact ticker.
+    loc.first.wait_for(state='attached', timeout=5000)
     assert loc.count() >= 1, f'No element matching {sel}'
     for i in range(min(loc.count(), 4)):
         box = loc.nth(i).bounding_box()
-        assert box and box['width'] > 8 and box['height'] > 8, (sel, i, box)
+        if loc.nth(i).evaluate("e=>!!e.closest('.hero.ticker .tico')"):
+            assert box is None and loc.nth(i).evaluate("e=>e.closest('.tico') && getComputedStyle(e.closest('.tico')).display==='none'")
+        else:
+            assert box and box['width'] > 8 and box['height'] > 8, (sel, i, box)
     html = loc.first.inner_html()
     for frag in must_contain:
         assert frag in html, (sel, frag, html)
@@ -189,9 +193,9 @@ with sync_playwright() as p:
     go(page, 'news')
     assert_svg_ok(page, '[data-ico="scroll"] svg', ('rx="1.75"',))
 
-    # ---------- 3. Verify #stats (missing flag fix + whistle, scales, bandage) & #leaders (pass) ----------
+    # ---------- 3. Verify #stats (ball + whistle, scales, bandage) & #leaders (pass) ----------
     go(page, 'stats')
-    assert_svg_ok(page, '[data-ico="flag"] svg', ('rect', 'M12 5v14', 'r="2.2"'))
+    assert_svg_ok(page, '[data-ico="ball"] svg', ('ellipse', 'rotate(-32 12 12)', 'm9.4 13.6'))
     assert_svg_ok(page, '[data-ico="scales"] svg', ('M12 4v16',))
     assert_svg_ok(page, '[data-ico="whistle"] svg', ('8.8 10.5',))
     assert_svg_ok(page, '[data-ico="bandage"] svg', ('width="18.4"',))

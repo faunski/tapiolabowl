@@ -109,13 +109,13 @@ with sync_playwright() as p:
         assert 'mvp-cap' in (page.locator(f'#mvpfold-h .plr[data-pid=r{i}]').get_attribute('class') or '')
 
     # Unticking r5 drops to 5/6 and immediately re-enables r6 and r7
-    page.uncheck('#mvpfold-h [data-nom=h][value=r5]'); page.wait_for_timeout(150)
+    page.uncheck('#mvpfold-h [data-nom=h][value=r5]'); page.wait_for_function("document.querySelector('#mvpfold-h summary').innerText.includes('5/6 nominated')")
     assert '5/6 nominated' in page.inner_text('#mvpfold-h summary')
     assert not page.locator('#mvpfold-h [data-nom=h][value=r6]').is_disabled()
     assert not page.locator('#mvpfold-h [data-nom=h][value=r7]').is_disabled()
 
     # Ticking r6 reaches 6/6 and re-disables r5 and r7
-    page.check('#mvpfold-h [data-nom=h][value=r6]'); page.wait_for_timeout(150)
+    page.check('#mvpfold-h [data-nom=h][value=r6]'); page.wait_for_function("document.querySelector('#mvpfold-h summary').innerText.includes('6/6 nominated')")
     assert '6/6 nominated' in page.inner_text('#mvpfold-h summary')
     assert page.locator('#mvpfold-h [data-nom=h][value=r5]').is_disabled()
     assert page.locator('#mvpfold-h [data-nom=h][value=r7]').is_disabled()

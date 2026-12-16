@@ -22,6 +22,7 @@ def go(page, h):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, headless=True)
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    ctx.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
     ctx.add_init_script(path=REPO + '/tests/mock.js')
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('PAGEERROR: ' + str(e)))

@@ -2,7 +2,7 @@
 /* Native look for the toggle button when Fantasy mode is OFF */
 .lv-skin-btn{border-color:color-mix(in srgb,var(--brass) 45%,var(--line));background:color-mix(in srgb,var(--brass) 10%,var(--glass-hi));color:var(--ink);font-weight:700;white-space:nowrap}
 .lv-skin-btn:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 20%,var(--glass-hi))}
-.lvtop-end{gap:5px;flex-wrap:nowrap}
+.lvtop-end{gap:4px;flex-wrap:nowrap}
 
 /* ===== FANTASY TAVERN & GOBLIN SHACK LIVE SKIN ===== */
 html[data-lvskin="fantasy"]{
@@ -32,7 +32,7 @@ html[data-lvskin="fantasy"] .bgart{
     radial-gradient(ellipse 60% 42% at 85% 22%,rgba(255,134,36,.18),transparent 65%),
     radial-gradient(ellipse 95% 85% at 50% 50%,rgba(14,8,4,.36),rgba(9,5,3,.78))!important;
 }
-html[data-lvskin="fantasy"] .bgart::before,html[data-lvskin="fantasy"] .bgart::after,html[data-lvskin="fantasy"] .bgart .bgs{display:none!important}
+html[data-lvskin="fantasy"] .bgart::before,html[data-lvskin="fantasy"] .bgart::after{display:none!important}
 
 /* Dark charred-oak tavern beam header */
 html[data-lvskin="fantasy"] header.top{
@@ -42,7 +42,7 @@ html[data-lvskin="fantasy"] header.top{
 }
 html[data-lvskin="fantasy"] header.top nav.tabs a{
   font-family:var(--fn-hand);
-  font-size:15px;
+  font-size:var(--fs-15);
   color:#d7bc92;
   letter-spacing:.02em;
 }
@@ -51,7 +51,7 @@ html[data-lvskin="fantasy"] header.top nav.tabs a:hover{color:#ffe194;text-shado
 
 /* Top wooden tavern sign bar */
 html[data-lvskin="fantasy"] .lvtop{
-  padding:7px 9px;
+  padding:8px 8px;
   border-radius:10px;
   background:linear-gradient(180deg,rgba(28,16,8,.88),rgba(18,10,5,.92)),url('fantasy-wood.webp') center/cover;
   border:2px solid #5e3e20;
@@ -59,7 +59,7 @@ html[data-lvskin="fantasy"] .lvtop{
 }
 html[data-lvskin="fantasy"] main .lvtop .btn{
   font-family:var(--fn-sign);
-  font-size:16px;
+  font-size:var(--fs-16);
   letter-spacing:.03em;
   color:#f7e4bc;
   text-shadow:0 2px 3px rgba(0,0,0,.85);
@@ -69,9 +69,9 @@ html[data-lvskin="fantasy"] main .lvtop .btn{
   box-shadow:0 3px 0 #190d05,0 5px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,220,145,.3);
 }
 @media(max-width:1280px){
-  html[data-lvskin="fantasy"] main .lvtop{gap:4px;padding:6px 7px}
-  html[data-lvskin="fantasy"] main .lvtop .btn{font-size:13.5px;padding:0 7px}
-  html[data-lvskin="fantasy"] main .lvtop .dicebar .btn:not(.ccas){padding:0 5px;min-width:27px}
+  html[data-lvskin="fantasy"] main .lvtop{gap:4px;padding:6px 8px}
+  html[data-lvskin="fantasy"] main .lvtop .btn{font-size:var(--fs-14);padding:0 8px}
+  html[data-lvskin="fantasy"] main .lvtop .dicebar .btn:not(.ccas){padding:0 4px;min-width:27px}
 }
 html[data-lvskin="fantasy"] main .lvtop .btn:hover{
   border-color:var(--fn-gold);
@@ -197,7 +197,7 @@ html[data-lvskin="fantasy"] .big.mhead.live .dsc::after{right:6px}
 /* Wax-sealed brass VS medallion */
 html[data-lvskin="fantasy"] .big.mhead.live .sc.tbd{
   font-family:var(--fn-head)!important;
-  font-size:17px!important;
+  font-size:var(--fs-18)!important;
   padding:8px 12px!important;
   border-radius:50%!important;
   background:radial-gradient(circle at 35% 30%,#c9362d,#7a1612 68%,#450a08)!important;
@@ -207,7 +207,7 @@ html[data-lvskin="fantasy"] .big.mhead.live .sc.tbd{
 }
 html[data-lvskin="fantasy"] .big.mhead.live .meta{
   font-family:var(--fn-hand);
-  font-size:14.5px;
+  font-size:var(--fs-15);
   color:#edd7ae;
 }
 html[data-lvskin="fantasy"] .big.mhead.live .mktag{
@@ -217,7 +217,7 @@ html[data-lvskin="fantasy"] .big.mhead.live .mktag{
 }
 html[data-lvskin="fantasy"] .big.mhead.live .livepill{
   font-family:var(--fn-sign);
-  font-size:14px;
+  font-size:var(--fs-14);
   letter-spacing:.08em;
   background:radial-gradient(circle at 30% 30%,#d43528,#821610)!important;
   border:1.5px solid #f0be5b;
@@ -225,7 +225,7 @@ html[data-lvskin="fantasy"] .big.mhead.live .livepill{
 }
 html[data-lvskin="fantasy"] .big.mhead.live [data-act=wxChange]{
   font-family:var(--fn-sign);
-  font-size:15px;
+  font-size:var(--fs-15);
   background:linear-gradient(180deg,#523217,#2c190a)!important;
   border:1.5px solid #9d7337!important;
   color:#f6e2b6!important;
@@ -242,19 +242,19 @@ html[data-lvskin="fantasy"] .kickbar{
 }
 html[data-lvskin="fantasy"] .kickbar .lt b{
   font-family:var(--fn-sign);
-  font-size:21px;
+  font-size:var(--fs-22);
   letter-spacing:.03em;
   color:#ffdf8b;
   text-shadow:0 2px 3px rgba(0,0,0,.85);
 }
 html[data-lvskin="fantasy"] .kickbar .lt .small{
   font-family:var(--fn-body);
-  font-size:15px;
+  font-size:var(--fs-15);
   color:#d9be92;
 }
 html[data-lvskin="fantasy"] .kickbar .btn.pri{
   font-family:var(--fn-sign);
-  font-size:20px;
+  font-size:var(--fs-20);
   letter-spacing:.04em;
   background:linear-gradient(180deg,#2e7c3a,#194921)!important;
   border:2px solid #e3b952!important;
@@ -276,7 +276,7 @@ html[data-lvskin="fantasy"] .card.lv{
 /* Dark iron-bound wooden dugout beam at the top of each parchment card */
 html[data-lvskin="fantasy"] .card.lv .lv-head{
   margin:-10px -12px 8px;
-  padding:9px 14px;
+  padding:8px 14px;
   background:linear-gradient(180deg,rgba(42,24,11,.94),rgba(24,13,6,.96)),url('fantasy-wood.webp') center/cover;
   border-bottom:3px solid #8a602a;
   box-shadow:0 4px 10px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,214,132,.28);
@@ -285,18 +285,18 @@ html[data-lvskin="fantasy"] .card.lv .lv-head h3,
 html[data-lvskin="fantasy"] .card.lv .lv-head a,
 html[data-lvskin="fantasy"] .card.lv .lv-head .tlink{
   font-family:var(--fn-head);
-  font-size:19px;
+  font-size:var(--fs-20);
   color:#fce2a2!important;
   text-shadow:0 2px 3px rgba(0,0,0,.9);
 }
 html[data-lvskin="fantasy"] .card.lv .lv-head .trace{
   font-family:var(--fn-hand);
   color:#d7b785!important;
-  font-size:13px;
+  font-size:var(--fs-13);
 }
 html[data-lvskin="fantasy"] .card.lv .lv-badges .pill{
   font-family:var(--fn-sign);
-  font-size:13.5px;
+  font-size:var(--fs-14);
   letter-spacing:.05em;
   background:linear-gradient(180deg,#8b221c,#55120f)!important;
   color:#ffe9b6!important;
@@ -304,7 +304,7 @@ html[data-lvskin="fantasy"] .card.lv .lv-badges .pill{
 }
 html[data-lvskin="fantasy"] .card.lv .reschip{
   font-family:var(--fn-sign);
-  font-size:14px;
+  font-size:var(--fs-14);
   letter-spacing:.03em;
   background:linear-gradient(180deg,#256330,#143a1a)!important;
   border:1.5px solid #d6aa4c!important;
@@ -334,8 +334,8 @@ html[data-lvskin="fantasy"] .card.lv .lv-turn{
   font-weight:700;
   color:var(--fn-ink)!important;
 }
-html[data-lvskin="fantasy"] .card.lv .lv-turn b{font-family:var(--fn-sign);font-size:21px;color:#6e1712}
-html[data-lvskin="fantasy"] .card.lv .lv-turn .tnow{font-family:var(--fn-sign);font-size:16px;color:#1d5e24!important;letter-spacing:.03em}
+html[data-lvskin="fantasy"] .card.lv .lv-turn b{font-family:var(--fn-sign);font-size:var(--fs-22);color:#6e1712}
+html[data-lvskin="fantasy"] .card.lv .lv-turn .tnow{font-family:var(--fn-sign);font-size:var(--fs-16);color:#1d5e24!important;letter-spacing:.03em}
 html[data-lvskin="fantasy"] .card.lv .rrbox,
 html[data-lvskin="fantasy"] .card.lv .brbox{
   background:linear-gradient(180deg,rgba(52,31,15,.94),rgba(30,17,8,.96)),url('fantasy-wood.webp') center/cover!important;
@@ -343,7 +343,7 @@ html[data-lvskin="fantasy"] .card.lv .brbox{
   color:#f7e4ba!important;
   box-shadow:0 3px 8px rgba(0,0,0,.35)!important;
 }
-html[data-lvskin="fantasy"] .card.lv .rrnum b{font-family:var(--fn-sign)!important;font-size:28px!important;color:#ffd86b!important;text-shadow:0 2px 2px #000}
+html[data-lvskin="fantasy"] .card.lv .rrnum b{font-family:var(--fn-sign)!important;font-size:var(--fs-28)!important;color:#ffd86b!important;text-shadow:0 2px 2px #000}
 html[data-lvskin="fantasy"] .card.lv .rrnum span,
 html[data-lvskin="fantasy"] .card.lv .rrmeta{font-family:var(--fn-hand);color:#d7bd93!important}
 html[data-lvskin="fantasy"] .card.lv .resbar.lv-res-ex{
@@ -354,7 +354,7 @@ html[data-lvskin="fantasy"] .card.lv .resbar.lv-res-ex{
 html[data-lvskin="fantasy"] .card.lv .lv-hud .btn,
 html[data-lvskin="fantasy"] .card.lv .brbox .btn{
   font-family:var(--fn-sign);
-  font-size:15.5px;
+  font-size:var(--fs-16);
   letter-spacing:.03em;
   background:linear-gradient(180deg,#6e441d,#3f240e)!important;
   border:2px solid #b88b44!important;
@@ -373,7 +373,7 @@ html[data-lvskin="fantasy"] .evb{gap:8px}
 html[data-lvskin="fantasy"] .evb .btn{
   position:relative;
   font-family:var(--fn-sign)!important;
-  font-size:19px!important;
+  font-size:var(--fs-20)!important;
   letter-spacing:.03em;
   min-height:72px!important;
   color:#faebc6!important;
@@ -425,7 +425,7 @@ html[data-lvskin="fantasy"] .evb .btn:disabled{
 /* Wax-sealed crimson Turnover timber bar */
 html[data-lvskin="fantasy"] .torow .btn.tobtn{
   font-family:var(--fn-head)!important;
-  font-size:17px!important;
+  font-size:var(--fs-18)!important;
   letter-spacing:.08em;
   text-transform:uppercase;
   background:linear-gradient(180deg,#8f1d18,#4f0d0a)!important;
@@ -443,7 +443,7 @@ html[data-lvskin="fantasy"] .evb-sub{
 }
 html[data-lvskin="fantasy"] .evb-sub .btn{
   font-family:var(--fn-sign)!important;
-  font-size:16.5px!important;
+  font-size:var(--fs-16)!important;
   letter-spacing:.03em;
   background:linear-gradient(180deg,rgba(70,45,22,.88),rgba(42,25,11,.94)),url('fantasy-wood.webp') center/cover!important;
   border:2px solid #79542b!important;
@@ -460,7 +460,7 @@ html[data-lvskin="fantasy"] .card.lv .plfold{
   border-radius:8px!important;
 }
 html[data-lvskin="fantasy"] .card.lv .plfold>summary{color:var(--fn-ink)!important}
-html[data-lvskin="fantasy"] .card.lv .plfold>summary h4{font-family:var(--fn-head);font-size:15.5px;color:#2c180a}
+html[data-lvskin="fantasy"] .card.lv .plfold>summary h4{font-family:var(--fn-head);font-size:var(--fs-16);color:#2c180a}
 html[data-lvskin="fantasy"] .card.lv .plfold .pill{background:rgba(48,28,12,.85)!important;color:#f7e2b2!important;border-color:#8d6530!important;font-family:var(--fn-hand)}
 html[data-lvskin="fantasy"] .card.lv .plfold .pill.red{background:#8c1d19!important;color:#ffe6d6!important}
 html[data-lvskin="fantasy"] .card.lv .plr{
@@ -469,16 +469,16 @@ html[data-lvskin="fantasy"] .card.lv .plr{
   color:var(--fn-ink)!important;
 }
 html[data-lvskin="fantasy"] .card.lv .plr.off{background:rgba(130,90,46,.22)!important;opacity:.72}
-html[data-lvskin="fantasy"] .card.lv .pln{font-family:var(--fn-sign);font-size:21px;color:#731c17!important}
-html[data-lvskin="fantasy"] .card.lv .plm b{font-family:var(--fn-head);font-size:14.5px;color:#231307}
+html[data-lvskin="fantasy"] .card.lv .pln{font-family:var(--fn-sign);font-size:var(--fs-22);color:#731c17!important}
+html[data-lvskin="fantasy"] .card.lv .plm b{font-family:var(--fn-head);font-size:var(--fs-15);color:#231307}
 html[data-lvskin="fantasy"] .card.lv .plp,
-html[data-lvskin="fantasy"] .card.lv .plsk{color:#593c21!important;font-family:var(--fn-body);font-size:14px}
+html[data-lvskin="fantasy"] .card.lv .plsk{color:#593c21!important;font-family:var(--fn-body);font-size:var(--fs-14)}
 html[data-lvskin="fantasy"] .card.lv .plst span{
   background:rgba(56,33,14,.14)!important;
   border:1px solid rgba(98,62,25,.38);
   color:#231307!important;
   font-family:var(--fn-sign);
-  font-size:16px;
+  font-size:var(--fs-16);
 }
 html[data-lvskin="fantasy"] .card.lv .plst i{color:#6a4622!important;font-family:var(--fn-hand)}
 
@@ -494,13 +494,13 @@ html[data-lvskin="fantasy"] .feedlore>section{
 }
 html[data-lvskin="fantasy"] .feedlore>section>.row.between{
   margin:0 -14px 10px;
-  padding:9px 14px;
+  padding:8px 14px;
   background:linear-gradient(180deg,rgba(42,24,11,.94),rgba(24,13,6,.96)),url('fantasy-wood.webp') center/cover;
   border-bottom:3px solid #8a602a;
 }
 html[data-lvskin="fantasy"] .feedlore>section>.row.between h3{
   font-family:var(--fn-head);
-  font-size:18px;
+  font-size:var(--fs-18);
   color:#fce2a2!important;
   text-shadow:0 2px 3px #000;
   margin:0;
@@ -515,7 +515,7 @@ html[data-lvskin="fantasy"] .feedlore .loreit{
 html[data-lvskin="fantasy"] .feedlore .fe{
   border-bottom-color:rgba(112,72,30,.28)!important;
   font-family:var(--fn-body);
-  font-size:16px;
+  font-size:var(--fs-16);
   color:var(--fn-ink)!important;
 }
 html[data-lvskin="fantasy"] .feedlore .fe b{color:#5e1510}
@@ -524,7 +524,7 @@ html[data-lvskin="fantasy"] .feedlore .tiny{color:#664527!important}
 html[data-lvskin="fantasy"] .feedlore .btn.ghost{color:#6e241b!important;font-family:var(--fn-hand)}
 html[data-lvskin="fantasy"] .feedlore .lore-turn{
   font-family:var(--fn-sign);
-  font-size:13.5px;
+  font-size:var(--fs-14);
   background:radial-gradient(circle at 30% 30%,#a82620,#681310)!important;
   color:#ffeab8!important;
   border:1px solid #d9ab4e!important;
@@ -621,17 +621,17 @@ html[data-lvskin="fantasy"] dialog#dlg textarea{
   }
   html[data-lvskin="fantasy"] .fbt{font-family:var(--fn-head);color:#fce4aa}
   html[data-lvskin="fantasy"] .fsc{background:#7e1915!important;border:1px solid #d9ac4e;color:#fff0c2!important;font-family:var(--fn-sign)}
-  html[data-lvskin="fantasy"] .big.mhead.live{margin-top:46px!important;padding:8px 8px 7px!important}
+  html[data-lvskin="fantasy"] .big.mhead.live{margin-top:48px!important;padding:8px 8px 8px!important}
   html[data-lvskin="fantasy"] .big.mhead.live::before{top:-46px;height:52px;left:-4px;right:-4px;background-position:center 66%}
-  html[data-lvskin="fantasy"] .big.mhead.live .tn{font-size:14px!important}
-  html[data-lvskin="fantasy"] .big.mhead.live .dsc{font-size:28px!important;padding:3px 9px 1px!important}
+  html[data-lvskin="fantasy"] .big.mhead.live .tn{font-size:var(--fs-14)!important}
+  html[data-lvskin="fantasy"] .big.mhead.live .dsc{font-size:var(--fs-28)!important;padding:4px 8px 1px!important}
   html[data-lvskin="fantasy"] .big.mhead.live .dsc::before,
   html[data-lvskin="fantasy"] .big.mhead.live .dsc::after{top:3px;width:4px;height:4px}
   html[data-lvskin="fantasy"] .big.mhead.live .dsc::before{left:3px}
   html[data-lvskin="fantasy"] .big.mhead.live .dsc::after{right:3px}
   html[data-lvskin="fantasy"] .lv-mtabs .btn{
     font-family:var(--fn-head);
-    font-size:14px!important;
+    font-size:var(--fs-14)!important;
     background:linear-gradient(180deg,rgba(46,27,12,.92),rgba(26,15,7,.95))!important;
     border:2px solid #6b4822!important;
     color:#d8be92!important;
@@ -642,16 +642,16 @@ html[data-lvskin="fantasy"] dialog#dlg textarea{
     color:#261408!important;
     box-shadow:0 3px 10px rgba(0,0,0,.45)!important;
   }
-  html[data-lvskin="fantasy"] .card.lv .lv-head{margin:-9px -8px 6px;padding:7px 10px;flex-wrap:nowrap}
+  html[data-lvskin="fantasy"] .card.lv .lv-head{margin:-8px -8px 6px;padding:8px 10px;flex-wrap:nowrap}
   html[data-lvskin="fantasy"] .card.lv .lv-head h3,
   html[data-lvskin="fantasy"] .card.lv .lv-head a,
-  html[data-lvskin="fantasy"] .card.lv .lv-head .tlink{font-size:15px!important}
+  html[data-lvskin="fantasy"] .card.lv .lv-head .tlink{font-size:var(--fs-15)!important}
   html[data-lvskin="fantasy"] .card.lv .lv-badges{gap:4px}
-  html[data-lvskin="fantasy"] .card.lv .reschip{font-size:12.5px;padding:2px 8px;min-height:28px}
-  html[data-lvskin="fantasy"] .card.lv .lv-badges .pill{font-size:12px;padding:2px 7px}
+  html[data-lvskin="fantasy"] .card.lv .reschip{font-size:var(--fs-13);padding:2px 8px;min-height:28px}
+  html[data-lvskin="fantasy"] .card.lv .lv-badges .pill{font-size:var(--fs-12);padding:2px 8px}
   html[data-lvskin="fantasy"] .lv-mquick .btn{
     font-family:var(--fn-sign)!important;
-    font-size:16px!important;
+    font-size:var(--fs-16)!important;
     background:linear-gradient(180deg,#59361a,#2e1a0b)!important;
     border:2px solid #8a602c!important;
     color:#f7e4bc!important;
@@ -672,3 +672,6 @@ html[data-lvskin="fantasy"] dialog#dlg textarea{
   }
   html[data-lvskin="fantasy"] .lvdraw-sec h4{font-family:var(--fn-head);color:#5c3416!important}
 }
+
+/* phones: small buttons stay comfortable to tap during a match (desktop keeps the compact sizes) */
+@media (max-width:600px){.btn.sm,.tbar-sec .btn.sm,.ind-row .btn.sm,#indModal .sp-act .btn.sm{min-height:40px}.btn.xs{min-height:36px}}
