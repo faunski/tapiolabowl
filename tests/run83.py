@@ -119,6 +119,10 @@ with sync_playwright() as p:
     assert page.locator('tr[data-pid="p1"] td.skills a.sk-badge[data-cat="S"]').count() >= 1, 'Strength badge missing'
     assert page.locator('tr[data-pid="p2"] td.skills a.sk-badge[data-cat="T"]').count() >= 2, 'Trait badges missing'
     assert page.locator('tr[data-pid="p3"] td.skills a.sk-badge[data-cat="P"]').count() >= 1, 'Passing badge missing'
+    leg_txt = page.locator('#app').inner_text()
+    assert 'highlighted with blue' in leg_txt and 'highlighted with green' in leg_txt, 'Updated primary/secondary highlight legend missing'
+    p1_hl = page.eval_on_selector('tr[data-pid="p1"] .sk-add.sk-p a.sk-badge', 'e => getComputedStyle(e).boxShadow')
+    assert p1_hl and p1_hl != 'none', f'Primary skill highlight box-shadow missing: {p1_hl}'
 
     # Expandable TV Breakdown on league team
     assert page.locator('#tvbd-t_hum').count() == 0, 'TV breakdown should start collapsed'

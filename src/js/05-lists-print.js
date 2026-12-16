@@ -656,9 +656,9 @@ function listText(L){
   return lines.join('\n');
 }
 const safeName=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'roster').slice(0,80);
-/* Skills for the printed sheets: starting skills plain; skills gained later in italics, blue for primary and green for secondary. */
-const SK_LEGEND_APP='Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary, <i class="sk-s">green</i> = secondary.';
-const SK_LEGEND='Skills in <i>italics</i> were added after hiring: <i class="sk-p">blue</i> = primary skill, <i class="sk-s">green</i> = secondary skill.';
+/* Skills on rosters and stat blocks: badges are coloured by category; skills gained later are italic and highlighted in blue (primary) or green (secondary). */
+const SK_LEGEND_APP='Skills in <i>italics</i> were added after hiring: primary skills are <span class="sk-leg sk-p">highlighted with blue</span>, secondary skills are <span class="sk-leg sk-s">highlighted with green</span>.';
+const SK_LEGEND='Skills in <i>italics</i> were added after hiring: primary skills are <span class="sk-leg sk-p">highlighted with blue</span>, secondary skills are <span class="sk-leg sk-s">highlighted with green</span>.';
 function skCell(base,extra){
   const e=esc,b=String(base||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>e(x));
   const x=extra.map(([s,k])=>`<span class="sk-add${k==='P'?' sk-p':k==='S'?' sk-s':''}">${e(s)}</span>`);

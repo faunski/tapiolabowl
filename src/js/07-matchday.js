@@ -1141,6 +1141,7 @@ function skillPass(root){
     const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
     for(const t of nodes){
       if(t.parentElement.closest('a,button,select,option,textarea'))continue;
+      if(badgeMode&&/^,\s*$/.test(t.nodeValue)){const sp=document.createElement('span');sp.className='sk-sep';sp.textContent=t.nodeValue;t.replaceWith(sp);continue}
       const parts=t.nodeValue.split(/(,\s*|\s+·\s+)/);if(!parts.some(x=>x.trim()&&skInfo(x.trim())))continue;
       const frag=document.createDocumentFragment();
       for(const x of parts){
@@ -1248,7 +1249,7 @@ function skChips(p){   // the player page's skill list: an icon & category tint 
   const gained=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>[a.skill.trim(),advKind(p,a)||'X']);
   const cap=isTeamCaptain(p)&&![...base,...gained].some(([nm])=>normSk(nm)==='pro');
   const all=[...base,...(cap?[['Pro','C']]:[]),...gained];if(!all.length)return '<p class="mute">None</p>';
-  return `<div class="skchips">${all.map(([nm,k])=>{const c=SKCAT[normSk(nm)]||'T',isAdv=k&&k!=='C';return `<span class="skc${isAdv?' sk-add':''}${k==='P'?' sk-p':k==='S'?' sk-s':k==='C'?' sk-cap':''}" data-cat="${c}" title="${esc(c==='T'?'Trait or special skill':CATN[c]+' skill')}${k==='C'?' · Team Captain (free)':isAdv?' · from an advancement':''}">${skIcon(c)}${esc(nm)}${k==='C'?' <small class="cap-sub">★</small>':''}</span>`}).join('')}</div>
+  return `<div class="skchips">${all.map(([nm,k])=>{const c=SKCAT[skInfo(nm)?.k||normSk(nm)]||'T',isAdv=k&&k!=='C';return `<span class="skc${isAdv?' sk-add':''}${k==='P'?' sk-p':k==='S'?' sk-s':k==='C'?' sk-cap':''}" data-cat="${c}" title="${esc(c==='T'?'Trait or special skill':CATN[c]+' skill')}${k==='C'?' · Team Captain (free)':isAdv?' · from an advancement':''}">${skIcon(c)}${esc(nm)}${k==='C'?' <small class="cap-sub">★</small>':''}</span>`}).join('')}</div>
   <p class="tiny mute sklegend">${['G','A','S','P','M','D','T'].map(c=>`<span class="skleg-c" data-cat="${c}">${skIcon(c)}${c==='T'?'Trait':CATN[c]}</span>`).join('')}</p>`;
 }
 const SKULL='<svg class="skull" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0c0 2.2-1 3.6-2.5 4.4V19h-9v-3.6C6 14.6 5 13.2 5 11z"/><circle cx="9.3" cy="11.2" r="1.6" fill="currentColor"/><circle cx="14.7" cy="11.2" r="1.6" fill="currentColor"/><path d="M10.5 19v-2.2M13.5 19v-2.2"/></svg>';
