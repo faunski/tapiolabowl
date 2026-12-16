@@ -2210,7 +2210,7 @@ const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...C
   importData:importLeagueBackup,
   export:exportLeagueBackup,
 };
-window.__BB={$,esc,int0,skInfo,skPlain,passBand,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM};
+window.__BB={$,esc,int0,skInfo,skPlain,passBand,underPassRuler,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM};
 /*@TRAINING@*/
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!document.body.contains(b))return;const f=ACT[b.dataset.act];if(!f)return;e.preventDefault();
   const ok=(PERM[b.dataset.act]||MD_PERM[b.dataset.act]||LFX_PERM[b.dataset.act]||isAdm)(b.dataset.id,b);

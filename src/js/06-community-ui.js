@@ -390,23 +390,13 @@ function oddsCalc(steps,rrMode){
   }
   return {total:pWith+pNo,base:pBase};
 }
-function passInterference(bx,by){
-  // Squares touched by the 48mm (on 34mm pitch = 24.5/34 half-width) Range Ruler between thrower (0,0) and target (bx,by)
-  const L=Math.hypot(bx,by);if(!L)return [];
-  const ux=bx/L,uy=by/L,vx=-uy,vy=ux,hw=24.5/34;
-  const c0x=-hw*vx,c0y=-hw*vy,c1x=hw*vx,c1y=hw*vy,c2x=bx+hw*vx,c2y=by+hw*vy,c3x=bx-hw*vx,c3y=by-hw*vy;
-  const minX=Math.min(c0x,c1x,c2x,c3x),maxX=Math.max(c0x,c1x,c2x,c3x),minY=Math.min(c0y,c1y,c2y,c3y),maxY=Math.max(c0y,c1y,c2y,c3y);
-  const ru=0.5*(Math.abs(ux)+Math.abs(uy)),rv=0.5*(Math.abs(vx)+Math.abs(vy));
+function passInterference(dx,dy,halfWidth){
   const hits=[];
-  for(let y=0;y<=13;y++)for(let x=0;x<=13;x++){
-    if((x===0&&y===0)||(x===bx&&y===by))continue;
-    if(maxX<=x-0.5+1e-9||minX>=x+0.5-1e-9||maxY<=y-0.5+1e-9||minY>=y+0.5-1e-9)continue;
-    const pu=x*ux+y*uy,pv=Math.abs(x*vx+y*vy);
-    if(pu+ru<=1e-9||pu-ru>=L-1e-9)continue;
-    if(pv>=hw+rv-1e-9)continue;
-    // Exclude squares behind thrower's diagonal edge (farther from target than thrower on diagonal corners like (2,0) for (4,4))
-    if(pu<L*0.4&&Math.hypot(x,y)>1.5&&pv>1.35)continue;
-    hits.push([x,y]);
+  // Both supported rulers can overlap one extra row or column on either side.
+  for(let y=Math.min(0,dy)-1;y<=Math.max(0,dy)+1;y++){
+    for(let x=Math.min(0,dx)-1;x<=Math.max(0,dx)+1;x++){
+      if(underPassRuler(dx,dy,x,y,halfWidth))hits.push([x,y]);
+    }
   }
   return hits;
 }
@@ -416,11 +406,11 @@ function passChartDlg(initTab='pass'){
     if(c==='T')return ['T','pcT','Thrower',null];
     return PASS_BANDS[c]?[c,'pc'+c,PASS_BANDS[c].n.replace(/ p/,' P').replace(/ b/,' B'),PASS_BANDS[c].m]:['–','pcO','Out of range',null];
   };
-  const buildRows=mode=>{
+  const buildRows=(mode,left=0,right=13,bottom=0,top=13)=>{
     let rows='';
-    for(let dy=13;dy>=0;dy--){
+    for(let dy=top;dy>=bottom;dy--){
       rows+=`<tr><th data-row="${dy}">${dy}</th>`;
-      for(let dx=0;dx<=13;dx++){
+      for(let dx=left;dx<=right;dx++){
         const [ch,cls,nm]=band(dx,dy);
         const noTtm=mode==='ttm'&&ch!=='T'&&ch!=='Q'&&ch!=='S';
         const tdCls=noTtm?'pcNo':cls;
@@ -431,7 +421,7 @@ function passChartDlg(initTab='pass'){
     }
     return rows;
   };
-  const head=`<tr><th>Δ</th>${Array.from({length:14},(_,i)=>`<th data-col="${i}">${i}</th>`).join('')}</tr>`;
+  const head=(left=0,right=13)=>`<tr><th>Δ</th>${Array.from({length:right-left+1},(_,j)=>j+left).map(i=>`<th data-col="${i}">${i}</th>`).join('')}</tr>`;
   const mkTab=(hd,rs)=>`<div class="scroll"><table class="qtab"><thead><tr>${hd.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rs.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const TABS=[['pass','Passing'],['wx','Weather & Kick-off'],['inj','Injury & Cas'],['pray','Prayers']];
   const cur=TABS.some(x=>x[0]===initTab)?initTab:'pass';
@@ -442,7 +432,14 @@ function passChartDlg(initTab='pass'){
       <button type="button" class="pc-mode" role="tab" data-pcm="ttm" aria-selected="false">Throw Team-Mate</button>
     </div>
     <div class="pcinfo" id="pcInfo"><div class="pcinfo-top"><b>Tap a square to check range &amp; interception zone</b></div><span class="pcsub">Count squares across and up/down from the Thrower (<b>T</b>) at bottom-left. The same both ways round.</span></div>
-    <table class="pcgrid" id="pcGrid" role="grid" aria-label="Passing range chart"><tbody>${buildRows('pass')}</tbody><tfoot>${head}</tfoot></table>
+    <table class="pcgrid" id="pcGrid" role="grid" aria-label="Passing range chart"><tbody>${buildRows('pass')}</tbody><tfoot>${head()}</tfoot></table>
+    <div id="pcOptions" class="tiny">
+      <label>Ruler <select id="pcWidth"><option value="pitch">1 square (training)</option><option value="print">48 mm on 34 mm (printout)</option></select></label>
+      <details id="pcScatter" hidden><summary>Inaccurate pass · enter total scatter</summary>
+        <div class="row">${['Across','Up'].map(axis=>`<label>${axis} <select id="pc${axis}">${[-3,-2,-1,0,1,2,3].map(n=>`<option value="${n}"${n===0?' selected':''}>${n>0?'+':''}${n}</option>`).join('')}</select></label>`).join('')}</div>
+        <b id="pcLanding"></b> Add all three D8 moves from the target. Negative numbers move left or down. Close to show an accurate pass.
+      </details>
+    </div>
     <div class="pcleg-wrap" id="pcLegWrap">
       <div class="pcleg" id="pcLeg">
         <span class="pc-li q" data-leg="Q"><i class="pc-dot"></i>Quick (0)</span>
@@ -455,7 +452,7 @@ function passChartDlg(initTab='pass'){
     </div>
     <ul class="pcnotes"><li><b>Modifiers:</b> −1 per opponent Marking the Thrower · −1 in Very Sunny · Blizzard = Quick &amp; Short only.</li>
     <li><b>Result:</b> Meet PA (or nat 6) = Accurate · Fail = Inaccurate (3× D8 Scatter) · Nat 1 or modified &lt;1 (0 or less) = Fumble (Turnover).</li>
-    <li><b>Interception:</b> Standing opponent in any <b>×</b> square under the Range Ruler may test AG (−3 Accurate, −2 Inaccurate, −1/Mark, −1 Rain; nat 6 succeeds). <b>TTM:</b> Quick/Short only, cannot be intercepted.</li></ul>
+    <li><b>Interception:</b> Choose one Standing opponent with a Tackle Zone on a <b>×</b> square to test AG (−3 Accurate, −2 Inaccurate, −1/Mark, −1 Rain; nat 6 succeeds). Ignore off-pitch squares. The landing square is shown as a catch. <b>TTM:</b> Quick/Short only, cannot be intercepted.</li></ul>
     <div class="row" style="margin-top:12px"><a class="btn sm" href="#rule-passing" id="pcRules">${ICO.book}Full Passing rules →</a><button type="button" class="btn sm" data-act="trOpen" data-id="pass">${ICO.whistle}Practice passing →</button>${typeof BBRules!=='undefined'||LAZY_MODS.rules?`<button type="button" class="btn sm" data-act="rulesPrint" data-id="templates">${ICO.printer}Print A4 ruler &amp; chart</button>`:''}</div>
   </div>
   <div data-qrp="wx"${cur==='wx'?'':' hidden'}>
@@ -474,14 +471,22 @@ function passChartDlg(initTab='pass'){
     for(const p of dform.querySelectorAll('[data-qrp]'))p.hidden=p.dataset.qrp!==k};
   for(const b of dform.querySelectorAll('[data-qrt]'))b.onclick=()=>showTab(b.dataset.qrt);
   const grid=$('#pcGrid'),info=$('#pcInfo'),leg=$('#pcLeg');
+  const width=$('#pcWidth'),scatter=$('#pcScatter'),across=$('#pcAcross'),up=$('#pcUp');
   let mode='pass',selSq=null;
-  const resetInfo=()=>{
-    selSq=null;
-    grid?.querySelectorAll('.sel,.hi,.pc-int').forEach(x=>{
-      x.classList.remove('sel','hi','pc-int');
-      if(x.tagName==='TD'){const b=x.dataset.b,noTtm=mode==='ttm'&&b!=='T'&&b!=='Q'&&b!=='S';x.innerHTML=b==='T'?'<span class="pc-th-dot" aria-hidden="true">T</span>':noTtm?'':`<span class="pc-ch">${b}</span>`}
-    });
+  const drawGrid=(points=[])=>{
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const left=Math.min(0,...xs),right=Math.max(13,...xs);
+    grid.tBodies[0].innerHTML=buildRows(mode,left,right,Math.min(0,...ys),Math.max(13,...ys));
+    grid.tFoot.innerHTML=head(left,right);
+  };
+  const resetInfo=(next=null)=>{
+    selSq=next;
+    scatter.hidden=true;
+    scatter.open=false;
+    across.value=up.value='0';
     leg?.querySelectorAll('.pc-li.active').forEach(x=>x.classList.remove('active'));
+    if(selSq){renderPass();return}
+    drawGrid();
     if(info)info.innerHTML=mode==='ttm'
       ?'<div class="pcinfo-top"><b>Tap a square to check Throw Team-Mate range</b></div><span class="pcsub">Quick (0) and Short (−1) only. Thrown team-mates cannot be intercepted.</span>'
       :'<div class="pcinfo-top"><b>Tap a square to check range &amp; interception zone</b></div><span class="pcsub">Count squares across and up/down from the Thrower (<b>T</b>) at bottom-left. The same both ways round.</span>';
@@ -489,7 +494,7 @@ function passChartDlg(initTab='pass'){
   const setMode=m=>{
     mode=m;
     for(const b of dform.querySelectorAll('[data-pcm]'))b.setAttribute('aria-selected',b.dataset.pcm===m);
-    const tb=grid?.querySelector('tbody');if(tb)tb.innerHTML=buildRows(m);
+    $('#pcOptions').hidden=m==='ttm';
     if(leg){
       leg.innerHTML=m==='ttm'
         ?'<span class="pc-li q" data-leg="Q"><i class="pc-dot"></i>Quick (0)</span><span class="pc-li s" data-leg="S"><i class="pc-dot"></i>Short (−1)</span><span class="pc-li no" data-leg="N"><i class="pc-dot"></i>Cannot throw</span>'
@@ -499,15 +504,20 @@ function passChartDlg(initTab='pass'){
   };
   for(const b of dform.querySelectorAll('[data-pcm]'))b.onclick=()=>setMode(b.dataset.pcm);
   $('#pcRules')?.addEventListener('click',()=>closeDlg());
-  const selectSq=(dx,dy)=>{
-    if(selSq&&selSq[0]===dx&&selSq[1]===dy){resetInfo();return}
-    resetInfo();
-    const td=grid?.querySelector(`td[data-dx="${dx}"][data-dy="${dy}"]`);if(!td)return;
-    selSq=[dx,dy];
+  const cell=(x,y)=>grid.querySelector(`td[data-dx="${x}"][data-dy="${y}"]`);
+  const renderPass=()=>{
+    if(!selSq)return;
+    const [dx,dy]=selSq;
+    const [ch,,nm,mod]=band(dx,dy);
+    const normal=mode==='pass'&&mod!=null;
+    scatter.hidden=!normal;
+    const lx=dx+(scatter.open?Number(across.value):0),ly=dy+(scatter.open?Number(up.value):0);
+    const ints=normal?passInterference(lx,ly,width.value==='print'?24/34:0.5):[];
+    drawGrid([selSq,[lx,ly],...ints]);
+    const td=cell(dx,dy);
     td.classList.add('sel');
     grid.querySelector(`th[data-row="${dy}"]`)?.classList.add('hi');
     grid.querySelector(`th[data-col="${dx}"]`)?.classList.add('hi');
-    const [ch,cls,nm,mod]=band(dx,dy);
     const noTtm=mode==='ttm'&&ch!=='Q'&&ch!=='S';
     const rstBtn='<button type="button" class="btn xs pc-rst" id="pcReset">Reset</button>';
     if(noTtm){
@@ -515,10 +525,8 @@ function passChartDlg(initTab='pass'){
       info.innerHTML=`<div class="pcinfo-top"><b>Across ${dx}, Up ${dy}</b><span class="pc-badge no">Cannot throw</span>${rstBtn}</div><span class="pcsub">Throw Team-Mate only reaches Quick and Short Pass squares.</span>`;
     }else if(mod==null){
       td.innerHTML='<span class="pc-tgt" aria-hidden="true">🏈</span>';
-      const ints=passInterference(dx,dy);
-      for(const [ix,iy] of ints){const c=grid.querySelector(`td[data-dx="${ix}"][data-dy="${iy}"]`);if(c){c.classList.add('pc-int');c.innerHTML='<span class="pc-x" aria-hidden="true">×</span>'}}
       leg?.querySelector('[data-leg="O"]')?.classList.add('active');
-      info.innerHTML=`<div class="pcinfo-top"><b>Across ${dx}, Up ${dy} → Out of range</b><span class="pc-badge o">Hail Mary only</span>${rstBtn}</div><span class="pcsub">Beyond Long Bomb range — requires Hail Mary Pass (can’t be intercepted). ${ints.length} squares under ruler.</span>`;
+      info.innerHTML=`<div class="pcinfo-top"><b>Across ${dx}, Up ${dy} → Out of range</b><span class="pc-badge o">Hail Mary only</span>${rstBtn}</div><span class="pcsub">Beyond Long Bomb range — requires Hail Mary Pass (can’t be intercepted).</span>`;
     }else{
       td.innerHTML='<span class="pc-tgt" aria-hidden="true">🏈</span>';
       const mStr=mod===0?'0':`−${Math.abs(mod)}`;
@@ -528,20 +536,29 @@ function passChartDlg(initTab='pass'){
         const rolls=[3,4,5].map(pa=>`PA ${pa}+ → <b>${Math.min(6,pa-mod)}+</b>`).join(' · ');
         info.innerHTML=`<div class="pcinfo-top"><b>Across ${dx}, Up ${dy} → ${esc(nm)} (${mStr})</b><span class="pc-badge ${bCls}">${esc(nm)} (${mStr})</span>${rstBtn}</div><span class="pcsub">TTM (unmarked): ${rolls} · <b>Cannot be intercepted</b> · Scatters 3× D8 (2× Bullseye Superb; 1× Bounce if Fumbled).</span>`;
       }else{
-        const ints=passInterference(dx,dy);
-        for(const [ix,iy] of ints){const c=grid.querySelector(`td[data-dx="${ix}"][data-dy="${iy}"]`);if(c){c.classList.add('pc-int');c.innerHTML='<span class="pc-x" aria-hidden="true">×</span>'}}
+        for(const [x,y] of ints){
+          const c=cell(x,y);
+          c.classList.add('pc-int');
+          c.innerHTML='<span class="pc-x" aria-hidden="true">×</span>';
+        }
+        if(lx!==dx||ly!==dy){
+          if(!td.classList.contains('pc-int'))td.textContent='◎';
+          if(lx||ly)cell(lx,ly).innerHTML='<span class="pc-tgt" aria-hidden="true">🏈</span>';
+        }
+        $('#pcLanding').textContent=`Landing (${lx}, ${ly}) · AG −2.`;
+        const landing=scatter.open?`<b>Inaccurate · lands at (${lx}, ${ly}) · AG −2</b><br>`:'';
         const rolls=[2,3,4,5].map(pa=>`PA ${pa}+ → <b>${Math.min(6,pa-mod)}+</b>`).join(' · ');
-        info.innerHTML=`<div class="pcinfo-top"><b>Across ${dx}, Up ${dy} → ${esc(nm)} (${mStr})</b><span class="pc-badge ${bCls}">${ints.length} intercept tile${ints.length===1?'':'s'}</span>${rstBtn}</div><span class="pcsub">Needed (unmarked): ${rolls} <span class="mute">(nat 6 always Accurate)</span></span>`;
+        info.innerHTML=`<div class="pcinfo-top"><b>Across ${dx}, Up ${dy} → ${esc(nm)} (${mStr})</b><span class="pc-badge ${bCls}">${ints.length} intercept tile${ints.length===1?'':'s'}</span>${rstBtn}</div><span class="pcsub">${landing}Needed (unmarked): ${rolls} <span class="mute">(nat 6 always Accurate)</span></span>`;
       }
     }
-    $('#pcReset')?.addEventListener('click',resetInfo);
-    void cls;
+    $('#pcReset')?.addEventListener('click',()=>resetInfo());
   };
-  grid?.addEventListener('click',e=>{
+  width.onchange=across.onchange=up.onchange=scatter.ontoggle=renderPass;
+  grid.addEventListener('click',e=>{
     const td=e.target.closest('td[data-dx]');if(!td)return;
-    const dx=int0(td.dataset.dx),dy=int0(td.dataset.dy);
-    if(!dx&&!dy)return;
-    selectSq(dx,dy);
+    const dx=Number(td.dataset.dx),dy=Number(td.dataset.dy);
+    const same=selSq&&selSq[0]===dx&&selSq[1]===dy;
+    resetInfo(same||(!dx&&!dy)?null:[dx,dy]);
   });
 }
 function oddsDlg(){

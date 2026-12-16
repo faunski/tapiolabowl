@@ -268,6 +268,19 @@ const PASS_CHART=[
   'LLLLLLLLBBB---','LLLLLLLBBBB---','LLLLLBBBBB----','LLLBBBBBB-----','BBBBBBB-------','BBBBB---------','BBB-----------'];
 const PASS_BANDS={Q:{n:'Quick pass',m:0},S:{n:'Short pass',m:-1},L:{n:'Long pass',m:-2},B:{n:'Long bomb',m:-3}};
 const passBand=(dx,dy)=>{const x=Math.abs(dx),y=Math.abs(dy);if(x>13||y>13)return '';const c=PASS_CHART[y][x];return c==='-'?'':c};   // 'T','Q','S','L','B' or '' (out of range)
+// Pass endpoints and candidate square are relative to the thrower. Check for
+// positive-area overlap on both pitch axes and both ruler axes (SAT).
+function underPassRuler(dx,dy,x,y,halfWidth){
+  if((x===0&&y===0)||(x===dx&&y===dy))return false;
+  const length=Math.hypot(dx,dy);
+  if(!length)return false;
+  const ax=Math.abs(dx),ay=Math.abs(dy),eps=1e-9;
+  if(Math.abs(2*x-dx)>=ax+1+2*halfWidth*ay/length-eps||
+     Math.abs(2*y-dy)>=ay+1+2*halfWidth*ax/length-eps)return false;
+  const along=x*dx+y*dy,across=Math.abs(x*dy-y*dx),reach=(ax+ay)/2;
+  return along+reach>eps&&along-reach<length*length-eps&&across<halfWidth*length+reach-eps;
+}
+
 const normSk=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z]/g,'');
 const SKCAT={};for(const [c,l] of Object.entries(SKILLS))for(const s of l)SKCAT[normSk(s)]=c;
 const skAccess=(pos,s)=>{const c=SKCAT[normSk(s)];if(!c||!pos)return null;if((pos.pri||'').includes(c))return 'P';if((pos.sec||'').includes(c))return 'S';return null};

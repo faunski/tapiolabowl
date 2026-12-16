@@ -10,7 +10,7 @@
    - Ball Pick-Up & Third Season Secure the Ball (2-square enemy exclusion zone, Sure Hands, Big Hand, Pouring Rain)
    State is kept only on this device (localStorage 'tbb-training'), never in the league database. ---------- */
 (function(B){
-const {$,esc,int0,skInfo,skPlain,passBand,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM}=B;
+const {$,esc,int0,skInfo,skPlain,passBand,underPassRuler,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM}=B;
 const TR_W=15,TR_H=11,TR_C=40;   // board squares (wide x tall) and SVG square size
 const TR_RULES={
   intercept:-3,   // Third Season: -3 to interceptor's AG test against an accurate pass
@@ -79,10 +79,7 @@ const trMod=m=>(m>0?'+':m<0?'−':'±')+Math.abs(m);
 const trSkLink=s=>{const v=skInfo(s);return v?`<a class="skl" href="#skill-${esc(v.k)}">${esc(s)}</a>`:esc(s)};
 function trBand(dx,dy){const c=passBand(dx,dy);return PASS_BANDS[c]?[c,PASS_BANDS[c].n,PASS_BANDS[c].m]:null}
 function trUnderRuler(a,b,p){
-  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(!L)return false;
-  const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(L*L);if(t<=0||t>=1)return false;
-  const dist=Math.abs((p.x-a.x)*dy-(p.y-a.y)*dx)/L,reach=TR_RULES.ruler+.5*(Math.abs(dx)+Math.abs(dy))/L;
-  return dist<reach-1e-9;
+  return underPassRuler(b.x-a.x,b.y-a.y,p.x-a.x,p.y-a.y,TR_RULES.ruler);
 }
 function trPushSquares(from,to){
   const dx=Math.sign(to.x-from.x),dy=Math.sign(to.y-from.y);

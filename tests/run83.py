@@ -226,8 +226,12 @@ with sync_playwright() as p:
     page.wait_for_timeout(120)
     info_txt = page.locator('#pcInfo').inner_text()
     assert 'Across 5, Up 4' in info_txt and 'Short Pass' in info_txt and 'intercept tile' in info_txt, info_txt
-    int_cnt = page.locator('#pcGrid td.pc-int').count()
-    assert int_cnt >= 8, f'Expected >=8 interception tiles for (5,4), got {int_cnt}'
+    def intercepts():
+        cells = page.locator('#pcGrid td.pc-int').evaluate_all("cs => cs.map(c => [+c.dataset.dx, +c.dataset.dy])")
+        return set(map(tuple, cells))
+
+    assert intercepts() == {(1, 0), (0, 1), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2),
+                            (3, 2), (4, 2), (2, 3), (3, 3), (4, 3), (5, 3), (4, 4)}
     assert page.locator('#pcGrid td.sel .pc-tgt').count() == 1
     assert page.locator('#pcLeg .pc-li.s.active').count() == 1
     page.screenshot(path=OUT + '/r83_pass_dark.png')
@@ -239,6 +243,24 @@ with sync_playwright() as p:
     page.click('#pcReset')
     page.wait_for_timeout(100)
     assert page.locator('#pcGrid td.pc-int').count() == 0 and page.locator('#pcGrid td.sel').count() == 0
+
+    # Edge contact alone is insufficient. The wider printed ruler overlaps both sides.
+    page.click('#pcGrid td[data-dx="6"][data-dy="0"]')
+    assert intercepts() == {(x, 0) for x in range(1, 6)}
+    page.select_option('#pcWidth', 'print')
+    assert intercepts() == {(x, y) for x in range(7) for y in (-1, 0, 1)} - {(0, 0), (6, 0)}
+    page.click('#pcGrid td[data-dx="4"][data-dy="4"]')
+    assert intercepts() == {(4-x, 4-y) for x, y in intercepts()}
+    assert (2, 0) not in intercepts() and (2, 4) not in intercepts()
+    page.select_option('#pcWidth', 'pitch')
+    page.click('#pcScatter summary')
+    page.select_option('#pcUp', '-3')
+    scattered = intercepts()
+    assert 'Short Pass' in page.inner_text('#pcInfo')
+    page.click('#pcGrid td[data-dx="4"][data-dy="1"]')
+    assert intercepts() == scattered
+    page.click('#pcGrid td[data-dx="12"][data-dy="5"]')
+    assert not intercepts() and page.locator('#pcScatter').is_hidden()
 
     # Throw Team-Mate mode disables Long/Bomb squares and shows Cannot throw
     page.click('.pc-mode[data-pcm="ttm"]')
@@ -263,7 +285,7 @@ with sync_playwright() as p:
     page.click('#bnMore'); page.wait_for_timeout(250)
     page.click('#moreSheet [data-act="passChart"]'); page.wait_for_timeout(200)
     page.click('#pcGrid td[data-dx="7"][data-dy="5"]'); page.wait_for_timeout(100)
-    assert page.locator('#pcGrid td.pc-int').count() >= 10
+    assert len(intercepts()) == 20
     check_no_overflow(page, 390, 'passchart-390')
     page.screenshot(path=OUT + '/r83_pass_390.png')
 
