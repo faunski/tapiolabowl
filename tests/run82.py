@@ -440,18 +440,73 @@ with sync_playwright() as pw:
     writes_pre_calc = page.evaluate('window.__writes')
     page.click('[data-act=redraftCalc][data-id=t1]'); page.wait_for_timeout(150)
     rdc_txt = page.inner_text('#dlg')
-    assert 'PROJECTED BUDGET' in rdc_txt.upper(), rdc_txt
-    # Wilhelm Wolf already had seasons:1 -> next redraft is season 2 -> 40k agent fee!
-    assert '2 seasons' in rdc_txt and 'Rookie Human Linemen' in rdc_txt, f'Expected cumulative 2 seasons and Rookie Human Linemen in Redraft planner: {rdc_txt[:1000]}'
-    page.screenshot(path=_os.path.join(OUT, 'r81_redraft_planner_dark.png'))
-    page.click('[data-rdc-all="0"]'); page.wait_for_timeout(100)
-    assert '0 kept' in page.inner_text('#dlg').lower()
+    assert 'PROJECTED BUDGET' in rdc_txt.upper() and 'NEXT TV' in rdc_txt.upper(), rdc_txt
+    # Wilhelm Wolf already had seasons:1 -> next redraft is season 2 -> 40k (2y) agent fee!
+    assert '125k + 40k (2y)' in rdc_txt, f'Expected cumulative 2y 40k fee breakdown in Redraft planner: {rdc_txt[:1200]}'
+    # All Human positions offered under Hire new players
+    for pos_nm in ['Human Lineman', 'Human Thrower', 'Human Catcher', 'Human Blitzer', 'Ogre']:
+        assert pos_nm in rdc_txt, f'Missing {pos_nm} in Hire new players: {rdc_txt}'
+    # Apothecary is a toggle switch (role=switch, .lswitch), initially checked (Yes)
+    apo_sw = page.locator('#rdcApo')
+    assert apo_sw.count() == 1 and apo_sw.get_attribute('role') == 'switch' and apo_sw.is_checked()
+    assert page.inner_text('#rdcRight .lpick-apo .lpick-yn').strip() == 'Yes'
+    spend_with_apo = page.locator('#rdcTop .tile .v').nth(1).inner_text()
+    apo_sw.click(); page.wait_for_timeout(80)
+    assert not apo_sw.is_checked() and page.inner_text('#rdcRight .lpick-apo .lpick-yn').strip() == 'No'
+    spend_no_apo = page.locator('#rdcTop .tile .v').nth(1).inner_text()
+    assert spend_with_apo != spend_no_apo, f'Toggling Apothecary off did not update spend: {spend_with_apo}'
+    apo_sw.click(); page.wait_for_timeout(80)
+    assert apo_sw.is_checked()
+    # Ogre (1/1 Big Guy) + button is disabled while Mighty Zug Jr is kept, then unlocks when unticked
+    ogre_plus = page.locator('#rdcRight .lpick:has-text("Ogre") [data-rdc-pos][data-d="1"]')
+    assert ogre_plus.is_disabled(), 'Ogre + should be disabled when 1/1 Ogre is already kept'
+    page.click('#rdcLeft input[data-rdc-p="p_ogre"]'); page.wait_for_timeout(80)
+    assert not ogre_plus.is_disabled(), 'Ogre + should unlock after unticking veteran Ogre'
+    page.click('#rdcLeft input[data-rdc-p="p_ogre"]'); page.wait_for_timeout(80)
+    # Drop injured unticks Limping Larry (-1 AV), then hire a rookie Human Catcher (65k) & Human Blitzer (85k)
+    page.click('[data-rdc-noinj]'); page.wait_for_timeout(80)
+    assert not page.is_checked('#rdcLeft input[data-rdc-p="p_mng"]'), 'Drop injured should untick -1 AV Limping Larry'
+    page.locator('#rdcRight .lpick:has-text("Human Catcher") [data-rdc-pos][data-d="1"]').click(); page.wait_for_timeout(80)
+    page.locator('#rdcRight .lpick:has-text("Human Blitzer") [data-rdc-pos][data-d="1"]').click(); page.wait_for_timeout(80)
+    assert '12 kept + 2 new' in page.inner_text('#rdcTop').lower()
+    page.screenshot(path=_os.path.join(OUT, 'r82_redraft_dark.png'))
+    # None + Fill to 11 fills 11 rookie Human Linemen in one click
+    page.click('[data-rdc-all="0"]'); page.wait_for_timeout(80)
+    page.click('[data-rdc-clrnew]'); page.wait_for_timeout(80)
+    assert '0 kept' in page.inner_text('#rdcTop').lower()
+    page.click('[data-rdc-fill11]'); page.wait_for_timeout(80)
+    assert '0 kept + 11 new' in page.inner_text('#rdcTop').lower()
+    # Editing wins inside <details> keeps <details> open and updates projected budget live
+    page.click('#rdcSum'); page.wait_for_timeout(60)
+    assert page.eval_on_selector('#rdcDetails', 'e => e.open') is True
+    bud_before = page.locator('#rdcTop .tile .v').nth(0).inner_text()
+    page.fill('#rdcDetails [data-rdc-num="wins"]', '3'); page.wait_for_timeout(80)
+    assert page.eval_on_selector('#rdcDetails', 'e => e.open') is True, '<details> closed when editing formula!'
+    assert page.locator('#rdcTop .tile .v').nth(0).inner_text() != bud_before
+    # Reset restores initial state cleanly
+    page.click('#rdcReset'); page.wait_for_timeout(80)
+    assert '13 kept' in page.inner_text('#rdcTop').lower() and page.is_hidden('#rdcReset')
     close_dlg(page)
     assert page.evaluate('window.__writes') == writes_pre_calc, 'Redraft planner modified Firestore!'
+
+    # Non-apothecary race (Tomb Kings): #rdcApo must be disabled & unchecked
+    page.evaluate('''async () => {
+      const db = await window.claude.use('db');
+      await db.doc('teams/t_tk').set({name:'Nehekhara Kings',race:'Tomb Kings',raceKey:'tomb-kings',c1:'#6b5226',c2:'#f0d9a0',rerolls:2,rerollCost:60,apothecary:false,fans:2,ownerId:'own',coach:'Boss Commish'});
+    }''')
+    page.wait_for_timeout(120)
+    go(page, 'team-t_tk')
+    page.click('[data-act=redraftCalc][data-id=t_tk]'); page.wait_for_timeout(120)
+    assert page.is_disabled('#rdcApo') and 'Not available to this team' in page.inner_text('#rdcRight')
+    close_dlg(page)
 
     # 12. Light Mode & 390px Mobile Zero-Overflow checks + Screenshots
     page.evaluate("document.documentElement.dataset.theme='light'")
     page.wait_for_timeout(120)
+    go(page, 'team-t1')
+    page.click('[data-act=redraftCalc][data-id=t1]'); page.wait_for_timeout(120)
+    page.screenshot(path=_os.path.join(OUT, 'r82_redraft_light.png'))
+    close_dlg(page)
     go(page, 'stats-awards')
     page.screenshot(path=_os.path.join(OUT, 'r81_honours_light.png'))
     go(page, 'standings')
@@ -461,6 +516,11 @@ with sync_playwright() as pw:
 
     page.evaluate("document.documentElement.dataset.theme='dark'")
     page.set_viewport_size({'width': 390, 'height': 844})
+    go(page, 'team-t1')
+    page.click('[data-act=redraftCalc][data-id=t1]'); page.wait_for_timeout(120)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 391, '390px Redraft planner overflowed!'
+    page.screenshot(path=_os.path.join(OUT, 'r82_redraft_390.png'))
+    close_dlg(page)
     for h_mob, shot_nm in [('standings', 'r81_standings_390.png'), ('stats-awards', 'r81_honours_390.png'), ('teamblock-t1', 'r81_teamblock_390.png'), ('games-t1', 'r81_games_390.png')]:
         go(page, h_mob)
         sw = page.evaluate('document.documentElement.scrollWidth')
@@ -474,3 +534,4 @@ with sync_playwright() as pw:
 
 print('ERRORS', errors)
 assert not errors, errors
+

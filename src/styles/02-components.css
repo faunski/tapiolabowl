@@ -496,8 +496,16 @@ table.sbt tr.mng{opacity:.58}
 .star-sr.sr-pop:hover,.star-sr.sr-pop:focus-visible{background:color-mix(in srgb,var(--gold) 16%,transparent);text-decoration-style:solid;outline:none}
 
 /* Redraft planner sandbox & Kick-off / Weather live BB2025 rule callouts */
-.rdc-list{display:flex;flex-direction:column;gap:4px;max-height:380px;overflow-y:auto;padding-right:2px}
-.rdc-row{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:3px;background:var(--bg);cursor:pointer;transition:border-color .12s,background-color .12s}
+.rdc-sec{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:8px 11px}
+.rdc-sec .lpick{padding:4px 0;gap:8px}
+.rdc-sec .lpick-lbl{font-size:var(--fs-14)}
+.rdc-sec .lpick-cost{font-size:var(--fs-15);padding:3px 7px;min-width:44px}
+.rdc-sk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.rdc-rcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.rdc-list{display:flex;flex-direction:column;gap:4px;max-height:520px;overflow-y:auto;padding-right:2px}
+@media(max-width:600px){.rdc-list{max-height:300px}}
+.rdc-fgrid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.rdc-row{display:flex;align-items:flex-start;gap:8px;padding:6px 9px;border:1px solid var(--line);border-radius:3px;background:var(--bg);cursor:pointer;transition:border-color .12s,background-color .12s}
 .rdc-row.on{background:color-mix(in srgb,var(--acc) 8%,var(--card));border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
 .rdc-row input{margin-top:3px;accent-color:var(--acc);flex:none}
 .rdc-who{flex:1;min-width:0;font-size:var(--fs-13);line-height:1.3}

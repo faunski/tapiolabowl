@@ -635,83 +635,185 @@ function resignCard(t){
 }
 function redraftCalcDlg(tid){
   const t=T(tid);if(!t)return;
-  const d=derive(),c=cfg(),RT=TEAMS[t.raceKey],tm=teamMoney(t),row=d.ts[tid]||{w:0,d:0,l:0};
+  const d=derive(),c=cfg(),RT=TEAMS[t.raceKey],positions=RT?RT.p:[],apoAllowed=!RT||!!RT.apo;
+  const tm=teamMoney(t),row=d.ts[tid]||{w:0,d:0,l:0};
   const act=roster(tid).filter(p=>pActive(p)&&!p.journeyman),uns=roster(tid).filter(p=>p.status==='unsigned');
-  const pool=uns.length?[...act,...uns]:act;
-  const jp=RT?RT.p.find(p=>p.max>=11)||RT.p[0]:null;
-  const st={
-    base:num(t.redraftCap)&&uns.length?num(t.redraftCap):startTr(),
-    useCustomCap:!!(num(t.redraftCap)&&uns.length),
-    fee:20,w:40,dr:30,l:20,incTr:true,
-    keep:new Set(pool.map(p=>p.id)),
-    rr:int0(t.rerolls),apo:!!(t.apothecary&&(!RT||RT.apo)),ac:int0(t.assistants),ch:int0(t.cheerleaders),rookies:0
-  };
-  openDlg(`Redraft planner — ${t.name}`,'<div id="rdCalcBox"></div>',{submit:'',wide:true,top:true});
-  const box=()=>$('#rdCalcBox');
-  const draw=()=>{
-    const el=box();if(!el)return;
-    const projBud=st.useCustomCap?st.base:Math.max(0,st.base+(st.incTr?Math.max(0,tm.treasury):0)+row.w*st.w+row.d*st.dr+row.l*st.l);
-    let plCost=0,keptN=0;
-    const pRows=pool.map(p=>{
-      const on=st.keep.has(p.id),seas=uns.includes(p)?Math.max(1,int0(p.seasons)||1):(int0(p.seasons)+1);
-      const val=pValue(p),cost=uns.includes(p)&&p.resign!=null?num(p.resign):(val+st.fee*seas);
-      if(on){plCost+=cost;keptN++}
-      const s=pStats(p),x=pst(p.id),sk=pSkills(p).join(', ');
-      const injTags=[x.ni?`NI ×${x.ni}`:'',...['ma','st','ag','pa','av'].filter(k=>x.mod?.[k]).map(k=>`−${Math.abs(x.mod[k])} ${k.toUpperCase()}`)].filter(Boolean);
-      return `<label class="rdc-row${on?' on':''}"><input type="checkbox" data-rdc-p="${esc(p.id)}"${on?' checked':''}>
-        <span class="rdc-who"><b>#${esc(p.num??'')} ${esc(p.name||'Unnamed')}</b> <span class="tiny mute">${esc(p.pos||'')} · MA${s.ma} ST${s.st} AG${tgt(s.ag)} PA${tgt(s.pa)} AV${s.av}+${seas>1?` · ${seas} seasons`:''}</span>${injTags.length?` <span class="pill red">${esc(injTags.join(', '))}</span>`:''}${sk?`<span class="tiny mute" style="display:block">${esc(sk)}</span>`:''}</span>
-        <span class="rdc-cost"><b>${fmtK(cost)}</b><small class="tiny mute">${fmtK(val)} + ${fmtK(Math.max(0,cost-val))}</small></span></label>`;
-    }).join('');
-    const rkCost=jp?st.rookies*jp.cost:0;
-    const staffCost=st.rr*num(t.rerollCost)+(st.apo?c.staff.apo:0)+st.ac*c.staff.asst+st.ch*c.staff.cheer;
-    const totSpent=plCost+rkCost+staffCost,rem=projBud-totSpent,totPl=keptN+st.rookies;
-    const pct=projBud?Math.min(100,Math.round(totSpent/projBud*100)):100;
-    const over=rem<0,plOk=totPl>=11&&totPl<=c.rosterMax;
-    const stepRow=(k,lbl,val,cost,mn,mx)=>`<div class="lpick${val>0?' has':''}"><div class="lpick-lbl"><span>${lbl}</span><span class="lpick-sub">${fmtK(cost)} each · ${mn}–${mx}</span></div><span class="lpick-cost">${fmtK(val*cost)}</span><div class="lpick-ctl"><button type="button" class="btn sm" data-rdc-st="${k}" data-d="-1"${val<=mn?' disabled':''}>−</button><span class="lpick-val">${val}</span><button type="button" class="btn sm" data-rdc-st="${k}" data-d="1"${val>=mx?' disabled':''}>+</button></div></div>`;
-    el.innerHTML=`<p class="tiny mute" style="margin:0 0 8px">Sandbox planner only — nothing is saved to your team. Test who fits your projected next-season redraft budget.</p>
-    <div class="hero" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));margin-bottom:10px">
-      <div class="tile"><div class="v">${fmtK(projBud)}</div><div class="k">Projected budget</div></div>
-      <div class="tile"><div class="v"${over?' style="color:var(--red)"':''}>${fmtK(totSpent)}</div><div class="k">Planned spend</div><div class="bar"><i style="width:${pct}%;${over?'background:var(--red)':''}"></i></div></div>
-      <div class="tile"><div class="v" style="color:${over?'var(--red)':'var(--win)'}">${rem>=0?fmtK(rem):'−'+fmtK(-rem)}</div><div class="k">${over?'Over budget':'Gold remaining'}</div></div>
-      <div class="tile"><div class="v" style="color:${plOk?'':'var(--gold)'}">${totPl} <span class="mute" style="font-size:.55em">/ 11–${c.rosterMax}</span></div><div class="k">Players (${keptN} kept${st.rookies?` + ${st.rookies} new`:''})</div></div>
-    </div>
-    ${st.useCustomCap?'':`<details class="rdc-cfg" style="margin-bottom:10px"><summary class="tiny mute" style="cursor:pointer">Formula: ${fmtK(st.base)} base${st.incTr?` + ${fmtK(Math.max(0,tm.treasury))} treasury`:''} + ${row.w}W×${st.w}k + ${row.d}D×${st.dr}k + ${row.l}L×${st.l}k · Agent fee +${st.fee}k/season (adjust)</summary>
-      <div class="fields" style="margin-top:8px">
-        <label class="f">Base (k)<input type="number" step="5" min="0" data-rdc-num="base" value="${st.base}"></label>
-        <label class="f">Agent fee / season (k)<input type="number" step="5" min="0" data-rdc-num="fee" value="${st.fee}"></label>
-        <label class="f">Win bonus (k)<input type="number" step="5" min="0" data-rdc-num="w" value="${st.w}"></label>
-        <label class="f">Draw bonus (k)<input type="number" step="5" min="0" data-rdc-num="dr" value="${st.dr}"></label>
-        <label class="f">Loss bonus (k)<input type="number" step="5" min="0" data-rdc-num="l" value="${st.l}"></label>
-        <label class="c" style="align-self:end;padding-bottom:8px"><input type="checkbox" data-rdc-tr${st.incTr?' checked':''}> Include current treasury (${fmtK(Math.max(0,tm.treasury))})</label>
+  const inRedraft=!started()&&(uns.length>0||(num(t.redraftCap)>0&&!t.carryOver));
+  const pool=(uns.length?[...act,...uns]:act).slice().sort(byRosterOrder);
+  const posOf=p=>positions.find(x=>x.n===(p.posKey||p.pos))||positions.find(x=>normSk(x.n)===normSk(p.posKey||p.pos))||null;
+  const isInj=p=>{const x=pst(p.id);return x.ni>0||['ma','st','ag','pa','av'].some(k=>x.mod?.[k])};
+  const hasAnyInj=pool.some(isInj);
+  const linemanPos=positions.find(p=>p.max>=11)||positions[0]||null;
+  const initState=()=>({
+    base:num(t.redraftCap)&&inRedraft?num(t.redraftCap):startTr(),
+    useCustomCap:!!(num(t.redraftCap)&&inRedraft),
+    fee:20,wBonus:40,dBonus:30,lBonus:20,
+    wins:int0(row.w),draws:int0(row.d),losses:int0(row.l),
+    trAmt:Math.max(0,tm.treasury),incTr:true,
+    keep:new Set((inRedraft&&act.length&&uns.length?act:pool).map(p=>p.id)),
+    hired:Object.fromEntries(positions.map(pos=>[pos.n,0])),
+    rr:int0(t.rerolls),apo:!!(t.apothecary&&apoAllowed),ac:int0(t.assistants),ch:int0(t.cheerleaders)
+  });
+  let st=initState();
+  openDlg(`Redraft planner — ${t.name}`,`<div id="rdCalcBox">
+    <div class="row between" style="margin:0 0 8px;gap:8px"><p class="tiny mute" style="margin:0">Sandbox planner — nothing is saved to your team. Re-sign veterans, hire new rookies, and adjust staff to plan next season.</p><button type="button" class="btn xs" id="rdcReset" hidden>Reset</button></div>
+    <div id="rdcTop"></div>
+    ${st.useCustomCap?'':`<details class="rdc-cfg" id="rdcDetails" style="margin-bottom:10px"><summary class="tiny mute" id="rdcSum" style="cursor:pointer"></summary>
+      <div class="fields rdc-fgrid" style="margin-top:8px">
+        <label class="f">League wins<input type="number" step="1" min="0" max="50" data-rdc-num="wins" value="${st.wins}"></label>
+        <label class="f">Draws<input type="number" step="1" min="0" max="50" data-rdc-num="draws" value="${st.draws}"></label>
+        <label class="f">Losses<input type="number" step="1" min="0" max="50" data-rdc-num="losses" value="${st.losses}"></label>
+        <label class="f">Treasury (k)<input type="number" step="5" min="0" max="5000" data-rdc-num="trAmt" value="${st.trAmt}"></label>
+        <label class="f">Base budget (k)<input type="number" step="5" min="0" max="5000" data-rdc-num="base" value="${st.base}"></label>
+        <label class="f">Agent fee / season (k)<input type="number" step="5" min="0" max="200" data-rdc-num="fee" value="${st.fee}"></label>
+        <label class="f">Per win / draw / loss (k)<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" step="5" min="0" data-rdc-num="wBonus" value="${st.wBonus}" aria-label="Win bonus (k)"><input type="number" step="5" min="0" data-rdc-num="dBonus" value="${st.dBonus}" aria-label="Draw bonus (k)"><input type="number" step="5" min="0" data-rdc-num="lBonus" value="${st.lBonus}" aria-label="Loss bonus (k)"></span></label>
+        <label class="c" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="rdcIncTr" data-rdc-tr${st.incTr?' checked':''}> Add treasury to budget</label>
       </div></details>`}
-    <div class="grid g2" style="align-items:start">
-      <div><div class="row between" style="margin-bottom:6px"><h4 style="margin:0">Current roster (${keptN}/${pool.length})</h4><span class="row" style="gap:4px"><button type="button" class="btn sm" data-rdc-all="1">All</button><button type="button" class="btn sm" data-rdc-all="0">None</button></span></div>
-      <div class="rdc-list">${pRows||'<p class="small mute">No players on the roster.</p>'}</div></div>
-      <div><h4 style="margin:0 0 6px">Staff &amp; rookie fillers</h4>
-        ${stepRow('rr','Team re-rolls',st.rr,num(t.rerollCost),0,8)}
-        ${!RT||RT.apo?stepRow('apo','Apothecary',st.apo?1:0,c.staff.apo,0,1):''}
-        ${stepRow('ac','Assistant coaches',st.ac,c.staff.asst,0,6)}
-        ${stepRow('ch','Cheerleaders',st.ch,c.staff.cheer,0,6)}
-        ${jp?stepRow('rookies',`Rookie ${esc(/man$/i.test(jp.n)?jp.n.replace(/man$/i,'men'):jp.n+'s')}`,st.rookies,jp.cost,0,Math.max(0,c.rosterMax-keptN)):''}
-        <p class="tiny mute" style="margin:8px 0 0">Dedicated fans (${int0(t.fans)||1}) carry over for free.</p>
-      </div>
-    </div>`;
+    <div class="grid g2 rdc-grid" style="align-items:start"><div id="rdcLeft"></div><div id="rdcRight" class="rdc-rcol"></div></div>
+  </div>`,{submit:'',wide:true,top:true});
+
+  const box=()=>$('#rdCalcBox');
+  const playerCostInfo=p=>{
+    const val=pValue(p),isUns=uns.includes(p);
+    if(inRedraft){
+      if(isUns&&p.resign!=null){const cs=num(p.resign);return {val,cost:cs,fee:Math.max(0,cs-val),seas:Math.max(1,int0(p.seasons)||1)}}
+      const seas=int0(p.seasons);
+      if(!seas&&!isUns){const cs=num(p.paid)||val;return {val,cost:cs,fee:Math.max(0,cs-val),seas:0}}
+      const s=Math.max(1,seas||1),cs=val+st.fee*s;return {val,cost:cs,fee:st.fee*s,seas:s};
+    }
+    const seas=int0(p.seasons)+1,fee=st.fee*seas;
+    return {val,cost:val+fee,fee,seas};
   };
-  box()?.addEventListener('change',e=>{
-    const cb=e.target.closest('[data-rdc-p]');
-    if(cb){const pid=cb.dataset.rdcP;if(cb.checked)st.keep.add(pid);else st.keep.delete(pid);st.rookies=Math.min(st.rookies,Math.max(0,c.rosterMax-st.keep.size));draw();return}
-    if(e.target.hasAttribute('data-rdc-tr')){st.incTr=e.target.checked;draw();return}
+
+  const draw=()=>{
+    const root=box();if(!root)return;
+    const projBud=st.useCustomCap?st.base:Math.max(0,st.base+(st.incTr?Math.max(0,st.trAmt):0)+st.wins*st.wBonus+st.draws*st.dBonus+st.losses*st.lBonus);
+    const keptByPos=new Map();
+    let keptCost=0,keptTv=0,keptN=0,keptBg=0,feeTot=0;
+    const fmtS=(k,v)=>k==='ag'||k==='pa'?tgt(v):k==='av'?v+'+':v;
+    const pRows=pool.map(p=>{
+      const on=st.keep.has(p.id),ci=playerCostInfo(p),pos=posOf(p);
+      if(on){
+        keptCost+=ci.cost;keptTv+=ci.val;feeTot+=ci.fee;keptN++;
+        if(pos){keptByPos.set(pos.n,(keptByPos.get(pos.n)||0)+1);if(pos.bg)keptBg++}
+      }
+      const s=pStats(p),x=pst(p.id),sk=pSkills(p).join(', ');
+      const free=pSppFree(p),nAdv=(p.adv||[]).length,nxt=nAdv<6?num((c.adv.rp||[])[Math.min(nAdv,5)]):0;
+      const injTags=[x.ni?`NI ×${x.ni}`:'',...['ma','st','ag','pa','av'].filter(k=>x.mod?.[k]).map(k=>`−${Math.abs(x.mod[k])} ${k.toUpperCase()}`)].filter(Boolean);
+      const stTxt=['ma','st','ag','pa','av'].map(k=>{
+        const lbl=k.toUpperCase()+fmtS(k,s[k]);
+        return s[k]!==s.base[k]?`<b style="color:var(${statBetter(s,k)?'--win':'--red'})">${lbl}</b>`:lbl;
+      }).join(' ');
+      const feeSub=ci.seas?`${fmtK(ci.val)} + ${fmtK(ci.fee)} (${ci.seas}y)`:`${fmtK(ci.val)} rookie`;
+      return `<label class="rdc-row${on?' on':''}"><input type="checkbox" data-rdc-p="${esc(p.id)}"${on?' checked':''}>
+        <span class="rdc-who"><b>#${esc(p.num??'')} ${esc(p.name||'Unnamed')}</b> <span class="tiny mute">${esc(p.pos||'')} · ${stTxt}</span>${injTags.length?` <span class="pill red">${esc(injTags.join(', '))}</span>`:''}${nxt&&free>=nxt?` <span class="pill grn" title="${free} unspent SPP — buying an advancement before redraft raises value">${free} SPP</span>`:''}${sk?`<span class="tiny mute skills" style="display:block">${esc(sk)}</span>`:''}</span>
+        <span class="rdc-cost"><b>${fmtK(ci.cost)}</b><small class="tiny mute">${feeSub}</small></span></label>`;
+    }).join('');
+
+    let newCost=0,newN=0,newBg=0;
+    for(const pos of positions){
+      const n=int0(st.hired[pos.n]);
+      if(n>0){newN+=n;newCost+=n*pos.cost;if(pos.bg)newBg+=n}
+    }
+    const totPl=keptN+newN,totBg=keptBg+newBg;
+    const rrCost=num(t.rerollCost),staffCost=st.rr*rrCost+(st.apo?c.staff.apo:0)+st.ac*c.staff.asst+st.ch*c.staff.cheer;
+    const totSpent=keptCost+newCost+staffCost,nextTv=keptTv+newCost+staffCost,rem=projBud-totSpent;
+    const pct=projBud?Math.min(100,Math.round(totSpent/projBud*100)):100;
+    const over=rem<0;
+
+    const issues=[];
+    if(over)issues.push(`Over budget by ${fmtK(-rem)}`);
+    if(totPl<11)issues.push(`Need ${11-totPl} more player${11-totPl===1?'':'s'} (minimum 11)`);
+    if(totPl>c.rosterMax)issues.push(`${totPl-c.rosterMax} too many players (maximum ${c.rosterMax})`);
+    for(const pos of positions){
+      const totPos=(keptByPos.get(pos.n)||0)+int0(st.hired[pos.n]);
+      if(totPos>pos.max)issues.push(`Too many ${pos.n} (${totPos}/${pos.max})`);
+    }
+    if(RT?.bg&&totBg>RT.bg)issues.push(`Too many Big Guys (${totBg}/${RT.bg})`);
+    const plOk=totPl>=11&&totPl<=c.rosterMax&&!issues.some(s=>s.startsWith('Too many'));
+
+    const init=initState();
+    const dirty=st.rr!==init.rr||st.apo!==init.apo||st.ac!==init.ac||st.ch!==init.ch||newN>0||st.keep.size!==init.keep.size||[...st.keep].some(id=>!init.keep.has(id))||st.base!==init.base||st.fee!==init.fee||st.wins!==init.wins||st.draws!==init.draws||st.losses!==init.losses||st.trAmt!==init.trAmt||st.incTr!==init.incTr||st.wBonus!==init.wBonus||st.dBonus!==init.dBonus||st.lBonus!==init.lBonus;
+    const rstBtn=$('#rdcReset');if(rstBtn)rstBtn.hidden=!dirty;
+
+    $('#rdcTop').innerHTML=`<div class="hero" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));margin-bottom:${issues.length?'8px':'10px'}">
+      <div class="tile"><div class="v">${fmtK(projBud)}</div><div class="k">${st.useCustomCap?'Redraft budget':'Projected budget'}</div></div>
+      <div class="tile"><div class="v"${over?' style="color:var(--red)"':''}>${fmtK(totSpent)}</div><div class="k">Planned spend${feeTot?` (${fmtK(feeTot)} fees)`:''}</div><div class="bar"><i style="width:${pct}%;${over?'background:var(--red)':''}"></i></div></div>
+      <div class="tile"><div class="v" style="color:${over?'var(--red)':'var(--win)'}">${rem>=0?fmtK(rem):'−'+fmtK(-rem)}</div><div class="k">${over?'Over budget':'Treasury left'}</div></div>
+      <div class="tile"><div class="v" style="color:${plOk?'':'var(--gold)'}">${totPl} <span class="mute" style="font-size:.55em">/ 11–${c.rosterMax}</span></div><div class="k">Next TV ${fmtK(nextTv)} · ${keptN} kept${newN?` + ${newN} new`:''}</div></div>
+    </div>${issues.length?`<div class="note warn small" style="margin:0 0 10px;padding:7px 10px">${issues.map(esc).join(' · ')}</div>`:''}`;
+
+    const sumEl=$('#rdcSum');
+    if(sumEl)sumEl.textContent=`Formula: ${fmtK(st.base)} base${st.incTr?` + ${fmtK(Math.max(0,st.trAmt))} treasury`:''} + ${st.wins}W×${st.wBonus}k + ${st.draws}D×${st.dBonus}k + ${st.losses}L×${st.lBonus}k · Agent fee +${st.fee}k/season (adjust)`;
+
+    const prevScroll=$('#rdcList')?.scrollTop||0;
+    $('#rdcLeft').innerHTML=`<div class="rdc-sec"><div class="row between" style="margin-bottom:6px;gap:6px"><h4 style="margin:0">Re-sign current players (${keptN}/${pool.length})</h4><span class="row" style="gap:4px">${hasAnyInj?'<button type="button" class="btn xs" data-rdc-noinj title="Untick players with lasting or niggling injuries">Drop injured</button>':''}<button type="button" class="btn xs" data-rdc-all="1">All</button><button type="button" class="btn xs" data-rdc-all="0">None</button></span></div>
+      <div class="rdc-list" id="rdcList">${pRows||'<p class="small mute" style="margin:4px 0">No current players on the roster.</p>'}</div></div>`;
+    if($('#rdcList'))$('#rdcList').scrollTop=prevScroll;
+
+    const lmRoom=linemanPos?Math.max(0,Math.min(11-totPl,linemanPos.max-((keptByPos.get(linemanPos.n)||0)+int0(st.hired[linemanPos.n])))):0;
+    const posRows=positions.map((pos,i)=>{
+      const kCnt=keptByPos.get(pos.n)||0,nNew=int0(st.hired[pos.n]),totPos=kCnt+nNew;
+      const bgCap=!!(pos.bg&&RT?.bg&&totBg>=RT.bg);
+      const canAdd=totPl<c.rosterMax&&totPos<pos.max&&!bgCap;
+      return `<div class="lpick${nNew>0?' has':''}"${pos.sk?` title="${esc(pos.n+': '+pos.sk)}"`:''}><div class="lpick-lbl"><span>${esc(pos.n)}<span class="lpick-sr"> (${pos.cost}k)</span></span><span class="lpick-sub">MA${pos.ma} ST${pos.st} AG${tgt(pos.ag)} PA${tgt(pos.pa)} AV${pos.av}+ · <b style="color:${totPos>pos.max?'var(--red)':'var(--ink)'}">${totPos}/${pos.max}</b>${kCnt?` (${kCnt} kept)`:''}${pos.bg&&RT?.bg?` · Big Guy`:''}</span>${pos.sk?`<span class="lpick-sub skills rdc-sk">${esc(pos.sk)}</span>`:''}</div><span class="lpick-cost" aria-hidden="true">${lpCost(nNew,pos.cost)}</span><div class="lpick-ctl"><button type="button" class="btn sm" data-rdc-pos="${i}" data-d="-1" aria-label="Hire fewer ${esc(pos.n)}"${nNew<=0?' disabled':''}>−</button><span class="lpick-val">${nNew}</span><button type="button" class="btn sm" data-rdc-pos="${i}" data-d="1" aria-label="Hire ${esc(pos.n)}"${!canAdd?' disabled':''}>+</button></div></div>`;
+    }).join('');
+
+    const stepRow=(k,lbl,val,cost,mn,mx)=>`<div class="lpick${val>0?' has':''}"><div class="lpick-lbl"><span>${lbl}<span class="lpick-sr"> (${cost}k)</span></span><span class="lpick-sub">${fmtK(cost)} each · ${mn}–${mx}</span></div><span class="lpick-cost" aria-hidden="true">${lpCost(val,cost)}</span><div class="lpick-ctl"><button type="button" class="btn sm" data-rdc-st="${k}" data-d="-1" aria-label="Fewer ${lbl}"${val<=mn?' disabled':''}>−</button><span class="lpick-val">${val}</span><button type="button" class="btn sm" data-rdc-st="${k}" data-d="1" aria-label="More ${lbl}"${val>=mx?' disabled':''}>+</button></div></div>`;
+    const apoRow=`<div class="lpick lpick-apo${st.apo?' has':''}${apoAllowed?'':' off'}"><label class="lpick-lbl" for="rdcApo"><span>Apothecary<span class="lpick-sr"> (${c.staff.apo}k)</span></span><span class="lpick-sub">${apoAllowed?'Optional · 0–1':'Not available to this team'}</span></label><span class="lpick-cost" aria-hidden="true">${apoAllowed?fmtK(c.staff.apo):'—'}</span><span class="lpick-chk"><input id="rdcApo" type="checkbox" role="switch" class="lswitch" data-rdc-apo${st.apo?' checked':''}${apoAllowed?'':' disabled'}><span class="lpick-yn" aria-hidden="true">${apoAllowed?(st.apo?'Yes':'No'):'No'}</span></span></div>`;
+
+    $('#rdcRight').innerHTML=`<div class="rdc-sec"><div class="row between" style="margin-bottom:4px;gap:6px"><h4 style="margin:0">Hire new players${newN?` <span class="pill grn">+${newN} · ${fmtK(newCost)}</span>`:''}</h4><span class="row" style="gap:4px">${lmRoom>0?`<button type="button" class="btn xs" data-rdc-fill11 title="Add ${lmRoom} rookie ${esc(linemanPos.n)} to reach 11 players">Fill to 11</button>`:''}${newN>0?'<button type="button" class="btn xs" data-rdc-clrnew>Clear</button>':''}</span></div>
+      <div class="lpick-list">${posRows||'<p class="small mute">Unknown team roster.</p>'}</div></div>
+      <div class="rdc-sec"><div class="row between" style="margin-bottom:4px"><h4 style="margin:0">Re-rolls &amp; sideline staff</h4>${staffCost?`<span class="pill">${fmtK(staffCost)}</span>`:''}</div>
+        <div class="lpick-list">${stepRow('rr','Team re-rolls',st.rr,rrCost,0,8)}${apoRow}${stepRow('ac','Assistant coaches',st.ac,c.staff.asst,0,6)}${stepRow('ch','Cheerleaders',st.ch,c.staff.cheer,0,6)}</div>
+        <p class="tiny mute" style="margin:8px 0 0">Dedicated fans (${int0(t.fans)||1}) carry over for free. Re-rolls cost their normal team-building price (${fmtK(rrCost)}).</p>
+      </div>`;
+
+    if(typeof skillPass==='function'){skillPass($('#rdcLeft'));skillPass($('#rdcRight'))}
+  };
+
+  const syncFormInputs=()=>{
+    for(const el of box()?.querySelectorAll('[data-rdc-num]')||[])el.value=st[el.dataset.rdcNum];
+    const trCb=$('#rdcIncTr');if(trCb)trCb.checked=st.incTr;
+  };
+  box()?.addEventListener('input',e=>{
     const ni=e.target.closest('[data-rdc-num]');
     if(ni){st[ni.dataset.rdcNum]=Math.max(0,num(ni.value));draw()}
   });
+  box()?.addEventListener('change',e=>{
+    const cb=e.target.closest('[data-rdc-p]');
+    if(cb){const pid=cb.dataset.rdcP;if(cb.checked)st.keep.add(pid);else st.keep.delete(pid);draw();return}
+    if(e.target.hasAttribute('data-rdc-apo')){if(apoAllowed){st.apo=e.target.checked;draw()}return}
+    if(e.target.hasAttribute('data-rdc-tr')){st.incTr=e.target.checked;draw();return}
+    const ni=e.target.closest('[data-rdc-num]');
+    if(ni){st[ni.dataset.rdcNum]=Math.max(0,num(ni.value));ni.value=st[ni.dataset.rdcNum];draw()}
+  });
   box()?.addEventListener('click',e=>{
+    if(e.target.closest('#rdcReset')){st=initState();syncFormInputs();draw();return}
     const ab=e.target.closest('[data-rdc-all]');
-    if(ab){st.keep=ab.dataset.rdcAll==='1'?new Set(pool.map(p=>p.id)):new Set();st.rookies=Math.min(st.rookies,Math.max(0,c.rosterMax-st.keep.size));draw();return}
+    if(ab){st.keep=ab.dataset.rdcAll==='1'?new Set(pool.map(p=>p.id)):new Set();draw();return}
+    if(e.target.closest('[data-rdc-noinj]')){for(const p of pool)if(isInj(p))st.keep.delete(p.id);draw();return}
+    if(e.target.closest('[data-rdc-clrnew]')){for(const k of Object.keys(st.hired))st.hired[k]=0;draw();return}
+    if(e.target.closest('[data-rdc-fill11]')&&linemanPos){
+      const keptN=[...st.keep].length,newN=Object.values(st.hired).reduce((a,b)=>a+int0(b),0);
+      const kLm=pool.filter(p=>st.keep.has(p.id)&&posOf(p)===linemanPos).length;
+      const add=Math.max(0,Math.min(11-(keptN+newN),linemanPos.max-(kLm+int0(st.hired[linemanPos.n]))));
+      if(add>0){st.hired[linemanPos.n]=int0(st.hired[linemanPos.n])+add;draw()}
+      return;
+    }
+    const pb=e.target.closest('[data-rdc-pos]');
+    if(pb){
+      const pos=positions[int0(pb.dataset.rdcPos)];if(!pos)return;
+      const delta=pb.dataset.d==='1'?1:-1,cur=int0(st.hired[pos.n]);
+      if(delta<0){if(cur>0){st.hired[pos.n]=cur-1;draw()}return}
+      const keptN=[...st.keep].length,newN=Object.values(st.hired).reduce((a,b)=>a+int0(b),0);
+      const kCnt=pool.filter(p=>st.keep.has(p.id)&&posOf(p)===pos).length;
+      const totBg=pool.filter(p=>st.keep.has(p.id)&&posOf(p)?.bg).length+positions.filter(x=>x.bg).reduce((a,x)=>a+int0(st.hired[x.n]),0);
+      if(keptN+newN<c.rosterMax&&kCnt+cur<pos.max&&!(pos.bg&&RT?.bg&&totBg>=RT.bg)){st.hired[pos.n]=cur+1;draw()}
+      return;
+    }
     const sb=e.target.closest('[data-rdc-st]');
-    if(sb){const k=sb.dataset.rdcSt,d=sb.dataset.d==='1'?1:-1;
-      if(k==='apo')st.apo=(st.apo?1:0)+d>0;
-      else{const mx=k==='rr'?8:k==='rookies'?Math.max(0,c.rosterMax-st.keep.size):6;st[k]=Math.max(0,Math.min(mx,int0(st[k])+d))}
-      draw()}
+    if(sb){const k=sb.dataset.rdcSt,delta=sb.dataset.d==='1'?1:-1,mx=k==='rr'?8:6;st[k]=Math.max(0,Math.min(mx,int0(st[k])+delta));draw()}
   });
   draw();
 }
