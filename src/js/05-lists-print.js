@@ -162,9 +162,32 @@ function skillOptions(pos,cur,slot,rules,first,extraHave){
 }
 function vLists(){
   const ls=[...S.data.lists.values()].sort((a,b)=>num(b.updatedAt)-num(a.updatedAt));
+  const card=G=>{
+    const L=G[0],r=checkList(L),t=TEAMS[L.race],allVs=variantsOf(L);
+    const vInfo=G.length>1
+      ?`<div class="tiny mute" style="margin-top:8px">${G.length} variants: <b>${esc(vLabel(L))}</b>${G.slice(1).map(x=>' · '+esc(vLabel(x))).join('')}</div>`
+      :allVs.length>1?`<div class="tiny mute" style="margin-top:8px">Variant: <b>${esc(vLabel(L))}</b></div>`:'';
+    return `<a class="tcard" href="#list-${esc(L.id)}" style="--pri:${listCols(L)[0]};--sec:${listCols(L)[1]}">${raceWatermark(L.race)}<div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start">${raceEmblem(L.race,40)}<div><h3>${esc(L.name||'Untitled list')}</h3><div class="mute small tmeta"><span>${esc(t?t.n:'?')} · ${esc(RULESETS[L.rules]?.short||'')}</span><span class="tcoach">${L.coach?'Coach '+esc(L.coach):'No coach set'}</span></div></div></div>${vInfo}<div class="row small tpills"><span class="pill">${(L.players||[]).length} players</span><span class="pill">${r.gold}k / ${r.budget}k</span>${r.ok?'<span class="pill grn">Legal</span>':`<span class="pill red">${r.err.length} problem${r.err.length===1?'':'s'}</span>`}</div></div></a>`;
+  };
+  const cnt=n=>`${n} team${n===1?'':'s'}`;
+  const secs=[];
+  for(const [rk,title] of [['eb26',EB.short],['wc27',WC.short]]){
+    const sub=listGroups(ls.filter(L=>L.rules===rk));
+    if(sub.length)secs.push(`<section class="lcat" data-cat="${rk}"><div class="lcat-h"><h3>${esc(title)}</h3><span class="tiny mute">${cnt(sub.length)}</span></div><div class="grid lcat-grid">${sub.map(card).join('')}</div></section>`);
+  }
+  const cus=ls.filter(L=>L.rules==='custom');
+  if(cus.length){
+    const byB=new Map();
+    for(const L of cus){const b=listBudget(L);if(!byB.has(b))byB.set(b,[]);byB.get(b).push(L)}
+    const buds=[...byB.keys()].sort((a,b)=>a-b);
+    const teamsN=new Set(cus.map(lgrp)).size;
+    secs.push(`<section class="lcat" data-cat="custom"><div class="lcat-h"><h3>${esc(CUSTOM.short)}</h3><span class="tiny mute">${cnt(teamsN)}${buds.length>1?` · ${buds.length} budgets`:''}</span></div>${buds.map(b=>{const sub=listGroups(byB.get(b));return `<div class="lcat-sub" data-budget="${b}"><div class="lcat-sh"><span class="lcat-bud">${b}k</span><span class="tiny mute">${cnt(sub.length)}</span></div><div class="grid lcat-grid">${sub.map(card).join('')}</div></div>`}).join('')}</section>`);
+  }
+  const other=listGroups(ls.filter(L=>!['eb26','wc27','custom'].includes(L.rules)));
+  if(other.length)secs.push(`<section class="lcat" data-cat="other"><div class="lcat-h"><h3>Other</h3><span class="tiny mute">${cnt(other.length)}</span></div><div class="grid lcat-grid">${other.map(card).join('')}</div></section>`);
   return `<div class="row between"><h2>Team lists for one-off games</h2>${writer()?'<button class="btn pri" data-act="newList">New team list</button>':''}</div>
   <p class="mute small" style="max-width:70ch">Build tournament or one-off rosters for EuroBowl 2026, World Cup 2027, or custom budgets — separate from your league teams.</p>
-  <div class="grid g3 sec">${ls.length?listGroups(ls).map(G=>{const L=G[0],r=checkList(L),t=TEAMS[L.race];return `<a class="tcard" href="#list-${esc(L.id)}" style="--pri:${listCols(L)[0]};--sec:${listCols(L)[1]}">${raceWatermark(L.race)}<div class="band"></div><div class="in"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:flex-start">${raceEmblem(L.race,40)}<div><h3>${esc(L.name||'Untitled list')}</h3><div class="mute small tmeta"><span>${esc(t?t.n:'?')} · ${esc(RULESETS[L.rules]?.short||'')}</span><span class="tcoach">${L.coach?'Coach '+esc(L.coach):'No coach set'}</span></div></div></div>${G.length>1?`<div class="tiny mute" style="margin-top:8px">${G.length} variants: <b>${esc(vLabel(L))}</b>${G.slice(1).map(x=>' · '+esc(vLabel(x))).join('')}</div>`:''}<div class="row small tpills"><span class="pill">${(L.players||[]).length} players</span><span class="pill">${r.gold}k / ${r.budget}k</span>${r.ok?'<span class="pill grn">Legal</span>':`<span class="pill red">${r.err.length} problem${r.err.length===1?'':'s'}</span>`}</div></div></a>`}).join(''):`<div class="empty" style="grid-column:1/-1">No team lists yet.${writer()?' Press “New team list” to build one.':''}</div>`}</div>`;
+  ${secs.length?secs.join(''):`<div class="empty sec">No team lists yet.${writer()?' Press “New team list” to build one.':''}</div>`}`;
 }
 const lpCost=(n,c)=>n>0?`${n} × ${c}k = ${n*c}k`:`${c}k`;   // a pick row's price, and what the ones bought cost together
 const listStaffMax=(R,k)=>k==='fans'?(R?.fanMax||3):({rr:8,ac:6,ch:6}[k]||0);
