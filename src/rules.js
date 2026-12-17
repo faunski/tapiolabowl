@@ -637,7 +637,7 @@ const CHAPTERS = [
       { h: 'Apothecaries, Regeneration & Hatred (Third Season)', ul: [
         'Regeneration (4+): Roll before the Casualty Roll. On 4+, the player ignores the Casualty and goes to Reserves (the attacker still earns 2 SPP!).',
         'Apothecary (once per match): May turn a Knocked-out result straight into Stunned on the pitch, OR re-roll a D16 Casualty Roll (coach chooses which result to keep; if Badly Hurt is chosen, the player goes to Reserves!). In Third Season, Apothecaries MAY be used on Star Players too.',
-        'Hatred (X) (new in Third Season): When a player suffers a Casualty (10–16 on Injury, or saved by Regen/Apo from a Block/Special Action Casualty) caused by an opposing player in league play, roll D6 in post-game: on 4+, they gain Hatred against that opponent\'s racial keyword (re-roll one Player Down / Skull result vs them!).'
+        'Hatred (X) (new in Third Season): When a player suffers a Casualty (10–12 on Injury, or saved by Regen/Apo from a Block/Special Action Casualty) caused by an opposing player in league play, roll D6 in post-game: on 4+, they gain Hatred against that opponent\'s racial keyword (re-roll one Player Down / Skull result vs them!).'
       ]}
     ]
   },

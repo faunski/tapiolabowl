@@ -167,7 +167,7 @@ function trJumpCalc(p,x,y){
 function trAssists(att,def){
   const help=(side,vs,main)=>trS.pl.filter(q=>q.team===side.team&&q!==side&&trUp(q)&&trAdj(q,main)).map(q=>{
     const other=trMarkers(q,q.team,main===def?def:att);
-    const defen=main===def&&trHas(q,'Guard')&&other.some(o=>trHas(o,'Defensive'));
+    const defen=main===def&&trHas(q,'Guard')&&((trUp(def)&&trHas(def,'Defensive'))||other.some(o=>trHas(o,'Defensive')));
     const guard=trHas(q,'Guard')&&!defen;
     return {q,ok:!other.length||guard,other,guard,defen}});
   return {off:help(att,def,def),def:help(def,att,att)};
@@ -285,11 +285,11 @@ function trFoul(att,tgt){
   const dp=trHas(att,'Dirty Player')?1:0;
   const av=tgt.av||9;
   const net=oa-da;
-  const needBase=Math.min(12,Math.max(2,av-net));
-  const needDP=dp?Math.min(12,Math.max(2,av-net-1)):null;
+  const needBase=Math.max(2,av-net);
+  const needDP=dp?Math.max(2,av-net-1):null;
   const lone=trHas(att,'Lone Fouler')&&oa===0&&da===0;
   const sneaky=trHas(att,'Sneaky Git');
-  return {off,def,oa,da,dp,av,net,needBase,needDP,pBase:tr2D6Prob(needBase),pDP:needDP?tr2D6Prob(needDP):null,lone,sneaky};
+  return {off,def,oa,da,dp,av,net,needBase,needDP,pBase:tr2D6Prob(needBase),pDP:needDP!=null?tr2D6Prob(needDP):null,lone,sneaky};
 }
 
 function trPickup(p,sq){
@@ -659,7 +659,8 @@ function trExplain(){
     const R=trFoul(sel,tgt);
     const rowOff=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Put the Boot In')}`:'open teammate marking victim'):(x.defen?`${trSkLink('Put the Boot In')} switched off by ${trSkLink('Defensive')} on ${x.other.filter(o=>trHas(o,'Defensive')).map(o=>esc(trName(o))).join(', ')}`:`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`)}</li>`;
     const rowDef=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'−1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?'open opponent marking fouler':`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`}</li>`;
-    return `<div class="trres"><p class="trbig">Armour roll vs AV ${R.av}+ needs <b>${R.needBase}+</b> <span class="mute">(${trPct(R.pBase,R.lone)}${R.lone?' with Lone Fouler re-roll':''})</span>${R.dp?` — or <b>${R.needDP}+</b> (${trPct(R.pDP,R.lone)}) with ${trSkLink('Dirty Player')}`:''}</p>
+    const fNeed=n=>n>12?'<b>impossible</b>':`needs <b>${n}+</b>`;
+    return `<div class="trres"><p class="trbig">Armour roll vs AV ${R.av}+ ${R.needBase>12?'is ':''}${fNeed(R.needBase)} <span class="mute">(${trPct(R.pBase,R.lone)}${R.lone?' with Lone Fouler re-roll':''})</span>${R.dp?` — or ${R.needDP>12?'<b>impossible</b>':`<b>${R.needDP}+</b>`} (${trPct(R.pDP,R.lone)}) with ${trSkLink('Dirty Player')}`:''}</p>
       <p class="small">Foul assists: <b>+${R.oa}</b> offensive, <b>−${R.da}</b> defensive (net ${trMod(R.net)}). ${R.dp?`${trSkLink('Dirty Player')} adds +1 to Armour OR Injury (chosen after rolling).`:''}</p>
       <p class="small"><b>Send-off risk:</b> Any natural double on Armour or Injury (17% per roll) sends ${esc(trName(sel))} off (Turnover)${R.sneaky?` — except ${trSkLink('Sneaky Git')} ignores an Armour double if armour isn't broken!`:'.'}</p></div>
       ${R.off.length?`<p class="small"><b>Offensive assists (optional):</b></p><ul class="trmods">${R.off.map(rowOff).join('')}</ul>`:''}

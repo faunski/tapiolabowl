@@ -483,8 +483,20 @@ const LFX_ACT={
     copyText(lines.join('\n'),'Result copied.')},
   async lfxDel(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
     if(!await confirmDlg('Delete match',`Delete the team list one-off ${h} v ${a}?`,'Delete'))return;closeDlg();
-    if(EV.mid===id){for(const e of loreItems())for(const pid of e.pics||[])del('pics',pid).catch(()=>{});if(EV.list.size)await deleteMany('matches/'+id+'/events',evList().map(e=>e.id),'Deleting').catch(()=>{})}
-    const prev=snap(m);await del('matches',id);if(location.hash==='#lfx-'+id)location.hash='#fixtures';logEv(`Deleted team list one-off ${h} v ${a}`);undoToast('Match deleted.',[['matches',id,prev]],'deleting a team list one-off')},
+    const restore=[['matches',id,snap(m)]];
+    if(EV.mid===id){
+      for(const e of loreItems())for(const pid of e.pics||[]){
+        const data=picCache.get(pid);
+        if(typeof data==='string'&&data.startsWith('data:'))restore.push(['pics',pid,{data,by:e.by||S.me.id||'',mid:id,at:e.at||Date.now()}]);
+        del('pics',pid).catch(()=>{});
+      }
+      if(EV.list.size){
+        const evs=evList();
+        for(const e of evs)restore.push(['matches/'+id+'/events',e.id,snap(e)]);
+        await deleteMany('matches/'+id+'/events',evs.map(e=>e.id),'Deleting').catch(()=>{});
+      }
+    }
+    await del('matches',id);if(location.hash==='#lfx-'+id)location.hash='#fixtures';logEv(`Deleted team list one-off ${h} v ${a}`);undoToast('Match deleted.',restore,'deleting a team list one-off')},
 };
 const LFX_PERM={lfxEdit:id=>canLfx(S.lfx.get(id)),lfxDel:id=>canLfx(S.lfx.get(id)),lfxStart:id=>canLfx(S.lfx.get(id)),lfxEnd:id=>canLfx(S.lfx.get(id)),lfxCopy:()=>true};
 /* ---------- reorder a team's roster: drag the ⠿ grip on a player card or table row (mouse or touch), or focus it and use the arrow keys.

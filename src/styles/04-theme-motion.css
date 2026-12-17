@@ -719,7 +719,7 @@ details[open]>:not(summary){animation:detOpen .18s cubic-bezier(.22,1,.36,1)}
 .hero.ticker .tile:last-child::after{display:none}
 .hero.ticker .tile .tico{display:none}
 .hero.ticker .tile .v{padding-right:0}
-@media(max-width:600px){.hero.ticker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hero.ticker .tile{border-bottom:1px solid var(--line)}.hero.ticker .tile:nth-child(2n)::after{display:none}.hero.ticker .tile:last-child{border-bottom:0}.hero.ticker .tile:last-child:nth-child(odd){grid-column:1 / -1}}
+@media(max-width:600px){.hero.ticker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hero.ticker .tile{border-bottom:1px solid var(--line)}.hero.ticker .tile:nth-child(2n)::after{display:none}.hero.ticker .tile:last-child,.hero.ticker .tile:nth-last-child(2):nth-child(odd){border-bottom:0}.hero.ticker .tile:last-child:nth-child(odd){grid-column:1 / -1}}
 /* Crisp leaderboard cards */
 .card.lcol{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--line);border-radius:4px;box-shadow:none;padding:14px 16px 10px}
 .card.lcol.gold-top{border-top-color:var(--gold)}

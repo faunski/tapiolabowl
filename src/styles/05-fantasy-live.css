@@ -583,6 +583,8 @@ html[data-lvskin="fantasy"] .lv-stats .pill{background:rgba(48,28,12,.85)!import
 
 /* Dialogs while in Fantasy mode become Parchment & Oak Scrolls */
 html[data-lvskin="fantasy"] dialog#dlg{
+  --bg:#f4e6c6;--card:#f6e8c7;--soft:#e8d4a6;--line:#8a602a;--ink:#231307;--mute:#5b3d1e;
+  --glass:var(--card);--glass-soft:var(--soft);--glass-bd:var(--line);
   background:linear-gradient(180deg,rgba(246,232,199,.96),rgba(232,208,162,.96)),url('fantasy-parchment.webp') center/cover!important;
   border:4px solid #3c2411!important;
   color:var(--fn-ink)!important;

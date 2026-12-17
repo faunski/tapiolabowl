@@ -264,6 +264,7 @@ function newsForm(id,mid){
   const keep=[...(old?.pics||[])],add=[];let busy=false;
   const recent=[...S.data.matches.values()].filter(m=>m.status==='played').sort((a,b)=>-cmpM(a,b)).slice(0,30);
   const curMid=old?old.mid:(mid||'');
+  if(curMid&&!recent.some(m=>m.id===curMid)){const cm=S.data.matches.get(curMid);if(cm)recent.unshift(cm)}
   openDlg(old?'Edit news':'Write news',`<div class="fields">${fld('Headline','title',old?.title||'','maxlength="120" required placeholder="e.g. Reds crush Blues in the mud"','full')}
   <label class="f full">The story<textarea name="text" maxlength="6000" rows="7" placeholder="Match highlights, big plays, casualties…">${esc(old?.text||'')}</textarea></label>
   ${sel('About a match (optional)','mid',[['','No particular match'],...recent.map(m=>[m.id,`${tname(m.home)} ${int0(m.hs)} – ${int0(m.as)} ${tname(m.away)}${m.date?' · '+fmtDate(m.date):''}`])],curMid,'full')}
