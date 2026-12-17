@@ -1816,7 +1816,8 @@ function render(){
    const fl=fm&&T(fm.home)&&T(fm.away)?r.v:lfxOn?'live':'';
    if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}
    const sk=fl==='live'&&lvFantasyOn()?'fantasy':'';
-   if((document.documentElement.dataset.lvskin||'')!==sk){if(sk){loadFantasyFonts();document.documentElement.dataset.lvskin=sk}else delete document.documentElement.dataset.lvskin}}
+   if((document.documentElement.dataset.lvskin||'')!==sk){if(sk){loadFantasyFonts();document.documentElement.dataset.lvskin=sk}else delete document.documentElement.dataset.lvskin}
+   syncWakeLock(fl==='live')}
   const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'||r.v==='leaders'||r.v==='stats'||r.v==='stats-skills'||r.v==='stats-teams'||r.v==='stats-awards'?'stats':r.v==='profile'||r.v==='coach'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'||r.v==='stars'||r.v==='star'?'rules':r.v;
   for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   fitNav();renderBnav(tab,r,nLive,pend);

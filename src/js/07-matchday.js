@@ -686,6 +686,21 @@ function lvClkHtml(id){
   const cls=`btn sm lv-clk${c.run?' run':''}${sec>0&&sec<=60?' warn':''}${sec===0?' over':''}`;
   return `<span class="lv-clk-w" title="Optional 4-minute turn timer (click to start or pause)"><button type="button" class="${cls}" data-lvclk="${esc(id)}" data-act="lvTimer" data-id="${esc(id)}" aria-pressed="${c.run?'true':'false'}">${ICO.clock}<span class="lv-clk-t">${fmtClock(sec)}</span></button><button type="button" class="btn sm ghost lv-clk-r" data-act="lvTimerReset" data-id="${esc(id)}" title="Reset turn timer to 4:00" aria-label="Reset turn timer">↺</button></span>`;
 }
+let wakeSentinel=null,wakeWant=false,wakeBusy=false;
+function syncWakeLock(want){
+  wakeWant=!!want;
+  if(!wakeWant){if(wakeSentinel){const s=wakeSentinel;wakeSentinel=null;s.release().catch(()=>{})}return}
+  if(wakeSentinel||wakeBusy||document.visibilityState!=='visible'||!navigator.wakeLock?.request)return;
+  wakeBusy=true;
+  navigator.wakeLock.request('screen').then(s=>{
+    wakeBusy=false;
+    if(!wakeWant||document.visibilityState!=='visible'){s.release().catch(()=>{});return}
+    wakeSentinel=s;
+    s.addEventListener('release',()=>{if(wakeSentinel===s)wakeSentinel=null});
+  }).catch(()=>{wakeBusy=false});
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wakeWant)syncWakeLock(true)});
+window.addEventListener('pagehide',()=>{if(wakeSentinel){const s=wakeSentinel;wakeSentinel=null;s.release().catch(()=>{})}});
 function liveRosterFold(m,s,list,{open=false,attr='data-lvfold',idPre='lvfold',title='Roster',withCrest=false}={}){
   const deadSet=new Set(),outSet=new Set(),sentSet=new Set(),stMap=new Map();
   const addSt=(pid,k)=>{if(!pid)return;const x=stMap.get(pid)||{td:0,cas:0,cp:0,int:0};x[k]++;stMap.set(pid,x)};
