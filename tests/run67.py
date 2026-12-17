@@ -44,6 +44,13 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 1280, 'height': 920})
     ctx.route(re.compile(r'^https?://'), lambda r: r.abort())
     ctx.add_init_script(path=REPO + '/tests/mock.js')
+    ctx.add_init_script("""window.locks = [];
+      Object.defineProperty(navigator, 'wakeLock', {value: {request: () => new Promise(resolve => {
+        const lock = new EventTarget();
+        lock.release = async () => { lock.released = true; lock.dispatchEvent(new Event('release')); };
+        lock.grant = () => resolve(lock);
+        window.locks.push(lock);
+      })}});""")
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
@@ -80,6 +87,26 @@ with sync_playwright() as p:
             put(page, f'{col}/{did}', doc)
     go(page, 'live-m1')
     page.wait_for_selector('.lvtools [data-act=lvUndo]', timeout=4000)
+
+    # A pending wake request can resolve while a page is in the back-forward cache.
+    page.wait_for_function('window.locks.length === 1', timeout=3000)
+    page.evaluate("window.dispatchEvent(new Event('pagehide')); locks[0].grant()")
+    assert page.evaluate('!!locks[0].released'), 'Late wake lock retained on hidden page'
+    page.evaluate("window.dispatchEvent(new Event('pageshow')); locks[1].grant()")
+    assert page.evaluate('locks.length === 2 && !locks[1].released')
+
+    # Older matches can have staged resource use without a start-of-turn snapshot.
+    legacy = {**seed['matches']['m1'], 'live': dict(seed['matches']['m1']['live'])}
+    legacy['live'].pop('turnSnap')
+    legacy['live'].update(turnH=2, turnA=1, rrH=2, rrUsedH=1, apoH=True,
+                          turnBuf=[{'t': 'rr', 'kind': 'use', 'team': 'h'}, {'t': 'apo', 'team': 'h'}])
+    put(page, 'matches/legacy', legacy)
+    go(page, 'live-legacy')
+    page.click('[data-act=turnBack]')
+    page.wait_for_timeout(300)
+    restored = store(page, 'matches')['legacy']['live']
+    assert restored['rrH'] == 3 and restored['rrUsedH'] == 0 and not restored['apoH'], restored
+    go(page, 'live-m1')
 
     # Initially Undo button is disabled (nothing to undo yet)
     assert page.locator('.lvtools [data-act=lvUndo]').is_disabled()
@@ -188,5 +215,6 @@ with sync_playwright() as p:
     assert len(evs(page)) == before_zero, f'Net-zero RR turn should commit 0 events, got {evs(page)[before_zero:]}'
 
     assert not errors, errors
-    print('run66 OK: turn-staged logging, net reroll/apo summarization, turn rollback cleanup, and desktop+mobile Undo all verified!')
+    print('ERRORS', errors)
+    print('run67 OK: wake lock lifecycle, staged events, resource rollback and desktop/mobile Undo verified!')
     b.close()

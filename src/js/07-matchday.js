@@ -686,21 +686,23 @@ function lvClkHtml(id){
   const cls=`btn sm lv-clk${c.run?' run':''}${sec>0&&sec<=60?' warn':''}${sec===0?' over':''}`;
   return `<span class="lv-clk-w" title="Optional 4-minute turn timer (click to start or pause)"><button type="button" class="${cls}" data-lvclk="${esc(id)}" data-act="lvTimer" data-id="${esc(id)}" aria-pressed="${c.run?'true':'false'}">${ICO.clock}<span class="lv-clk-t">${fmtClock(sec)}</span></button><button type="button" class="btn sm ghost lv-clk-r" data-act="lvTimerReset" data-id="${esc(id)}" title="Reset turn timer to 4:00" aria-label="Reset turn timer">↺</button></span>`;
 }
-let wakeSentinel=null,wakeWant=false,wakeBusy=false;
+let wakeSentinel=null,wakeWant=false,wakeBusy=false,wakePageHidden=false;
+const wakeAllowed=()=>wakeWant&&!wakePageHidden&&document.visibilityState==='visible';
 function syncWakeLock(want){
   wakeWant=!!want;
-  if(!wakeWant){if(wakeSentinel){const s=wakeSentinel;wakeSentinel=null;s.release().catch(()=>{})}return}
-  if(wakeSentinel||wakeBusy||document.visibilityState!=='visible'||!navigator.wakeLock?.request)return;
+  if(!wakeAllowed()){if(wakeSentinel){const s=wakeSentinel;wakeSentinel=null;s.release().catch(()=>{})}return}
+  if(wakeSentinel||wakeBusy||!navigator.wakeLock?.request)return;
   wakeBusy=true;
   navigator.wakeLock.request('screen').then(s=>{
     wakeBusy=false;
-    if(!wakeWant||document.visibilityState!=='visible'){s.release().catch(()=>{});return}
+    if(!wakeAllowed()){s.release().catch(()=>{});return}
     wakeSentinel=s;
     s.addEventListener('release',()=>{if(wakeSentinel===s)wakeSentinel=null});
   }).catch(()=>{wakeBusy=false});
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wakeWant)syncWakeLock(true)});
-window.addEventListener('pagehide',()=>{if(wakeSentinel){const s=wakeSentinel;wakeSentinel=null;s.release().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>syncWakeLock(wakeWant));
+window.addEventListener('pagehide',()=>{wakePageHidden=true;syncWakeLock(wakeWant)});
+window.addEventListener('pageshow',()=>{wakePageHidden=false;syncWakeLock(wakeWant)});
 function liveRosterFold(m,s,list,{open=false,attr='data-lvfold',idPre='lvfold',title='Roster',withCrest=false}={}){
   const deadSet=new Set(),outSet=new Set(),sentSet=new Set(),stMap=new Map();
   const addSt=(pid,k)=>{if(!pid)return;const x=stMap.get(pid)||{td:0,cas:0,cp:0,int:0};x[k]++;stMap.set(pid,x)};
@@ -1876,14 +1878,21 @@ const MD_ACT={
     if(liveUi[id])liveUi[id].toPrompt=null;
     lvClkReset(id);
     const curHalf=int0(L.half)||1,tKey=`${curHalf}:${s}:${t}`,bufN=turnBufOf(m).length;
-    const snap=L.turnSnap&&int0(L.turnSnap.half)===curHalf?L.turnSnap:null;
+    const snap=ensureTurnSnap(m);
     const keepT=adminUI()?['lore','kick','turn']:['lore','kick','turn','dice','wx'];
     try{
       const rm=evList().filter(e=>!keepT.includes(e.t)&&(e.turnKey===tKey||(!e.turnKey&&int0(e.half)===curHalf&&int0(e.turn)===t&&e.team===s)));
       for(const ev of rm)await del('matches/'+id+'/events',ev.id);
       const rmIds=new Set(rm.map(e=>e.id)),remList=evList().filter(e=>!rmIds.has(e.id));
       const tot=evTotals(remList),prevActive=to?o:s,nextTurn=Math.max(0,t-1);
-      const resReset=snap?{rrH:int0(snap.rrH),rrUsedH:int0(snap.rrUsedH),apoH:!!snap.apoH,...(snap.apoNH!=null?{apoNH:int0(snap.apoNH)}:{}),bribeH:int0(snap.bribeH),rrA:int0(snap.rrA),rrUsedA:int0(snap.rrUsedA),apoA:!!snap.apoA,...(snap.apoNA!=null?{apoNA:int0(snap.apoNA)}:{}),bribeA:int0(snap.bribeA)}:{};
+      const resReset={};
+      for(const side of ['H','A']){
+        resReset['rr'+side]=int0(snap['rr'+side]);
+        resReset['rrUsed'+side]=int0(snap['rrUsed'+side]);
+        resReset['apo'+side]=!!snap['apo'+side];
+        if(snap['apoN'+side]!=null)resReset['apoN'+side]=int0(snap['apoN'+side]);
+        resReset['bribe'+side]=int0(snap['bribe'+side]);
+      }
       for(const ev of rm){
         if(!['rr','bribe','apo'].includes(ev.t))continue;
         const es=ev.team==='a'?'A':'H',cnt=Math.max(1,int0(ev.count)||1);

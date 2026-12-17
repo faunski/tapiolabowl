@@ -89,6 +89,8 @@ seed = {
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME)
     ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    # Keep console errors actionable when the test machine cannot reach Google Fonts.
+    ctx.route('https://fonts.googleapis.com/**', lambda route: route.fulfill(content_type='text/css', body=''))
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: errors.append('console: ' + m.text) if m.type == 'error' else None)
@@ -107,7 +109,7 @@ with sync_playwright() as p:
     # Check initial TV before selecting captain
     tv_before = page.locator('.hero.ticker .tv-btn .v').inner_text()
     cap_sel.select_option('p1')
-    page.wait_for_timeout(300)
+    page.locator('tr[data-pid="p1"] .cap-pill').wait_for(state='attached', timeout=4000)
     tv_after = page.locator('.hero.ticker .tv-btn .v').inner_text()
     assert tv_before == tv_after, f'Team Captain free Pro must not change TV ({tv_before} vs {tv_after})'
     assert page.locator('tr[data-pid="p1"] .cap-pill').count() == 1, 'Captain badge missing in roster table'
