@@ -116,7 +116,7 @@ with sync_playwright() as p:
     assert '1–0' in page.inner_text('#app .fbt'), page.inner_text('#app .fbt')
     # ---------- Matches & Results: the live match opens the live page; the back arrow leaves the match flow
     page.click('#app .fbk'); page.wait_for_timeout(250)
-    assert '#match-m1' in page.url and vis(page, 'header.top') and page.evaluate('document.documentElement.dataset.flow') is None
+    assert '#match-m1' in page.url and vis(page, '#bnav') and page.evaluate('document.documentElement.dataset.flow') is None
     go(page, 'fixtures'); assert page.get_attribute('#app a.fxm', 'href') == '#live-m1'
     page.click('#app a.fxm'); page.wait_for_timeout(300); assert '#live-m1' in page.url
     # ---------- phone: post-game
@@ -125,12 +125,12 @@ with sync_playwright() as p:
     assert '#post-m1' in page.url; flow_ok(page, 'post')
     act = page.locator('#app .flowact').bounding_box(); assert abs(act['y'] + act['height'] - 844) < 2, act
     page.screenshot(path=OUT + '/flow-post-390.png')
-    for k in ['ffH', 'ffA', 'fanH', 'fanA', 'emH', 'emA', 'emSubH', 'emSubA']:
+    for k in ['ffH', 'ffA', 'fanH', 'fanA', 'fanDH', 'fanDA', 'emH', 'emA', 'emSubH', 'emSubA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
     for s in ['h', 'a']:
         if page.locator(f'[data-act=mvpRoll][data-k={s}]').count(): page.click(f'[data-act=mvpRoll][data-k={s}]'); page.wait_for_timeout(250)
     page.click('#app .flowact [data-act=postSave]'); page.wait_for_timeout(700)
-    assert '#match-m1' in page.url and vis(page, 'header.top'), (page.url, page.inner_text('#toast'))
+    assert '#match-m1' in page.url and vis(page, '#bnav'), (page.url, page.inner_text('#toast'))
     go(page, 'fixtures'); assert page.get_attribute('#app a.fxm', 'href') == '#match-m1'   # played: back to the match page
     # ---------- desktop again: nothing of the phone layout shows
     page.set_viewport_size({'width': 1280, 'height': 900}); go(page, 'post-m1')

@@ -1,4 +1,5 @@
 // Checks worker/index.js (the calendar feeds) against a fake Firestore REST API. Run: node tests/worker-test.mjs
+import { calendarSlot } from '../src/ics.js';
 import worker, { calendar } from '../worker/index.js';
 const errors = [];
 const ok = (c, msg) => { if (!c) errors.push(msg) };
@@ -15,6 +16,16 @@ const docs = {
   ],
 };
 const calls = [];
+const slot = (date, time) => calendarSlot({date, time});
+ok(slot('2026-02-29') === null && slot('2026-13-01') === null, 'invalid dates skipped');
+ok(slot('2028-02-29').end === '20280301', 'leap day is all day');
+ok(slot('2026-12-22', '18:30').start === '20261222T163000Z', 'winter kickoff');
+ok(slot('2026-07-12', '18:30').start === '20260712T153000Z', 'summer kickoff');
+ok(slot('2026-03-29', '03:30').timed === false, 'skipped Finnish hour has no invented kickoff');
+ok(slot('2026-10-25', '03:30').start === '20261025T003000Z', 'first occurrence in autumn');
+ok(slot('2027-01-01', '01:15').start === '20261231T231500Z', 'kickoff crosses UTC year boundary');
+ok(slot('2026-12-31', '23:45').end === '20261231T234500Z', 'two-hour game crosses local midnight');
+ok(!slot('2026-12-31', '25:65').timed, 'invalid historical time falls back to all-day');
 globalThis.fetch = async u => {
   u = String(u); calls.push(u);
   const base = 'https://firestore.googleapis.com/v1/projects/tapiola-blood-bowl/databases/(default)/documents/';
@@ -46,6 +57,12 @@ ok(one.status === 200 && (unfold(one.body).match(/BEGIN:VEVENT/g) || []).length 
 ok(unfold(one.body).includes('X-WR-CALNAME:Gobbos\\, the\\; Great · Tapiola Blood Bowl'), 'team calendar name');
 ok((await calendar(new URL('https://tapiolabowl.org/calendar/nope.ics'))).status === 404, 'unknown team: 404');
 ok((await calendar(new URL('https://tapiolabowl.org/calendar/../x.ics'))) === null, 'odd addresses: not a calendar');
+docs.matches.push(['timed', {home:S('t1'), away:S('t2'), date:S('2026-07-12'), time:S('18:30'), venue:S('Espoo, Table 2\rHall')}]);
+const timed = unfold((await calendar(new URL('https://tapiolabowl.org/calendar/t1.ics'))).body);
+ok(timed.includes('DTSTART:20260712T153000Z\r\nDTEND:20260712T173000Z'), 'subscription carries actual kickoff and duration');
+ok(timed.includes('LOCATION:Espoo\\, Table 2\\nHall'), 'venue escaped, including standalone CR');
+ok(calls.some(url=>url.includes('/matches?') && new URL(url).searchParams.getAll('mask.fieldPaths').includes('time')), 'Worker fetches kickoff');
+docs.matches.pop();
 // the fetch handler: calendars from the worker, everything else from the static files
 const store = new Map();
 globalThis.caches = { default: { match: async k => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r) } } };
@@ -54,9 +71,38 @@ const r1 = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.i
 ok(r1.status === 200 && r1.headers.get('content-type').startsWith('text/calendar') && /Vikings\.ics/.test(r1.headers.get('content-disposition')), 'served as a calendar file');
 const n = calls.length, r2 = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics?x=1'), env, ctx);
 ok(r2.status === 200 && calls.length === n, 'second request comes from the cache');
+const rHead = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics', { method: 'HEAD' }), env, ctx);
+ok(rHead.status === 200 && await rHead.text() === '', 'HEAD returns 200 with empty body');
+const rPost = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t1.ics', { method: 'POST' }), env, ctx);
+ok(rPost.status === 405 && rPost.headers.get('allow') === 'GET, HEAD', 'POST returns 405 with Allow header');
+docs.teams.push(['t4', { name: S('Örkki Äijät') }]);
+const rUtf = await worker.fetch(new Request('https://tapiolabowl.org/calendar/t4.ics'), env, ctx);
+ok(rUtf.status === 200 && /filename="[^"]+\.ics"; filename\*=UTF-8''/.test(rUtf.headers.get('content-disposition') || ''), 'UTF-8 team name emits RFC 5987 Content-Disposition');
+docs.matches.push(['m7', { home: S('t1'), away: S('t4'), date: S('2026-12-18'), time: S('23:30'), venue: S('OMG Espoo'), status: S('scheduled'), round: I(3), kind: S('league') }]);
+const lgTimed = await calendar(new URL('https://tapiolabowl.org/calendar/league.ics'));
+const tt = unfold(lgTimed.body);
+ok(lgTimed.body.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75), 'timed calendar lines folded at 75 bytes');
+ok(tt.includes('DTSTART:20261218T213000Z') && tt.includes('DTEND:20261218T233000Z'), '2-hour timed event converts Helsinki winter kickoff to UTC');
+ok(tt.includes('LOCATION:OMG Espoo') && tt.includes('TRANSP:OPAQUE'), 'timed event includes LOCATION and TRANSP:OPAQUE');
+docs.matches.pop();
 ok(await (await worker.fetch(new Request('https://tapiolabowl.org/index.html'), env, ctx)).text() === 'asset /index.html', 'other addresses go to the site files');
 ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/x/y'), env, ctx)).status === 404, 'not a calendar: 404');
+const head = path => worker.fetch(new Request('https://tapiolabowl.org/calendar/' + path, { method: 'HEAD' }), env, ctx);
+const missing = await head('x/y');
+ok(missing.status === 404 && missing.body === null, 'HEAD on missing path is empty');
+// Partial outage: league/main returning 503 must NOT cache a degraded calendar (502 instead), whereas 404 falls back to default name
+const origFetch = globalThis.fetch;
+globalThis.fetch = async u => String(u).includes('league/main') ? new Response('busy', { status: 503 }) : origFetch(u);
+store.clear();
+ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 502 && store.size === 0, 'league/main 503 returns 502 and is not cached');
+globalThis.fetch = async u => String(u).includes('league/main') ? new Response('{}', { status: 404 }) : origFetch(u);
+ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 200, 'league/main 404 falls back to default name');
+globalThis.fetch = async () => Response.json({documents: [], nextPageToken: 'more'});
+store.clear();
+const incomplete = await head('league.ics');
+ok(incomplete.status === 502 && incomplete.body === null && !store.size, 'never cache a partial feed');
 globalThis.fetch = async () => new Response('down', { status: 503 });
 store.clear();
 ok((await worker.fetch(new Request('https://tapiolabowl.org/calendar/league.ics'), env, ctx)).status === 502, 'Firestore down: a clear error');
 console.log('ERRORS', JSON.stringify(errors));
+if (errors.length) process.exitCode = 1;

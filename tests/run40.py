@@ -145,7 +145,8 @@ with sync_playwright() as p:
     assert num(blues, 'brbox') == '2' and reds.locator('.brbox').count() == 0 and reds.locator('[data-act=bribeUse]').count() == 0   # bribe counter only with bribes
     reds.locator('[data-act=rrUse]').click(); page.wait_for_timeout(150)
     L = M1(page)['live']; assert L['rrA'] == 2 and L['rrUsedA'] == 1 and num(reds, 'rrbox') == '2' and 'used' in reds.locator('.rrbox').inner_text()
-    assert any(e.get('t') == 'rr' and e.get('kind') == 'use' and e['team'] == 'a' for e in evs(page))
+    def away_reroll(e): return e.get('t') == 'rr' and e.get('kind') == 'use' and e['team'] == 'a'
+    assert any(map(away_reroll, L['turnBuf'])) and not any(map(away_reroll, evs(page))), L
     # a bonus re-roll needs a reason and a confirmation, raises only the current number, never the per-half maximum
     reds.locator('[data-act=rrAdd]').click(); page.wait_for_timeout(200)
     page.click('#dsub'); page.wait_for_timeout(200); assert dlg(page) and M1(page)['live']['rrA'] == 2
@@ -160,6 +161,7 @@ with sync_playwright() as p:
     # sent off (and a foul with the box ticked) is an instant turnover in that team's own turn
     lv.nth(0).locator('[data-act=ev][data-k=sent]').click(); page.wait_for_timeout(120); submit(page)
     L = M1(page)['live']; assert L['active'] == 'a' and L['turnA'] == 1 and any(e.get('t') == 'sent' and e.get('to') for e in evs(page)), L
+    assert any(map(away_reroll, evs(page))) and not L.get('turnBuf')
     lv.nth(1).locator('[data-act=ev][data-k=foul]').click(); page.wait_for_timeout(120); fill(page, {'sent': True}); submit(page)
     L = M1(page)['live']; assert L['active'] == 'h' and L['turnH'] == 2 and any(e.get('t') == 'foul' and e.get('sent') and e.get('to') for e in evs(page)), L
     lv.nth(1).locator('[data-act=ev][data-k=foul]').click(); page.wait_for_timeout(120); submit(page)   # a plain foul changes nothing

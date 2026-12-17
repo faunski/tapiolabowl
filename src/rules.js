@@ -339,96 +339,12 @@ const DIAGRAMS = {
   },
 };
 
-/* ---------- Verified Blood Bowl Third Season (BB2025) Skills & Traits ---------- */
-const SKILL_META = {
-  // General
-  'Block': ['Active', 'On a Both Down Block result, this player may choose not to be Knocked Down.'],
-  'Dauntless': ['Active', 'When blocking a stronger opponent, roll D6 + ST; if greater than target\'s ST, match their ST (before assists/modifiers).'],
-  'Fend': ['Active', 'Opponents cannot Follow-up after pushing this player back (does not stop Frenzy\'s second block if still adjacent).'],
-  'Frenzy*': ['Active', 'Must always Follow-up on a push; if target stays Standing, must immediately make a second Block (using 1 MA if blitzing).'],
-  'Kick': ['Active', 'When kicking off (not on LoS or in Wide Zones), halve the Deviation D6 distance (rounding down).'],
-  'Pro': ['Active', 'Once per activation, roll 3+ to re-roll a single die (cannot be used on Armour, Injury, Casualty or non-player rolls).'],
-  'Steady Footing': ['Active', 'When Knocked Down or Falling Over during their own activation, roll D6: on a 6, remain Standing instead (no Armour roll, no Turnover).'],
-  'Strip Ball': ['Active', 'When pushing back a ball carrier (even without knocking them down), the ball pops loose and Bounces (negated by Sure Hands / Stand Firm).'],
-  'Sure Hands': ['Active', 'May re-roll a failed pick-up roll; immune to Strip Ball.'],
-  'Tackle': ['Active', 'Opponents cannot use Dodge when leaving this player\'s Tackle Zone or against a Stumble result when blocked by this player.'],
-  'Taunt': ['Active', 'When Pushed Back by an opponent\'s Block, the opposing Blocker must Follow-up if able.'],
-  'Wrestle': ['Active', 'On a Both Down result, may choose to Place both players Prone (no Armour rolls, no Turnover unless active player held the ball).'],
-  // Agility
-  'Catch': ['Active', 'May re-roll a failed Catch roll (including Hand-offs, Passes, Kick-offs, and Bounces).'],
-  'Defensive': ['Active', 'During the opponent\'s turn, opponents Marked by this player cannot use the Guard or Put the Boot In skills.'],
-  'Diving Catch': ['Active', '+1 to Catch an accurate Pass in the target square; may also attempt to Catch a Pass, Kick-off or Throw-in landing in their Tackle Zone (not a Bounce).'],
-  'Diving Tackle': ['Active', 'After an opponent rolls (and re-rolls) a Dodge, Jump or Leap out of this Tackle Zone, apply −2 to their roll and Place this player Prone in the vacated square.'],
-  'Dodge': ['Active', 'Re-roll one failed Dodge per turn; turns a Stumble Block result against this player into a Push Back (unless opponent has Tackle).'],
-  'Hit and Run': ['Active', 'After performing a Block or Stab action (if still Standing and not marked into a turnover), may immediately move 1 free square into an unmarked square.'],
-  'Jump Up': ['Active', 'May stand up for free (0 MA). May also declare a Block while Prone on an AG test with +1.'],
-  'Leap': ['Active', 'May Jump over any adjacent square (even Standing players or empty squares) for 2 MA, reducing negative TZ modifiers by 1 (to minimum −1 if marked).'],
-  'Safe Pair of Hands': ['Active', 'If Knocked Down or Falling Over while holding the ball, place the ball in an adjacent unoccupied square instead of bouncing (cannot be used against Strip Ball).'],
-  'Sidestep': ['Active', 'When Pushed Back, this player\'s coach chooses any adjacent unoccupied square instead of the Blocker.'],
-  'Sprint': ['Active', 'May attempt to Rush up to 3 times per activation instead of 2.'],
-  'Sure Feet': ['Active', 'May re-roll one failed Rush roll per team turn.'],
-  // Strength
-  'Arm Bar': ['Active', 'If an opponent Falls Over trying to Dodge, Jump or Leap away from this Tackle Zone, apply +1 to the Armour or Injury roll (earns CAS SPP).'],
-  'Brawler': ['Active', 'Once per activation when declaring a Block Action (not a Blitz), may re-roll a single Both Down result.'],
-  'Break Tackle': ['Active', 'Once per activation, add +1 to a Dodge roll (+2 if ST 5+), declared after rolling and before Diving Tackle.'],
-  'Bullseye': ['Active', 'On a Throw Team-mate Action, may re-roll up to 1 Scatter; on a Superb Throw the thrown player Scatters (2) instead of (3). Requires Throw Team-mate or Kick Team-mate.'],
-  'Grab': ['Active', 'When declaring a Block Action (not a Blitz), choose any adjacent unoccupied square for the Push Back. Cancels Sidestep on the target whenever performing a Block (including on a Blitz).'],
-  'Guard': ['Active', 'May provide Offensive and Defensive Assists on Blocks even while Marked by other opponents.'],
-  'Juggernaut': ['Active', 'On a Blitz, may treat Both Down as Push Back; target cannot use Fend, Stand Firm or Wrestle.'],
-  'Mighty Blow': ['Active', 'Apply +1 to either the Armour Roll or the Injury Roll when knocking an opponent down in a Block (choose after rolling).'],
-  'Multiple Block': ['Active', 'When declaring a Block Action (not a Blitz), simultaneously Block two adjacent opponents; each target gains +2 ST and no Follow-up is allowed.'],
-  'Stand Firm': ['Active', 'May choose not to be Pushed Back (also blocks Chain Pushes, Eye Gouge, and Strip Ball).'],
-  'Strong Arm': ['Active', 'Apply +1 to Passing Ability tests when performing a Throw Team-mate Action. Requires Throw Team-mate or Kick Team-mate.'],
-  'Thick Skull': ['Passive', 'On an Injury Roll of 8, treated as Stunned instead of Knocked-out (Stunty: 9 becomes KO\'d instead of Badly Hurt).'],
-  // Passing
-  'Accurate': ['Active', 'Apply +1 to the Passing Ability test on a Quick Pass or Short Pass.'],
-  'Cannoneer': ['Active', 'Apply +1 to the Passing Ability test on a Long Pass or Long Bomb.'],
-  'Cloud Burster': ['Active', 'On a Long Pass or Long Bomb, force an opponent who succeeds at an Interception to re-roll it.'],
-  'Dump-off': ['Active', 'When carrying the ball and an opponent performs a Block (or targeted Special Action) against this player, immediately make a Quick Pass before the Block resolves.'],
-  'Give and Go': ['Active', 'After completing a Quick Pass or Hand-off (with no Turnover), may continue moving with remaining MA.'],
-  'Hail Mary Pass': ['Active', 'Throw to any square on the pitch regardless of range; rolled as a Long Bomb and always Inaccurate (never Accurate), cannot be intercepted.'],
-  'Leader': ['Passive', 'Grants one extra Leader Team Re-roll per half while at least one player with Leader is on the pitch (max 1 per team).'],
-  'Nerves of Steel': ['Active', 'Ignore all opposing Tackle Zone modifiers when Passing, Catching, or Intercepting.'],
-  'On the Ball': ['Active', 'When opponent declares a Pass, move up to 3 squares before range is measured; also move up to 3 squares after a Kick-off deviates (before landing).'],
-  'Pass': ['Active', 'May re-roll a failed Passing Ability test on a Pass Action.'],
-  'Punt': ['Active', 'Special Action (once per turn): kick the ball downfield (D8/direction + D6 distance) without causing a Turnover if it lands loose.'],
-  'Safe Pass': ['Active', 'On a natural 1 when making a Pass Action, do not Fumble—keep the ball and end activation with no Turnover.'],
-  // Mutation
-  'Big Hand': ['Active', 'Ignore opposing Tackle Zones and Pouring Rain when picking up the ball.'],
-  'Claws': ['Passive', 'On a Block Armour Roll against a Knocked Down opponent, an unmodified 8+ breaks armour regardless of AV (does not stack with Mighty Blow on the Armour roll).'],
-  'Disturbing Presence*': ['Passive', 'Opponents within 3 squares suffer −1 to Pass, Throw Team-mate, Throw Bomb, Catch, and Interception rolls (stacks).'],
-  'Extra Arms': ['Active', 'Apply +1 to Pick-up, Catch, and Interception rolls.'],
-  'Foul Appearance*': ['Passive', 'Before an opponent performs a Block or targeted Special Action against this player, they roll D6: on a 1, the action is wasted.'],
-  'Horns': ['Active', 'Gain +1 ST when performing a Block as part of a Blitz Action.'],
-  'Iron Hard Skin': ['Passive', 'Opponents cannot apply negative modifiers to this player\'s Armour Value (cancels Claws; Armour cannot be modified by Skills/Traits).'],
-  'Monstrous Mouth': ['Active', 'May re-roll a failed Catch roll; immune to Strip Ball.'],
-  'Prehensile Tail': ['Active', 'Opponents leaving this player\'s Tackle Zone suffer −1 to their Dodge, Jump, or Leap roll (max one Prehensile Tail per move).'],
-  'Tentacles': ['Active', 'When an opponent tries to Dodge, Jump, or Leap out of this Tackle Zone, roll D6 + ST vs D6 + opponent ST: if equal or higher, their move stops in place.'],
-  'Two Heads': ['Active', 'Apply +1 to all Dodge rolls.'],
-  'Very Long Legs': ['Active', 'Apply +2 to Interception rolls, ignore Cloud Burster, and reduce negative Jump/Leap modifiers by 1.'],
-  // Devious (New category in Third Season!)
-  'Dirty Player': ['Active', 'Apply +1 to either the Armour Roll or Injury Roll on a Foul Action (choose after rolling).'],
-  'Eye Gouge': ['Active', 'When pushing back an opponent in a Block, that target cannot provide Offensive or Defensive Assists until next activated (prevented by Stand Firm).'],
-  'Fumblerooski': ['Active', 'During a Move Action while carrying the ball, may drop the ball in a square just vacated without causing a Turnover.'],
-  'Lethal Flight': ['Active', 'If thrown via Throw Team-mate and landing/bouncing onto an opponent knocks them down, apply +1 to Armour or Injury (earns CAS SPP).'],
-  'Lone Fouler': ['Active', 'When fouling with no Offensive Assists, may re-roll the Armour Roll (a re-rolled double does not cause a Send-off).'],
-  'Pile Driver': ['Active', 'After knocking an opponent down in a Block, may Place this player Prone to perform a free Foul (does not count toward 1 Foul/turn limit).'],
-  'Put the Boot In': ['Active', 'This player may provide an Offensive Assist on a Foul Action even while Marked by opposing players.'],
-  'Quick Foul': ['Active', 'Activation does not end after performing a Foul Action; may continue moving with remaining MA.'],
-  'Saboteur': ['Active', 'Secret Weapon only: when Knocked Down by an opponent\'s Block, roll 4+ before Armour to also Knock Down the Blocker (this player is automatically KO\'d).'],
-  'Shadowing': ['Active', 'When an opponent successfully Dodges out of this Tackle Zone, roll 4+ to immediately step into the square they vacated (up to MA times/turn).'],
-  'Sneaky Git': ['Active', 'Not Sent-off for rolling a double on a Foul Armour Roll (still Sent-off if the Injury Roll is a double).'],
-  'Violent Innovator': ['Active', 'Earns Casualty SPP (2 SPP) when causing a Casualty with a Special Action (e.g. Stab, Chainsaw, Projectile Vomit).'],
-};
-
-
-/* The site's skill glossary (SKILL_INFO in src/skills.js, checked against the BB2025 skill texts) is the one
-   source for skill summaries; SKILL_META is only the fallback. Skill names link to their glossary entry (#skill-<key>). */
+/* The site's skill glossary (SKILL_INFO in src/skills.js, checked against the BB2025 skill texts) is the single
+   source for skill summaries. Skill names link to their glossary entry (#skill-<key>). */
 const glossOf = sk => (typeof skInfo === 'function' ? skInfo(String(sk).replace(/\*$/, '')) : null);
 function skillMeta(sk) {
-  const g = glossOf(sk), m = SKILL_META[sk] || SKILL_META[sk + '*'];
-  if (g) return [g.a === 'P' ? 'Passive' : 'Active', g.d.replace(/\[([^\]]+)\]/g, '$1')];
-  return m || ['Active', ''];
+  const g = glossOf(sk);
+  return g ? [g.a === 'P' ? 'Passive' : 'Active', g.d.replace(/\[([^\]]+)\]/g, '$1')] : ['Active', ''];
 }
 const skLink = (sk, html) => { const g = glossOf(sk); return g ? `<a class="rlink" href="#skill-${g.k}">${html}</a>` : html; };
 
@@ -542,12 +458,12 @@ const CHAPTERS = [
       { h: 'The Turnover Checklist (All Triggers)', note: 'A Turnover immediately ends your Team Turn—even if you still have unactivated players! Always do safe moves first and risky rolls last.', ul: [
         'An active player Falls Over during their own activation (failed Dodge, Rush, Jump, or Landing).',
         'An active-team player is Knocked Down during their own team\'s turn (e.g. Skull or Both Down on a Block, or Crowd Rock from [[touchdowns-stalling|Stalling]]).',
-        'An active-team ball carrier is Placed Prone (e.g. Wrestle) or pushed off the pitch.',
+        'An active-team ball carrier is Placed Prone (e.g. Wrestle), or ANY active-team player is pushed off the pitch into the Crowd.',
         'Failing to pick up the ball (including failing a [[ball-handling|Secure the Ball]] roll).',
         'Fumbling a [[passing|Pass Action]].',
         'Failing to catch a Pass or Hand-off so that the ball comes to rest on the ground (no Turnover if it bounces straight into another active teammate who catches it!).',
         'An opposing player ends up with the ball after a Pass, Hand-off, or successful Interception.',
-        'A thrown teammate carrying the ball fails to land safely, lands in the crowd, or is eaten.',
+        'A thrown teammate carrying the ball fails to land safely or is eaten, OR ANY thrown teammate (with or without the ball) lands in the Crowd.',
         'An active player is Sent-off for committing a [[fouling|Foul]].',
         'A Touchdown is scored (ends the Drive immediately).'
       ]}
@@ -564,7 +480,7 @@ const CHAPTERS = [
     blocks: [
       { h: 'Kick-Off Sequence & Touchbacks', ul: [
         'Nominate a Kicking Player (not adjacent to the Line of Scrimmage unless no other option, and not in a Wide Zone).',
-        'Place the ball on any target square in the receiving team\'s half. It immediately Deviates (1× D8 direction, 1× D6 squares; halve D6 rounded down if the kicker has Kick).',
+        'Place the ball on any target square in the receiving team\'s half. It immediately Deviates (1× D8 direction, 1× D6 squares; roll D3 instead of D6 if the kicker has Kick).',
         'While the ball is still high in the air, roll 2D6 on the Kick-Off Event Table and resolve it completely.',
         'Then the ball lands: if a player occupies the landing square, they make an unmodified Agility test (minus Marking penalties—NO −1 for a kick-off in Third Season!) to Catch it. If empty or dropped, the ball Bounces 1 square (D8).',
         'Touchback: If the ball ever leaves the pitch or crosses into the kicking team\'s half (from Deviation, Bounce, or Changing Weather), the receiving coach simply hands the ball to any Standing player on their team!'
@@ -649,8 +565,8 @@ const CHAPTERS = [
       { h: 'Catching & Throw-Ins', table: {
         head: ['Catch Situation', 'Roll & Modifiers (Third Season)'],
         rows: [
-          ['Accurate Pass / Hand-off / Kick-off / Inaccurate Pass', 'AG test, −1 per Marking opponent, −1 in Pouring Rain. (No extra −1 for Kick-off or Inaccurate Pass in Third Season!)'],
-          ['Bouncing Ball / Throw-in from Crowd', 'AG test, −1 for Bounce, −1 per Marking opponent, −1 in Pouring Rain.'],
+          ['Accurate Pass / Hand-off / Kick-off / Throw-in / Inaccurate Pass', 'AG test, −1 per Marking opponent, −1 in Pouring Rain. (No extra −1 for Kick-off, Crowd Throw-in, or Inaccurate Pass in Third Season!)'],
+          ['Bouncing Ball', 'AG test, −1 for Bounce, −1 per Marking opponent, −1 in Pouring Rain.'],
           ['Ball Leaves the Pitch (Throw-In)', 'Place Throw-In template on the last square the ball occupied facing inward. Roll D6 for direction (1–2 left diagonal, 3–4 straight in, 5–6 right diagonal; from a corner, 1–2 along sideline, 3–4 diagonal, 5–6 along endline) and 2D6 for distance.'],
         ]
       }}
@@ -702,9 +618,9 @@ const CHAPTERS = [
         head: ['2D6', 'Standard Injury Table', 'Stunty Injury Table'],
         rows: [
           ['2–6', 'Stunned (remains on pitch face-down / token)', 'Stunned'],
-          ['7', 'Stunned', 'Knocked-out (to KO box)'],
+          ['7', 'Stunned', 'Knocked-out (Thick Skull treats 7 as Stunned)'],
           ['8', 'Knocked-out (Thick Skull treats 8 as Stunned)', 'Knocked-out'],
-          ['9', 'Knocked-out', 'Badly Hurt (automatic Casualty, no D16 roll; Thick Skull treats as KO)'],
+          ['9', 'Knocked-out', 'Badly Hurt (automatic Casualty, no D16 roll)'],
           ['10–12', 'Casualty — roll D16 on Casualty Table', 'Casualty — roll D16 on Casualty Table'],
         ]
       }},
@@ -714,14 +630,14 @@ const CHAPTERS = [
           ['1–8', 'Badly Hurt', 'Misses the rest of this match; no long-term effect.'],
           ['9–10', 'Seriously Hurt', 'Miss Next Game (MNG).'],
           ['11–12', 'Serious Injury', 'Niggling Injury (+1 to future Casualty rolls against this player) + MNG.'],
-          ['13–14', 'Lasting Injury', 'MNG + roll D6: 1–2 Head (−1 AV), 3 Knee (−1 MA), 4 Arm (−1 PA), 5 Hip (−1 AG), 6 Shoulder (−1 ST). May Temporarily Retire.'],
+          ['13–14', 'Lasting Injury', 'MNG + roll D6: 1–2 Head Injury (−1 AV), 3 Smashed Knee (−1 MA), 4 Broken Arm (−1 PA), 5 Dislocated Hip (−1 AG), 6 Broken Shoulder (−1 ST). May Temporarily Retire.'],
           ['15–16', 'Dead!', 'Permanently removed from the roster (unless saved by Apothecary or Regeneration).'],
         ]
       }},
       { h: 'Apothecaries, Regeneration & Hatred (Third Season)', ul: [
         'Regeneration (4+): Roll before the Casualty Roll. On 4+, the player ignores the Casualty and goes to Reserves (the attacker still earns 2 SPP!).',
         'Apothecary (once per match): May turn a Knocked-out result straight into Stunned on the pitch, OR re-roll a D16 Casualty Roll (coach chooses which result to keep; if Badly Hurt is chosen, the player goes to Reserves!). In Third Season, Apothecaries MAY be used on Star Players too.',
-        'Hatred (X) (new in Third Season): When a player suffers a Seriously Hurt, Serious Injury, or Lasting Injury from an opposing player in league play, they may gain Hatred against that opponent\'s keyword (re-roll a Skull/Both Down vs them!).'
+        'Hatred (X) (new in Third Season): When a player suffers a Casualty (10–12 on Injury, or saved by Regen/Apo from a Block/Special Action Casualty) caused by an opposing player in league play, roll D6 in post-game: on 4+, they gain Hatred against that opponent\'s racial keyword (re-roll one Player Down / Skull result vs them!).'
       ]}
     ]
   },
@@ -739,9 +655,9 @@ const CHAPTERS = [
         'Note: Offensive Assists on a Foul are optional if declared before rolling (useful with Sneaky Git!), whereas Defensive Assists are always applied (GW May 2026 FAQ; check [[naf|NAF Rulings]] for tournament handling).'
       ]},
       { h: 'Caught by the Ref, Argue the Call & Bribes', ul: [
-        'If the Armour Roll OR the Injury Roll shows a natural double (e.g. 2+2, 5+5), the fouler is Sent-off—removed for the rest of the match and causing an immediate [[turn-order|Turnover]]! (Sneaky Git prevents being sent off on an Armour double, but not an Injury double.)',
-        'Argue the Call (before Bribes): Roll D6. On a 6 (“Well, When You Put It Like That…”), the player stays on the pitch with NO Turnover! On 2–5, sent off as normal. On a 1 (“You\'re Outta Here!”), the Head Coach is also ejected and cannot Argue the Call for the rest of the match.',
-        'Bribes: Roll D6 — on 2+, the Send-off and Turnover are cancelled (on a 1, the Bribe is wasted). In Third Season, you MAY spend multiple Bribes on a single Send-off (and you can still use Bribes even if your Head Coach was ejected!).'
+        'If the Armour Roll OR the Injury Roll shows a natural double (e.g. 2+2, 5+5), the fouler is Sent-off—removed for the rest of the match and causing an immediate [[turn-order|Turnover]]! (Sneaky Git prevents being sent off on an Armour double ONLY if the target\'s Armour is NOT broken, and never on an Injury double.)',
+        'Argue the Call (before Bribes): Roll D6. On a 6 (“Well, When You Put It Like That…”), the player is sent to Reserves instead of Sent-off, though a Turnover STILL occurs! On 2–5, sent off as normal. On a 1 (“You\'re Outta Here!”), the Head Coach is also ejected (loses Brilliant Coaching bonus and cannot Argue the Call for the rest of the match).',
+        'Bribes: Roll D6 — on 2+, the Send-off AND Turnover are cancelled and the player stays on the pitch (on a 1, the Bribe is wasted). In Third Season, you MAY spend multiple Bribes on a single Send-off (and you can still use Bribes even if your Head Coach was ejected!).'
       ]}
     ]
   },
@@ -766,8 +682,8 @@ const CHAPTERS = [
       ]},
       { h: 'Hand-Off & Throw Team-Mate', ul: [
         'Hand-Off (once per turn): Move up to MA, then hand the ball to an adjacent Standing teammate. No Passing roll—just a standard Catch roll! (Can be combined with a Pass in the same turn, since they are separate once-per-turn actions.)',
-        'Throw Team-Mate (once per turn, requires Throw Team-mate + Right Stuff): Quick Pass (0) or Short Pass (−1) range ONLY. Succeed = Superb Throw (Scatters 3× D8 from target, or 2× D8 with Bullseye—which also lets you re-roll one Scatter!). Fail = Subpar Throw (Scatters 3× D8 and landing gets −1). Natural 1 / modified ≤1 = Fumbled Throw (Bounces 1 sq from Thrower).',
-        'Landing: Thrown teammate rolls AG test (−1 per opponent Marking landing square, −1 on Subpar/Fumbled). Fail = Falls Over (Armour roll; only a Turnover if carrying the ball!). Landing on another player knocks that player down (Armour roll) and the thrown player bounces again!'
+        'Throw Team-Mate (once per turn, requires Throw Team-mate + Right Stuff): Quick Pass (0) or Short Pass (−1) range ONLY. Succeed = Superb Throw (Scatters 3× D8 from target, or 2× D8 with Bullseye—which also lets you re-roll one Scatter!). Fail = Subpar Throw (Scatters 3× D8 and landing gets −1). Natural 1 / modified 1 or less = Fumbled Throw (Bounces 1 sq from Thrower).',
+        'Landing: Thrown teammate rolls AG test (−1 per opponent Marking landing square, −1 on Subpar/Fumbled; automatic fail if Prone/Stunned/Distracted). Fail = Falls Over (Armour roll; only a Turnover if carrying the ball!). Crash-landing on another player knocks that player down (Armour roll; Turnover if active-team player!) and the thrown player Bounces until reaching an empty square, where they automatically Fall Over (Armour roll, no landing roll).'
       ]}
     ]
   },
@@ -781,10 +697,10 @@ const CHAPTERS = [
     blocks: [
       { h: 'Scoring a Touchdown', ul: [
         'A Touchdown is scored the instant a Standing player in possession of the ball is in the opposing End Zone during their team\'s turn (ends the Drive immediately, awards 3 SPP, and the scoring team kicks off next).',
-        'Opponent\'s Turn Touchdown: If a Standing opposing ball carrier is pushed into your End Zone during your turn, or catches a bouncing ball while Standing in your End Zone, they score immediately at the end of that action! (Exception per NAF/BB2025: if Strip Ball strips the ball as they are pushed into the End Zone, no Touchdown is scored.)'
+        'Opponent\'s Turn Touchdown: If a Standing opposing ball carrier is pushed into your End Zone during your turn, or catches a bouncing ball while Standing in your End Zone, they score immediately at the end of that action—and the scoring team advances their Turn Marker by 1 before the next Drive! (Exception per NAF/BB2025: if Strip Ball strips the ball as they are pushed into the End Zone, no Touchdown is scored.)'
       ]},
       { h: 'The Third Season Stalling Rule', note: 'New in Third Season! Also tracked for Post-Game Winnings (+10k if your team never Stalled). Check tournament packs—some NAF events turn Stalling off.', ul: [
-        'When is a player Stalling? If a player who already has the ball at the start of their activation COULD move into the opposing End Zone and score without rolling ANY dice (no Dodge, no Rush, no Bloodlust, etc.), and ends—or Foregoes—their activation without scoring, they are Stalling!',
+        'When is a player Stalling? If a player who already has the ball at the start of their activation COULD move into the opposing End Zone and score without rolling ANY dice (no Dodge, no Rush, no Bloodlust, etc.), and ends—or Foregoes—their activation without scoring (and without attempting a Pass or Hand-off), they are Stalling!',
         'The Crowd Takes Action: Immediately roll a D6 (cannot be Team Re-rolled!). If the roll is equal to or greater than your team\'s current Turn number (e.g. 2+ on Turn 2, 6+ on Turn 6, impossible on Turn 7–8), an angry fan hurls a rock: the player is Knocked Down (Armour roll, ball bounces) and a Turnover is caused!'
       ]}
     ]
@@ -798,13 +714,13 @@ const CHAPTERS = [
     nafCats: ['Kick-Off & Inducements'],
     blocks: [
       { h: 'Drafting, Journeymen & Inducements', ul: [
-        'New league teams start with 1,000,000 gold pieces (1,000k) to hire at least 11 players (max 16), Team Re-rolls, Sideline Staff (Assistant Coaches 10k, Cheerleaders 10k, Apothecary 50k), and extra Dedicated Fans (10k each, starting at 1).',
+        'New league teams start with 1,000,000 gold pieces (1,000k) to hire at least 11 players (max 16), Team Re-rolls, Sideline Staff (Assistant Coaches 10k, Cheerleaders 10k, Apothecary 50k), and extra Dedicated Fans (5k each, up to +2 for max 3 at creation; starting at 1 free).',
         'Journeymen: If you have fewer than 11 available players before a league game (due to MNG/deaths), fill up to 11 with free Linemen carrying the Loner (4+) trait; you may hire them permanently after the match.',
-        'Inducements: Compare Current Team Value (CTV, excluding MNG players). The lower-CTV underdog receives Petty Cash equal to the difference (plus may spend Treasury) to buy one-game Inducements: Prayers to Nuffle (25k), Temp Cheerleaders (5k), Part-Time Assistants (20k), Team Mascot (25k), Weather Mage (25k), Blitzer\'s Best Kegs (50k), Bribes (100k / 50k Bribery & Corruption), Wandering Apothecary (100k), Extra Team Training (100k), Halfling Master Chef (300k / 100k Halflings), Mercenaries, Wizards, or up to 2 Star Players.'
+        'Inducements: Compare Current Team Value (CTV, excluding MNG/Retired players and Low Cost Linemen). The higher-CTV team may spend Treasury first; then the lower-CTV underdog receives Petty Cash equal to the CTV gap plus the opponent\'s inducement spend (and may top up with up to 50k Treasury) to buy one-game Inducements: 0–3 Prayers to Nuffle (25k), 0–5 Temp Cheerleaders (5k), 0–5 Part-Time Assistants (20k), Team Mascot (25k), Weather Mage (25k), 0–2 Blitzer\'s Best Kegs (50k), 0–3 Bribes (100k / 50k Bribery & Corruption), 0–2 Wandering Apothecaries (100k), 0–8 Extra Team Training (100k), Halfling Master Chef (300k / 100k Halflings), Josef Bugman (100k), Wizards, or up to 2 Star Players.'
       ]},
       { h: 'Post-Game Sequence & Winnings', ul: [
         '1. Winnings = (Fan Attendance ÷ 2 + Touchdowns Scored + 1 if your team never Stalled) × 10,000 gp.',
-        '2. Update Dedicated Fans: If you won, roll D6—if higher than current DF, +1 DF. If you lost, roll D6—if lower than current DF, −1 DF (min 1). Draw = no change.',
+        '2. Update Dedicated Fans: If you won, roll D6—if equal to or higher than current DF (D6 ≥ DF), +1 DF. If you lost, roll D6—if lower than current DF (D6 < DF), −1 DF (min 1). Draw = no change.',
         '3. Award & Spend SPP (see tables below).',
         '4. Hire, Fire & Temporarily Retire: Hire new players BEFORE firing old ones (confirmed May 2026 FAQ). Re-rolls bought after league start cost double!',
         '5. Expensive Mistakes: If you still hold 100k+ in Treasury, roll D6—higher treasuries risk Minor Incident (lose D3×10k), Major Incident (lose half), or Catastrophe (keep only 2D6×10k).'
@@ -812,14 +728,14 @@ const CHAPTERS = [
       { h: 'Earning SPP & Advancement Costs (Third Season)', table: {
         head: ['Action / Advancement', 'SPP', 'Notes / Value Increase'],
         rows: [
-          ['Completion / Throw Team-mate / Safe Landing', '1 SPP', 'Pass caught by teammate; thrown teammate lands safely.'],
+          ['Completion / Superb Throw Team-mate / Safe Landing', '1 SPP', 'Pass caught by teammate; Superb TTM that lands safely; thrown teammate lands safely.'],
           ['Casualty Caused / Interception', '2 SPP', 'Block Casualties (or Arm Bar / Lethal Flight / Violent Innovator). Brawlin\' Brutes: 3 SPP CAS, 2 SPP TD.'],
           ['Touchdown', '3 SPP', 'Awarded to the scoring player.'],
-          ['Most Valuable Player (MVP)', '4 SPP', 'Chosen randomly from players who played (or league rules).'],
+          ['Most Valuable Player (MVP)', '4 SPP', 'Nominate 6 eligible non-Dead, non-Star players (or all if fewer than 6) and roll D6.'],
           ['Random Primary (1st → 6th)', '3 / 4 / 6 / 8 / 10 / 15', 'Roll two random skills in a Primary category, pick one. +20k (+30k if Elite).'],
           ['Chosen Primary (1st → 6th)', '6 / 8 / 12 / 16 / 20 / 30', 'Choose any Primary skill. +20k (+30k if Elite: Block, Dodge, Guard, Mighty Blow).'],
           ['Chosen Secondary (1st → 6th)', '10 / 12 / 16 / 20 / 24 / 34', 'Choose any Secondary skill. +40k (+50k if Elite).'],
-          ['Characteristic Improvement (1st → 6th)', '14 / 16 / 20 / 24 / 28 / 38', 'Roll D16 on stat table (or take Secondary instead). AV +10k, MA/PA +20k, AG +40k (league/site), ST +80k.'],
+          ['Characteristic Improvement (1st → 6th)', '14 / 16 / 20 / 24 / 28 / 38', 'Roll D8 on stat table (or take a Chosen Primary or Secondary skill instead). AV +10k, MA/PA +20k, AG +30k, ST +60k.'],
         ]
       }}
     ]
@@ -888,7 +804,7 @@ const NAF_RULINGS = [
   { cat: 'General & Actions', type: 'errata', topic: 'Fouling Assists', pg: '69', rule: 'fouling',
     text: 'NAF Dec 2025 ruled Offensive & Defensive Foul Assists are not optional. Note: GW May 2026 FAQ later ruled Offensive Assists ARE optional if declared before rolling (Defensive Assists remain mandatory)—check your TO\'s precedence order!' },
   { cat: 'General & Actions', type: 'change', topic: 'Catching Kick-Offs & Inaccurate Passes', pg: '49, 72', rule: 'ball-handling',
-    text: 'No −1 modifier applies when catching a Kick-off directly or catching an Inaccurate Pass (only a Bouncing ball gives −1).' },
+    text: 'No −1 modifier applies when catching a Kick-off directly, catching a Crowd Throw-in directly, or catching an Inaccurate Pass (only a Bouncing ball gives −1).' },
   { cat: 'General & Actions', type: 'change', topic: 'Jumping Over Players (Multiple & Failed Rush)', pg: '56', rule: 'moving-dodging',
     text: 'Jumping is NOT limited to once per activation. If a player fails a Rush while attempting to Jump, they Fall Over in the square they Jumped FROM.' },
   { cat: 'General & Actions', type: 'errata', topic: 'Rushing Order', pg: '58', rule: 'moving-dodging',
@@ -924,7 +840,7 @@ const NAF_RULINGS = [
   { cat: 'Skills & Traits', type: 'faq', topic: 'Break Tackle Timing', pg: '126', rule: 'moving-dodging',
     text: 'Break Tackle may be applied AFTER seeing the Dodge die roll and BEFORE an opponent declares Diving Tackle.' },
   { cat: 'Skills & Traits', type: 'faq', topic: 'Chainsaw Counter-Block', pg: '126', rule: 'skills-traits',
-    text: 'The +3 Armour modifier does NOT apply if an opponent fails a Block against the Chainsaw player—only on a Chainsaw Attack or when the Chainsaw player is Knocked Down by an opponent.' },
+    text: 'The +3 Armour modifier does NOT apply if an opponent fails a Block against the Chainsaw player—only on a Chainsaw Attack, or against the Chainsaw player\'s own Armour whenever they are Knocked Down or Fall Over.' },
   { cat: 'Skills & Traits', type: 'change', topic: 'Mighty Blow & Claws on Opponent\'s Turn', pg: '62, 127, 131', rule: 'blocking',
     text: 'Both Mighty Blow and Claws MAY be used during the opponent\'s turn (e.g. when the opponent rolls Skull or Both Down against your player!).' },
   { cat: 'Skills & Traits', type: 'change', topic: 'Dauntless Before Modifiers', pg: '127, 129', rule: 'blocking',
@@ -1049,7 +965,7 @@ function genCheatSheet() {
           <tr><td><b>Foul</b></td><td class="c">1/turn</td><td>Move then Armour roll vs adjacent Prone/Stunned foe.</td></tr>
           <tr><td><b>Throw Mate</b></td><td class="c">1/turn</td><td>Quick/Short only, Right Stuff teammate.</td></tr>
         </tbody></table>
-        <div class="box"><b>Stalling (Third Season):</b> Ball carrier who could score with zero dice rolls and finishes/foregoes activation without scoring → roll D6 (no Re-roll): if ≥ current Turn #, Knocked Down + Turnover! Also forfeits +10k no-stalling Winnings bonus.</div>
+        <div class="box"><b>Stalling (Third Season):</b> Ball carrier who could score with zero dice rolls and finishes/foregoes activation without scoring (or attempting a Pass/Hand-off) → roll D6 (no Re-roll): if ≥ current Turn #, Knocked Down + Turnover! Also forfeits +10k no-stalling Winnings bonus.</div>
       </div>
       <div>
         <h2>Kick-Off Event Table (2D6)</h2>
@@ -1069,11 +985,11 @@ function genCheatSheet() {
         <h2>The Turnover (Immediate Turn End)</h2>
         <ul>
           <li>Active player Falls Over or active-team player is Knocked Down.</li>
-          <li>Active ball carrier is Placed Prone or pushed off the pitch.</li>
+          <li>Active ball carrier Placed Prone, or ANY active-team player pushed into Crowd.</li>
           <li>Failed Pick-up (incl. Secure the Ball) or Fumbled Pass.</li>
           <li>Pass/Hand-off not caught by active team (no TO if bounced into another active player who catches it).</li>
           <li>Opponent catches/intercepts your Pass or Hand-off.</li>
-          <li>Thrown ball-carrier fails landing, lands in crowd, or is eaten.</li>
+          <li>Thrown ball-carrier fails landing/eaten, or ANY thrown mate lands in Crowd.</li>
           <li>Active player Sent-off for a Foul · or a Touchdown is scored.</li>
         </ul>
       </div>
@@ -1098,7 +1014,7 @@ function genCheatSheet() {
         <h2>Injury Tables (2D6)</h2>
         <table><thead><tr><th class="c">2D6</th><th>Standard</th><th>Stunty</th></tr></thead><tbody>
           <tr><td class="c"><b>2–6</b></td><td>Stunned</td><td>Stunned</td></tr>
-          <tr><td class="c"><b>7</b></td><td>Stunned</td><td>Knocked-out</td></tr>
+          <tr><td class="c"><b>7</b></td><td>Stunned</td><td>Knocked-out (Thick Skull: Stunned)</td></tr>
           <tr><td class="c"><b>8</b></td><td>Knocked-out (Thick Skull: Stunned)</td><td>Knocked-out</td></tr>
           <tr><td class="c"><b>9</b></td><td>Knocked-out</td><td>Badly Hurt (auto CAS)</td></tr>
           <tr><td class="c"><b>10–12</b></td><td>Casualty (roll D16)</td><td>Casualty (roll D16)</td></tr>
@@ -1108,7 +1024,7 @@ function genCheatSheet() {
           <tr><td class="c"><b>1–8</b></td><td>Badly Hurt</td><td>Out for match only.</td></tr>
           <tr><td class="c"><b>9–10</b></td><td>Seriously Hurt</td><td>Miss Next Game (MNG).</td></tr>
           <tr><td class="c"><b>11–12</b></td><td>Serious Injury</td><td>Niggling Injury (+1 future CAS rolls) + MNG.</td></tr>
-          <tr><td class="c"><b>13–14</b></td><td>Lasting Injury</td><td>MNG + D6: 1–2 −1 AV · 3 −1 MA · 4 −1 PA · 5 −1 AG · 6 −1 ST.</td></tr>
+          <tr><td class="c"><b>13–14</b></td><td>Lasting Injury</td><td>MNG + D6: 1–2 Head (−1 AV) · 3 Knee (−1 MA) · 4 Arm (−1 PA) · 5 Hip (−1 AG) · 6 Shoulder (−1 ST).</td></tr>
           <tr><td class="c"><b>15–16</b></td><td>Dead!</td><td>Dead (Apothecary / Regeneration 4+ may save).</td></tr>
         </tbody></table>
         <p style="margin:3px 0;font-size:8pt"><b>Crowd Surf:</b> Skip Armour Roll → straight to Injury Table (Stunned → Reserves).</p>
@@ -1119,24 +1035,24 @@ function genCheatSheet() {
           <li><b>Ranges:</b> Quick (1–3 sq) 0 · Short (4–6) −1 · Long (7–10) −2 · Long Bomb (11–13) −3 (in a straight line; diagonals: see the range chart). Also −1 per Marking foe, −1 Very Sunny.</li>
           <li><b>Outcomes:</b> ≥ PA / nat 6 = Accurate · &lt; PA = Inaccurate (Scatter 3× D8) · nat 1 or mod &lt;1 = Fumble (Bounce from thrower, TO).</li>
           <li><b>Interception:</b> 1 Standing foe under Range Ruler rolls AG: −3 Accurate / −2 Inaccurate, −1/Mark, −1 Rain; nat 6 succeeds (2 SPP + TO).</li>
-          <li><b>Catching:</b> AG test, −1/Mark, −1 Rain, −1 Bounce (NO −1 for Kick-off or Inaccurate Pass!).</li>
-          <li><b>Fouling:</b> Armour roll +1/Off. Assist, −1/Def. Assist. Natural double on Armour or Injury = Sent-off (TO). <b>Argue:</b> 1 Coach ejected, 2–5 Sent-off, 6 Stays! <b>Bribe:</b> 2+ Stays (multiple allowed).</li>
+          <li><b>Catching:</b> AG test, −1/Mark, −1 Rain, −1 Bounce (NO −1 for Kick-off, Throw-in, or Inaccurate Pass!).</li>
+          <li><b>Fouling:</b> Armour roll +1/Off. Assist, −1/Def. Assist. Natural double on Armour or Injury = Sent-off (TO). <b>Argue:</b> 1 Coach ejected, 2–5 Sent-off, 6 Reserves (still TO)! <b>Bribe:</b> 2+ Stays &amp; no TO (multiple allowed).</li>
         </ul>
         <h2>Earning SPP &amp; Advancements</h2>
         <table><thead><tr><th>Action</th><th class="c">SPP</th><th>Value Increase</th></tr></thead><tbody>
-          <tr><td>Completion / TTM / Safe Landing</td><td class="c">1</td><td>Primary: +20k (+30k Elite)</td></tr>
+          <tr><td>Completion / Superb TTM / Safe Landing</td><td class="c">1</td><td>Primary: +20k (+30k Elite)</td></tr>
           <tr><td>Casualty / Interception</td><td class="c">2</td><td>Secondary: +40k (+50k Elite)</td></tr>
           <tr><td>Touchdown</td><td class="c">3</td><td>+1 AV: +10k · +1 MA/PA: +20k</td></tr>
-          <tr><td>MVP (random)</td><td class="c">4</td><td>+1 AG: +40k · +1 ST: +80k</td></tr>
+          <tr><td>MVP (D6 of 6 nominees)</td><td class="c">4</td><td>+1 AG: +30k · +1 ST: +60k</td></tr>
         </tbody></table>
         <table><thead><tr><th>Track</th><th class="c">1st</th><th class="c">2nd</th><th class="c">3rd</th><th class="c">4th</th><th class="c">5th</th><th class="c">6th</th></tr></thead><tbody>
           <tr><td>Random Primary</td><td class="c">3</td><td class="c">4</td><td class="c">6</td><td class="c">8</td><td class="c">10</td><td class="c">15</td></tr>
           <tr><td>Chosen Primary</td><td class="c">6</td><td class="c">8</td><td class="c">12</td><td class="c">16</td><td class="c">20</td><td class="c">30</td></tr>
           <tr><td>Chosen Secondary</td><td class="c">10</td><td class="c">12</td><td class="c">16</td><td class="c">20</td><td class="c">24</td><td class="c">34</td></tr>
-          <tr><td>Characteristic (D16)</td><td class="c">14</td><td class="c">16</td><td class="c">20</td><td class="c">24</td><td class="c">28</td><td class="c">38</td></tr>
+          <tr><td>Characteristic (D8)</td><td class="c">14</td><td class="c">16</td><td class="c">20</td><td class="c">24</td><td class="c">28</td><td class="c">38</td></tr>
         </tbody></table>
         <h2>Post-Game Sequence (League)</h2>
-        <p style="margin:3px 0;font-size:8.2pt"><b>Winnings:</b> (Fan Attendance ÷ 2 + TDs + 1 if no Stalling) × 10k · <b>Dedicated Fans:</b> Win D6 &gt; DF (+1), Loss D6 &lt; DF (−1) · <b>Hire before Firing</b> · <b>Expensive Mistakes:</b> roll D6 if Treasury ≥ 100k.</p>
+        <p style="margin:3px 0;font-size:8.2pt"><b>Winnings:</b> (Fan Attendance ÷ 2 + TDs + 1 if no Stalling) × 10k · <b>Dedicated Fans:</b> Win D6 &ge; DF (+1), Loss D6 &lt; DF (&minus;1) · <b>Hire before Firing</b> · <b>Expensive Mistakes:</b> roll D6 if Treasury &ge; 100k.</p>
       </div>
     </div>
     <div class="foot"><span>Blood Bowl Third Season (BB2025) Quick Reference</span><span>tapiolabowl.org</span></div>
@@ -1149,12 +1065,12 @@ function genTemplatesSheet() {
   // Exact mm-calibrated SVG templates for A4 (210mm x 297mm) -> printable area 190mm x 277mm.
   // Standard modern Blood Bowl pitch square = 34mm.
   // Range Ruler bands (from thrower square centre):
-  //   Quick Pass: 0 to 119mm (3.5 sq) | Short Pass: 119 to 238mm (7.0 sq)
-  //   Long Pass: 238 to 340mm (10.0 sq) | Long Bomb: 340 to 442mm (13.0 sq)
-  // Two-piece interlocking ruler splits cleanly at 220mm so both pieces fit A4 vertically with a 14mm glue/tape tab.
+  //   Quick Pass: 0 to 119mm (3.5 sq) | Short Pass: 119 to 221mm (6.5 sq)
+  //   Long Pass: 221 to 340mm (10.0 sq) | Long Bomb: 340 to 442mm (13.0 sq)
+  // Two-piece interlocking ruler splits cleanly at 221mm so both pieces fit A4 vertically with a 14mm glue/tape tab.
   const page1 = `<div class="sheet" style="padding:4mm">
     <h1 style="font-size:12pt">1:1 To-Scale Passing Range Ruler (34 mm Pitch) — Cut &amp; Tape Pieces A + B</h1>
-    <p class="sub" style="margin-bottom:3mm">Print on A4 at <b>100% / Actual Size</b> (disable “Fit to page”). Cut out Piece A and Piece B, align the red <b>JOIN LINE (220 mm)</b>, and tape or glue onto card or acetate.</p>
+    <p class="sub" style="margin-bottom:3mm">Print on A4 at <b>100% / Actual Size</b> (disable “Fit to page”). Cut out Piece A and Piece B, align the red <b>JOIN LINE (221 mm)</b>, and tape or glue onto card or acetate.</p>
     <svg xmlns="http://www.w3.org/2000/svg" width="182mm" height="252mm" viewBox="0 0 182 252" style="display:block;margin:0 auto">
       <!-- Calibration Bar -->
       <g transform="translate(1 0.5)">
@@ -1167,24 +1083,24 @@ function genTemplatesSheet() {
         <text x="103" y="7.1" font-family="Arial,sans-serif" font-size="2.6" fill="#444">Standard modern GW pitch square = 34 mm</text>
       </g>
 
-      <!-- PIECE A (x=4..50, width=46mm, centre at y=22 -> Quick 22..141 (119mm) -> Short 141..246? Wait: 22+238=260. Put centre at y=13 so 13+238=251! Fits inside 252mm!) -->
-      <!--Wait: we need half-square (17mm) tail around centre hole for stability, so start Piece A at y=11, centre at y=19 -> Quick = 19..138 (119mm), Short = 138..240 (102mm? No: 119+119=238mm -> 19+238=257!). Let's split at 204mm (6 squares) so Piece A = 204mm + 16mm tail = 220mm, and Piece B = 238mm! Both fit EASILY in 240mm with huge room! -->
-      <!-- Let's verify exact mm:
-           0 to 119mm = Quick Pass (0 mod, 3.5 sq)
-           119 to 238mm = Short Pass (-1 mod, 7.0 sq) -> split at 204mm (inside Short Pass, or split at 221mm? Even cleaner: split Piece A at 220mm (with 15mm tail above centre = 235mm total), Piece B starts with glue tab at 205..220mm, finishes Short Pass 220..238mm (18mm), Long Pass 238..340mm (102mm), Long Bomb 340..442mm (102mm) -> Piece B total = 15 + 18 + 102 + 102 = 237mm!! BOTH pieces fit comfortably inside 240mm!) -->
+      <!-- Exact 34 mm pitch bands matching PASS_CHART:
+           0 to 119 mm = Quick Pass (0 mod, 3.5 sq)
+           119 to 221 mm = Short Pass (-1 mod, 6.5 sq) — Piece A ends cleanly at the 221 mm band divider!
+           221 to 340 mm = Long Pass (-2 mod, 10 sq) — Piece B starts at 221 mm after a 14 mm glue tab
+           340 to 442 mm = Long Bomb (-3 mod, 13 sq) -->
 
-      <!-- PIECE A: x=4, width=48mm. Top edge y=12, Thrower centre y=24 (12mm tail), Quick 24..143 (119mm), Short part 1 143..244 (101mm, total 220mm from centre) -->
+      <!-- PIECE A: x=4, width=48mm. Top edge y=12, Thrower centre y=12 inside group (12mm tail), Quick 12..131 (119mm), Short 131..233 (102mm, total 221mm from centre) -->
       <g transform="translate(4 12)">
-        <rect x="0" y="0" width="48" height="232" fill="#fff" stroke="#13201a" stroke-width="0.6"/>
+        <rect x="0" y="0" width="48" height="233" fill="#fff" stroke="#13201a" stroke-width="0.6"/>
         <!-- Quick Pass: y=12 to 131 (119mm) -->
         <rect x="0" y="12" width="48" height="119" fill="#d8f2e1"/>
-        <!-- Short Pass part 1: y=131 to 232 (101mm, up to 220mm mark) -->
-        <rect x="0" y="131" width="48" height="101" fill="#fdf1c8"/>
+        <!-- Short Pass: y=131 to 233 (102mm, up to 221mm / 6.5 sq boundary) -->
+        <rect x="0" y="131" width="48" height="102" fill="#fdf1c8"/>
         <!-- Thrower Centre Circle at y=12 -->
         <circle cx="24" cy="12" r="8" fill="#fff" stroke="#13201a" stroke-width="0.7"/>
         <circle cx="24" cy="12" r="1.4" fill="#13201a"/>
         <line x1="16" y1="12" x2="32" y2="12" stroke="#13201a" stroke-width="0.35"/>
-        <line x1="24" y1="4" x2="24" y2="232" stroke="#13201a" stroke-width="0.25" stroke-dasharray="2 2"/>
+        <line x1="24" y1="4" x2="24" y2="233" stroke="#13201a" stroke-width="0.25" stroke-dasharray="2 2"/>
         <text x="24" y="3.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="2.5" fill="#13201a">THROWER CENTRE (0 mm)</text>
         <!-- Band divider at 119mm (y=131) -->
         <line x1="0" y1="131" x2="48" y2="131" stroke="#13201a" stroke-width="0.7"/>
@@ -1195,35 +1111,32 @@ function genTemplatesSheet() {
         <text x="24" y="81" text-anchor="middle" font-family="Arial,sans-serif" font-size="2.8" fill="#144a2b">0 – 119 mm (3.5 sq)</text>
         <text x="24" y="176" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="5" fill="#7c5600">SHORT PASS</text>
         <text x="24" y="183" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="3.6" fill="#7c5600">Modifier: −1</text>
-        <text x="24" y="189" text-anchor="middle" font-family="Arial,sans-serif" font-size="2.8" fill="#7c5600">119 – 238 mm (7 sq)</text>
-        <line x1="0" y1="232" x2="48" y2="232" stroke="#b3121b" stroke-width="0.9" stroke-dasharray="3 1.5"/>
-        <text x="24" y="229.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="2.8" fill="#b3121b">PIECE A · CUT &amp; JOIN AT 220 mm</text>
+        <text x="24" y="189" text-anchor="middle" font-family="Arial,sans-serif" font-size="2.8" fill="#7c5600">119 – 221 mm (6.5 sq)</text>
+        <line x1="0" y1="233" x2="48" y2="233" stroke="#b3121b" stroke-width="0.9" stroke-dasharray="3 1.5"/>
+        <text x="24" y="230.5" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="2.8" fill="#b3121b">PIECE A · CUT &amp; JOIN AT 221 mm</text>
       </g>
 
-      <!-- PIECE B: x=62, width=48mm. Glue tab (14mm: y=0..14), Short end (18mm: y=14..32 -> 238mm), Long Pass (102mm: y=32..134 -> 340mm), Long Bomb (102mm: y=134..236 -> 442mm) -->
+      <!-- PIECE B: x=62, width=48mm. Glue tab (14mm: y=0..14), Long Pass (119mm: y=14..133 -> 221..340mm), Long Bomb (102mm: y=133..235 -> 340..442mm) -->
       <g transform="translate(62 12)">
-        <rect x="0" y="0" width="48" height="236" fill="#fff" stroke="#13201a" stroke-width="0.6"/>
+        <rect x="0" y="0" width="48" height="235" fill="#fff" stroke="#13201a" stroke-width="0.6"/>
         <!-- Glue overlap tab -->
         <rect x="0" y="0" width="48" height="14" fill="#f3f3f3"/>
         <text x="24" y="8.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="2.7" fill="#555">GLUE / TAPE TAB (under Piece A)</text>
-        <!-- Short Pass remainder (220..238mm = 18mm) -->
-        <rect x="0" y="14" width="48" height="18" fill="#fdf1c8"/>
-        <!-- Long Pass (238..340mm = 102mm) -->
-        <rect x="0" y="32" width="48" height="102" fill="#fde0c2"/>
+        <!-- Long Pass (221..340mm = 119mm) -->
+        <rect x="0" y="14" width="48" height="119" fill="#fde0c2"/>
         <!-- Long Bomb (340..442mm = 102mm) -->
-        <rect x="0" y="134" width="48" height="102" fill="#fad4d6"/>
-        <line x1="24" y1="0" x2="24" y2="236" stroke="#13201a" stroke-width="0.25" stroke-dasharray="2 2"/>
+        <rect x="0" y="133" width="48" height="102" fill="#fad4d6"/>
+        <line x1="24" y1="0" x2="24" y2="235" stroke="#13201a" stroke-width="0.25" stroke-dasharray="2 2"/>
         <line x1="0" y1="14" x2="48" y2="14" stroke="#b3121b" stroke-width="0.9" stroke-dasharray="3 1.5"/>
-        <text x="24" y="18.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="2.25" fill="#b3121b">▲ ALIGN PIECE A HERE (220 mm)</text>
-        <line x1="0" y1="32" x2="48" y2="32" stroke="#13201a" stroke-width="0.7"/>
-        <line x1="0" y1="134" x2="48" y2="134" stroke="#13201a" stroke-width="0.7"/>
-        ${[7,8,9,10,11,12,13].map(n => { const y = 14 + (n * 34 - 220), ty = (n === 7 || n === 10) ? y + 3.2 : n === 13 ? y - 1.5 : y + 1; return `<line x1="0" y1="${y}" x2="4" y2="${y}" stroke="#13201a" stroke-width="0.4"/><line x1="44" y1="${y}" x2="48" y2="${y}" stroke="#13201a" stroke-width="0.4"/><text x="5.5" y="${ty}" font-family="Arial,sans-serif" font-size="2.4" fill="#333">${n} sq</text>`; }).join('')}
-        <text x="24" y="78" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="5" fill="#8f3d00">LONG PASS</text>
-        <text x="24" y="85" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="3.6" fill="#8f3d00">Modifier: −2</text>
-        <text x="24" y="91" text-anchor="middle" font-family="Arial,sans-serif" font-size="2.8" fill="#8f3d00">238 – 340 mm (10 sq)</text>
-        <text x="24" y="180" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="5" fill="#8f0d14">LONG BOMB</text>
-        <text x="24" y="187" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="3.6" fill="#8f0d14">Modifier: −3</text>
-        <text x="24" y="193" text-anchor="middle" font-family="Arial,sans-serif" font-size="2.8" fill="#8f0d14">340 – 442 mm (13 sq)</text>
+        <text x="24" y="18.2" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="2.25" fill="#b3121b">▲ ALIGN PIECE A HERE (221 mm)</text>
+        <line x1="0" y1="133" x2="48" y2="133" stroke="#13201a" stroke-width="0.7"/>
+        ${[7,8,9,10,11,12,13].map(n => { const y = 14 + (n * 34 - 221), ty = n === 10 ? y + 3.2 : n === 13 ? y - 1.5 : y + 1; return `<line x1="0" y1="${y}" x2="4" y2="${y}" stroke="#13201a" stroke-width="0.4"/><line x1="44" y1="${y}" x2="48" y2="${y}" stroke="#13201a" stroke-width="0.4"/><text x="5.5" y="${ty}" font-family="Arial,sans-serif" font-size="2.4" fill="#333">${n} sq</text>`; }).join('')}
+        <text x="24" y="73" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="5" fill="#8f3d00">LONG PASS</text>
+        <text x="24" y="80" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="3.6" fill="#8f3d00">Modifier: −2</text>
+        <text x="24" y="86" text-anchor="middle" font-family="Arial,sans-serif" font-size="2.8" fill="#8f3d00">221 – 340 mm (10 sq)</text>
+        <text x="24" y="179" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="5" fill="#8f0d14">LONG BOMB</text>
+        <text x="24" y="186" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="3.6" fill="#8f0d14">Modifier: −3</text>
+        <text x="24" y="192" text-anchor="middle" font-family="Arial,sans-serif" font-size="2.8" fill="#8f0d14">340 – 442 mm (13 sq)</text>
       </g>
 
       <!-- RIGHT COLUMN: D8 Scatter Template (60x60mm) + Throw-In Template (60x48mm) + Status Tokens -->
@@ -1289,7 +1202,7 @@ function genTemplatesSheet() {
       <span style="background:#fde0c2;color:#8f3d00;padding:1px 6px;font-weight:700;border-radius:3px">L = Long Pass (−2)</span> ·
       <span style="background:#fad4d6;color:#8f0d14;padding:1px 6px;font-weight:700;border-radius:3px">B = Long Bomb (−3)</span> ·
       <b>–</b> = Out of range.
-      <br><span style="font-size:7.8pt;color:#4a5a50">Note: Chart uses centre-to-centre distance matching the 34 mm Range Ruler (3.5 / 7 / 10 / 13 sq). In tournaments, agree with your opponent before kick-off whether to use the physical ruler or chart.</span>
+      <br><span style="font-size:7.8pt;color:#4a5a50">Note: Chart uses centre-to-centre distance matching the 34 mm Range Ruler (3.5 / 6.5 / 10 / 13 sq). In tournaments, agree with your opponent before kick-off whether to use the physical ruler or chart.</span>
     </div>
     <div class="foot"><span>Tapiola Blood Bowl — Printable Pitch Templates &amp; Passing Chart</span><span>tapiolabowl.org</span></div>
   </div>`;
@@ -1396,6 +1309,7 @@ function subNav(active) {
     <a class="rsub-a" role="tab" aria-selected="${active === 'guide'}" href="#rules">Rules Guide</a>
     <a class="rsub-a" role="tab" aria-selected="${active === 'naf'}" href="#rules-naf">NAF Competitive</a>
     <a class="rsub-a" role="tab" aria-selected="${active === 'skills'}" href="#skills">Skill glossary</a>
+    <a class="rsub-a" role="tab" aria-selected="${active === 'stars'}" href="#stars">Star Players</a>
     <a class="rsub-a" role="tab" aria-selected="${active === 'downloads'}" href="#rules-downloads">Downloads</a>
   </div>`;
 }
@@ -1610,7 +1524,7 @@ function renderNaf() {
       <h3>Official GW May 2026 Mega-Stars (Tournament Watchlist)</h3>
       <p class="small mute" style="margin:6px 0 10px">Games Workshop's May 2026 tournament update designates these 5 Star Players as Mega-Stars (many NAF events like EuroBowl also ban or tax a broader list—check your tournament pack or our <a class="rlink" href="#lists">Team lists</a> validator).</p>
       <div class="rchips">
-        ${['Griff Oberwald', 'Hakflem Skuttlespike', "H'Thark the Unstoppable", 'Ivan Deathshroud', "Morg 'n' Thorg"].map(s => `<span class="pill red">${esc(s)}</span>`).join('')}
+        ${['Griff Oberwald', 'Hakflem Skuttlespike', "H'thark the Unstoppable", 'Ivan Deathshroud', "Morg 'n' Thorg"].map(s => `<span class="pill red">${esc(s)}</span>`).join('')}
       </div>
     </div>
   </section>`;

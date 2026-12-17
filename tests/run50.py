@@ -90,7 +90,7 @@ with sync_playwright() as p:
     assert page.locator('.harr [data-act=homeSaveBase]').is_visible()
     assert page.locator('.harr [data-act=homeSaveMe]').is_visible()
     assert page.locator('.harr [data-act=homeReset]').is_visible()
-    assert page.locator('.harr [data-act=homeDone]').inner_text() == 'Cancel'
+    assert page.locator('.harr [data-act=homeDone]').text_content().strip() == 'Cancel'
     assert page.locator('.harr [data-act=homeUseBase]').count() == 0
     assert 'Default layout' in page.inner_text('.harr')
 
@@ -120,7 +120,7 @@ with sync_playwright() as p:
     page.click('[data-act=homeArrange]'); page.wait_for_timeout(300)
     assert page.locator('.harr [data-act=homeSaveBase]').count() == 0
     assert page.locator('.harr [data-act=homeSaveMe]').count() == 0
-    assert page.locator('.harr [data-act=homeDone]').inner_text() == 'Done'
+    assert page.locator('.harr [data-act=homeDone]').text_content().strip() == 'Done'
     page.click('[data-act=homeDone]'); page.wait_for_timeout(150)
 
     # ---------- 2. Commissioner saves baseline layout for everyone ----------

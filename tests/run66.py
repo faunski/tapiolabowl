@@ -150,7 +150,8 @@ with sync_playwright() as pw:
     assert page.locator('#app .mtl-stage.has-ev').count() == 1
 
     # Open mobile Menu drawer -> Fantasy toggle present, ZERO dice roller / game actions!
-    page.click('.fbar [data-act=lvDrawer][data-tab=menu]'); page.wait_for_timeout(180)
+    page.click('.fbar [data-act=lvDrawer][data-tab=menu]')
+    page.wait_for_selector('#lvDrawer [data-act=lvSkin]')
     assert page.locator('#lvDrawer [data-act=lvSkin]:visible').count() == 1
     check_no_game_controls(page, 'anon mobile live-m3 drawer', is_anon=True)
     page.click('#lvDrawer [data-act=lvSkin]'); page.wait_for_timeout(200)

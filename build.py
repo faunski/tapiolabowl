@@ -286,7 +286,9 @@ training_raw = read('src', 'training.js') if os.path.exists(P('src', 'training.j
 assert '/*@CSS@*/' in shell, 'src/index.html lost its /*@CSS@*/ marker'
 assert '/*@DATA@*/' in shell, 'src/index.html lost its /*@DATA@*/ marker'
 assert '/*@APP@*/' in shell, 'src/index.html lost its /*@APP@*/ marker'
+assert '<style>/*@CSS@*/</style>\n</head>' in shell, 'src/index.html lost its <style>/*@CSS@*/</style>\\n</head> marker'
 assert '/*@TRAINING@*/' in app_raw, 'src/js/ lost its /*@TRAINING@*/ marker'
+assert '/*@LAZY@*/{}' in app_raw, 'src/js/ lost its /*@LAZY@*/{} marker'
 
 # ---------- 1. Claude single-file build (build/claude/index.html) ----------
 # Everything stays inlined so Playwright tests and single-file previews work identically.
@@ -299,6 +301,8 @@ claude_html = (
     .replace('/*@DATA@*/', all_data_inline)
     .replace('/*@APP@*/', app_inline)
 )
+for marker in ('/*@CSS@*/', '/*@DATA@*/', '/*@APP@*/', '/*@TRAINING@*/'):
+    assert marker not in claude_html, f'Unreplaced marker in claude_html: {marker}'
 write(P('build', 'claude', 'index.html'), claude_html)
 
 # ---------- 2. Live Cloudflare Workers site (site/) ----------
@@ -336,6 +340,7 @@ app_site_src = (
         .replace('/*@TRAINING@*/', '')
     + '\n}'
 )
+assert '/*@LAZY@*/{}' not in app_site_src and '/*@TRAINING@*/' not in app_site_src, 'Unreplaced marker in app_site_src'
 app_min = minify_js(app_site_src)
 app_file = f'app.{short_hash(app_min)}.js'
 
@@ -356,10 +361,15 @@ site_html = (
     .replace('<script>/*@DATA@*/</script>', f'<script src="{data_file}"></script>', 1)
     .replace('<script>/*@APP@*/</script>', f'<script src="{app_file}"></script>', 1)
 )
+for marker in ('/*@CSS@*/', '/*@DATA@*/', '/*@APP@*/'):
+    assert marker not in site_html, f'Unreplaced marker in site_html: {marker}'
 write(os.path.join(site, 'index.html'), site_html)
 
-# Cloudflare Workers Static Assets cache headers
-headers = """/
+# Cloudflare Workers Static Assets cache & security headers
+headers = """/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/
   Cache-Control: public, max-age=0, must-revalidate
 /index.html
   Cache-Control: public, max-age=0, must-revalidate

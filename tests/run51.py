@@ -95,14 +95,14 @@ with sync_playwright() as p:
     assert 'preBuf' in store(page, 'teams')['reds'] and len([e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']) == 1
     page.click('[data-act=firePlayer]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(250)
     assert '#team-reds' in page.url
-    assert tiles(page)[1] == '845k', tiles(page)  # 1000 - 50 (1 RR) - 20 (2 fans) - 85 (Anna)
+    assert tiles(page)[1] == '855k', tiles(page)  # 1000 - 50 (1 RR) - 10 (2 fans) - 85 (Anna)
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert len(reds_led) == 1 and reds_led[0]['note'] == 'Starting treasury', reds_led
 
     go(page, 'games-reds'); page.wait_for_timeout(200)
     assert 'preBuf' in store(page, 'teams')['reds'] and len([e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']) == 1
     t = text(page)
-    assert 'Team building in progress (-155k):' in t, t[:800]
+    assert 'Team building in progress (-145k):' in t, t[:800]
     assert 'Human Blitzer' in t and 'team re-roll' in t and '2 dedicated fans' in t, t[:800]
     assert 'Bob' not in t and 'Apothecary' not in t, t[:800]
     assert page.locator('#app table.ledger tbody tr').count() == 1
@@ -120,16 +120,16 @@ with sync_playwright() as p:
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert len(reds_led) == 2, reds_led
     tb = [e for e in reds_led if e['note'] != 'Starting treasury'][0]
-    assert tb['amount'] == -155 and tb['note'].startswith('Team building:') and 'Human Blitzer' in tb['note'] and 'Bob' not in tb['note'], tb
+    assert tb['amount'] == -145 and tb['note'].startswith('Team building:') and 'Human Blitzer' in tb['note'] and 'Bob' not in tb['note'], tb
     go(page, 'games-reds'); page.wait_for_timeout(200)
     assert 'Team building in progress' not in text(page) and page.locator('#app table.ledger tbody tr').count() == 2
 
     # ---------- 3. Full cancellation clears preBuf and writes zero entries on leave
     go(page, 'team-reds'); page.wait_for_timeout(150)
     page.click('[data-act=staff][data-k=assistants][data-d="1"]'); page.wait_for_timeout(200)
-    assert 'preBuf' in store(page, 'teams')['reds'] and treasury(page, 'reds') == 835
+    assert 'preBuf' in store(page, 'teams')['reds'] and treasury(page, 'reds') == 845
     page.click('[data-act=staff][data-k=assistants][data-d="-1"]'); page.wait_for_timeout(200)
-    assert 'preBuf' not in store(page, 'teams')['reds'] and treasury(page, 'reds') == 845
+    assert 'preBuf' not in store(page, 'teams')['reds'] and treasury(page, 'reds') == 855
     go(page, 'teams'); page.wait_for_timeout(250)
     assert len([e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']) == 2
 
@@ -145,12 +145,12 @@ with sync_playwright() as p:
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert len(reds_led) == 3, reds_led
     assert any(e['amount'] == -20 and 'cheerleader' in e['note'] and 'assistant coach' in e['note'] for e in reds_led), reds_led
-    assert tiles(page)[1] == '825k', tiles(page)
+    assert tiles(page)[1] == '835k', tiles(page)
 
     # ---------- 5. Multi-user guard: Admin on #home does NOT prematurely flush Coach's fresh preBuf
     page.evaluate('window.__preFlushMs = 60000')
     page.click('[data-act=staff][data-k=assistants][data-d="1"]'); page.wait_for_timeout(200)
-    assert store(page, 'teams')['reds']['preBuf']['by'] == 'u2' and treasury(page, 'reds') == 815
+    assert store(page, 'teams')['reds']['preBuf']['by'] == 'u2' and treasury(page, 'reds') == 825
     as_user(page, 'own', True, 'home'); page.wait_for_timeout(250)
     assert 'preBuf' in store(page, 'teams')['reds'] and len([e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']) == 3
 
@@ -169,11 +169,11 @@ with sync_playwright() as p:
     assert 'preBuf' not in reds_t and 'ledgerCut' not in reds_t and reds_t.get('ledgerSince', {}).get('mids') == ['m0'], reds_t
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     blues_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'blues']
-    assert len(reds_led) == 1 and reds_led[0]['note'] == 'Starting treasury' and reds_led[0]['amount'] == 875, reds_led  # 815 + 60 winnings
+    assert len(reds_led) == 1 and reds_led[0]['note'] == 'Starting treasury' and reds_led[0]['amount'] == 885, reds_led  # 825 + 60 winnings
     assert len(blues_led) == 1 and blues_led[0]['note'] == 'Starting treasury' and blues_led[0]['amount'] == 1040, blues_led
 
     go(page, 'games-reds'); page.wait_for_timeout(200)
-    assert '875k' in page.inner_text('#app h2:has-text("Treasury")')
+    assert '885k' in page.text_content('#app h2:has-text("Treasury")')
     assert page.locator('#app table.ledger tbody tr').count() == 1
     assert 'Starting treasury' in page.inner_text('#app table.ledger') and 'Team building' not in page.inner_text('#app table.ledger')
     for theme in ['light', 'dark']:
@@ -204,13 +204,13 @@ with sync_playwright() as p:
     reds_led = [e for e in store(page, 'ledger').values() if e['teamId'] == 'reds']
     assert len(reds_led) == 3, reds_led
     assert any(e['amount'] == -100 and 're-roll' in e['note'] for e in reds_led) and any(e['amount'] == -50 and 'Carl' in e['note'] for e in reds_led), reds_led
-    assert tiles(page)[1] == '725k', tiles(page)
+    assert tiles(page)[1] == '735k', tiles(page)
 
     # Clearing a pre-start match result tracked in ledgerSince adjusts treasury cleanly
     as_user(page, 'own', True, 'match-m0'); page.wait_for_timeout(200)
     page.click('[data-act=unplay]'); page.wait_for_timeout(150); submit(page); page.wait_for_timeout(300)
     assert 'ledgerSince' not in store(page, 'teams')['reds']
-    assert treasury(page, 'reds') == 725 - 60, treasury(page, 'reds')
+    assert treasury(page, 'reds') == 735 - 60, treasury(page, 'reds')
 
     b.close()
 print('ERRORS', errors)

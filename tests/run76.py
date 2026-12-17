@@ -64,7 +64,7 @@ with sync_playwright() as p:
     page.locator('[data-act="trProne"]').tap()
     page.wait_for_timeout(150)
     assert [q for q in st(page)['pl'] if q['id'] == 'h1'][0]['down'] is True
-    assert 'Stand up' in page.locator('[data-act="trProne"]').inner_text()
+    assert 'Stand up' in page.locator('[data-act="trProne"]').text_content()
     page.locator('[data-act="trProne"]').tap()
     page.wait_for_timeout(150)
     assert [q for q in st(page)['pl'] if q['id'] == 'h1'][0]['down'] is False

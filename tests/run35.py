@@ -63,7 +63,7 @@ with sync_playwright() as p:
     # ---------- home: latest league result as the big card; the list below mixes in the friendly
     t = page.inner_text('#app')
     assert page.locator('#app .big.mhead.hres').count() == 1
-    assert 'More results' in t and 'Earlier results' not in t, t[:600]
+    tc = page.text_content('#app'); assert 'More results' in tc and 'Earlier results' not in tc, t[:600]
     assert page.locator('#app .round a[href="#lfx-f1"], #app .round [href="#lfx-f1"]').count() >= 1
     assert page.locator('#app .round [href="#match-m1"]').count() >= 1 and page.locator('#app .round [href="#match-m2"]').count() == 0   # m2 is the big card
     page.screenshot(path=OUT + '/merge-home.png', full_page=True)

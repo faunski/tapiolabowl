@@ -40,7 +40,23 @@ const fail = (msg) => { console.error(msg); window.__fbResolve({}); };
       onSnapshot: (next, err) => F.onSnapshot(r, (s) => next(csnap(s)), (e) => err && err(mapErr(e))),
     };
   };
-  const db = { doc: docApi, collection: colApi };
+  // A match edit must still be based on the version the coach saw. Firestore
+  // repeats the check if another device commits while the dialog is saving.
+  const writeChecked = (path, check, data, additions = [], merge = false) => wrap(F.runTransaction(fs, async tx => {
+    const ref = F.doc(fs, path);
+    const doc = await tx.get(ref);
+    check(doc.exists() ? doc.data() : null);
+    // Read every guarded document before the first transaction write.
+    for (const [key, , verify] of additions) {
+      if (!verify) continue;
+      const related = await tx.get(F.doc(fs, key));
+      verify(related.exists() ? related.data() : null);
+    }
+    if (data === null) tx.delete(ref);
+    else tx.set(ref, data, { merge });
+    for (const [key, value] of additions) tx.set(F.doc(fs, key), value);
+  }));
+  const db = { doc: docApi, collection: colApi, writeChecked };
 
   // Wait for Firebase to tell us who (if anyone) is signed in, then reload on any later change.
   const first = await new Promise((res) => { const off = U.onAuthStateChanged(auth, (u) => { off(); res(u); }); });

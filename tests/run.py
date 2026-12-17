@@ -146,10 +146,10 @@ with sync_playwright() as p:
     # player derived
     page.goto(PAGE + '#player-' + pid['Griff']); page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'\b10\s*\n\s*Unspent SPP', t), t[:900]   # 2 TD*3 + MVP 4
+    assert re.search(r'\b10\s*\n\s*Unspent SPP', t, re.I), t[:900]   # 2 TD*3 + MVP 4
     page.goto(PAGE + '#player-' + pid['Grak']); page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'\b5\s*\n\s*Unspent SPP', t), t[:900]   # brutes: TD 2 + CAS 3? -> 2+3=5
+    assert re.search(r'\b5\s*\n\s*Unspent SPP', t, re.I), t[:900]   # brutes: TD 2 + CAS 3? -> 2+3=5
     page.goto(PAGE + '#roster-' + tid['Reikland Reavers']); page.wait_for_timeout(150)
     t = text(page)
     assert 'Griff' in t and 'Can advance' in t and '10 SPP' in t, t[:1500]
@@ -175,23 +175,23 @@ with sync_playwright() as p:
     page.click('[data-act=addAdv]'); page.wait_for_timeout(100)
     fill_dialog(page, {'track': 'rc'}); page.wait_for_timeout(50)
     assert page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled')      # no roll yet: no characteristic
-    fill_dialog(page, {'rcRoll': '15'}); page.wait_for_timeout(50)
-    assert page.input_value('#dlgForm [name=vt]') == 'st'   # a roll entered by hand (real dice) suggests the first characteristic it allows
-    assert 'Rolled 15: improve ST or AG' in page.inner_text('#rcWhat') and not page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=ma]').evaluate('e=>e.disabled')
+    fill_dialog(page, {'rcRoll': '7'}); page.wait_for_timeout(50)
+    assert page.input_value('#dlgForm [name=vt]') == 'ag'   # a roll entered by hand (real dice) suggests the first characteristic it allows
+    assert 'Rolled 7: improve AG or ST' in page.inner_text('#rcWhat') and not page.locator('#dlgForm [name=vt] option[value=st]').evaluate('e=>e.disabled') and page.locator('#dlgForm [name=vt] option[value=ma]').evaluate('e=>e.disabled')
     fill_dialog(page, {'vt': 'st'})
-    assert page.input_value('#dlgForm [name=spp]') == '16' and page.input_value('#dlgForm [name=value]') == '80', (page.input_value('#dlgForm [name=spp]'), page.input_value('#dlgForm [name=value]'))
+    assert page.input_value('#dlgForm [name=spp]') == '16' and page.input_value('#dlgForm [name=value]') == '60', (page.input_value('#dlgForm [name=spp]'), page.input_value('#dlgForm [name=value]'))
     submit(page)
     assert dlg_open(page) and 'only has 7' in page.inner_text('#dmsg')
     submit(page); assert not dlg_open(page)
     page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'-9\s*\n\s*Unspent SPP', t) and '185k' in t, t[:1200]   # 85k + Fend 20k + ST 80k
+    assert re.search(r'-9\s*\n\s*Unspent SPP', t, re.I) and '165k' in t, t[:1200]   # 85k + skill 20k + ST 60k
     assert re.search(r'\n4\s*\nStrength \(ST\) · base 3', t), t[:1200]
     # remove the ST advancement
     page.click('[data-act=delAdv][data-i="1"]'); page.wait_for_timeout(100)
     submit(page); page.wait_for_timeout(150)
     t = text(page)
-    assert re.search(r'\b7\s*\n\s*Unspent SPP', t) and '105k' in t, t[:1200]
+    assert re.search(r'\b7\s*\n\s*Unspent SPP', t, re.I) and '105k' in t, t[:1200]
 
     # second Reavers game clears MNG
     ms = store(page, 'matches')
@@ -265,11 +265,14 @@ with sync_playwright() as p:
     page.click('[data-act=delPlayer]'); page.wait_for_timeout(100)
     assert "Can't delete" in page.inner_text('#dlgForm'); page.click('#dlgForm [data-close]')
     # read-only after refused write
+    before_denied = len(errors)
     page.evaluate('window.__denyWrites=true')
     page.goto(PAGE + '#team-' + tid['Grudgebearers']); page.wait_for_timeout(100)
     page.click('[data-act=editTeam]'); page.wait_for_timeout(100); submit(page); page.wait_for_timeout(200)
     assert 'view-only for you' in text(page) and page.locator('[data-act=editTeam]').count() == 0
     page.evaluate('window.__denyWrites=false')
+    if errors[before_denied:] == ['console: {code: invalid_argument, message: denied}']:
+        errors.pop()  # expected only for this deliberate denial
 
     for theme in ['light', 'dark']:
         page.evaluate(f'document.documentElement.dataset.theme="{theme}"')

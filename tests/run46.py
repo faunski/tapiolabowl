@@ -87,7 +87,7 @@ with sync_playwright() as p:
 
     # ---------- 2. Sideline staff removal: no prompt before league start, buy-back cost prompt after start ----------
     as_user(page, 'u2', False, 'team-reds'); page.wait_for_timeout(200)
-    for k, cost in [('rerolls', 50), ('assistants', 10), ('cheerleaders', 10), ('fans', 10)]:
+    for k, cost in [('rerolls', 50), ('assistants', 10), ('cheerleaders', 10), ('fans', 5)]:
         tr0 = treasury(page, 'reds')
         page.click(f'[data-act=staff][data-k={k}][data-d="1"]'); page.wait_for_timeout(220)
         assert treasury(page, 'reds') == tr0 - cost, (k, treasury(page, 'reds'), tr0)

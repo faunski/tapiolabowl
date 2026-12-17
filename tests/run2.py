@@ -200,15 +200,16 @@ with sync_playwright() as p:
     tiles = lambda: page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
     v = tiles(); g, sg = int(v[0].split('/')[0]), int(v[1].split('/')[0])
     assert v[0].endswith('/1080k') and v[1].endswith('/160k') and v[2] == f"{max(0,g-1080)+max(0,sg-160)}/30k", v
-    assert page.locator('#l-ff').count() == 0 and 'shared reserve' in text(page)
+    assert page.locator('#l-ff').count() == 0 and 'cover overspend on team budget or Skill Gold automatically' in text(page)
     for i in (6, 4, 3):  # back to Block, Dodge, Wrestle+Tackle = 130k Skill Gold
-        setsk(i, 1, ''); setsk(i, 0, '')
+        if page.locator(f'#l-s1-{i}').count(): setsk(i, 1, '')   # (no second box after a secondary skill)
+        setsk(i, 0, '')
     v = tiles(); assert v[1] == '130/160k' and v[2] == '0/30k', v
     setstaff('rr', 8); page.wait_for_timeout(80)                                                  # +250k = 950k
     addpos(0, 3)                                                                                  # +150k = 1100k
     v = tiles(); assert v[0] == '1100/1080k' and v[2] == '20/30k', v
     t = text(page); assert 'Over budget' not in t and '20k of the 30k Flowing Funds used' in t and 'Legal' in t, t[:900]
-    assert 'Flowing Funds' in page.inner_text('#app .tile:nth-child(1) .k')
+    assert 'Flowing Funds' in page.text_content('#app .tile:nth-child(1) .k')
     assert page.eval_on_selector('#app .tile .v', 'e=>e.style.color') == 'var(--gold)'
     setsk(3, 0, 'Catch')                                                                          # +40k Skill Gold: 20+10 = 30, still fits
     v = tiles(); assert v[1] == '170/160k' and v[2] == '30/30k' and 'Over budget' not in text(page), v
@@ -280,7 +281,7 @@ with sync_playwright() as p:
     page.click('[data-act=lStar]'); page.wait_for_timeout(100)
     page.click('[data-sp-add="Akhorne the Squirrel"]'); page.wait_for_timeout(120)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
-    assert v[0] == '1105/1180k' and v[1] == '32/72 SPP', v
+    assert v[0] == '1105/1180k' and v[1] == '32/72 SPP', v   # World Cup 2027 v3.0 taxes cumulative Star Player cost: 260k + 80k = 340k -> 32 SPP
     assert page.locator('[data-act=lStar]').is_disabled()
     page.click('[data-act=lStarDel][data-i="1"]'); page.wait_for_timeout(100)
     setsk(5, 0, 'Guard'); setsk(5, 1, 'Mighty Blow'); setsk(6, 0, 'Stand Firm'); setsk(6, 1, 'Juggernaut')

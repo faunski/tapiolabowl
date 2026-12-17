@@ -40,10 +40,18 @@ def no_overflow(page, sel):   # nothing inside sticks out of its box
 def apart(page, sel, parts):   # the given parts of each box never overlap, and every bit of text and every logo is drawn inside its own part
     return page.eval_on_selector_all(sel, f'''es=>es.map(e=>{{const P={json.dumps(parts)}.flatMap(q=>[...e.querySelectorAll(q)]).filter(x=>x.getBoundingClientRect().width>0),bad=[];
       const hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1,inside=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
-      const drawn=x=>{{const out=[],w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){{if(!t.textContent.trim())continue;const r=document.createRange();r.selectNodeContents(t);out.push(...r.getClientRects())}}
+      // Range rectangles include unused font ascenders and descenders. Measure the ink of the score digits.
+      const ctx=document.createElement('canvas').getContext('2d');
+      const drawn=x=>{{const out=[],w=document.createTreeWalker(x,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){{if(!t.textContent.trim())continue;const r=document.createRange();r.selectNodeContents(t);
+        if(x.matches('.dsc,.fxs')&&/^[0-9]+$/.test(t.textContent.trim())){{
+          const b=r.getBoundingClientRect(),cs=getComputedStyle(t.parentElement);
+          ctx.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+          const m=ctx.measureText(t.textContent.trim()),base=b.top+m.fontBoundingBoxAscent;
+          out.push({{left:b.left,right:b.right,top:base-m.actualBoundingBoxAscent,bottom:base+m.actualBoundingBoxDescent}});
+        }}else out.push(...r.getClientRects())}}
         x.querySelectorAll('svg,img,.crest').forEach(c=>out.push(c.getBoundingClientRect()));return out}};
       for(let i=0;i<P.length;i++){{const a=P[i].getBoundingClientRect();
-        for(const d of drawn(P[i]))if(!inside(d,a))bad.push('spills out of '+P[i].className);
+        for(const d of drawn(P[i]))if(!inside(d,a))bad.push('spills out of '+P[i].className+' '+JSON.stringify([d.left-a.left,d.right-a.right,d.top-a.top,d.bottom-a.bottom]));
         for(let j=0;j<P.length;j++){{if(i===j)continue;const b=P[j].getBoundingClientRect();if(j>i&&hit(a,b))bad.push(P[i].className+' / '+P[j].className);
           for(const d of drawn(P[i]))if(hit(d,b))bad.push(P[i].className+' text on '+P[j].className)}}}}
       return [...new Set(bad)]}}).flat()''')
@@ -79,7 +87,7 @@ with sync_playwright() as p:
     # ---------- Matches & Results: every row is score | home | vs | away | score
     R = {r['href']: r for r in rows(page)}
     assert set(R) == {'#match-m1', '#match-m2', '#match-m3', '#live-m4'}, R   # a live match opens the live page, the others the match page
-    assert all(r['mid'] == 'vs' for r in R.values()), R   # the middle always reads "vs"
+    assert all(r['mid'].lower() == 'vs' for r in R.values()), R   # the middle always reads "vs"
     assert R['#match-m1']['nums'] == ['3', '1'] and R['#match-m1']['teams'] == ['#team-vik', '#team-gob'], R['#match-m1']
     assert R['#match-m2']['nums'] == ['10', '12'], R['#match-m2']
     assert R['#match-m3']['nums'] == [None, None] and R['#match-m3']['teams'] == ['#team-gob', '#team-long'], R['#match-m3']   # not played: no numbers
@@ -116,38 +124,40 @@ with sync_playwright() as p:
 
     # ---------- the same rows on the home page and on a team page
     go(page, 'home'); page.wait_for_timeout(200)
-    hr = rows(page); assert hr and all(r['mid'] == 'vs' and len(r['teams']) == 2 for r in hr), hr
+    hr = rows(page); assert hr and all(r['mid'].lower() == 'vs' and len(r['teams']) == 2 for r in hr), hr
     assert any(r['nums'] == ['3', '1'] for r in hr) and page.locator('#app .fx .trace').count() == 2 * len(hr) and own_line(page, '#app .fx') == []   # the home lists show the races too
-    assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score'])
+    assert no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score']), apart(page, '#app .fx', ['.fxs', '.fxt', '.score'])
     page.locator('#app .fx').first.scroll_into_view_if_needed(); page.screenshot(path=OUT + '/fx-home.png')
     go(page, 'games-vik'); page.wait_for_timeout(200)   # the team's "Matches & treasury" tab
-    tr = rows(page); assert len(tr) == 2 and all(r['mid'] == 'vs' for r in tr) and no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score']), tr
+    tr = rows(page); assert len(tr) == 2 and all(r['mid'].lower() == 'vs' for r in tr) and no_overflow(page, '#app .fx') and not apart(page, '#app .fx', ['.fxs', '.fxt', '.score']), tr
     assert {r['href'] for r in tr} == {'#match-m1', '#live-m4'}, tr
 
     # ---------- match page: big scores at the two ends, "vs" between the teams, team names open the teams
+    page.mouse.move(0, 0)  # measure without the crest hover animation
     go(page, 'match-m1'); page.wait_for_timeout(200)
     h = page.locator('#app .big.mhead')
-    assert h.locator('.dsc:not(.none)').all_inner_texts() == ['3', '1'] and h.locator('.sc').inner_text().strip() == 'vs'
+    assert h.locator('.dsc:not(.none)').all_inner_texts() == ['3', '1'] and h.locator('.sc').inner_text().strip().lower() == 'vs'
     assert [a.get_attribute('href') for a in h.locator('a.tn').all()] == ['#team-vik', '#team-gob']
     assert edges_ok(page, '#app .big.mhead', '.dsc', 22)
     big = page.eval_on_selector('#app .big.mhead', "e=>[parseFloat(getComputedStyle(e.querySelector('.dsc')).fontSize),parseFloat(getComputedStyle(e.querySelector('.tn')).fontSize)]")
     assert big[0] >= 60 and big[1] >= 28, big
     assert h.locator('.trace').count() == 2 and own_line(page, '#app .big.mhead, #app .card h3') == [], own_line(page, '#app .big.mhead, #app .card h3')   # the race under each name
-    assert no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
+    assert no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc']), apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
     h.screenshot(path=OUT + '/mhead-light.png'); page.screenshot(path=OUT + '/match-light.png')
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(150); page.screenshot(path=OUT + '/match-dark.png'); page.evaluate('document.documentElement.dataset.theme="light"')
     h.locator('a.tn').nth(1).click(); page.wait_for_timeout(300); assert page.url.endswith('#team-gob'), page.url
+    page.mouse.move(0, 0)
     go(page, 'match-m2'); assert page.locator('#app .big.mhead .dsc:not(.none)').all_inner_texts() == ['10', '12'] and no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
     assert own_line(page, '#app .big.mhead') == [], own_line(page, '#app .big.mhead')   # a long name wraps, then the race
     page.locator('#app .big.mhead').screenshot(path=OUT + '/mhead-long.png')
     go(page, 'match-m3'); page.wait_for_timeout(200)   # not played yet: no numbers, and it says so
-    assert page.locator('#app .big.mhead .dsc:not(.none)').count() == 0 and 'Not played yet' in page.inner_text('#app .big.mhead .meta') and page.inner_text('#app .big.mhead .sc').strip() == 'vs'
+    assert page.locator('#app .big.mhead .dsc:not(.none)').count() == 0 and 'Not played yet' in page.inner_text('#app .big.mhead .meta') and page.inner_text('#app .big.mhead .sc').strip().lower() == 'vs'
     assert no_overflow(page, '#app .big.mhead') and not apart(page, '#app .big.mhead', ['.dsc', '.tn', '.sc'])
     # ---------- home "Latest result": the same layout; the names open the teams, the rest of the box opens the match
     go(page, 'home'); page.wait_for_timeout(200)
     hb = page.locator('#app .big.hres')
     hb.scroll_into_view_if_needed(); page.wait_for_timeout(100)
-    assert hb.locator('.dsc').all_inner_texts() == ['10', '12'] and hb.locator('.sc').inner_text().strip() == 'vs', hb.inner_text()
+    assert hb.locator('.dsc').all_inner_texts() == ['10', '12'] and hb.locator('.sc').inner_text().strip().lower() == 'vs', hb.inner_text()
     assert [a.get_attribute('href') for a in hb.locator('a.tn').all()] == ['#team-long', '#team-red'] and hb.locator('a.fxm').get_attribute('href') == '#match-m2'
     assert edges_ok(page, '#app .big.hres', '.dsc', 22) and no_overflow(page, '#app .big.hres') and not apart(page, '#app .big.hres', ['.dsc', '.tn', '.sc'])
     assert hb.locator('.trace .tr-r').all_inner_texts() == ['(Orc)', '(Human)'] and ['0-0-1', '1L'] == hb.locator('.trace').nth(0).locator('.tr-stat span').all_inner_texts() and ['1-0-0', '1W'] == hb.locator('.trace').nth(1).locator('.tr-stat span').all_inner_texts() and own_line(page, '#app .big.hres') == [], (hb.locator('.trace').all_inner_texts(), own_line(page, '#app .big.hres'))
@@ -162,7 +172,7 @@ with sync_playwright() as p:
     go(page, 'live-m4'); page.wait_for_timeout(400)
     lb = page.locator('#app .big.live')
     lb.scroll_into_view_if_needed()
-    assert lb.locator('.dsc').all_inner_texts() == ['0', '2'] and lb.locator('.sc').inner_text().strip() == 'vs', lb.inner_text()
+    assert lb.locator('.dsc').all_inner_texts() == ['0', '2'] and lb.locator('.sc').inner_text().strip().lower() == 'vs', lb.inner_text()
     assert [a.get_attribute('href') for a in lb.locator('a.tn').all()] == ['#team-red', '#team-vik']
     assert edges_ok(page, '#app .big.live', '.dsc', 22) and no_overflow(page, '#app .big.live') and not apart(page, '#app .big.live', ['.dsc', '.tn', '.sc'])
     assert lb.locator('.trace').count() == 2 and own_line(page, '#app .big.live') == [], own_line(page, '#app .big.live')

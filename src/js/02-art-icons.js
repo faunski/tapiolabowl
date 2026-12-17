@@ -18,22 +18,22 @@ const stFromRoll=v=>(STADIUMS.find(x=>v>=x.lo&&v<=x.hi)||STADIUMS[5]);
 const stInfo=n=>STADIUMS.find(x=>normSk(x.n)===normSk(n))||null;
 const stBadge=n=>{if(!n)return '';const info=stInfo(n);return `<span class="st-badge" title="${esc(info?info.d:n)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.2"/></svg>${esc(n)}</span>`};
 const PRAYERS=[
-  [1,'Treacherous Trapdoor','Trapdoors open on the pitch—players stepping onto a trapdoor square risk falling through (D6: 1 = removed as Crowd Surf).'],
-  [2,'Friends with the Ref','Your team gains +1 to Arguing the Call rolls for the rest of the match.'],
-  [3,'Stiletto','One random player on your team gains the Stab trait for this match.'],
-  [4,'Iron Man','One random player on your team improves their Armour Value by +1 (to a maximum of 11+) for this match.'],
-  [5,'Knuckle Dusters','One random player on your team gains the Mighty Blow (+1) skill for this match.'],
-  [6,'Bad Habits','D3 random opposing players gain the Loner (2+) trait for this match.'],
-  [7,'Greasy Cleats','One random opposing player suffers −1 MA for this match.'],
-  [8,'Blessed Statue of Nuffle','One random player on your team gains the Pro skill for this match.'],
-  [9,'Moles under the Pitch','Opposing players suffer −1 to Rush rolls for the rest of the match.'],
-  [10,'Perfect Passing','For the rest of the match, your team scores +1 extra SPP for each Completed Pass.'],
-  [11,'Fan Interaction','For the rest of the match, your players earn +2 SPP for causing a Casualty by pushing an opponent into the crowd.'],
-  [12,'Necessary Violence','For the rest of the match, your players earn +1 extra SPP for causing a Casualty with a Block action.'],
-  [13,'Fouling Frenzy','For the rest of the match, your players earn +2 SPP for causing a Casualty with a Foul action.'],
-  [14,'Throw a Rock','The fans hurl a rock at a random opposing player—make an immediate Injury roll against them.'],
-  [15,'Under Scrutiny','For the rest of the match, opposing players are automatically Sent Off on any armour or injury roll double during a Foul (even if Armour is not broken).'],
-  [16,'Intensive Training','Choose one player on your team to gain a Primary skill of your choice for the rest of this match.'],
+  [1,'Treacherous Trapdoor','Any player entering a Trapdoor square rolls D6; on 1, they fall through (Crowd-surf Injury roll; ball bounces from Trapdoor) for the game.'],
+  [2,'Friends with the Ref','Whenever you Argue the Call, treat a roll of 5 or 6 as “Well, when you put it like that…” for the game.'],
+  [3,'Stiletto','1 random non-Star player on your team playing this game gains Stab for the game.'],
+  [4,'Iron Man','Select 1 non-Star player on your team playing this game: +1 AV (max 11+) for the game.'],
+  [5,'Knuckle Dusters','Select 1 non-Star player on your team playing this game: gains Mighty Blow for the game.'],
+  [6,'Bad Habits','D3 random opposing non-Star players playing this game gain Loner (2+) for the game.'],
+  [7,'Greasy Cleats','1 random opposing non-Star player playing this game suffers −1 MA (min 1) for the game.'],
+  [8,'Blessing of Nuffle','1 random non-Star player on your team playing this game gains Pro for the game.'],
+  [9,'Moles Under the Pitch','Opposition players suffer −1 to Rush rolls for the game.'],
+  [10,'Perfect Passing','Completions by your team earn 2 SPP (instead of 1) for the game.'],
+  [11,'Dazzling Catching','Catching the ball from a Pass Action earns your catching player 1 SPP for the game.'],
+  [12,'Fan Interaction','Casualties caused by pushing an opponent into the Crowd earn 2 SPP for the game.'],
+  [13,'Fouling Frenzy','Casualties caused by your Foul Actions earn 2 SPP for the game.'],
+  [14,'Throw a Rock','Once per game, at the start of any of your Turns before activating a player, pick 1 random opposing player on the pitch and roll D6: on 4+, they are Knocked Down.'],
+  [15,'Under Scrutiny','Any opposing player performing a Foul Action is automatically Sent-off if they break armour (even without doubles) for the game.'],
+  [16,'Intensive Training','1 random non-Star player on your team playing this game gains 1 Primary skill of your choice for the game.'],
 ];
 const SECRET_OBJS=[
   [1,'Crowd Pleaser','Push at least 2 opposing players into the crowd (Crowd Surfs).'],
@@ -68,6 +68,7 @@ function wxIcon(name,sz=28){
 }
 const wxBadge=n=>n?`<span class="wx">${wxIcon(n,26)}<span>${esc(n)}</span></span>`:'<span class="wx mute">'+wxIcon('',26)+'<span>Weather not set</span></span>';
 /* team crest: a shield in the team's colours */
+let _crestSeq=0;
 function crest(t,sz=40){
   if(t&&t.logo&&LOGO_RE.test(t.logo))return logoImg(t,sz);
   if(t&&t.crestDesign)return logoSVG(t,t.crestDesign,sz);
@@ -77,7 +78,7 @@ function crest(t,sz=40){
   const lum=x=>{const n=parseInt(x.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
   const pat=['<path d="M24 0H48V55H24z" fill="C2"/>','<path d="M4 20 24 33 44 20v6L24 39 4 26z" fill="C2"/>','<path d="M4 9 44 9 44 17 4 17z" fill="C2"/>','<path d="M0 24h48v4H0zM22 0h4v55h-4z" fill="C2"/>'][h%4].replace(/C2/g,c2);
   const ink=lum(c1)>150?'#16201a':'#ffffff';
-  const id='cl'+(h%100000);
+  const id='cl'+(++_crestSeq);
   return `<svg class="crest" width="${sz}" height="${Math.round(sz*1.15)}" viewBox="0 0 48 55" aria-hidden="true"><defs><clipPath id="${id}"><path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient></defs>
   <g clip-path="url(#${id})"><rect width="48" height="55" fill="${c1}"/>${pat}<rect x="24" y="0" width="24" height="55" fill="#000" fill-opacity=".06"/><rect width="48" height="55" fill="url(#${id}g)"/><path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.6"/></g>
   <path d="M4 9 24 4l20 5v16c0 15-9 24-20 28C13 49 4 40 4 25z" fill="none" stroke="#0d1310" stroke-opacity=".72" stroke-width="2" stroke-linejoin="round"/>
@@ -210,7 +211,7 @@ function shrinkImage(file,max=256){
 const LOGO_PALS=[['#8c1419','#f4ecd8','#e8b93c'],['#1b5a35','#f2efe6','#e2b342'],['#1c3b6e','#e6c24a','#ffffff'],['#22262b','#a81c22','#f4f1e8'],['#4a236b','#e8b93c','#ffffff'],['#7c3f14','#f4e6c8','#1e1710'],['#174a54','#d99c38','#f7f4ec'],['#2d4a22','#c4312b','#f5f2e8'],['#3d1c2e','#c9a23b','#f7f1e3'],['#10241a','#3ca36b','#f2f6f0']];
 function logoForm(tid){
   const t=T(tid);if(!t)return;
-  let D=logoNorm(t,t.crestDesign||{c1:t.c1,c2:t.c2}),up=t.logo&&LOGO_RE.test(t.logo)?t.logo:'',mode=up?'upload':'design';
+  let D=logoNorm(t,t.crestDesign||{c1:t.c1,c2:t.c2}),up=t.logo&&LOGO_RE.test(t.logo)?t.logo:'',mode=up?'upload':'design',busy=false;
   const opt=(name,key,label,inner)=>`<label class="lopt" title="${esc(label)}"><input type="radio" name="${name}" value="${key}"${D[name]===key?' checked':''}><span>${inner}<i>${esc(label)}</i></span></label>`;
   const mini=over=>logoSVG(t,{...D,...over},38);
   openDlg('Team logo',`<div class="logoed"><div class="lprev"><div class="lgstage"><div id="lgPrev"></div><div class="lgmini"><span id="lgMini"></span><span>Scoreboard size</span></div></div><div class="seg" role="group" aria-label="Logo type"><button type="button" class="btn sm" data-lm="design" aria-pressed="${mode==='design'}">Design</button><button type="button" class="btn sm" data-lm="upload" aria-pressed="${mode==='upload'}">Upload</button></div><div class="row" style="gap:6px;justify-content:center" id="lgTools"${mode==='design'?'':' hidden'}><button type="button" class="btn sm" id="lgRand">${ICO.dice}Randomize</button><button type="button" class="btn sm" id="lgSwap" title="Swap main and second colours">⇄ Swap</button></div></div>
@@ -225,6 +226,7 @@ function logoForm(tid){
   <div id="lgUpload"${mode==='upload'?'':' hidden'}><p class="small">Use your own picture. It's shrunk to a small square-ish image, so a simple logo on a plain or see-through background works best.</p>
    <div class="fields"><label class="f full">Picture<input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></div>
    ${up?'<p class="tiny mute" id="lgHave">Your uploaded picture is in use. Switch to Design and save to go back to a designed logo.</p>':''}</div></div></div>`,{wide:true,submit:'Save logo',handler:async()=>{
+    if(busy)bad('Still preparing the picture — wait a moment.');
     if(mode==='upload'&&!up)bad('Choose a picture first, or switch to Design.');
     await saveTeam(T(tid),mode==='upload'?{logo:up,crestDesign:D}:{logo:null,crestDesign:D});toast('Logo saved.')}});
   const prev=()=>{$('#lgPrev').innerHTML=mode==='upload'&&up?logoImg({logo:up},130):logoSVG(t,D,130);
@@ -239,13 +241,10 @@ function logoForm(tid){
   $('#lgSwap')?.addEventListener('click',()=>{const a=dform.c1.value;dform.c1.value=dform.c2.value;dform.c2.value=a;read()});
   for(const b of dform.querySelectorAll('[data-pal]'))b.onclick=()=>{const [a,c2,icCol]=LOGO_PALS[int0(b.dataset.pal)];dform.c1.value=a;dform.c2.value=c2;dform.ic.value=icCol;read()};
   for(const b of dform.querySelectorAll('[data-lm]'))b.onclick=()=>{mode=b.dataset.lm;for(const x of dform.querySelectorAll('[data-lm]'))x.setAttribute('aria-pressed',x===b);$('#lgDesign').hidden=mode!=='design';$('#lgUpload').hidden=mode!=='upload';const tl=$('#lgTools');if(tl)tl.hidden=mode!=='design';dmsg('');prev()};
-  dform.file.addEventListener('change',async()=>{const f=dform.file.files[0];if(!f)return;dmsg('<p class="small">Preparing the picture…</p>');
-    try{up=await shrinkImage(f);dmsg('');prev()}catch(e){dmsg(`<p class="err">${esc(e.message)}</p>`)}});
+  dform.file.addEventListener('change',async()=>{const f=dform.file.files[0];if(!f)return;busy=true;dmsg('<p class="small">Preparing the picture…</p>');
+    try{up=await shrinkImage(f);dmsg('');prev()}catch(e){up='';dmsg(`<p class="err">${esc(e.message)}</p>`);prev()}finally{busy=false}});
   prev();
 }
-
-/* seeded random so the crowd looks the same every time */
-function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%10000)/10000}}
 /* ---------- fantasy Blood Bowl icon set ---------- */
 const ico=(p,w=18)=>`<svg class="ico" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICO={
@@ -295,8 +294,7 @@ const ICO={
 const hico=(k,txt,cls='')=>`<span class="hico${cls?' '+cls:''}" data-ico="${k}">${ICO[k]||''}<span>${txt}</span></span>`;
 const tileHtml=(val,lbl,iconKey,cls='')=>`<div class="tile${cls?' '+cls:''}">${iconKey&&ICO[iconKey]?`<span class="tico" data-ico="${iconKey}">${ICO[iconKey]}</span>`:''}<div class="v">${val}</div><div class="k">${lbl}</div></div>`;
 /* ---------- small renderers ---------- */
-const dot=t=>`<span class="dot" style="--pri:${col(t?.c1,'#777777')};--sec:${col(t?.c2,'#ffffff')}"></span>`;
-const tl=(id,sz=22,opts=null)=>{const t=T(id);return t?`<a class="tlink" href="#team-${esc(id)}"${opts?` title="${esc(t.name)}"`:''}>${crest(t,sz)}<span>${opts?tDisp(t.name,opts):esc(t.name)}</span></a>`:'<span class="mute">Deleted team</span>'};
+const tl=(id,sz=22,fit=false)=>{const t=T(id);return t?`<a class="tlink" href="#team-${esc(id)}"${fit?` title="${esc(t.name)}"`:''}>${crest(t,sz)}<span>${fit?tDisp(t.name):esc(t.name)}</span></a>`:'<span class="mute">Deleted team</span>'};
 const plink=id=>{const p=P(id);return p?`<a class="plink" href="#player-${esc(id)}">${esc(p.name||'Unnamed')}</a>`:'<span class="mute">Removed player</span>'};
 const rankCell=(i,medal)=>medal&&i<3?`<span class="rk-m rk${i+1}">${trophySvg(TROPHY[i],14)}${i+1}</span>`:`${i+1}`;
 const tgt=v=>v==null?'–':v+'+';
@@ -391,9 +389,9 @@ function fxRow(m){   // each team's race, e.g. '(Norse)', on a line of its own u
   // the whole row opens the match (a link stretched over it); the team names are links of their own on top of it, to the team pages
   const rt=raceFormTag,played=m.status==='played',lv=!played&&m.live&&m.live.on,mk=kindOf(m);
   const hs=played?int0(m.hs):lv?int0(m.live.hs):null,as=played?int0(m.as):lv?int0(m.live.as):null;
-  const hw=played&&((hs>as)||(hs===as&&mWinner(m)===m.home)),aw=played&&((as>hs)||(hs===as&&mWinner(m)===m.away));
+  const mw=played?mWinner(m):null,hw=mw===m.home,aw=mw===m.away;
   const num=(v,win,lose)=>v===null?'<span class="fxs none" aria-hidden="true"></span>':`<span class="fxs${lv?' lv':win?' w':lose?' l':''}">${v}</span>`;
-  const team=(id,home)=>T(id)?`<a class="fxt" href="#team-${esc(id)}" title="${esc(T(id).name)}">${home?'':crest(T(id),32)}<span class="fxn">${tDisp(T(id).name,{max:24,tight:14})}${rt(id)}</span>${home?crest(T(id),32):''}</a>`:'<span class="mute">Deleted team</span>';
+  const team=(id,home)=>T(id)?`<a class="fxt" href="#team-${esc(id)}" title="${esc(T(id).name)}">${home?'':crest(T(id),32)}<span class="fxn">${tDisp(T(id).name)}${rt(id)}</span>${home?crest(T(id),32):''}</a>`:'<span class="mute">Deleted team</span>';
   const w=played&&m.conc?` · ${esc(tname(m.conc==='home'?m.home:m.away))} conceded`:played&&hs===as&&mk==='playoff'&&mWinner(m)?` · ${esc(tname(mWinner(m)))} advance`:'';
   const stTag=lv?'<span class="sb-st live" style="text-transform:none">Live now</span>':played?'<span class="sb-st final">Final</span>':'<span class="sb-st up">Upcoming</span>';
   const hc=col(T(m.home)?.c1,'#c99a2e'),ac=col(T(m.away)?.c1,'#c99a2e');
@@ -407,23 +405,88 @@ function scoringText(c){
   const tb=(Array.isArray(c.tb)?c.tb:DEF.tb).filter(k=>TBK[k]).map(k=>TBK[k].n.toLowerCase());
   return `Win ${c.ptsW} · Draw ${c.ptsD} · Loss ${c.ptsL} · Conceded game ${c.ptsConc} points.${b.length?' Bonus points: '+b.join(', ')+'.':''} Ties on points are broken by ${tb.length?tb.join(', then '):'team name'}${tb.length?', then team name':''}.`;
 }
+let standFull=false,standView='table';
+function playoffCutFor(d){
+  const cfgCut=int0(d.c?.playoffCut);
+  if(cfgCut>0)return cfgCut;
+  const bs=[...S.data.brackets.values()].filter(b=>d.view?b.archived===d.view:!b.archived);
+  if(!bs.length)return 0;
+  const maxSeeds=Math.max(0,...bs.map(b=>(b.seeds||[]).length));
+  if(maxSeeds<2)return 0;
+  if(d.groups.length>1)return maxSeeds%d.groups.length===0?maxSeeds/d.groups.length:0;
+  return maxSeeds;
+}
 function groupedStandings(d,compact){
-  if(d.groups.length===1)return standingsTable(d.groups[0].rows,compact);
-  return d.groups.map(g=>`<h3 style="margin:${compact?'12px':'18px'} 0 8px">${esc(g.name)}</h3>${standingsTable(g.rows,compact)}`).join('');
+  const cut=compact?0:playoffCutFor(d);
+  if(!compact&&standView==='matrix'&&d.table.length>=2){
+    if(d.groups.length===1)return standCrossTable(d.groups[0].rows,d,cut);
+    return d.groups.map(g=>`<h3 style="margin:18px 0 8px">${esc(g.name)}</h3>${standCrossTable(g.rows,d,cut)}`).join('');
+  }
+  if(d.groups.length===1)return standingsTable(d.groups[0].rows,compact,cut);
+  return d.groups.map(g=>`<h3 style="margin:${compact?'12px':'18px'} 0 8px">${esc(g.name)}</h3>${standingsTable(g.rows,compact,cut)}`).join('');
 }
-let standFull=false;
-function standingsTable(rows,compact){
+function standingsTable(rows,compact,cut=0){
   if(!rows.length)return `<div class="empty">No teams yet.${writer()?' Add the first one on the Teams tab.':''}</div>`;
-  const leg=compact?'P Played · W-D-L Win-Draw-Loss · TD± Touchdown diff · CAS± Casualty diff · Pts Points':'P Played · W-D-L Win-Draw-Loss · TD+/− Touchdowns for/against · CAS+/− Casualties for/against · Pts Points';
-  return `<div class="scroll"><table class="stand-tbl${standFull?' stand-full':''}"><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th>${compact?'':'<th class="n st-ex">TD+</th><th class="n st-ex">TD−</th>'}<th class="n">TD±</th>${compact?'':'<th class="n st-ex">CAS+</th><th class="n st-ex">CAS−</th>'}<th class="n st-ex">CAS±</th><th class="n st-pts">Pts</th>${compact?'':'<th class="st-ex">Form</th>'}</tr></thead><tbody>${rows.map((x,i)=>{const mine=S.me.id&&T(x.id)?.ownerId===S.me.id;return `<tr${mine?' class="mine"':''}><td class="n">${rankCell(i,x.p>0)}</td><td>${tl(x.id,22,{max:compact?22:28,tight:14})}${compact?'':`<div class="tiny mute">${esc(T(x.id)?.race||'')}${T(x.id)?.coach?' · '+esc(T(x.id).coach):''}</div>`}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.d}</td><td class="n">${x.l}</td>${compact?'':`<td class="n st-ex">${x.tf}</td><td class="n st-ex">${x.ta}</td>`}<td class="n">${sign(x.tf-x.ta)}</td>${compact?'':`<td class="n st-ex">${x.cf}</td><td class="n st-ex">${x.ca}</td>`}<td class="n st-ex">${sign(x.cf-x.ca)}</td><td class="n st-pts"><b>${x.pts}</b>${!compact&&x.bonus?`<div class="tiny mute">incl. ${sign(x.bonus)} bonus</div>`:''}</td>${compact?'':`<td class="st-ex"><span class="fcell">${formChips(x.form)}${streakTag(x.form)}</span></td>`}</tr>`}).join('')}</tbody></table></div><p class="legend">${leg}</p>`;
+  const hasCut=!compact&&cut>0&&cut<rows.length;
+  const leg=(compact?'P Played · W-D-L Win-Draw-Loss · TD± Touchdown diff · CAS± Casualty diff · Pts Points':'P Played · W-D-L Win-Draw-Loss · TD+/− Touchdowns for/against · CAS+/− Casualties for/against · Pts Points')+(hasCut?` · Gold line = top ${cut} playoff cut`:'');
+  return `<div class="scroll"><table class="stand-tbl${standFull?' stand-full':''}"><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th>${compact?'':'<th class="n st-ex">TD+</th><th class="n st-ex">TD−</th>'}<th class="n">TD±</th>${compact?'':'<th class="n st-ex">CAS+</th><th class="n st-ex">CAS−</th>'}<th class="n st-ex">CAS±</th><th class="n st-pts">Pts</th>${compact?'':'<th class="st-ex">Form</th>'}</tr></thead><tbody>${rows.map((x,i)=>{const mine=S.me.id&&T(x.id)?.ownerId===S.me.id,cls=[mine?'mine':'',hasCut&&i===cut-1?'po-cut':''].filter(Boolean).join(' ');return `<tr${cls?` class="${cls}"`:''}><td class="n">${rankCell(i,x.p>0)}</td><td>${tl(x.id,22,true)}${compact?'':`<div class="tiny mute">${esc(T(x.id)?.race||'')}${T(x.id)?.coach?' · '+esc(T(x.id).coach):''}</div>`}</td><td class="n">${x.p}</td><td class="n">${x.w}</td><td class="n">${x.d}</td><td class="n">${x.l}</td>${compact?'':`<td class="n st-ex">${x.tf}</td><td class="n st-ex">${x.ta}</td>`}<td class="n">${sign(x.tf-x.ta)}</td>${compact?'':`<td class="n st-ex">${x.cf}</td><td class="n st-ex">${x.ca}</td>`}<td class="n st-ex">${sign(x.cf-x.ca)}</td><td class="n st-pts"><b>${x.pts}</b>${!compact&&x.bonus?`<div class="tiny mute">incl. ${sign(x.bonus)} bonus</div>`:''}</td>${compact?'':`<td class="st-ex"><span class="fcell">${formChips(x.form)}${streakTag(x.form)}</span></td>`}</tr>`}).join('')}</tbody></table></div><p class="legend">${leg}</p>`;
 }
-function leaders(key,n){
+function standCrossTable(rows,d,cut=0){
+  if(!rows.length)return '<div class="empty">No teams yet.</div>';
+  const ids=new Set(rows.map(r=>r.id)),lms=d.ms.filter(m=>kindOf(m)==='league'&&ids.has(m.home)&&ids.has(m.away));
+  const hasCut=cut>0&&cut<rows.length;
+  const cell=(a,b)=>{
+    if(a===b)return '<td class="n h2h-self" aria-hidden="true">—</td>';
+    const ms=lms.filter(m=>(m.home===a&&m.away===b)||(m.home===b&&m.away===a)).sort(cmpM);
+    if(!ms.length)return '<td class="n h2h-empty mute tiny">·</td>';
+    const chips=ms.map(m=>{
+      if(m.status!=='played'){
+        const lbl=m.round?`R${int0(m.round)}`:m.date?fmtDay(m.date):'vs';
+        return `<a class="h2h-c up" href="#match-${esc(m.id)}" title="Scheduled: ${esc(tname(a))} vs ${esc(tname(b))}${m.date?' · '+esc(fmtDate(m.date)):''}">${esc(lbl)}</a>`;
+      }
+      const isH=m.home===a,my=isH?int0(m.hs):int0(m.as),op=isH?int0(m.as):int0(m.hs),res=mRes(m)[isH?0:1];
+      return `<a class="h2h-c r${res}" href="#match-${esc(m.id)}" title="${esc(tname(a))} ${my}–${op} ${esc(tname(b))}${m.date?' · '+esc(fmtDate(m.date)):''}">${my}–${op}</a>`;
+    }).join('');
+    return `<td class="n h2h-td"><div class="h2h-chips">${chips}</div></td>`;
+  };
+  return `<div class="scroll"><table class="stand-tbl h2h-mat"><thead><tr><th class="n">#</th><th>Team</th><th class="n">W-D-L</th><th class="n st-pts">Pts</th>${rows.map((r,j)=>`<th class="n h2h-col" title="${j+1}. ${esc(tname(r.id))}">${crest(T(r.id),18)}<span class="tiny">${j+1}</span></th>`).join('')}</tr></thead><tbody>${rows.map((x,i)=>{
+    const mine=S.me.id&&T(x.id)?.ownerId===S.me.id,cls=[mine?'mine':'',hasCut&&i===cut-1?'po-cut':''].filter(Boolean).join(' ');
+    return `<tr${cls?` class="${cls}"`:''}><td class="n">${rankCell(i,x.p>0)}</td><td>${tl(x.id,20,true)}</td><td class="n tiny" style="white-space:nowrap">${x.w}-${x.d}-${x.l}</td><td class="n st-pts"><b>${x.pts}</b></td>${rows.map(y=>cell(x.id,y.id)).join('')}</tr>`;
+  }).join('')}</tbody></table></div><p class="legend">Row team’s score listed first (green = win, gold = draw, red = loss; R# = scheduled round)${hasCut?` · Gold line = top ${cut} playoff cut`:''}.</p>`;
+}
+function standingsText(){
+  const d=derive(),c=d.c,cut=playoffCutFor(d),seasonLbl=d.view||c.season||'';
+  const lines=[`${c.name||'Blood Bowl League'}${seasonLbl?' — '+seasonLbl:''} Standings`];
+  for(const g of d.groups){
+    if(d.groups.length>1)lines.push('',`[${g.name}]`);
+    g.rows.forEach((x,i)=>{
+      const td=sign(x.tf-x.ta),cas=sign(x.cf-x.ca);
+      lines.push(`${i+1}. ${tname(x.id)} — ${x.pts} pts (${x.w}-${x.d}-${x.l}, TD ${td}, CAS ${cas})`);
+      if(cut>0&&cut<g.rows.length&&i===cut-1)lines.push(`--- Top ${cut} playoff cut ---`);
+    });
+  }
+  return lines.join('\n');
+}
+function seasonPs(games,c){
+  const out={};
+  const get=id=>out[id]||(out[id]={gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0});
+  for(const m of games){
+    for(const [pid,s] of Object.entries(m.stats||{})){
+      const p=P(pid),brute=!!(p&&T(p.teamId)?.brutes),x=get(pid);x.gp++;
+      for(const k of STATKEYS)x[k]+=int0(s[k]);
+      x.spp+=int0(s.td)*(brute?c.spp.bruteTd:c.spp.td)+int0(s.cas)*(brute?c.spp.bruteCas:c.spp.cas)+int0(s.cp)*c.spp.cp+int0(s.int)*c.spp.int+int0(s.ttm)*c.spp.ttm+int0(s.land)*c.spp.land+int0(s.mvp)*c.spp.mvp;
+    }
+  }
+  return out;
+}
+function leaders(key,n,allTime=false){
   const d=derive();
-  return Object.entries(d.ps).filter(([id,x])=>P(id)&&x[key]>0).map(([id,x])=>({id,v:x[key]})).sort((a,b)=>b.v-a.v||String(P(a.id).name).localeCompare(String(P(b.id).name))).slice(0,n);
+  const src=(!allTime&&(d.view||d.allPlayed.length>d.played.length))?seasonPs(d.played,d.c):d.ps;
+  return Object.entries(src).filter(([id,x])=>P(id)&&x[key]>0).map(([id,x])=>({id,v:x[key]})).sort((a,b)=>b.v-a.v||String(P(a.id).name).localeCompare(String(P(b.id).name))).slice(0,n);
 }
 const LMETA={spp:['star','gold-top',''],td:['ball','pitch-top','pitch-i'],cas:['skull','blood','blood-i'],cp:['pass','','pitch-i'],int:['int','',''],mvp:['star','gold-top',''],gp:['whistle','','']};
-function leaderList(key,title,n){
-  const L=leaders(key,n),[ik,cc,ic]=LMETA[key]||['star','',''];
+function leaderList(key,title,n,allTime=false){
+  const L=leaders(key,n,allTime),[ik,cc,ic]=LMETA[key]||['star','',''];
   return `<div class="card lcol${cc?' '+cc:''}"><h3 style="margin-bottom:8px">${hico(ik,esc(title),ic)}</h3>${L.length?`<table><tbody>${L.map((x,i)=>{const p=P(x.id);return `<tr><td class="n" style="width:42px">${rankCell(i,true)}</td><td>${plink(x.id)}${pDead(p)?' <span class="pill red">Dead</span>':''}<div class="tiny mute">${T(p.teamId)?`<a class="tl2 ltm" href="#team-${esc(p.teamId)}">${crest(T(p.teamId),16)}${esc(tname(p.teamId))}</a>`:`<span class="tl2">${esc(tname(p.teamId))}</span>`}</div></td><td class="n"><b>${x.v}</b></td></tr>`}).join('')}</tbody></table>`:'<p class="mute small">No stats yet.</p>'}</div>`;
 }
 
@@ -432,9 +495,10 @@ function leaderList(key,title,n){
 const HOME_BLOCKS=[['todo','Available actions & info',1],['mine','Your upcoming matches',1],['latest','Latest result'],['news','League news'],['notice','Notice board'],['round','Round summary'],['stats','League numbers'],['standings','Standings',1],['fixtures','Coming up & latest results',1],['cal','Match calendar',1],['leaders','Leaders'],['changes','Recent changes']];
 function getTheme(){try{const v=localStorage.getItem('tbb-theme')||'';return v==='light'||v==='auto'?v:'dark'}catch{return 'dark'}}   // dark unless this browser chose light or the device's setting
 function applyTheme(v){const r=document.documentElement;if(v==='light'||v==='dark')r.dataset.theme=v;else delete r.dataset.theme;
-  const lt=v==='light'||(v==='auto'&&!matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('themeColor')?.setAttribute('content',lt?'#f0f1f3':'#0e0f12')}
+  const lt=v==='light'||(v==='auto'&&!matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('themeColor')?.setAttribute('content',lt?'#e6e0d4':'#0e0f12')}
 function setTheme(v){const t=v==='light'||v==='dark'?v:'auto';try{if(t==='dark')localStorage.removeItem('tbb-theme');else localStorage.setItem('tbb-theme',t)}catch{}applyTheme(t);toast(t==='auto'?'Appearance: match device.':`Appearance: ${t} mode.`)}
 applyTheme(getTheme());
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(getTheme()==='auto')applyTheme('auto')})}catch{}
 const HB=Object.fromEntries(HOME_BLOCKS.map(([k,n,h])=>[k,{n,half:!!h}])),HDEF=HOME_BLOCKS.map(b=>b[0]);
 let homeEdit=false,homeLocal=null,homeDraft=null,homeDrag=null,homeSaveT=null;
 function homeOrderOf(saved){   // the saved order, with blocks added to the site later slotted in after their default neighbour
@@ -526,6 +590,8 @@ const CAL_ACT={bkLater(){try{localStorage.setItem('tbb-backup-later',String(Date
   calJump(d){CAL_ACT.calDay(d)},
   calMove(n,el){const [y,m]=calSt.month.split('-').map(Number),d=new Date(y,m-1+Number(n),1);calSt.month=ymd(d).slice(0,7);schedule();const id=el.id;afterRender(()=>document.getElementById(id)?.focus({preventScroll:true}))},
   calToday(){calSt.day=today();calSt.month=calSt.day.slice(0,7);schedule()},
+  standView(_,el){const v=el?.dataset?.v==='matrix'?'matrix':'table';if(standView!==v){standView=v;schedule()}},
+  async standCopy(){const txt=standingsText();try{await navigator.clipboard.writeText(txt);toast('Standings copied. Paste into your group chat.')}catch{openDlg('League standings',`<p class="small">Copy this text:</p><textarea readonly style="min-height:240px">${esc(txt)}</textarea>`,{submit:''})}},
   async roundCopy(){const txt=roundText();try{await navigator.clipboard.writeText(txt);toast('Round summary copied. Paste it into your group chat.')}catch{openDlg('Round summary',`<p class="small">Copy this text:</p><textarea readonly style="min-height:240px">${esc(txt)}</textarea>`,{submit:''})}},
   calAdd:id=>calAdd(id),calFile:id=>calFile(id),
   async calCopy(){const i=$('#calUrl');if(!i)return;try{await navigator.clipboard.writeText(i.value);toast('Address copied.')}catch{i.select();toast('Press Ctrl+C (or long-press) to copy.')}}};
@@ -585,6 +651,27 @@ function homeSlotPlace(D,instant){
   D.slot.style.transform=`translate(${Math.round(er.left-lr.left)}px,${Math.round(er.top-lr.top)}px)`;
   if(instant){void D.slot.offsetWidth;D.slot.style.transition=''}
 }
+// During auto-scroll the list moves even when the pointer stays still.
+// Compare movement relative to the list, including drags past the first/last card.
+function homeDropTarget(D){
+  const box=D.list.getBoundingClientRect(),x=D.ex,y=Math.max(box.top,Math.min(box.bottom,D.ey));
+  const inside=r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+  if(inside(layRect(D.el))){D.lastAt=0;return}
+  if(D.lastAt&&Math.hypot(x-D.lastX,y-box.top-D.lastY)<22)return;
+  const kids=[...D.list.children].filter(r=>r!==D.el&&r.classList.contains('hblk'));
+  let best=null,bd=Infinity;
+  for(const k of kids){
+    const r=layRect(k),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=dx*dx+dy*dy;
+    if(d<bd){bd=d;best=k}
+  }
+  if(!best||bd>34*34)return;
+  const r=layRect(best),side=homeCols(D.list)>1&&!best.classList.contains('w2');
+  const before=side?x<r.left+r.width/2:y<r.top+r.height/2;
+  const targetRef=(before?best:best.nextElementSibling)||D.slot;
+  if(targetRef===D.el||D.el.nextElementSibling===targetRef)return;
+  D.lastAt=Date.now();D.lastX=x;D.lastY=y-box.top;
+  dragShift(D,targetRef);
+}
 function homeAutoScrollStep(){
   const D=homeDrag;
   if(!D||D.mode==='size'||!D.moved){if(D)D.raf=0;return}
@@ -593,7 +680,11 @@ function homeAutoScrollStep(){
   let dy=0;
   if(D.ey<topZone&&window.scrollY>0)dy=-Math.round(3+11*Math.min(1,(topZone-D.ey)/topZone));
   else if(D.ey>botZone&&window.scrollY+window.innerHeight<document.documentElement.scrollHeight-2)dy=Math.round(3+11*Math.min(1,(D.ey-botZone)/84));
-  if(dy){window.scrollBy(0,dy);dragFollow(D);homeSlotPlace(D,false)}
+  if(dy){
+    const y=window.scrollY;
+    window.scrollBy({top:dy,behavior:'instant'});
+    if(window.scrollY!==y){homeDropTarget(D);dragFollow(D);homeSlotPlace(D,false)}
+  }
   D.raf=requestAnimationFrame(homeAutoScrollStep);
 }
 document.addEventListener('pointerdown',e=>{
@@ -624,24 +715,8 @@ document.addEventListener('pointermove',e=>{
     D.moved=true;D.slot?.classList.add('on');
     if(!D.raf)D.raf=requestAnimationFrame(homeAutoScrollStep);
   }
-  const x=e.clientX,y=e.clientY,inside=r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
   dragFollow(D,e);
-  if(D.moved){
-    if(inside(layRect(D.el))){D.lastAt=0}
-    else if(!D.lastAt||Math.hypot(x-D.lastX,y-D.lastY)>=22){   // spatial deadband: after any swap, keep the grid calm until the pointer intentionally moves away
-      const kids=[...D.list.children].filter(r=>r!==D.el&&r.classList.contains('hblk'));let best=null,bd=1e9;
-      for(const k of kids){const r=layRect(k),dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom),d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}
-      // Require pointer inside or close (<= 34px) to a target block so moving into an empty gap doesn't yank blocks prematurely
-      if(best&&bd<=34*34){
-        const r=layRect(best),side=homeCols(D.list)>1&&!best.classList.contains('w2'),before=side?x<r.left+r.width/2:y<r.top+r.height/2;
-        const targetRef=(before?best:best.nextElementSibling)||D.slot;
-        if(targetRef!==D.el&&D.el.nextElementSibling!==targetRef){
-          D.lastAt=Date.now();D.lastX=x;D.lastY=y;
-          dragShift(D,targetRef);
-        }
-      }
-    }
-  }
+  if(D.moved)homeDropTarget(D);
   dragFollow(D);
 },{passive:false});
 const homeDragEnd=e=>{
@@ -654,7 +729,7 @@ const homeDragEnd=e=>{
   dragLand(D,()=>{D.slot?.remove();D.list?.classList.remove('is-dragging');if(D.moved&&keys.join()!==(homeBlocks.last||[]).join())homeSetShown(keys);else schedule()});
 };
 try{new ResizeObserver(([e])=>document.documentElement.style.setProperty('--toph',Math.round(e.target.getBoundingClientRect().height)+'px')).observe(document.querySelector('header.top'))}catch{}   // keeps the arrange bar just under the menu
-document.addEventListener('click',e=>{const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
+document.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[data-goto]');if(a)render.goto=a.dataset.goto},true);   // a link that should land on a box further down the page
 document.addEventListener('pointerup',homeDragEnd);document.addEventListener('pointercancel',homeDragEnd);
 document.addEventListener('keydown',e=>{
   const g=e.target.closest?.('.hgrip');if(!g||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();

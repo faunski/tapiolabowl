@@ -21,7 +21,7 @@ function allowed(path, oldD, newD) { // newD null => delete
   const isCoach = isAdmin || (!!u && role(uid) === 'coach');
   const c = seg[0];
   if (['league', 'brackets'].includes(c)) return isAdmin;
-  if (c === 'ledger') return oldD ? isAdmin : isCoach;
+  if (c === 'ledger') return !newD ? isAdmin : (oldD ? isAdmin : isCoach);
   if (['teams', 'players', 'matches'].includes(c)) return isCoach;
   if (c === 'news') { if (!newD) return isAdmin || (isCoach && oldD?.by === uid); if (!oldD) return isCoach && newD.by === uid; return isAdmin || (isCoach && oldD.by === uid && newD.by === uid); }
   if (c === 'pics') { if (!newD) return isAdmin || (isCoach && oldD?.by === uid); if (oldD) return false; return isCoach && newD.by === uid && typeof newD.data === 'string' && newD.data.length < 900000; }
@@ -40,6 +40,7 @@ function allowed(path, oldD, newD) { // newD null => delete
 const parent = (p) => p.split('/').slice(0, -1).join('/');
 const deepMerge = (t, s) => { for (const [k, v] of Object.entries(s)) { if (v && typeof v === 'object' && !Array.isArray(v) && t[k] && typeof t[k] === 'object' && !Array.isArray(t[k])) deepMerge(t[k], v); else t[k] = v; } return t; };
 const stripUndef = (o) => JSON.parse(JSON.stringify(o));
+const hasUndef = (v) => { if (v === undefined) return true; if (Array.isArray(v)) return v.some(hasUndef); if (v && typeof v === 'object') return Object.values(v).some(hasUndef); return false; };
 const checkData = (d) => { const walk = (v, inArr) => { if (Array.isArray(v)) { if (inArr) throw err('invalid-argument', 'Nested arrays are not supported'); v.forEach((x) => walk(x, true)); } else if (v && typeof v === 'object') Object.values(v).forEach((x) => walk(x, false)); }; walk(d, false); };
 const meta = { fromCache: false, hasPendingWrites: false };
 const docSnap = (path) => { const d = S.store.get(path); return { id: path.split('/').pop(), exists: () => d !== undefined, data: () => clone(d), metadata: meta }; };
@@ -55,9 +56,36 @@ export function doc(a, path) {
   if (path.split('/').length % 2 !== 0) throw err('invalid-argument', 'bad doc ' + path); return { type: 'doc', path, id: path.split('/').pop() };
 }
 export async function getDoc(r) { return docSnap(r.path); }
+export async function runTransaction(fs, fn) {
+  const reads = new Map(), writes = [];
+  const result = await fn({
+    async get(ref) {
+      reads.set(ref.path, S.store.get(ref.path));
+      return docSnap(ref.path);
+    },
+    set(ref, data, opts) {
+      const current = S.store.get(ref.path);
+      writes.push([ref, opts?.merge ? deepMerge(clone(current) || {}, data) : data]);
+    },
+    delete(ref) { writes.push([ref, null]); },
+  });
+  for (const [path, original] of reads) {
+    if (original !== S.store.get(path)) throw err('aborted', 'Concurrent update');
+  }
+  for (const [ref, data] of writes) {
+    checkData(data);
+    if (!allowed(ref.path, S.store.get(ref.path), data)) throw err('permission-denied', 'Write refused');
+  }
+  for (const [ref, data] of writes) {
+    if (data === null) S.store.delete(ref.path);
+    else S.store.set(ref.path, stripUndef(data));
+  }
+  S.save(); W.__fkWrites = (W.__fkWrites || 0) + writes.length; notify();
+  return result;
+}
 export async function getDocs(r) { return colSnap(r.path); }
 export async function setDoc(r, data, opt) {
-  if (!W.__FBopts?.ignoreUndefinedProperties && JSON.stringify(data) !== JSON.stringify(stripUndef(data))) throw err('invalid-argument', 'undefined');
+  if (!W.__FBopts?.ignoreUndefinedProperties && hasUndef(data)) throw err('invalid-argument', 'undefined');
   checkData(data);
   const old = S.store.get(r.path); const nd = opt && opt.merge ? deepMerge(clone(old) || {}, stripUndef(data)) : stripUndef(data);
   if (!allowed(r.path, old, nd)) throw err('permission-denied', 'Missing or insufficient permissions.');

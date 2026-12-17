@@ -77,9 +77,16 @@ with sync_playwright() as p:
     page.click('[data-act=poRoll][data-k=fanA]'); page.wait_for_timeout(250); assert store(page, 'matches')['m1']['postRolls']['fanA']['by'] == 'u2'
     as_user(page, 'own', True, 'post-m1'); page.wait_for_timeout(300)
     page.click('[data-act=poRoll][data-k=fanH]'); page.wait_for_timeout(250)
-    for k in ['ffH', 'ffA', 'emH', 'emA']:
+    def enter_roll(k, value):
+        page.select_option(f'#po-{k}', value)
+        page.click('#dsub')
+        page.wait_for_selector(f'span.rolled#po-{k}')
+    # A catastrophe leaves only 20k, too little for the 50k journeyman.
+    enter_roll('emH', '1')
+    enter_roll('emCaH', '2')
+    for k in ['ffH', 'ffA', 'fanDH', 'fanDA', 'emA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
-    for k in ['emSubH', 'emSubA']:
+    for k in ['emSubH', 'emSubA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
     for s in ['h', 'a']:
         if page.locator(f'[data-act=mvpRoll][data-k={s}]').count(): page.click(f'[data-act=mvpRoll][data-k={s}]'); page.wait_for_timeout(250)
@@ -87,7 +94,15 @@ with sync_playwright() as p:
     assert page.locator('[data-jmkeep]').count() == 2
     page.check(f'[data-jmkeep="{jids[0]}"]'); page.wait_for_timeout(100)
     page.screenshot(path=OUT + '/jm-post.png', full_page=True)
-    tr0 = sum(e['amount'] for e in store(page, 'ledger').values() if e['teamId'] == 'reds')
+    page.click('[data-act=postSave]')
+    page.wait_for_function("document.querySelector('#toast').innerText.includes('Hiring those journeymen costs')")
+    assert store(page, 'matches')['m1']['status'] == 'scheduled'
+    assert store(page, 'players')[jids[0]]['journeyman']
+    assert len(store(page, 'ledger')) == 2
+    # Correct the admin roll. The hire and the result can now be saved together.
+    page.click('[data-act=poReset][data-k=emH]'); page.click('#dsub')
+    enter_roll('emH', '6')
+    enter_roll('emMiH', '1')
     page.click('[data-act=postSave]'); page.wait_for_timeout(600)
     assert '#match-m1' in page.url, (page.inner_text('#toast'), page.url)
     pl = store(page, 'players'); kept, gone = pl[jids[0]], pl[jids[1]]

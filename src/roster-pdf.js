@@ -90,7 +90,7 @@
   function charWidth(font, cp) {
     const tbl = font === 'F2' ? W_HELV_B : font === 'F5' ? W_TIMES_B : W_HELV;
     if (cp >= 32 && cp <= 126) return tbl[cp - 32];
-    if (cp === 0xB7 || cp === 0x95) return 280; // · •
+    if (cp === 0xB7 || cp === 0x95 || cp === 0x2022) return 280; // · •
     if (cp === 0xD7) return 584; // ×
     if (cp === 0x96 || cp === 0x2013) return 556; // –
     if (cp === 0x97 || cp === 0x2014) return 1000; // —
@@ -189,6 +189,23 @@
         cur = [];
         curW = 0;
         if (isSpace) continue;
+      }
+      if (!isSpace && wTrim > maxW) {
+        let part = '';
+        for (let i = 0; i < a.t.length; i++) {
+          const ch = a.t[i];
+          if (part && textWidth(part + ch, a.font, size) > maxW) {
+            const pt = part.replace(/\s+$/, '');
+            if (pt) lines.push(merge([{ t: pt, font: a.font, color: a.color, w: textWidth(pt, a.font, size) }]));
+            part = /^\s+$/.test(ch) ? '' : ch;
+          } else part += ch;
+        }
+        if (part) {
+          const pw = textWidth(part, a.font, size);
+          cur.push({ t: part, font: a.font, color: a.color, w: pw });
+          curW += pw;
+        }
+        continue;
       }
       cur.push({ t: a.t, font: a.font, color: a.color, w: wFull });
       curW += wFull;
@@ -520,6 +537,7 @@
     for (const fl of row.flags || []) {
       if (runs.length) runs.push({ t: '  ', font: 'F1', color: C.inkSoft });
       if (fl.k === 'mng') runs.push({ t: fl.t, font: 'F2', color: C.badInk });
+      else if (fl.k === 'cap') runs.push({ t: fl.t, font: 'F2', color: C.goldDark });
       else runs.push({ t: fl.t, font: 'F2', color: C.niInk });
     }
     if (!runs.length) runs.push({ t: '—', font: 'F1', color: C.mute });
@@ -747,6 +765,20 @@
     closeTableFrame();
     y += 8;
 
+    if (rows.length && o.legend) {
+      if (y + 13 > Y_MAX) newPage(false);
+      const legRuns = [
+        { t: 'Skills: ', font: 'F2', color: C.mute },
+        { t: 'Starting', font: 'F1', color: C.inkSoft },
+        { t: '  ·  ', font: 'F1', color: C.mute },
+        { t: 'Primary gained', font: 'F3', color: C.pri },
+        { t: '  ·  ', font: 'F1', color: C.mute },
+        { t: 'Secondary gained', font: 'F3', color: C.sec }
+      ];
+      pg.richLine(wrapRich(legRuns, 7.6, CW)[0] || [], MX + 2, y + 4, 7.6);
+      y += 12;
+    }
+
     // ---------- 4. Extra Info / Errors / Notes Box ----------
     const infoBlocks = [];
     if (!isTeam && !o.ok && (o.errors || []).length) {
@@ -763,6 +795,7 @@
     if (infoBlocks.length) {
       const boxW = CW;
       const innerW = boxW - 20;
+      const lineH = 10.8, padY = 11;
       const rendered = [];
       for (const b of infoBlocks) {
         const runs = [];
@@ -771,13 +804,19 @@
         const lines = wrapRich(runs, 8.2, innerW);
         for (const ln of lines) rendered.push({ segs: ln, err: !!b.err });
       }
-      const boxH = rendered.length * 10.8 + 11;
-      if (y + boxH > Y_MAX) newPage(false);
-      const hasErr = rendered.some(r => r.err);
-      pg.rect(MX, y, boxW, boxH, C.ivory, C.rule, 0.6);
-      pg.rect(MX, y, 2.8, boxH, hasErr ? C.badInk : C.gold);
-      rendered.forEach((ln, i) => pg.richLine(ln.segs, MX + 10, y + 12.2 + i * 10.8, 8.2));
-      y += boxH + 6;
+      let idx = 0;
+      while (idx < rendered.length) {
+        let avail = Math.floor((Y_MAX - y - padY) / lineH);
+        if (avail < 2) { newPage(false); avail = Math.floor((Y_MAX - y - padY) / lineH); }
+        const slice = rendered.slice(idx, idx + Math.max(1, avail));
+        const boxH = slice.length * lineH + padY;
+        const hasErr = slice.some(r => r.err);
+        pg.rect(MX, y, boxW, boxH, C.ivory, C.rule, 0.6);
+        pg.rect(MX, y, 2.8, boxH, hasErr ? C.badInk : C.gold);
+        slice.forEach((ln, i) => pg.richLine(ln.segs, MX + 10, y + 12.2 + i * lineH, 8.2));
+        y += boxH + 6;
+        idx += slice.length;
+      }
     }
 
     // ---------- 5. Team Skill Glossary Page(s) (only skills & traits present on this roster) ----------

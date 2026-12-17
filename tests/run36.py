@@ -61,7 +61,7 @@ with sync_playwright() as p:
     as_user(page, 'own', True, 'fixtures'); page.wait_for_timeout(200)
 
     # ---------- two parts, upcoming above past
-    assert page.locator('#fxUp h2').inner_text().strip() == 'Upcoming matches' and page.locator('#fxPast h2').inner_text().strip() == 'Past matches'
+    assert page.locator('#fxUp h2').text_content().strip() == 'Upcoming matches' and page.locator('#fxPast h2').text_content().strip() == 'Past matches'
     assert page.evaluate("document.querySelector('#fxUp').compareDocumentPosition(document.querySelector('#fxPast'))&4"), 'upcoming comes first'
     assert order(page, 'fxUp') == ['u4', 'u2', 'u1', 'u3'], order(page, 'fxUp')   # by date, soonest first, undated last
     assert order(page, 'fxPast') == ['p1', 'p5', 'p6', 'p4', 'p7', 'p2', 'p3'], order(page, 'fxPast')   # every played match regardless of type, newest first, undated last

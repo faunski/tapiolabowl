@@ -163,7 +163,7 @@ with sync_playwright() as p:
     # Set photo #1 as banner background & test interactive alignment editor (drag, sliders, zoom, presets)
     page.locator('dialog[open] .tp-card').first.locator('[data-ban]').click()
     page.wait_for_timeout(120)
-    assert 'On team banner' in page.locator('dialog[open] .tp-card').first.inner_text()
+    assert 'on team banner' in page.locator('dialog[open] .tp-card').first.inner_text().lower()
     assert page.locator('dialog[open] #tpBanPrev').is_visible()
     # Test Top preset then pointer drag + Zoom slider
     page.click('dialog[open] [data-bp="top"]'); page.wait_for_timeout(60)
@@ -283,14 +283,14 @@ with sync_playwright() as p:
     fx_txt = page.locator('#app').inner_text()
     assert '18:30' in fx_txt and 'Tapiola Hobby Club, Table 3' in fx_txt, fx_txt
 
-    # Check ICS export includes LOCATION and preserves DTSTART;VALUE=DATE
+    # Check ICS export includes LOCATION and uses the scheduled Finnish time
     ics = page.evaluate("""() => icsCalendar({
         name: 'Tapiola Blood Bowl',
         matches: [{ id:'m1', home:'orcs', away:'skaven', date:'2026-12-22', time:'18:30', venue:'Tapiola Hobby Club, Table 3', round:2, kind:'league', status:'scheduled' }],
         teamName: id => ({orcs:'Ironjaw Crushers', skaven:'Under-City Runners'}[id] || id),
         base: 'https://tapiolabowl.org'
     })""")
-    assert 'DTSTART;VALUE=DATE:20261222' in ics, ics
+    assert 'DTSTART:20261222T163000Z' in ics and 'DTEND:20261222T183000Z' in ics, ics
     assert 'LOCATION:Tapiola Hobby Club\\, Table 3' in ics, ics
     assert '18:30' in ics, ics
 

@@ -29,9 +29,9 @@ def put(page, path, obj): page.evaluate("([p,o])=>window.claude.use('db').then(d
 
 def money(page, tid):   # the treasury as the team page shows it
     if not page.url.endswith('#team-' + tid): go(page, 'team-' + tid); page.wait_for_timeout(150)
-    v = page.eval_on_selector_all('#app .tile', "ts=>ts.filter(t=>/Treasury/.test(t.querySelector('.k')?.innerText||'')).map(t=>t.querySelector('.v').innerText)")
+    v = page.eval_on_selector_all('#app .tile', "ts=>ts.filter(t=>/Treasury/i.test(t.querySelector('.k')?.innerText||'')).map(t=>t.querySelector('.v').innerText)")
     assert len(v) == 1, v
-    return int(v[0].replace(',', '').replace('k', '').replace('−', '-').strip())
+    return int(v[0].lower().replace(',', '').replace('k', '').replace('−', '-').strip())
 def head(page): return page.eval_on_selector('#app .teamhead', '''e=>{const r=e.querySelector('.thrank'),b=e.getBoundingClientRect(),rb=r?.getBoundingClientRect(),tr=r?.querySelector('.trophy path');
     return {rank:r?.querySelector('b').innerText||null,trophy:tr?tr.getAttribute('fill'):null,right:r?Math.round(b.right-rb.right):null,race:e.querySelector('.racelink')?.innerText.replace('›','').trim(),
       href:e.querySelector('a.racelink')?.getAttribute('href')||null,raceFs:parseFloat(getComputedStyle(e.querySelector('.racelink')).fontSize)}}''')
@@ -83,7 +83,7 @@ with sync_playwright() as p:
         assert row[9] == (q['pri'] or '–') and row[10] == (q['sec'] or '–'), (row, q)
     assert page.locator('#app .rteams a[href="#team-t1"]').count() == 1   # this league's Norse teams
     assert page.locator('#tabs a[href="#teams"][aria-current=page]').count() == 1
-    assert page.evaluate("document.documentElement.dataset.art") == 'norse'   # the race's picture behind the page
+    assert 'pitch-bg.webp' in page.evaluate("getComputedStyle(document.querySelector('.bgart'),'::before').backgroundImage")
     page.screenshot(path=OUT + '/race-light.png', full_page=True)
     page.select_option('#raceSel', 'lizardmen'); page.wait_for_timeout(300)
     assert page.url.endswith('#race-lizardmen') and page.inner_text('#app h1') == 'Lizardmen' and 'Big Guy' not in page.inner_text('#app .rfacts')

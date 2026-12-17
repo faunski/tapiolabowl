@@ -10,7 +10,7 @@
    - Ball Pick-Up & Third Season Secure the Ball (2-square enemy exclusion zone, Sure Hands, Big Hand, Pouring Rain)
    State is kept only on this device (localStorage 'tbb-training'), never in the league database. ---------- */
 (function(B){
-const {$,esc,int0,skInfo,skPlain,passBand,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM}=B;
+const {$,esc,int0,skInfo,skPlain,passBand,underPassRuler,PASS_BANDS,schedule,afterRender,toast,hico,ICO,ACT,PERM}=B;
 const TR_W=15,TR_H=11,TR_C=40;   // board squares (wide x tall) and SVG square size
 const TR_RULES={
   intercept:-3,   // Third Season: -3 to interceptor's AG test against an accurate pass
@@ -22,7 +22,7 @@ const TR_SK_GROUPS=[
   ['jump','Jumping & leaping',['Leap','Pogo','Very Long Legs','Prehensile Tail','Diving Tackle','Stunty']],
   ['push','Pushbacks & crowd surf',['Sidestep','Grab','Stand Firm','Fend','Frenzy','Juggernaut']],
   ['pass','Passing and catching',['Pass','Accurate','Cannoneer','Nerves of Steel','Cloud Burster','Catch','Diving Catch','Extra Arms','Very Long Legs','Disturbing Presence']],
-  ['foul','Fouling',['Dirty Player','Sneaky Git','Put the Boot In','Lone Fouler']],
+  ['foul','Fouling',['Dirty Player','Sneaky Git','Put the Boot In','Lone Fouler','Defensive']],
   ['pickup','Ball handling',['Sure Hands','Big Hand','Extra Arms']],
 ];
 const TR_SIDE={h:{n:'Reds',c:'#c8312b',c2:'#8e1b17'},a:{n:'Blues',c:'#265dd1',c2:'#163a8b'}};
@@ -79,10 +79,7 @@ const trMod=m=>(m>0?'+':m<0?'−':'±')+Math.abs(m);
 const trSkLink=s=>{const v=skInfo(s);return v?`<a class="skl" href="#skill-${esc(v.k)}">${esc(s)}</a>`:esc(s)};
 function trBand(dx,dy){const c=passBand(dx,dy);return PASS_BANDS[c]?[c,PASS_BANDS[c].n,PASS_BANDS[c].m]:null}
 function trUnderRuler(a,b,p){
-  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(!L)return false;
-  const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(L*L);if(t<=0||t>=1)return false;
-  const dist=Math.abs((p.x-a.x)*dy-(p.y-a.y)*dx)/L,reach=TR_RULES.ruler+.5*(Math.abs(dx)+Math.abs(dy))/L;
-  return dist<reach-1e-9;
+  return underPassRuler(b.x-a.x,b.y-a.y,p.x-a.x,p.y-a.y,TR_RULES.ruler);
 }
 function trPushSquares(from,to){
   const dx=Math.sign(to.x-from.x),dy=Math.sign(to.y-from.y);
@@ -170,7 +167,7 @@ function trJumpCalc(p,x,y){
 function trAssists(att,def){
   const help=(side,vs,main)=>trS.pl.filter(q=>q.team===side.team&&q!==side&&trUp(q)&&trAdj(q,main)).map(q=>{
     const other=trMarkers(q,q.team,main===def?def:att);
-    const defen=main===def&&other.some(o=>trHas(o,'Defensive'));
+    const defen=main===def&&trHas(q,'Guard')&&((trUp(def)&&trHas(def,'Defensive'))||other.some(o=>trHas(o,'Defensive')));
     const guard=trHas(q,'Guard')&&!defen;
     return {q,ok:!other.length||guard,other,guard,defen}});
   return {off:help(att,def,def),def:help(def,att,att)};
@@ -219,13 +216,23 @@ function trPush(att,tgt){
   }
   // If user selected one of the occupied chain-push squares, compute secondary push squares!
   let chain=null;
-  const chainPick=trS.sq&&sqs.find(s=>s.kind==='chain'&&s.x===trS.sq[0]&&s.y===trS.sq[1])||sqs.find(s=>s.kind==='chain');
-  if(chainPick&&mode==='chain'){
-    const p2=chainPick.p,r2=trPushSquares(tgt,p2);
-    const o2=r2.filter(([x,y])=>trIn(x,y)&&!trAt(x,y));
-    const c2=r2.filter(([x,y])=>!trIn(x,y));
-    const k2=r2.filter(([x,y])=>trIn(x,y)&&trAt(x,y));
-    chain={p:p2,sf:trHas(p2,'Stand Firm'),open:o2,crowd:c2,occ:k2};
+  const explicitChain=trS.sq&&sqs.find(s=>s.kind==='chain'&&s.x===trS.sq[0]&&s.y===trS.sq[1]);
+  const chainPick=explicitChain||(mode==='chain'?sqs.find(s=>s.kind==='chain'):null);
+  if(chainPick){
+    const p2=chainPick.p,ss=trHas(p2,'Sidestep');
+    const adj2=[];
+    if(ss){
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+        if(!dx&&!dy)continue;
+        const x=p2.x+dx,y=p2.y+dy;
+        if(trIn(x,y)&&!trAt(x,y))adj2.push([x,y]);
+      }
+    }
+    const r2=trPushSquares(tgt,p2);
+    const o2=ss&&adj2.length?adj2:r2.filter(([x,y])=>trIn(x,y)&&!trAt(x,y));
+    const c2=ss&&adj2.length?[]:r2.filter(([x,y])=>!trIn(x,y));
+    const k2=ss&&adj2.length?[]:r2.filter(([x,y])=>trIn(x,y)&&trAt(x,y));
+    chain={p:p2,sf:trHas(p2,'Stand Firm'),ss:ss&&adj2.length>0,open:o2,crowd:c2,occ:k2};
   }
   return {mode,chooser,sqs,standFirm,jugg,grab,grabBlocked,sidestep,sidestepCancelled,fend,frenzy,chain};
 }
@@ -265,8 +272,10 @@ function trPass(th,sq){
 function trFoul(att,tgt){
   const off=trS.pl.filter(q=>q.team===att.team&&q!==att&&trUp(q)&&trAdj(q,tgt)).map(q=>{
     const other=trMarkers(q,q.team,tgt);
-    const boot=trHas(q,'Put the Boot In');
-    return {q,ok:!other.length||boot,other,boot};
+    const defen=other.some(o=>trHas(o,'Defensive'));
+    const hasBoot=trHas(q,'Put the Boot In');
+    const boot=hasBoot&&!defen;
+    return {q,ok:!other.length||boot,other,boot,defen:hasBoot&&defen};
   });
   const def=trS.pl.filter(q=>q.team===tgt.team&&q!==tgt&&trUp(q)&&trAdj(q,att)).map(q=>{
     const other=trMarkers(q,q.team,att);
@@ -276,11 +285,11 @@ function trFoul(att,tgt){
   const dp=trHas(att,'Dirty Player')?1:0;
   const av=tgt.av||9;
   const net=oa-da;
-  const needBase=Math.min(12,Math.max(2,av-net));
-  const needDP=dp?Math.min(12,Math.max(2,av-net-1)):null;
+  const needBase=Math.max(2,av-net);
+  const needDP=dp?Math.max(2,av-net-1):null;
   const lone=trHas(att,'Lone Fouler')&&oa===0&&da===0;
   const sneaky=trHas(att,'Sneaky Git');
-  return {off,def,oa,da,dp,av,net,needBase,needDP,pBase:tr2D6Prob(needBase),pDP:needDP?tr2D6Prob(needDP):null,lone,sneaky};
+  return {off,def,oa,da,dp,av,net,needBase,needDP,pBase:tr2D6Prob(needBase),pDP:needDP!=null?tr2D6Prob(needDP):null,lone,sneaky};
 }
 
 function trPickup(p,sq){
@@ -294,8 +303,8 @@ function trPickup(p,sq){
   if(trHas(p,'Extra Arms'))mods.push([1,trSkLink('Extra Arms')]);
   const t=trNeed(p.ag,mods.reduce((s,m)=>s+m[0],0));
   const secOk=near2.length===0;
-  const secRoll=trNeed(2,trS.rain?-1:0);
-  return {mods,t,rr:trHas(p,'Sure Hands'),secOk,near2,secRoll};
+  const secRoll=trNeed(2,trS.rain&&!big?-1:0);
+  return {mods,t,rr:trHas(p,'Sure Hands'),secOk,near2,secRoll,big};
 }
 
 /* ---- drawing ---- */
@@ -381,7 +390,7 @@ function trBoard(){
   }
 
   // Passing range bands + physical-width translucent Range Ruler!
-  if(trS.mode==='pass'&&sel){
+  if(trS.mode==='pass'&&sel&&trUp(sel)){
     const [sx,sy]=trXY(sel.x,sel.y);
     for(let y=0;y<TR_H;y++)for(let x=0;x<TR_W;x++){
       const b=trBand(x-sel.x,y-sel.y);if(!b)continue;
@@ -456,7 +465,7 @@ function trBoard(){
         over.push(`<rect class="trpush" x="${gx*C+3.5}" y="${gy*C+3.5}" width="${C-7}" height="${C-7}" rx="7"/>`);
         over.push(arrow(px,py,gx,gy,'trparr','trArrW'));
       }
-      for(const [nx,ny] of R.chain.crowd){
+      if(!R.chain.open.length)for(const [nx,ny] of R.chain.crowd){
         const [gx,gy]=trXY(nx,ny);
         const cx=Math.max(6,Math.min(W-6,gx*C+C/2)),cy=Math.max(6,Math.min(H-6,gy*C+C/2));
         over.push(`<line class="trparr surf" x1="${px*C+C/2}" y1="${py*C+C/2}" x2="${cx}" y2="${cy}" marker-end="url(#trArrR)"/>`);
@@ -597,17 +606,19 @@ function trExplain(){
 
   if(m==='block'){
     if(!sel)return '<p>Tap the player who blocks, then a standing opponent next to them.</p>';
+    if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and can't block without standing up first. Untick “Prone” to stand them up.</p>`;
     if(!tgt||!trAdj(sel,tgt)||tgt.team===sel.team||!trUp(tgt))return `<p>${esc(trName(sel))} blocks. Now tap a <b>standing opponent next to them</b>. (Tap ${esc(trName(sel))} twice to pick another blocker.)</p>`;
     const R=trBlock(sel,tgt),who=R.who==='att'?`${esc(trName(sel))}'s coach chooses the result`:R.who==='def'?`<b>${esc(trName(tgt))}'s coach</b> chooses the result`:'';
     const row=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Guard')}`:'not marked by anyone else'):(x.defen?`${trSkLink('Guard')} switched off by ${trSkLink('Defensive')} on ${x.other.filter(o=>trHas(o,'Defensive')).map(o=>esc(trName(o))).join(', ')}`:`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't help`)}</li>`;
     return `<div class="trres"><p class="trbig"><b>${R.dice} block ${R.dice===1?'die':'dice'}</b>${who?`, ${who}`:''}.</p><p>Strength ${R.sa} against ${R.sd}: ${esc(trName(sel))} ST ${sel.st}${R.horns?` +1 ${trSkLink('Horns')} (blitz)`:''}${R.oa?` +${R.oa} assist${R.oa===1?'':'s'}`:''}, ${esc(trName(tgt))} ST ${tgt.st}${R.da?` +${R.da} assist${R.da===1?'':'s'}`:''}.</p></div>
-    <p><b>Assists</b> are team-mates next to the opponent (or, for the defender, next to the blocker) who aren't marked by anyone else. ${trSkLink('Guard')} lets a player assist even when marked.</p>
+    <p><b>Assists</b> are team-mates next to the opponent (or, for the defender, next to the blocker) who aren't marked by anyone else. ${trSkLink('Guard')} lets a player assist even when marked (unless switched off during the opponent's turn by an adjacent ${trSkLink('Defensive')} marker).</p>
     ${R.A.off.length?`<p class="small"><b>Helping ${esc(trName(sel))}:</b></p><ul class="trmods">${R.A.off.map(row).join('')}</ul>`:''}${R.A.def.length?`<p class="small"><b>Helping ${esc(trName(tgt))}:</b></p><ul class="trmods">${R.A.def.map(row).join('')}</ul>`:''}
     <p class="small mute">Equal strength: 1 die. Stronger: 2 dice, more than twice as strong: 3; the stronger side chooses which die counts.</p>`;
   }
 
   if(m==='push'){
     if(!sel)return '<p>Tap the <b>Blocker</b>, then tap an adjacent standing opponent to inspect Pushbacks, Chain Pushes, and Crowd Surfs.</p>';
+    if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and can't block without standing up first. Untick “Prone” to stand them up.</p>`;
     if(!tgt||!trAdj(sel,tgt)||tgt.team===sel.team||!trUp(tgt))return `<p><b>${esc(trName(sel))}</b> is blocking. Tap an <b>adjacent standing opponent</b> to see their legal pushback squares.</p>`;
     const R=trPush(sel,tgt),notes=[];
     if(R.standFirm)notes.push(`<b>${trSkLink('Stand Firm')}:</b> ${esc(trName(tgt))} may choose <b>not to be pushed back at all</b> (prevents Crowd Surfs and Chain Pushes).`);
@@ -617,12 +628,13 @@ function trExplain(){
     if(R.sidestep)notes.push(`<b>${trSkLink('Sidestep')}:</b> ${esc(trName(tgt))}'s coach chooses <b>any empty adjacent square</b> instead of the blocker.`);
     if(R.fend)notes.push(`<b>${trSkLink('Fend')}:</b> ${esc(trName(sel))} cannot follow up into the vacated square.`);
     else if(trHas(tgt,'Fend')&&R.jugg)notes.push(`<b>${trSkLink('Juggernaut')} (Blitz):</b> cancels ${trSkLink('Fend')} so ${esc(trName(sel))} may follow up.`);
-    if(R.frenzy)notes.push(`<b>${trSkLink('Frenzy')}:</b> ${esc(trName(sel))} <b>must follow up</b>, and if ${esc(trName(tgt))} stays standing must immediately throw a 2nd block (great for surfing off the sideline!).`);
+    if(R.frenzy&&R.fend)notes.push(`<b>${trSkLink('Frenzy')} vs ${trSkLink('Fend')}:</b> ${trSkLink('Fend')} stops ${esc(trName(sel))} from following up when ${esc(trName(tgt))} is pushed back, preventing the 2nd ${trSkLink('Frenzy')} block${R.standFirm?` (unless ${esc(trName(tgt))} stays adjacent via ${trSkLink('Stand Firm')})`:''}!`);
+    else if(R.frenzy)notes.push(`<b>${trSkLink('Frenzy')}:</b> ${esc(trName(sel))} <b>must follow up</b>, and if ${esc(trName(tgt))} stays standing must immediately throw a 2nd block${trS.blitz?' (costs 1 MA on a Blitz — Rush if needed)':''} (great for surfing off the sideline!).`);
     const headline=R.mode==='crowd'?'Crowd Surf available!':R.mode==='chain'?'Chain Push required!':R.mode==='grab'?'Grab: blocker picks any empty square':R.mode==='sidestep'?'Sidestep: target picks any empty square':'Standard Pushback (3 squares away)';
     const chainTxt=R.chain?(R.chain.sf?`<p class="small"><b>Chain target ${esc(trName(R.chain.p))}:</b> has ${trSkLink('Stand Firm')}, so they can refuse to move and block that chain lane!</p>`:
-      `<p class="small"><b>Chain pushing ${esc(trName(R.chain.p))}:</b> ${R.chain.open.length?`pushed into one of ${R.chain.open.length} empty square${R.chain.open.length===1?'':'s'}`:R.chain.crowd.length?'<b>pushed off the pitch into the CROWD</b> (immediate Injury roll, skip Armour!)':'all 3 squares behind them are also occupied — the chain continues!'}</p>`):'';
+      `<p class="small"><b>Chain pushing ${esc(trName(R.chain.p))}:</b> ${R.chain.ss?`has ${trSkLink('Sidestep')} (not cancelled by ${trSkLink('Grab')} on a chain push!), so their coach picks any of ${R.chain.open.length} empty adjacent square${R.chain.open.length===1?'':'s'}`:R.chain.open.length?`pushed into one of ${R.chain.open.length} empty square${R.chain.open.length===1?'':'s'}`:R.chain.crowd.length?'<b>pushed off the pitch into the CROWD</b> (immediate Injury roll, skip Armour!)':'all 3 squares behind them are also occupied — the chain continues!'}</p>`):'';
     return `<div class="trres"><p class="trbig"><b>${headline}</b></p>
-      <p>${R.mode==='crowd'?`All on-pitch push squares are blocked, so ${esc(trName(tgt))} can be pushed <b>off the pitch into the Crowd</b> (skip Armour, straight to an Injury roll!).`:R.mode==='chain'?`All 3 squares away from ${esc(trName(sel))} are occupied — tap an amber occupied square to inspect the secondary Chain Push.`:`You must push ${esc(trName(tgt))} into an empty highlighted square if one exists.`}</p>
+      <p>${R.mode==='crowd'?`All on-pitch push squares are blocked, so ${esc(trName(tgt))} can be pushed <b>off the pitch into the Crowd</b> (skip Armour, straight to an Injury roll!)${R.sqs.some(s=>s.kind==='chain')?' — or tap an amber occupied square to inspect a Chain Push instead.':'.'}`:R.mode==='chain'?`All 3 squares away from ${esc(trName(sel))} are occupied — tap an amber occupied square to inspect the secondary Chain Push.`:`You must push ${esc(trName(tgt))} into an empty highlighted square if one exists.`}</p>
       ${chainTxt}</div>
       ${notes.length?`<ul class="trmods">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
       <p class="small mute">Pushbacks always move 1 square away (3 squares behind for straight or diagonal blocks). Follow-up is free (0 MA).</p>`;
@@ -630,6 +642,7 @@ function trExplain(){
 
   if(m==='pass'){
     if(!sel)return '<p>Tap the player who throws, then a team-mate or a square to throw to. The shaded squares show the ranges.</p>';
+    if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and can't pass. Untick “Prone” to stand them up.</p>`;
     if(!trS.sq)return `<p>${esc(trName(sel))} throws (tap them twice to pick another thrower). Tap a team-mate or a square to throw to. The translucent <b>Range Ruler</b> shows the exact 1-square-wide interception strip.</p>`;
     const R=trPass(sel,trS.sq);if(!R.band)return `<p>That square is ${trDist(R.d)}: <b>out of range</b>. The shaded squares are the ones in range (quick, short, long pass and long bomb).</p>`;
     const c=R.catcher;
@@ -644,14 +657,15 @@ function trExplain(){
     if(!trUp(sel))return `<p>${esc(trName(sel))} is Prone and cannot foul. Untick “Prone” to stand them up.</p>`;
     if(!tgt||!trAdj(sel,tgt)||tgt.team===sel.team||!tgt.down)return `<p><b>${esc(trName(sel))}</b> is ready to foul. Tap an <b>adjacent Prone opponent</b> (crossed out) to calculate foul assists and armour break odds.</p>`;
     const R=trFoul(sel,tgt);
-    const rowOff=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Put the Boot In')}`:'open teammate marking victim'):`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`}</li>`;
+    const rowOff=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'+1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?(x.other.length?`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, but has ${trSkLink('Put the Boot In')}`:'open teammate marking victim'):(x.defen?`${trSkLink('Put the Boot In')} switched off by ${trSkLink('Defensive')} on ${x.other.filter(o=>trHas(o,'Defensive')).map(o=>esc(trName(o))).join(', ')}`:`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`)}</li>`;
     const rowDef=x=>`<li class="${x.ok?'':'no'}"><b>${x.ok?'−1':'✗'}</b> ${esc(trName(x.q))}: ${x.ok?'open opponent marking fouler':`marked by ${x.other.map(o=>esc(trName(o))).join(', ')}, so can't assist`}</li>`;
-    return `<div class="trres"><p class="trbig">Armour roll vs AV ${R.av}+ needs <b>${R.needBase}+</b> <span class="mute">(${trPct(R.pBase,R.lone)}${R.lone?' with Lone Fouler re-roll':''})</span>${R.dp?` — or <b>${R.needDP}+</b> (${trPct(R.pDP,R.lone)}) with ${trSkLink('Dirty Player')}`:''}</p>
+    const fNeed=n=>n>12?'<b>impossible</b>':`needs <b>${n}+</b>`;
+    return `<div class="trres"><p class="trbig">Armour roll vs AV ${R.av}+ ${R.needBase>12?'is ':''}${fNeed(R.needBase)} <span class="mute">(${trPct(R.pBase,R.lone)}${R.lone?' with Lone Fouler re-roll':''})</span>${R.dp?` — or ${R.needDP>12?'<b>impossible</b>':`<b>${R.needDP}+</b>`} (${trPct(R.pDP,R.lone)}) with ${trSkLink('Dirty Player')}`:''}</p>
       <p class="small">Foul assists: <b>+${R.oa}</b> offensive, <b>−${R.da}</b> defensive (net ${trMod(R.net)}). ${R.dp?`${trSkLink('Dirty Player')} adds +1 to Armour OR Injury (chosen after rolling).`:''}</p>
       <p class="small"><b>Send-off risk:</b> Any natural double on Armour or Injury (17% per roll) sends ${esc(trName(sel))} off (Turnover)${R.sneaky?` — except ${trSkLink('Sneaky Git')} ignores an Armour double if armour isn't broken!`:'.'}</p></div>
       ${R.off.length?`<p class="small"><b>Offensive assists (optional):</b></p><ul class="trmods">${R.off.map(rowOff).join('')}</ul>`:''}
       ${R.def.length?`<p class="small"><b>Defensive assists (always applied):</b></p><ul class="trmods">${R.def.map(rowDef).join('')}</ul>`:''}
-      <p class="small mute">1 Foul action per turn. If caught by the ref, you can Argue the Call (6+ cancels send-off; 1 ejects Head Coach) or spend Bribes (2+).</p>`;
+      <p class="small mute">1 Foul action per turn. If caught by the ref, you can Argue the Call (6 sends fouler to Reserves, still a Turnover; 1 ejects Head Coach) or spend Bribes (2+ stays on pitch, no Turnover).</p>`;
   }
 
   if(m==='pickup'){
@@ -661,7 +675,7 @@ function trExplain(){
     const R=trPickup(sel,trS.sq);
     return `<div class="trres"><p class="trbig">Standard Pick-Up: ${trRoll(R.t,R.rr)} <span class="mute">(AG ${sel.ag}+)</span></p>${li(R.mods)}${R.rr?`<p class="small">${trSkLink('Sure Hands')} lets them re-roll a failed standard pick-up.</p>`:''}</div>
     <div class="trres"><p class="trbig">Secure the Ball (3rd Season): ${R.secOk?`<span class="trgood">Legal — ${trRoll(R.secRoll,false)}</span>`:`<span class="trbad">Not allowed</span>`}</p>
-      ${R.secOk?`<p class="small">No standing opponent is within 2 squares of the ball (green zone). Roll D6: <b>${R.secRoll.roll}+</b>${trS.rain?' (Pouring Rain −1 applies!)':''} — ignores AG and TZ, ends activation immediately. (${trSkLink('Sure Hands')} cannot re-roll Secure the Ball; Big Guys &amp; Unsteady can't declare it.)</p>`
+      ${R.secOk?`<p class="small">No standing opponent is within 2 squares of the ball (green zone). Roll D6: <b>${R.secRoll.roll}+</b>${trS.rain?(R.big?` (${trSkLink('Big Hand')} ignores Pouring Rain −1!)`:' (Pouring Rain −1 applies!)'):''} — ignores AG and TZ, ends activation immediately. (${trSkLink('Sure Hands')} cannot re-roll Secure the Ball; Big Guys &amp; Unsteady can't declare it.)</p>`
       :`<p class="small">Blocked by ${R.near2.map(o=>esc(trName(o))).join(', ')} standing within <b>2 squares</b> of the ball (highlighted in red). Drag them outside the 2-square zone to make Secure the Ball legal!</p>`}</div>`;
   }
   return '';
@@ -830,7 +844,7 @@ const TR_ACT={
   trMakeAct(id){trLoad();if(trS.pl.some(p=>p.id===id)){trS.sel=id;trS.ed=id;trS.tgt='';if(trS.mode!=='pickup')trS.sq=null;trSave();schedule()}},
   trAdd(team){trLoad();const t=team==='a'?'a':'h',n=1+Math.max(0,...trS.pl.filter(p=>p.team===t).map(p=>int0(p.id.slice(1))));
     const cols=t==='h'?[...Array(TR_W).keys()]:[...Array(TR_W).keys()].reverse(),mid=[5,4,6,3,7,2,8,1,9,0,10];
-    for(const x of cols)for(const y of mid)if(!trAt(x,y)){trS.pl.push(trP(t+n,t,x,y));trS.sel=t+n;trS.ed=t+n;trSave();schedule();return}
+    for(const x of cols)for(const y of mid)if(!trAt(x,y)){trS.pl.push(trP(t+n,t,x,y));if(!trS.sel)trS.sel=t+n;trS.ed=t+n;trSave();schedule();return}
     toast('The pitch is full.')},
   trDel(){trLoad();trMoveOn=false;const id=trS.ed||trS.sel;trS.pl=trS.pl.filter(p=>p.id!==id);if(trS.sel===id)trS.sel='';if(trS.tgt===id)trS.tgt='';trS.ed='';trSave();schedule()},
   trReset(){trSet(trLoad().scen||'tz');schedule()},

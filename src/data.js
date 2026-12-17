@@ -268,6 +268,19 @@ const PASS_CHART=[
   'LLLLLLLLBBB---','LLLLLLLBBBB---','LLLLLBBBBB----','LLLBBBBBB-----','BBBBBBB-------','BBBBB---------','BBB-----------'];
 const PASS_BANDS={Q:{n:'Quick pass',m:0},S:{n:'Short pass',m:-1},L:{n:'Long pass',m:-2},B:{n:'Long bomb',m:-3}};
 const passBand=(dx,dy)=>{const x=Math.abs(dx),y=Math.abs(dy);if(x>13||y>13)return '';const c=PASS_CHART[y][x];return c==='-'?'':c};   // 'T','Q','S','L','B' or '' (out of range)
+// Pass endpoints and candidate square are relative to the thrower. Check for
+// positive-area overlap on both pitch axes and both ruler axes (SAT).
+function underPassRuler(dx,dy,x,y,halfWidth){
+  if((x===0&&y===0)||(x===dx&&y===dy))return false;
+  const length=Math.hypot(dx,dy);
+  if(!length)return false;
+  const ax=Math.abs(dx),ay=Math.abs(dy),eps=1e-9;
+  if(Math.abs(2*x-dx)>=ax+1+2*halfWidth*ay/length-eps||
+     Math.abs(2*y-dy)>=ay+1+2*halfWidth*ax/length-eps)return false;
+  const along=x*dx+y*dy,across=Math.abs(x*dy-y*dx),reach=(ax+ay)/2;
+  return along+reach>eps&&along-reach<length*length-eps&&across<halfWidth*length+reach-eps;
+}
+
 const normSk=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z]/g,'');
 const SKCAT={};for(const [c,l] of Object.entries(SKILLS))for(const s of l)SKCAT[normSk(s)]=c;
 const skAccess=(pos,s)=>{const c=SKCAT[normSk(s)];if(!c||!pos)return null;if((pos.pri||'').includes(c))return 'P';if((pos.sec||'').includes(c))return 'S';return null};
@@ -301,8 +314,16 @@ const IND={
  wapo:{n:'Wandering Apothecaries',c:()=>100,max:2,ok:t=>!t||t.apo!==0,why:'not for teams that can’t hire an Apothecary'},
  weather:{n:'Weather Mage',c:()=>25,max:1}};
 const indMax=(d,t)=>d.mx&&t?d.mx(t):d.max;
+const LEAGUE_IND={
+ ...IND,
+ bugman:{n:'Infamous Coaching Staff: Josef Bugman',c:()=>100,max:1},
+ ett:{n:'Extra Team Training',c:()=>100,max:8},
+ prayers:{n:'Prayers to Nuffle',c:()=>25,max:3},
+ tempAc:{n:'Part-Time Assistant Coaches',c:()=>20,max:5},
+ tempCh:{n:'Temp Agency Cheerleaders',c:()=>5,max:5},
+ wizard:{n:'Hireling Sports-Wizard',c:()=>150,max:1}};
 /* Custom budget: no tournament pack; the coach sets the treasury (e.g. 1600k) and extra skills are paid from it at the league's advancement values. */
-const CUSTOM={id:'custom',name:'Custom budget (set your own treasury)',short:'Custom budget',ind:Object.keys(IND),dflt:1000};
+const CUSTOM={id:'custom',name:'Custom budget (set your own treasury)',short:'Custom budget',ind:Object.keys(IND),dflt:1000,fanCost:5,fanMax:2};
 const RULESETS={eb26:EB,wc27:WC,custom:CUSTOM};
 
 /* ---------- Blood Bowl Third Season (BB2025) Star Players ---------- */
@@ -395,9 +416,21 @@ function starPlaysFor(sp,team){
     if(tag==='Any')return {ok:true,needFav:''};
     if(tag==='AnyExcept:Sylvanian Spotlight'){if(!lg.includes('Sylvanian Spotlight'))return {ok:true,needFav:''};continue}
     if(lg.includes(tag)||rl.includes(tag))return {ok:true,needFav:''};
-    if(favAny&&tag.startsWith('Favoured of '))favNeed=tag;
+    if(favAny&&tag.startsWith('Favoured of ')&&tag!=='Favoured of Hashut')favNeed=tag;
   }
   return favNeed?{ok:true,needFav:favNeed}:{ok:false,needFav:''};
+}
+function starTeamLeagues(sp,team){
+  if(!sp||!team)return [];
+  const lg=(team.leagues||'').split(', ').filter(Boolean);
+  if(lg.length<=1)return lg;
+  const rl=(team.rules||'').split(', ').filter(Boolean),f=sp.f||[];
+  if(f.includes('Any')||(f.includes('AnyExcept:Sylvanian Spotlight')&&!lg.includes('Sylvanian Spotlight')))return lg;
+  const hit=lg.filter(l=>f.includes(l));
+  if(team.n==='Norse'&&f.includes('Favoured of Khorne')&&!hit.includes('Chaos Clash')&&lg.includes('Chaos Clash'))hit.push('Chaos Clash');
+  if(hit.length)return hit;
+  if(f.some(tag=>rl.includes(tag)||(rl.includes('Favoured of (choose)')&&tag.startsWith('Favoured of ')&&tag!=='Favoured of Hashut')))return lg;
+  return [];
 }
 function legalStars(raceKey,rulesId){
   const t=TEAMS[raceKey];
@@ -409,7 +442,8 @@ function legalStars(raceKey,rulesId){
     if(tn<5)return {allowed:false,reason:'Tiers 1–4 can’t take Star Players.',legal:[],banned:[]};
   } else if(!isCU){
     const w=WC.teams[raceKey];
-    if(!w||w[1]<60)return {allowed:false,reason:'This team can’t take Star Players at the World Cup.',legal:[],banned:[]};
+    if(!w)return {allowed:false,reason:`${t.n} teams aren't in the World Cup 2027 roster pack.`,legal:[],banned:[]};
+    if(w[1]<60)return {allowed:false,reason:'This team can’t take Star Players at the World Cup.',legal:[],banned:[]};
   }
   const legal=[],banned=[];
   for(const sp of STARS){
@@ -429,5 +463,32 @@ function legalStars(raceKey,rulesId){
   legal.sort((a,b)=>(a.kind==='leg'?1:0)-(b.kind==='leg'?1:0)||a.c-b.c||a.n.localeCompare(b.n));
   banned.sort((a,b)=>a.c-b.c||a.n.localeCompare(b.n));
   return {allowed:true,reason:'',legal,banned};
+}
+const BC_FORBID=new Set(['Diving Tackle','Eye Gouge','Frenzy','Grab','Hit and Run','Leap','Multiple Block','On the Ball','Shadowing','Steady Footing'].map(normSk));
+const FRENZY_EX=new Set(['Grab','Hit and Run','Multiple Block'].map(normSk));
+const SPECIAL_ACT_TRAITS=new Set(['Ball & Chain','Bombardier','Breathe Fire','Chainsaw','Hypnotic Gaze','Kick Team-mate','Monstrous Mouth','Projectile Vomit','Punt','Stab','Throw Team-mate'].map(normSk));
+function skLegalFor(have,cand){
+  const ck=normSk(cand);
+  if(!ck)return {ok:true,why:''};
+  const arr=typeof have==='string'?have.split(','):[...(have||[])];
+  const hs=new Set(arr.map(normSk).filter(Boolean));
+  if(hs.has(ck))return {ok:false,why:`Already has ${cand}.`};
+  if((ck===normSk('Bullseye')||ck===normSk('Strong Arm'))&&!hs.has(normSk('Throw Team-mate'))&&!hs.has(normSk('Kick Team-mate')))
+    return {ok:false,why:`${cand} requires Throw Team-mate or Kick Team-mate.`};
+  if(ck===normSk('Lethal Flight')&&!hs.has(normSk('Right Stuff')))
+    return {ok:false,why:'Lethal Flight requires Right Stuff.'};
+  if(ck===normSk('Saboteur')&&!hs.has(normSk('Secret Weapon')))
+    return {ok:false,why:'Saboteur requires Secret Weapon.'};
+  if(ck===normSk('Violent Innovator')&&![...SPECIAL_ACT_TRAITS].some(k=>hs.has(k)))
+    return {ok:false,why:'Violent Innovator requires a Special Action trait.'};
+  if(ck===normSk('Frenzy')&&[...FRENZY_EX].some(k=>hs.has(k)))
+    return {ok:false,why:'Frenzy cannot be combined with Grab, Hit and Run, or Multiple Block.'};
+  if(FRENZY_EX.has(ck)&&hs.has(normSk('Frenzy')))
+    return {ok:false,why:`${cand} cannot be combined with Frenzy.`};
+  if((ck===normSk('Leap')&&hs.has(normSk('Pogo')))||(ck===normSk('Pogo')&&hs.has(normSk('Leap'))))
+    return {ok:false,why:'Leap cannot be combined with Pogo.'};
+  if(hs.has(normSk('Ball & Chain'))&&BC_FORBID.has(ck))
+    return {ok:false,why:`Ball & Chain players cannot take ${cand}.`};
+  return {ok:true,why:''};
 }
 
