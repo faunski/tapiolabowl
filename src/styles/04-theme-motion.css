@@ -18,7 +18,7 @@
 .round h3,.lv .turn,.pc-stats span,.mstat,.thrank,.nmatch,.ndiff-row,.rsh>div,.h2side,.sk,.skc,.plst span,.rolled>b,.skdesc,.rchip,.tlc,.pill{background:var(--soft)}
 .plr{background:var(--card)}.plr.off{background:var(--soft)}.plr.jm-need{background:color-mix(in srgb,var(--gold) 8%,var(--soft))}
 .fx:hover,tbody tr:has(a[href^="#"]):hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.btn{background:light-dark(#e2dcd0,var(--soft));border-color:light-dark(#b8b09f,#353a46)}.btn:hover{background:light-dark(#d6cfc0,#282c35);border-color:light-dark(#9c9482,#4b5263)}
+.btn{background:light-dark(#e2dcd0,#20232a);border-color:light-dark(#b8b09f,#353a46)}.btn:hover{background:light-dark(#d6cfc0,#282c35);border-color:light-dark(#9c9482,#4b5263)}
 .torow .btn.tobtn{background:color-mix(in srgb,var(--red) 12%,var(--soft))}.torow .btn.tobtn:hover{background:color-mix(in srgb,var(--red) 22%,var(--soft))}
 input,select,textarea,.rsearch input{background:light-dark(#f8f5ef,#0e0f12);border-color:var(--line)}
 dialog,#skPop,.seasmenu{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid light-dark(#b8b09f,#353a46)}

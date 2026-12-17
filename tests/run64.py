@@ -84,8 +84,8 @@ try:
         assert not any(re.match(r'^/(rules|training|roster-pdf)\.', x) for x in requested), f'Lazy module eagerly loaded! {requested}'
 
         # Verify WebP hero title banner loaded & dark theme computed text color is crisp light ink
-        w = page.evaluate('(()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src="banner-title.webp"}))()')
-        assert w == 1277, w
+        w = page.evaluate('(()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth);i.onerror=()=>r(0);i.src="banner-title.webp?v=2"}))()')
+        assert w == 1177, w
         bcol = page.evaluate('getComputedStyle(document.body).color')
         assert bcol in ('rgb(239, 234, 224)', 'rgb(246, 247, 248)'), f'Expected dark-mode light text, got {bcol}'
         page.screenshot(path=OUT + '/site62-home-dark.png')
