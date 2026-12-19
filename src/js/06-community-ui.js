@@ -722,24 +722,31 @@ function teamAuditOver(t){
 }
 function teamReady(t){
   if(!t||t.retired||started())return false;
+  if(t.locked)return true;
   if(teamIssues(t).length)return false;
   if(adminUI()&&teamAuditOver(t).over>0)return false;
   return true;
 }
 const teamReadyMark=()=>'<span class="tready" title="Ready to play" aria-label="Ready to play"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>';
 function checklistCard(t){
+  if(t.locked){
+    return `<section class="card sec"><div class="row between" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">${hico('lock','Locked for pre-season friendlies')}</h3><span class="row" style="gap:6px">${canTeam(t.id)?`<button type="button" class="btn sm pri" data-act="addMatch">${ICO.swords}Schedule friendly</button>`:''}${adminUI()?`<button type="button" class="btn sm" data-act="unlockTeam" data-id="${esc(t.id)}">Unlock team</button>`:''}</span></div>
+    <p class="small mute" style="margin:8px 0 0">This team finished team building early${t.lockedOn?' ('+esc(fmtDate(t.lockedOn))+')':''}. It can play pre-season friendlies, take advancements, and hire journeymen. Post-start rules apply: team re-rolls cost double, firing players or removing staff gives no refund, dedicated fans change in the post-game, and the Team Captain is locked.</p></section>`;
+  }
   const RT=TEAMS[t.raceKey],c=cfg(),act=roster(t.id).filter(pActive),slots=roster(t.id).filter(pTakesSlot),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t),iss=teamIssues(t);
   const posOk=!RT||(RT.p.every(q=>slots.filter(p=>p.posKey===q.n).length<=q.max)&&(!RT.bg||slots.filter(p=>RT.p.find(q=>q.n===p.posKey)?.bg).length<=RT.bg));
-  const ov=adminUI()?teamAuditOver(t):null,hasOver=!!(ov&&ov.over>0);
+  const ovAll=teamAuditOver(t),ov=adminUI()?ovAll:null,hasOver=!!(ov&&ov.over>0);
   const row=(ok,txt)=>`<li class="${ok?'ok':'no'}"><span aria-hidden="true">${ok?'✓':'!'}</span><span class="ct">${txt}</span></li>`;
   const ok=!iss.length&&!hasOver,f=cklFold[t.id],open=f&&f.ok===ok?f.open:!ok;   // folded up once everything passes; the coach can open or close it, until it passes or fails anew
   const pill=iss.length?`<span class="row" style="gap:6px"><span class="pill red">${iss.length} to fix</span>${hasOver?`<span class="pill gold">Admin alert: +${fmtK(ov.over)}</span>`:''}</span>`
     :hasOver?`<span class="pill red">Admin alert: +${fmtK(ov.over)} over ${fmtK(ov.cap)}</span>`
     :'<span class="pill grn">Ready to play</span>';
   const alertBox=hasOver?`<div class="note warn small ckl-alert" role="alert" style="margin:8px 0 6px"><b>Admin alert:</b> Team value (${fmtK(ov.tv)}) + treasury (${fmtK(ov.treasury)}) + extra dedicated fans (${fmtK(ov.fansCost)}${ov.extraFans?`, ${ov.extraFans} × ${fmtK(DF_COST)}`:''}) = <b>${fmtK(ov.total)}</b> — <b>${fmtK(ov.over)}</b> over the ${fmtK(ov.cap)} starting treasury.</div>`:'';
+  const canLock=canTeam(t.id)&&!t.retired&&!iss.length&&ovAll.over===0;
+  const lockBar=canLock?`<div class="card sec row between" style="gap:10px;align-items:center"><span class="small"><b>Want a head start?</b> Lock this team now to play pre-season friendlies and take advancements under post-start rules.</span><button type="button" class="btn sm pri" data-act="lockTeam" data-id="${esc(t.id)}">${ICO.lock}Lock team for friendlies</button></div>`:'';
   return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>Team building checklist</h3>${pill}</summary>
   ${alertBox}<ul>${row(act.length>=11&&slots.length<=c.rosterMax,`Players: <b>${act.length}</b>${slots.length>act.length?` (${slots.length} slots)`:''} (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tm.tv<=cap,`Team value: <b>${fmtK(tm.tv)}</b> / ${fmtK(cap)}`)}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|Team value is |treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
-  <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league, firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></details>`;
+  <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league (or you lock this team for friendlies), firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></details>${lockBar}`;
 }
 const cklFold={};   // team id → open/closed as the coach left it (this visit only)
 document.addEventListener('click',e=>{const d=e.target.closest?.('details[data-ckl]>summary')?.parentElement;if(d)cklFold[d.dataset.ckl]={open:!d.open,ok:d.dataset.ok==='1'}});   // a click, not 'toggle': drawing the page with open fires that too
@@ -748,10 +755,10 @@ function nextAdvCost(p){const n=(p.adv||[]).length;return n<6?num((cfg().adv.rp|
 function todoItems(mine){
   const d=derive(),items=[];
   for(const t of mine){
-    const pre=mine.length>1?`<b>${esc(t.name)}</b>: `:'';
-    if(!started())for(const x of teamIssues(t))items.push([`${pre}${esc(x)}`,'#team-'+t.id,'Fix']);
+    const pre=mine.length>1?`<b>${esc(t.name)}</b>: `:'',lk=teamLocked(t);
+    if(!lk)for(const x of teamIssues(t))items.push([`${pre}${esc(x)}`,'#team-'+t.id,'Fix']);
     const nx=d.allMs.find(m=>!m.archived&&m.status!=='played'&&(m.home===t.id||m.away===t.id)),avail=roster(t.id).filter(p=>pActive(p)&&!pst(p.id).mng).length;
-    if(started()&&nx&&avail<11&&mPhase(nx)==='pre')items.push([`${pre}Only ${avail} player${avail===1?'':'s'} can play the next game: add ${11-avail} free journeym${11-avail===1?'an':'en'} in its pre-game`,canMatch(nx)?'#pre-'+nx.id:'#match-'+nx.id,'Pre-game']);
+    if(lk&&nx&&avail<11&&mPhase(nx)==='pre')items.push([`${pre}Only ${avail} player${avail===1?'':'s'} can play the next game: add ${11-avail} free journeym${11-avail===1?'an':'en'} in its pre-game`,canMatch(nx)?'#pre-'+nx.id:'#match-'+nx.id,'Pre-game']);
     for(const p of roster(t.id).filter(p=>p.journeyman&&pActive(p)&&p.jmMatch&&M(p.jmMatch)?.status==='played'))items.push([`${pre}${esc(p.name)} is a journeyman from a past game: hire for ${fmtK(pValue(p))} or let go`,'#player-'+p.id,'Decide']);
     for(const m of d.allMs.filter(m=>!m.archived&&(m.home===t.id||m.away===t.id)&&canMatch(m)&&((m.status==='played'&&!(m.post&&m.post.done))||(m.status!=='played'&&mPhase(m)==='post'))).slice(-2))items.push([`${pre}Post-game sequence not done: ${mLabel(m)} v ${esc(tname(m.home===t.id?m.away:m.home))}`,'#post-'+m.id,'Do it']);
     for(const p of roster(t.id).filter(pActive)){const x=pst(p.id),free=pSppFree(p),nc=nextAdvCost(p);
@@ -759,7 +766,7 @@ function todoItems(mine){
       else if(nc&&free>=nc)items.push([`<span class="adv-todo">${pre}<a class="adv-nm" href="#player-${esc(p.id)}">${esc(p.name)}</a><span class="adv-spp" title="Available Star Player Points">★ ${free} SPP</span></span>`,'#player-'+p.id,'Advance']);
       if(x.mng)items.push([`${pre}${esc(p.name)} misses the next game`,'#player-'+p.id,'See']);}
     if((t.inducements||[]).length)items.push([`${pre}Inducements are still listed: clear them after the game they were bought for`,'#team-'+t.id,'Open']);
-    if(teamMoney(t).treasury<0&&started())items.push([`${pre}The treasury is ${fmtK(teamMoney(t).treasury)}`,'#games-'+t.id,'Check']);
+    if(teamMoney(t).treasury<0&&lk)items.push([`${pre}The treasury is ${fmtK(teamMoney(t).treasury)}`,'#games-'+t.id,'Check']);
   }
   return items;
 }
@@ -1104,22 +1111,22 @@ function roleNote(){
 }
 /* staff & inducements on the team page */
 const STAFF={rerolls:{n:'Team re-rolls',max:8},assistants:{n:'Assistant coaches',max:6},cheerleaders:{n:'Cheerleaders',max:6},fans:{n:'Dedicated fans',max:7,min:1},apothecary:{n:'Apothecary',max:1}};
-const minFansOf=t=>!started()?Math.max(1,int0(t?.baseFans)||1):1;
-const fansLockedRedraft=t=>!started()&&(t?.baseFans!=null||num(t?.redraftCap)>0);
-function staffPrice(t,k){const c=cfg();return k==='rerolls'?num(t.rerollCost)*(started()?2:1):k==='assistants'?c.staff.asst:k==='cheerleaders'?c.staff.cheer:k==='apothecary'?c.staff.apo:k==='fans'?DF_COST:0}
+const minFansOf=t=>!teamLocked(t)?Math.max(1,int0(t?.baseFans)||1):1;
+const fansLockedRedraft=t=>!teamLocked(t)&&(t?.baseFans!=null||num(t?.redraftCap)>0);
+function staffPrice(t,k){const c=cfg();return k==='rerolls'?num(t.rerollCost)*(teamLocked(t)?2:1):k==='assistants'?c.staff.asst:k==='cheerleaders'?c.staff.cheer:k==='apothecary'?c.staff.apo:k==='fans'?DF_COST:0}
 function staffCard(t){
-  const ed=canTeam(t.id),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
+  const ed=canTeam(t.id),lk=teamLocked(t),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
   const apo=v('apothecary'),apoOk=!(RT&&!RT.apo);
-  const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired${started()?'':'; given back in full if removed before the league starts'}`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
-  const row=(k,sub)=>{const mn=k==='fans'?minFansOf(t):(STAFF[k].min||0),mx=!started()&&k==='fans'?Math.max(3,mn):STAFF[k].max;return `<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=mn?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=mx||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`};
-  const fansHtml=started()
+  const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired${lk?'':'; given back in full if removed before the league starts'}`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
+  const row=(k,sub)=>{const mn=k==='fans'?minFansOf(t):(STAFF[k].min||0),mx=!lk&&k==='fans'?Math.max(3,mn):STAFF[k].max;return `<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=mn?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=mx||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`};
+  const fansHtml=lk
     ?(adminUI()?row('fans','Changes in the post-game; commissioner can correct it here'):`<div class="stp"><div><b>Dedicated fans</b><div class="tiny mute">Changes in the post-game</div></div><div class="ctl"><span class="val">${v('fans')}</span></div></div>`)
     :fansLockedRedraft(t)
       ?(adminUI()?row('fans','Kept from last season; commissioner can adjust if needed'):`<div class="stp"><div><b>Dedicated fans</b><div class="tiny mute">Kept from last season</div></div><div class="ctl"><span class="val">${v('fans')}</span></div></div>`)
       :row('fans',`${fmtK(DF_COST)} each while building the team, up to 3 (1 is free)`);
   return `<section class="card"><h3 style="margin-bottom:4px">${hico('reroll','Re-rolls &amp; sideline staff')}</h3>
   ${row('rerolls',`${fmtK(staffPrice(t,'rerolls'))} to buy now · ${fmtK(t.rerollCost)} each on team value`)}${row('assistants',`${fmtK(cfg().staff.asst)} each`)}${row('cheerleaders',`${fmtK(cfg().staff.cheer)} each`)}${fansHtml}${apoRow}
-  <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away. ${started()?'The league has started: re-rolls cost double, and removing staff gives nothing back.':'Until the league starts, re-rolls cost their normal price and removing anything newly bought gives back what was paid.'}`:''}</p></section>`;
+  <p class="tiny mute" style="margin:8px 0 0">${ed?`Buying takes the price from the treasury straight away. ${started()?'The league has started: re-rolls cost double, and removing staff gives nothing back.':lk?'This team is locked in: re-rolls cost double, and removing staff gives nothing back.':'Until the league starts, re-rolls cost their normal price and removing anything newly bought gives back what was paid.'}`:''}</p></section>`;
 }
 function indCard(t){
   const ed=canTeam(t.id),L=t.inducements||[],tot=L.reduce((a,x)=>a+num(x.cost)*(int0(x.qty)||1),0);
@@ -1159,15 +1166,16 @@ async function staffBuy(tid,k){
   try{
     await waitPreFlush(tid);
     const t=T(tid),def=STAFF[k],RT=TEAMS[t?.raceKey];if(!t||!def)return;
+    const lk=teamLocked(t);
     if(k==='fans'&&fansLockedRedraft(t)&&!isAdm())return toast('Returning teams keep their dedicated fans from last season.');
-    const cur=staffCount(t,k),max=k==='fans'?(!started()?Math.max(3,minFansOf(t)):def.max):def.max;if(cur>=max)return toast(`${def.n}: ${max} is the most ${k==='fans'?'you can buy when building a team':'a team can have'}.`);
+    const cur=staffCount(t,k),max=k==='fans'?(!lk?Math.max(3,minFansOf(t)):def.max):def.max;if(cur>=max)return toast(`${def.n}: ${max} is the most ${k==='fans'?'you can buy when building a team':'a team can have'}.`);
     if(k==='apothecary'&&RT&&!RT.apo)return toast(`${RT.n} teams can't hire an apothecary.`);
     const price=staffPrice(t,k),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t);
     if(price>tr)return toast(`Not enough in the treasury: ${aN(k)} costs ${fmtK(price)} and there's ${fmtK(tr)}.`);
     const addTv=k==='fans'?0:(k==='rerolls'?num(t.rerollCost):price);
-    if(!started()&&addTv>0&&tm.tv+addTv>cap)return toast(`During team building a team's value can't go above ${fmtK(cap)}.`);
+    if(!lk&&addTv>0&&tm.tv+addTv>cap)return toast(`During team building a team's value can't go above ${fmtK(cap)}.`);
     const prev=snap(t),note=k==='apothecary'?'Hired an apothecary':'Bought '+aN(k);
-    const pre=!started(),buf=pre?nextPreBuf(t,{kind:'st',k,d:1,amt:-price}):null;
+    const pre=!lk,buf=pre?nextPreBuf(t,{kind:'st',k,d:1,amt:-price}):null;
     const lid=await saveTeam(t,{[k]:k==='apothecary'?true:cur+1,staffPaid:{...(t.staffPaid||{}),[k]:[...paidList(t,k),price]},...(pre?{preBuf:buf}:{})},pre?null:{amount:-price,note});
     if(pre){clearTimeout(preTimers[tid]);delete preTimers[tid];if(buf)armPreFlush(tid)}
     const what=`${t.name}: ${k==='apothecary'?'hired an apothecary':'bought '+aN(k)} (${fmtK(price)})`;logEv(what,'#team-'+tid);
@@ -1176,17 +1184,17 @@ async function staffBuy(tid,k){
 }
 async function staffRemove(tid,k){
   const t0=T(tid),def=STAFF[k];if(!t0||!def||staffBusy.has(tid))return;
-  if(started()){
+  if(teamLocked(t0)){
     const noun=staffNoun(k),buyBack=staffPrice(t0,k);
     const rebuy=buyBack?` Buying ${k==='apothecary'?'it':'one'} back later costs ${fmtK(buyBack)}${k==='rerolls'?' (double price)':''}.`:'';
-    const ok=await confirmDlg(k==='apothecary'?'Let the apothecary go':'Remove '+aN(k),`Remove ${k==='apothecary'?'the apothecary':'one '+noun}? The league has started, so nothing goes back to the treasury.${rebuy}`,'Remove');
+    const ok=await confirmDlg(k==='apothecary'?'Let the apothecary go':'Remove '+aN(k),`Remove ${k==='apothecary'?'the apothecary':'one '+noun}? ${started()?'The league has started':'This team is locked in'}, so nothing goes back to the treasury.${rebuy}`,'Remove');
     closeDlg();if(!ok)return;
   }
   if(staffBusy.has(tid))return;staffBusy.add(tid);
   try{
     await waitPreFlush(tid);
     const t=T(tid),cur=staffCount(t,k),mn=k==='fans'?minFansOf(t):(def.min||0);if(cur<=mn)return;
-    const pre=!started(),back=pre?staffRefund(t,k):0,note=k==='apothecary'?'Apothecary left (refund)':'Removed '+aN(k)+' (refund)';
+    const pre=!teamLocked(t),back=pre?staffRefund(t,k):0,note=k==='apothecary'?'Apothecary left (refund)':'Removed '+aN(k)+' (refund)';
     const buf=pre&&back?nextPreBuf(t,{kind:'st',k,d:-1,amt:back}):null;
     const prev=snap(t),lid=await saveTeam(t,{[k]:k==='apothecary'?false:cur-1,staffPaid:{...(t.staffPaid||{}),[k]:paidList(t,k).slice(0,-1)},...(pre&&back?{preBuf:buf}:{})},pre||!back?null:{amount:back,note});
     if(pre&&back){clearTimeout(preTimers[tid]);delete preTimers[tid];if(buf)armPreFlush(tid)}
@@ -1200,7 +1208,7 @@ function staffAct(tid,el){
   const up=el.dataset.d!=='-1',next=staffCount(t,k)+(up?1:-1),mn=k==='fans'&&!isAdm()?minFansOf(t):(def.min||0);
   if(next<mn||next>def.max)return;
   if(k==='fans'){   // bought (5k each, up to 3) only while building teams; afterwards they change in the post-game, or by the commissioner
-    if(started()||(fansLockedRedraft(t)&&isAdm())){if(!isAdm())return toast('Dedicated fans change in the post-game once the league has started.');return saveTeam(t,{fans:next,...(fansLockedRedraft(t)?{baseFans:next}:{})}).then(()=>{logEv(`${t.name}: dedicated fans set to ${next} (commissioner)`,'#team-'+tid);toast('Dedicated fans: '+next)}).catch(fail)}
+    if(teamLocked(t)||(fansLockedRedraft(t)&&isAdm())){if(!isAdm())return toast('Dedicated fans change in the post-game once the team is locked or the league has started.');return saveTeam(t,{fans:next,...(fansLockedRedraft(t)?{baseFans:next}:{})}).then(()=>{logEv(`${t.name}: dedicated fans set to ${next} (commissioner)`,'#team-'+tid);toast('Dedicated fans: '+next)}).catch(fail)}
     return up?staffBuy(tid,k):staffRemove(tid,k)}
   return up?staffBuy(tid,k):staffRemove(tid,k);
 }
