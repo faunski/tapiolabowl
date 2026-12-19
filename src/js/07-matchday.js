@@ -2200,8 +2200,9 @@ const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...C
     if(started())return;
     const t0=T(id);if(!t0||t0.retired||t0.locked||!canTeam(id))return;
     const iss=teamIssues(t0);if(iss.length)return toast('Fix your team-building checklist first: '+iss[0]);
-    const ov=teamAuditOver(t0);if(ov.over>0)return toast(`Team is ${fmtK(ov.over)} over the ${fmtK(ov.cap)} starting budget — fix before locking.`);
-    const rulesHtml=`<ul class="small" style="margin:8px 0 0"><li>You can play pre-season friendlies against other locked teams, earn SPP, take advancements, and hire journeymen.</li><li>Team re-rolls cost double (${fmtK(num(t0.rerollCost)*2)} to buy; team value still counts ${fmtK(t0.rerollCost)}).</li><li>Firing players or removing sideline staff gives no refund.</li><li>Dedicated fans only change in the post-game, and your Team Captain (if any) is locked.</li><li>Only a commissioner/admin can unlock the team back to team building.</li></ul>`;
+    const ov=teamAuditOver(t0);if(ov.over>0&&!isAdm())return toast(`Team is ${fmtK(ov.over)} over the ${fmtK(ov.cap)} starting budget — ask a commissioner to check before locking.`);
+    const warnHtml=ov.over>0?`<p class="note warn small" style="margin:8px 0 0"><b>Admin note:</b> This team is currently ${fmtK(ov.over)} over the ${fmtK(ov.cap)} starting budget.</p>`:'';
+    const rulesHtml=`${warnHtml}<ul class="small" style="margin:8px 0 0"><li>You can play pre-season friendlies against other locked teams, earn SPP, take advancements, and hire journeymen.</li><li>Team re-rolls cost double (${fmtK(num(t0.rerollCost)*2)} to buy; team value still counts ${fmtK(t0.rerollCost)}).</li><li>Firing players or removing sideline staff gives no refund.</li><li>Dedicated fans only change in the post-game, and your Team Captain (if any) is locked.</li><li>Only a commissioner/admin can unlock the team back to team building.</li></ul>`;
     if(!await confirmDlg(`Lock ${t0.name} for friendlies?`,`End team building early for ${t0.name} so it can play pre-season friendlies right away?`,'Lock team',rulesHtml))return;
     try{
       closeDlg();
@@ -2285,7 +2286,7 @@ const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...C
       if(ps.length)await deleteMany('players',ps.map(p=>p.id),'Removing players');
       if(led.length)await deleteMany('ledger',led.map(e=>e.id),'Clearing treasury');
       const curT=T(id)||t,o={...strip(curT),rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,inducements:[],staffPaid:{},retired:false,updatedAt:Date.now()};
-      delete o.preBuf;delete o.ledgerCut;delete o.ledgerSince;delete o.redraftCap;delete o.baseFans;delete o.carryOver;delete o.captainId;
+      delete o.preBuf;delete o.ledgerCut;delete o.ledgerSince;delete o.redraftCap;delete o.baseFans;delete o.carryOver;delete o.captainId;delete o.locked;delete o.lockedAt;delete o.lockedOn;
       await put('teams',id,o);S.data.teams.set(id,{...o,id});ver++;
       if(start){const lid=uid(),le={teamId:id,amount:start,note:'Starting treasury (team reset)',date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
       logEv(`Reset team ${o.name}`,'#team-'+id);

@@ -716,9 +716,14 @@ function teamIssues(t){
   return out;
 }
 function teamAuditOver(t){
-  const tm=teamMoney(t),cap=teamBuildCap(t),baseFans=Math.max(1,int0(t.baseFans)||1),extraFans=Math.max(0,(int0(t.fans)||1)-baseFans),fansCost=extraFans*DF_COST;
-  const total=tm.tv+tm.treasury+fansCost,over=total-cap;
-  return {tv:tm.tv,treasury:tm.treasury,extraFans,fansCost,total,cap,over:over>0?over:0};
+  const d=derive(),tm=teamMoney(t),cap=teamBuildCap(t),baseFans=Math.max(1,int0(t.baseFans)||1);
+  const winEarned=Math.max(0,teamWin(t,d)),advEarned=Math.max(0,tm.playersAdv);
+  let postFans=0;
+  for(const m of d.allPlayed){if(m.post?.done&&m.post.fans){if(m.home===t.id)postFans+=Math.trunc(num(m.post.fans.h));if(m.away===t.id)postFans+=Math.trunc(num(m.post.fans.a))}}
+  const auditTv=Math.max(0,tm.tv-advEarned),auditTr=tm.treasury-winEarned;
+  const extraFans=Math.max(0,(int0(t.fans)||1)-baseFans-Math.max(0,postFans)),fansCost=extraFans*DF_COST;
+  const total=auditTv+auditTr+fansCost,over=total-cap;
+  return {tv:auditTv,treasury:auditTr,extraFans,fansCost,total,cap,over:over>0?over:0};
 }
 function teamReady(t){
   if(!t||t.retired||started())return false;
@@ -742,8 +747,11 @@ function checklistCard(t){
     :hasOver?`<span class="pill red">Admin alert: +${fmtK(ov.over)} over ${fmtK(ov.cap)}</span>`
     :'<span class="pill grn">Ready to play</span>';
   const alertBox=hasOver?`<div class="note warn small ckl-alert" role="alert" style="margin:8px 0 6px"><b>Admin alert:</b> Team value (${fmtK(ov.tv)}) + treasury (${fmtK(ov.treasury)}) + extra dedicated fans (${fmtK(ov.fansCost)}${ov.extraFans?`, ${ov.extraFans} × ${fmtK(DF_COST)}`:''}) = <b>${fmtK(ov.total)}</b> — <b>${fmtK(ov.over)}</b> over the ${fmtK(ov.cap)} starting treasury.</div>`:'';
-  const canLock=canTeam(t.id)&&!t.retired&&!iss.length&&ovAll.over===0;
-  const lockBar=canLock?`<div class="card sec row between" style="gap:10px;align-items:center"><span class="small"><b>Want a head start?</b> Lock this team now to play pre-season friendlies and take advancements under post-start rules.</span><button type="button" class="btn sm pri" data-act="lockTeam" data-id="${esc(t.id)}">${ICO.lock}Lock team for friendlies</button></div>`:'';
+  const showLock=canTeam(t.id)&&!t.retired,canLock=showLock&&!iss.length&&(ovAll.over===0||adminUI());
+  const lockWhy=iss.length?`Finish the checklist above (${iss.length} ${iss.length===1?'item':'items'} left) before locking this team for pre-season friendlies.`
+    :ovAll.over>0&&!adminUI()?`Team value + treasury is ${fmtK(ovAll.over)} over the ${fmtK(ovAll.cap)} starting budget — ask a commissioner to check before locking.`:'';
+  const lockMsg=canLock?`<b>Want a head start?</b> Lock this team now to play pre-season friendlies and take advancements under post-start rules.${adminUI()&&ovAll.over>0?` <span class="mute">(Admin override: +${fmtK(ovAll.over)} over ${fmtK(ovAll.cap)}.)</span>`:''}`:esc(lockWhy);
+  const lockBar=showLock?`<div class="card sec row between" style="gap:10px;align-items:center;flex-wrap:wrap"><span class="small${canLock?'':' mute'}" style="flex:1;min-width:200px">${lockMsg}</span>${canLock?`<button type="button" class="btn sm pri" data-act="lockTeam" data-id="${esc(t.id)}">${ICO.lock}Lock team for friendlies</button>`:`<button type="button" class="btn sm" disabled title="${esc(lockWhy)}">${ICO.lock}Lock team for friendlies</button>`}</div>`:'';
   return `<details class="card sec ckl rcfold" data-ckl="${esc(t.id)}" data-ok="${ok?1:0}"${open?' open':''}><summary><h3>Team building checklist</h3>${pill}</summary>
   ${alertBox}<ul>${row(act.length>=11&&slots.length<=c.rosterMax,`Players: <b>${act.length}</b>${slots.length>act.length?` (${slots.length} slots)`:''} (11 to ${c.rosterMax})`)}${row(posOk,'Position and Big Guy limits')}${row(tm.tv<=cap,`Team value: <b>${fmtK(tm.tv)}</b> / ${fmtK(cap)}`)}${row(tr>=0,`${COIN}Money left to spend: <b>${fmtK(tr)}</b>`)}${iss.filter(x=>!/^\d+ players?: |^\d+ ×|Big Guys|Team value is |treasury is/.test(x)).map(x=>row(false,esc(x))).join('')}</ul>
   <p class="tiny mute" style="margin:6px 0 0">Until the commissioner starts the league (or you lock this team for friendlies), firing a player or removing staff gives back what was paid, and re-rolls cost their normal price.</p></details>${lockBar}`;
