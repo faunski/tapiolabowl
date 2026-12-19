@@ -78,8 +78,8 @@ const startTr=()=>Math.max(0,Math.min(5000,Math.round(num(cfg().startTr??1000)/5
 const teamBuildCap=t=>Math.max(startTr(),num(t?.redraftCap));   // team-building TV cap: 1,000k (startTr) for new teams, or the team's redraft budget in later seasons
 function teamForm(t){
   const n=!t;t=t||{fans:1,rerollCost:50,c1:'#1b5a35',c2:'#f2f6f0'};
-  const locked=!n&&started()&&!isAdm();   // once the league has started a coach can only change the notes; admins can change everything
-  openDlg(n?'Add team':'Edit team & staff',`${locked?'<p class="note small" id="teamLocked">The league has started, so only the motto and notes can be changed here. Ask the commissioner if anything else needs changing.</p>':''}<div class="fields${locked?' flock':''}">
+  const locked=!n&&teamLocked(t)&&!isAdm();   // once the league has started or the team is locked, a coach can only change the notes; admins can change everything
+  openDlg(n?'Add team':'Edit team & staff',`${locked?`<p class="note small" id="teamLocked">${started()?'The league has started':'This team is locked in'}, so only the motto and notes can be changed here. Ask the commissioner if anything else needs changing.</p>`:''}<div class="fields${locked?' flock':''}">
   ${fld('Team name','name',t.name,'required maxlength="80"','full')}
   ${sel('Team roster','raceKey',[...TEAM_KEYS.map(k=>[k,TEAMS[k].n]),...(isAdm()||(!n&&!t.raceKey)?[['','Other / custom']]:[])],t.raceKey!==undefined?t.raceKey:(n?'human':''))}
   <label class="f" id="raceOther">Race name<input name="race" value="${esc(t.raceKey&&TEAMS[t.raceKey]?'':(t.race||''))}" maxlength="60"></label>
@@ -141,8 +141,8 @@ function playerForm(tid,p,initPos){
   const why=x=>full(x)?`full: ${posCount(x.n)}/${x.max}`:bgFull(x)?`Big Guy limit reached (${bgOn.length}/${RT.bg})`:'';
   if(n&&count>=c.rosterMax)return toast(`The roster is full: ${count} of ${c.rosterMax} players. Fire someone first to hire a new player.`);
   if(n&&RT){const f=(initPos&&RT.p.find(x=>x.n===initPos&&!why(x)))||RT.p.find(x=>!why(x));if(!f)return toast('Every position on this roster is full.');Object.assign(p,{posKey:f.n,pos:f.n,ma:f.ma,st:f.st,ag:f.ag,pa:f.pa,av:f.av,cost:f.cost,skills:f.sk,pri:f.pri,sec:f.sec})}
-  const tm0=tm?teamMoney(tm):{tv:0,treasury:0},cap0=tm?teamBuildCap(tm):startTr();
-  const canStatus=!n&&(isAdm()||(started()&&pActive(p)));
+  const tm0=tm?teamMoney(tm):{tv:0,treasury:0},cap0=tm?teamBuildCap(tm):startTr(),lk0=teamLocked(tm);
+  const canStatus=!n&&(isAdm()||(lk0&&pActive(p)));
   const hasLi=!n&&pst(p.id).inj.some(j=>j.kind&&j.kind.startsWith('li-'));
   const statusOpts=isAdm()?[['active','On the roster'],['retired','Temporarily retired'],['released','Released / fired'],['dead','Dead']]:[['active','On the roster'],...(hasLi||p.status==='retired'?[['retired','Temporarily retired (Lasting Injury)']]:[]),['released','Released / fired']];
   openDlg(n?'Hire player':'Edit player',`${n&&count>=c.rosterMax?`<p class="note warn small">This roster already has ${count} players (limit ${c.rosterMax}).</p>`:''}<div class="fields">
@@ -156,12 +156,12 @@ function playerForm(tid,p,initPos){
   ${canStatus?sel('Status','status',statusOpts,p.status||'active'):''}
   ${!n&&isAdm()?fld('SPP adjustment (commissioner)','sppAdj',num(p.sppAdj),'type="number" min="-200" max="200" step="1" inputmode="numeric" title="Add or remove SPP by hand, e.g. SPP from before this site"'):''}
   ${!n&&RT&&initDef&&isAdm()?`<div class="full ovr">${chk('Edit stats by hand (admins only)','ovr',!!p.statOverride)}<p class="tiny mute" style="margin:2px 0 0 30px">For corrections the rules don't cover. The player keeps their position; the stats you set stay until an admin unticks this.</p></div>`:''}
-  ${n?`<p class="tiny mute full" style="margin:0">The hire cost is taken from the treasury automatically.${!started()?` Treasury: <b>${fmtK(tm0.treasury)}</b> · Team value: <b>${fmtK(tm0.tv)}</b> / ${fmtK(cap0)}.`:''}</p>`:''}
+  ${n?`<p class="tiny mute full" style="margin:0">The hire cost is taken from the treasury automatically.${!lk0?` Treasury: <b>${fmtK(tm0.treasury)}</b> · Team value: <b>${fmtK(tm0.tv)}</b> / ${fmtK(cap0)}.`:''}</p>`:''}
   <label class="f full">Notes<textarea name="notes" maxlength="2000">${esc(p.notes||'')}</textarea></label></div>
   <p class="tiny mute">${RT?'Picking a position fills in its Third Season stats, skills, cost and skill access. ':''}Skill access letters: G General, A Agility, S Strength, P Passing, M Mutation, D Devious. Advancements and lasting injuries are applied on top automatically.${!n&&isAdm()?' Use the SPP adjustment for SPP earned before this site, or other corrections.':''} Roster positions use their Third Season profile, which can't be edited; stats stay within the rules (MA 1–9, ST 1–8, AG/PA 1+ to 6+, AV 3+ to 11+).</p>`,{handler:async(g,fd)=>{
     const name=g('name');if(!name)bad('Give the player a name.');
     await waitPreFlush(tid);
-    const tmLive=T(tid)||tm;
+    const tmLive=T(tid)||tm,lk=teamLocked(tmLive);
     const cur=n?null:P(p.id);
     if(!n&&!cur)bad('This player was deleted.');
     const curAct=roster(tid).filter(pTakesSlot),curOthers=curAct.filter(x=>n||x.id!==p.id);
@@ -177,10 +177,10 @@ function playerForm(tid,p,initPos){
     const was=!n&&pActive(cur),wasSlot=!n&&pTakesSlot(cur);
     const allowedSt=isAdm()?['active','retired','released','dead']:['active','retired','released'];
     const reqSt=g('status');
-    const st=n?'active':(isAdm()||(started()&&was))&&allowedSt.includes(reqSt)?reqSt:(cur.status||'active');
+    const st=n?'active':(isAdm()||(lk&&was))&&allowedSt.includes(reqSt)?reqSt:(cur.status||'active');
     if(!n&&!isAdm()&&st==='retired'&&cur.status!=='retired'&&!pst(cur.id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
       bad('Only players who have suffered a Lasting Injury may temporarily retire during the season.');
-    if(!n&&!isAdm()&&started()&&st==='released'&&isTeamCaptain(cur)&&!pst(cur.id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
+    if(!n&&!isAdm()&&lk&&st==='released'&&isTeamCaptain(cur)&&!pst(cur.id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
       bad(`${name} is the Team Captain and can only be released during the season if they suffer a Lasting Injury.`);
     const onRoster=n||(st==='active'&&!pDead({...cur,status:st}));
     const takesSlot=onRoster||(!n&&st==='retired'&&!pDead({...cur,status:st}));
@@ -198,10 +198,10 @@ function playerForm(tid,p,initPos){
     const cost=keepCur?num(cur.cost):(def&&!ovr?def.cost:rawCost);
     const tmNow=tmLive?teamMoney(tmLive):{tv:0,treasury:0},cap=tmLive?teamBuildCap(tmLive):startTr();
     if(n&&tmLive&&cost>tmNow.treasury)w.push(`Hiring costs ${fmtK(cost)} and the treasury has ${fmtK(tmNow.treasury)}.`);
-    if(!n&&tmLive&&!started()&&!was&&onRoster&&num(cur.refunded)>tmNow.treasury)w.push(`Returning ${name} to the roster costs ${fmtK(cur.refunded)} and the treasury has ${fmtK(tmNow.treasury)}.`);
+    if(!n&&tmLive&&!lk&&!was&&onRoster&&num(cur.refunded)>tmNow.treasury)w.push(`Returning ${name} to the roster costs ${fmtK(cur.refunded)} and the treasury has ${fmtK(tmNow.treasury)}.`);
     const advVal=n?0:(cur.adv||[]).reduce((s,a)=>s+num(a.value),0),newVal=cost+advVal;
     const addTv=n?cost:(!was&&onRoster?newVal:(was&&onRoster?Math.max(0,newVal-pValue(cur)):0));
-    if(tmLive&&!started()&&addTv>0&&tmNow.tv+addTv>cap)w.push(`During team building a team's value can't go above ${fmtK(cap)} (currently ${fmtK(tmNow.tv)}).`);
+    if(tmLive&&!lk&&addTv>0&&tmNow.tv+addTv>cap)w.push(`During team building a team's value can't go above ${fmtK(cap)} (currently ${fmtK(tmNow.tv)}).`);
     if(w.length)bad(w.join(' '));
     const lett=v=>[...new Set(String(v||'').toUpperCase().replace(/[^GASPMD]/g,''))].join('');
     const pa=g('pa');
@@ -213,16 +213,16 @@ function playerForm(tid,p,initPos){
     if(def){if(ovr)o.statOverride=true;else delete o.statOverride}else delete o.statOverride;
     if(!n){o.status=st;if(isAdm())o.sppAdj=Math.max(-200,Math.min(200,Math.trunc(num(g('sppAdj')))))}else{o.status='active';o.sppAdj=0;o.createdAt=Date.now();o.paid=o.cost}
     const id=n?uid():p.id;
-    // before the league starts, letting a player go gives the hire price back (and taking them back charges it again)
+    // before the league starts (and while unlocked), letting a player go gives the hire price back (and taking them back charges it again)
     let money=null;
-    if(!n&&tmLive&&!started()){const now=o.status==='active'&&!pDead({...o,id});
+    if(!n&&tmLive&&!lk){const now=o.status==='active'&&!pDead({...o,id});
       if(was&&(o.status==='released'||o.status==='retired')){const back=paidFor(cur);if(back){o.refunded=back;money={amount:back,note:`Refund: ${name} left the team`}}}
       else if(!was&&now&&num(cur.refunded)){money={amount:-num(cur.refunded),note:`${name} back on the roster`};delete o.refunded}}
     await put('players',id,o);S.data.players.set(id,{...o,id});ver++;
     if(!n&&o.status!=='active'&&T(tid)?.captainId===id){const to={...strip(T(tid)),captainId:'',updatedAt:Date.now()};await put('teams',tid,to);S.data.teams.set(tid,{...to,id:tid});ver++}
     if(money){await waitPreFlush(tid);await recordPreBuf(tid,{kind:'pl',pid:id,amt:money.amount,name,pos:o.pos||''})}
     if(n&&o.cost){
-      if(!started()){await waitPreFlush(tid);await recordPreBuf(tid,{kind:'pl',pid:id,amt:-o.cost,name,pos:o.pos||''})}
+      if(!lk){await waitPreFlush(tid);await recordPreBuf(tid,{kind:'pl',pid:id,amt:-o.cost,name,pos:o.pos||''})}
       else{const lid=uid(),le={teamId:tid,amount:-o.cost,note:'Hired '+name+(o.pos?' ('+o.pos+')':''),date:today(),at:Date.now()};await put('ledger',lid,le);S.data.ledger.set(lid,{...le,id:lid});ver++}
     }
     logEv(n?`${tname(tid)}: hired ${name}${o.pos?' ('+o.pos+')':''}${o.paid?' for '+fmtK(o.paid):''}`:`${tname(tid)}: edited ${name}${!n&&(cur.status||'active')!==o.status?' (now '+o.status+')':''}`,'#player-'+id);
@@ -246,7 +246,7 @@ function playerForm(tid,p,initPos){
       dform[k].readOnly=hid;dform[k].closest('label').hidden=hid;
     }
     const pl=$('#profLine');if(!pl)return;
-    const posNote=!n?`<p class="tiny mute" style="margin:${f?'4px':'0'} 0 0">Position${!f&&p.pos?` (<b>${esc(p.pos)}</b>)`:''} can't be changed after hiring.${!started()&&pActive(p)?` During team building you can fire this player${paidFor(p)?` for a full ${fmtK(paidFor(p))} refund`:''} and hire a different position.`:''}</p>`:'';
+    const posNote=!n?`<p class="tiny mute" style="margin:${f?'4px':'0'} 0 0">Position${!f&&p.pos?` (<b>${esc(p.pos)}</b>)`:''} can't be changed after hiring.${!lk0&&pActive(p)?` During team building you can fire this player${paidFor(p)?` for a full ${fmtK(paidFor(p))} refund`:''} and hire a different position.`:''}</p>`:'';
     if(!f){pl.hidden=!posNote;pl.innerHTML=posNote;return}
     pl.hidden=false;
     const st=(k,lbl,v)=>`<span class="pst" title="${esc(lbl)}"><i>${k}</i><b>${esc(v)}</b></span>`;
@@ -267,25 +267,25 @@ function advForm(p){
   const cats=kind=>[...(known?(kind==='P'?p.pri||'':p.sec||''):'GASPMD')].filter(x=>SKILLS[x]);
   const left=x=>SKILLS[x].filter(sk=>skLegalFor(haveList,sk).ok);
   openDlg('Add advancement',`<p class="small">${esc(p.name)} has <b>${free}</b> unspent SPP and ${(p.adv||[]).length} advancement${(p.adv||[]).length===1?'':'s'}.${known?` Skill access: primary ${esc(p.pri||'–')}, secondary ${esc(p.sec||'–')}.`:''}</p><div class="fields">
-  ${sel('What kind of advancement','track',Object.entries(TRACKS),'rp','full')}
+  ${sel('What kind of advancement','track',Object.entries(TRACKS).map(([tk,lbl])=>[tk,`${lbl} (${num((c.adv[tk]||[])[k])} SPP)`]),'rp','full')}
   <div class="full" id="rpBox"><label class="f">Skill category to roll on<select name="cat">${cats('P').map(x=>`<option value="${x}"${left(x).length?'':' disabled'}>${CATN[x]} (${left(x).length} skill${left(x).length===1?'':'s'} left)</option>`).join('')}</select></label>
     <p class="small" style="margin:6px 0 0">When you press <b>Add advancement</b>, two skills are rolled on this table (any skill ${esc(p.name)} already has or cannot legally take is re-rolled) and you choose one of them.</p></div>
-  <div class="full" id="rcBox"><div class="row" style="gap:10px;align-items:flex-end"><button type="button" class="btn sm pri" id="rcRollBtn">Roll D8 here</button><span class="small mute" style="padding-bottom:10px">or</span><label class="f" style="width:auto">Rolled with real dice? Enter it<select name="rcRoll" style="width:auto"><option value="">D8…</option>${Array.from({length:8},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label></div>
+  <div class="full" id="rcBox"><div class="row" style="gap:10px;align-items:flex-end"><button type="button" class="btn sm pri" id="rcRollBtn">Roll D8 here</button><span class="small mute" style="padding-bottom:10px">or</span><label class="f" style="width:auto">Rolled with real dice? Enter it<select name="rcRoll" style="width:auto"><option value="">D8…</option>${Array.from({length:8},(_,i)=>{const rv=i+1,a=RC_ROLL(rv);return `<option value="${rv}">${rv}: ${a.length===5?'Any characteristic':a.map(x=>x.toUpperCase()).join(' / ')}</option>`}).join('')}</select></label></div>
     <p class="small" id="rcWhat" style="margin:6px 0 0"></p></div>
   <label class="f full" id="vtBox">Result<select name="vt">${Object.entries(VTYPES).map(([v,l])=>`<option value="${v}">${v==='p'?'Primary skill instead':v==='s'?'Secondary skill instead':esc(l)}</option>`).join('')}</select></label>
   <div class="full" id="skBox"><label class="f">Skill<input name="skill" maxlength="60" autocomplete="off" placeholder="Type to search, or pick below" role="combobox" aria-controls="skOpts" aria-expanded="true"></label><div class="skopts" id="skOpts" role="listbox"></div></div>
-  ${fld('SPP spent','spp',c.adv.rp[k],`type="number" min="0" max="60" inputmode="numeric"${adm?'':' readonly'}`)}${fld('Value increase (k)','value',c.val.p,`type="number" min="0" max="100" step="5" inputmode="numeric"${adm?'':' readonly'}`)}</div>
-  <p class="tiny mute">SPP and value come from the league settings${adm?' (as commissioner you can change them)':''}. Characteristic results update the stat line automatically. A characteristic can be improved at most twice, up to MA 9, ST 8, AG 1+, PA 1+ and AV 11+.</p>`,{submit:'Add advancement',handler:async g=>{
+  ${fld('SPP spent','spp',c.adv.rp[k],'type="number" min="0" max="60" inputmode="numeric" readonly tabindex="-1"')}${fld('Value increase (k)','value',c.val.p,`type="number" min="0" max="100" step="5" inputmode="numeric"${adm?'':' readonly'}`)}</div>
+  <p class="tiny mute">SPP is locked to the advancement type from the league settings${adm?'; as commissioner you can adjust the value increase':''}. Characteristic results update the stat line automatically. A characteristic can be improved at most twice, up to MA 9, ST 8, AG 1+, PA 1+ and AV 11+.</p>`,{submit:'Add advancement',handler:async g=>{
     const curP=P(p.id);if(!curP)bad('This player was deleted.');
     if(!pActive(curP)&&!adm)bad('Only active players can take advancements.');
     let vt=g('vt');const track=g('track'),skill=String(g('skill')||'').trim();if(!TRACKS[track])bad('Pick the kind of advancement.');
-    const spp=adm?Math.min(60,int0(g('spp'))):num((c.adv[track]||[])[k]);
+    const spp=num((c.adv[track]||[])[k]);
     const sppOk=()=>{if(spp>free){if(!adm)bad(`That costs ${spp} SPP but ${p.name} only has ${free}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(p.name)} only has ${free}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}return true};
     if(track==='rp'){   // random primary skill: roll two on the chosen table, then the coach picks one
       const cat=g('cat');if(!cats('P').includes(cat))bad('Choose a primary skill category.');const pool=left(cat);if(!pool.length)bad(`${p.name} already has every legal ${CATN[cat]} skill.`);
       const tmA=T(curP.teamId),capA=tmA?teamBuildCap(tmA):startTr();
       const rpMax=pool.some(sk=>ELITE.has(sk))?Math.max(num(c.val.p),num(c.val.pe)):num(c.val.p);
-      if(tmA&&!started()&&pActive(curP)&&teamMoney(tmA).tv+rpMax>capA)bad(`During team building a team's value can't go above ${fmtK(capA)}.`);
+      if(tmA&&!teamLocked(tmA)&&pActive(curP)&&teamMoney(tmA).tv+rpMax>capA)bad(`During team building a team's value can't go above ${fmtK(capA)}.`);
       if(!sppOk())return false;advForm.ok=false;
       const one=()=>{for(let i=0;i<200;i++){const d1=roll(6),d2=roll(6),sk=SKILLS[cat][(d1<=3?0:6)+d2-1];if(skLegalFor(haveList,sk).ok)return [sk,`${d1}, ${d2}`]}return [pool[0],'']};
       const [a,b]=[one(),one()],dv=c.val.p;
@@ -314,8 +314,8 @@ function advForm(p){
       if(vt==='pa'&&(cur.pa==null||cur.pa===''||num(cur.pa)<=0))bad(`${p.name} has PA –, which can't be improved.`);
       if(vt==='ma'&&cur.ma>=9||vt==='st'&&cur.st>=8||vt==='av'&&cur.av>=11||vt==='ag'&&cur.ag<=1||vt==='pa'&&num(cur.pa)<=1)bad(`${nm} is already at its best (${{ma:'9',st:'8',ag:'1+',pa:'1+',av:'11+'}[vt]}).`)}
     const value=adm?Math.min(100,Math.max(0,num(g('value')))):num(c.val[vt]);
-    const tmA=T(curP.teamId),capA=tmA?teamBuildCap(tmA):startTr(),tvInc=!started()?Math.max(value,num(c.val[vt]??0)):value;
-    if(tmA&&!started()&&pActive(curP)&&teamMoney(tmA).tv+tvInc>capA)bad(`During team building a team's value can't go above ${fmtK(capA)}.`);
+    const tmA=T(curP.teamId),capA=tmA?teamBuildCap(tmA):startTr(),tvInc=tmA&&!teamLocked(tmA)?Math.max(value,num(c.val[vt]??0)):value;
+    if(tmA&&!teamLocked(tmA)&&pActive(curP)&&teamMoney(tmA).tv+tvInc>capA)bad(`During team building a team's value can't go above ${fmtK(capA)}.`);
     if(!sppOk())return false;
     advForm.ok=false;
     await put('players',p.id,{...strip(curP),adv:[...(curP.adv||[]),{track,vt,skill:STAT_VT.has(vt)?'':skill,spp,value,...(track==='rc'&&rcRoll?{roll:rcRoll}:{}),mid:advMid(curP),at:Date.now()}],updatedAt:Date.now()});
@@ -361,8 +361,8 @@ function rpChoose(pid){
     const sk=g('sk');if(!pr.skills.includes(sk))bad('Choose one of the two skills.');
     const cur=P(pid);if(!cur?.pendingRoll)bad('This roll has already been used.');
     const vt=ELITE.has(sk)?'pe':'p',value=pr.value!=null?num(pr.value):num(c.val[vt]),o={...strip(cur)};delete o.pendingRoll;
-    const tmR=T(cur.teamId),capR=teamBuildCap(tmR),tvInc=!started()?Math.max(value,num(c.val[vt]??0)):value;
-    if(!started()&&pActive(cur)&&teamMoney(tmR).tv+tvInc>capR)bad(`During team building a team's value can't go above ${fmtK(capR)}.`);
+    const tmR=T(cur.teamId),capR=tmR?teamBuildCap(tmR):startTr(),tvInc=tmR&&!teamLocked(tmR)?Math.max(value,num(c.val[vt]??0)):value;
+    if(tmR&&!teamLocked(tmR)&&pActive(cur)&&teamMoney(tmR).tv+tvInc>capR)bad(`During team building a team's value can't go above ${fmtK(capR)}.`);
     await put('players',pid,{...o,adv:[...(cur.adv||[]),{track:'rp',vt,skill:sk,spp:num(pr.spp),value,rolls:pr.skills.join(' / '),mid:pr.mid||advMid(cur),at:Date.now()}],updatedAt:Date.now()});
     logEv(`${p.name}: advancement ${sk} (random, ${num(pr.spp)} SPP)`,'#player-'+pid);
     setTimeout(()=>openDlg('New skill!',`<div class="gained">${skIcon(SKCAT[normSk(sk)]||'T')}<div><b>${skLink(sk)}</b><span>${esc(p.name)} gained a new ${esc(CATN[SKCAT[normSk(sk)]]||'')} skill${ELITE.has(sk)?' (elite)':''}.</span></div></div>`,{submit:''}),80)}});
@@ -370,13 +370,15 @@ function rpChoose(pid){
 function matchForm(m,day){   // day: a new match's date (from the calendar)
   const n=!m,defRound=(Math.max(0,...[...S.data.matches.values()].filter(x=>kindOf(x)==='league'&&!x.archived).map(x=>int0(x.round)))||1);
   m=m||{kind:isAdm()?'league':'friendly',round:isAdm()?defRound:0,date:isDate(day)?day:''};
-  const opts=teamOpts('Choose a team');
+  const preSt=!started();
+  const opts=teamOpts('Choose a team').map(([id,nm])=>[id,preSt&&id&&T(id)?.locked?`${nm} (locked)`:nm]);
   if(!n){for(const id of [m.home,m.away])if(T(id)&&!opts.some(o=>o[0]===id))opts.push([id,T(id).name])}
   const kinds=[...(isAdm()?[['league','League']]:[]),['friendly','Friendly'],...(n?[['lists','Team list one-off']]:[])];
   const lopts=lfxListOpts();
   openDlg(n?'Add match':'Edit fixture',`<div class="fields">
   ${m.bracket?`<p class="full small mute">Playoff match from a bracket: teams are set by the bracket.</p>`:sel('Type','kind',kinds,isAdm()?kindOf(m):'friendly','full')}
   ${!isAdm()?'<p class="full tiny mute lgonly">Coaches can add friendlies for their own teams. League fixtures are set by the commissioner or an admin.</p>':''}
+  ${preSt?'<p class="full tiny mute frpreonly">Before the league starts, both teams must be locked on their team pages before playing a pre-season friendly.</p>':''}
   <p class="full tiny mute lfxonly">A game between two team lists. It's kept apart from the league: no standings, SPP, injuries or treasury.</p>
   ${m.bracket?'':fld('Round','round',kindOf(m)==='friendly'?'':(m.round??''),'type="number" min="0" inputmode="numeric"','lgonly')}
   ${scheduleFields(m)}
@@ -393,6 +395,10 @@ function matchForm(m,day){   // day: a new match's date (from the calendar)
       }
       if(!isAdm()&&!canTeam(h)&&!canTeam(a))bad('One of the teams must be yours.');
       const kd=isAdm()?(g('kind')||'league'):'friendly';
+      if(!started()&&kd==='friendly'){
+        const unlk=[T(h),T(a)].filter(t=>t&&!teamLocked(t));
+        if(unlk.length)bad(`Before the league starts, ${unlk.map(t=>t.name).join(' and ')} must be locked on ${unlk.length>1?'their team pages':'its team page'} before playing a friendly.`);
+      }
       Object.assign(o,{kind:kd,round:kd==='friendly'?0:int0(g('round')),home:h,away:a})}
     if(n)Object.assign(o,{status:'scheduled',createdAt:Date.now()});
     const id=n?uid():m.id;
@@ -404,12 +410,13 @@ function matchForm(m,day){   // day: a new match's date (from the calendar)
   const k=dform.kind;if(k){const show=()=>{const L=k.value==='lists',F=k.value==='friendly';
     for(const e of dform.querySelectorAll('.lgonly'))e.style.display=L?'none':'';
     for(const e of dform.querySelectorAll('.lfxonly'))e.style.display=L?'':'none';
+    for(const e of dform.querySelectorAll('.frpreonly'))e.style.display=F?'':'none';
     dform.time.disabled=L;dform.venue.disabled=L;
     if(dform.round){if(!F&&dform.round.value)savedRound=int0(dform.round.value)||savedRound;
       dform.round.disabled=F;dform.round.placeholder=F?'Not used':'';dform.round.value=F?'':(dform.round.value||String(savedRound));
       const rl=dform.round.closest('label');if(rl)rl.style.opacity=F?'.5':''}};
     k.addEventListener('change',show);show()}
-  else for(const e of dform.querySelectorAll('.lfxonly'))e.style.display='none';
+  else{for(const e of dform.querySelectorAll('.lfxonly'))e.style.display='none';for(const e of dform.querySelectorAll('.frpreonly'))e.style.display='none'}
 }
 function reportForm(m){
   const played=m.status==='played',fr=kindOf(m)==='friendly',skCols=fr?STATKEYS.filter(k=>k!=='mvp'):STATKEYS;
@@ -418,7 +425,7 @@ function reportForm(m){
   const injuryFields=(p,existing)=>{
     const entries=existing.length?existing:[{kind:''}];
     return entries.map(({kind},i)=>`<select name="inj_${esc(p.id)}" aria-label="Injury ${i+1} for ${esc(p.name)}">
-      <option value="">-</option>${Object.entries(INJ).map(([v,l])=>`<option value="${v}"${kind===v?' selected':''}>${esc(l)}</option>`).join('')}
+      <option value="">-</option>${injOpts().map(([v,l])=>`<option value="${v}"${kind===v?' selected':''}>${esc(l)}</option>`).join('')}
       ${kind&&!Object.hasOwn(INJ,kind)?`<option value="${esc(kind)}" selected>${esc(kind)}</option>`:''}</select>`).join('<br>');
   };
   const side=tid=>{
@@ -537,7 +544,7 @@ function startForm(){
   const nextR=Math.max(0,...[...S.data.matches.values()].filter(m=>kindOf(m)==='league'&&!m.archived).map(m=>int0(m.round)))+1;
   const cnt=id=>roster(id).filter(pActive).length;
   openDlg('Start the league',`<p class="small">This draws the seeds at random and locks the teams in. From then on:</p><ul class="small">${STARTED_RULES.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small">You can reopen team building later if needed.</p>
-  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px"><legend class="small">Teams taking part</legend>${teams.map(t=>{const iss=teamIssues(t),ov=teamAuditOver(t),ovNote=ov.over?` Over starting budget by +${fmtK(ov.over)} (${fmtK(ov.total)} vs ${fmtK(ov.cap)}).`:'';return chk(`${esc(t.name)} <span class="tiny ${iss.length||ov.over?'err':'mute'}">${iss.length?'Not ready: '+iss.map(esc).join(' ')+esc(ovNote):ov.over?`${cnt(t.id)} players —${esc(ovNote)}`:cnt(t.id)+' players, ready'}</span>`,'t_'+t.id,true)}).join('')}</fieldset>
+  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px"><legend class="small">Teams taking part</legend>${teams.map(t=>{if(t.locked)return chk(`${esc(t.name)} <span class="tiny mute">${cnt(t.id)} players, locked for friendlies (ready)</span>`,'t_'+t.id,true);const iss=teamIssues(t),ov=teamAuditOver(t),ovNote=ov.over?` Over starting budget by +${fmtK(ov.over)} (${fmtK(ov.total)} vs ${fmtK(ov.cap)}).`:'';return chk(`${esc(t.name)} <span class="tiny ${iss.length||ov.over?'err':'mute'}">${iss.length?'Not ready: '+iss.map(esc).join(' ')+esc(ovNote):ov.over?`${cnt(t.id)} players —${esc(ovNote)}`:cnt(t.id)+' players, ready'}</span>`,'t_'+t.id,true)}).join('')}</fieldset>
   <div class="full">${chk('Also create the league schedule from the seeds (round-robin)','sched',!hasLeague)}${hasLeague?'<p class="tiny mute" style="margin:2px 0 8px">There are league fixtures already; leave this off unless you want more.</p>':''}</div>
   <div class="fields" id="stSched">${sel('Format','fmt',[['1','Single round-robin'],['2','Double (home and away)']],'1')}${fld('First round number','start',nextR,'type="number" min="1" inputmode="numeric"')}${fld('First round date (optional)','date','','type="date"')}${fld('Days between rounds','gap',7,'type="number" min="0" inputmode="numeric"')}</div>`,{submit:'Start the league',handler:async(g,fd)=>{
     const ids=teams.filter(t=>fd.has('t_'+t.id)).map(t=>t.id);if(ids.length<2)bad('Choose at least two teams.');
@@ -550,6 +557,11 @@ function startForm(){
       const d=derive(),now=Date.now(),d0=today();
       for(const t0 of teams){
         const curT=T(t0.id);if(!curT)continue;
+        if(curT.locked){
+          const o=strip(curT);delete o.locked;delete o.lockedAt;delete o.lockedOn;delete o.preBuf;delete o.ledgerCut;delete o.redraftCap;delete o.baseFans;delete o.carryOver;o.updatedAt=now;
+          await put('teams',curT.id,o);S.data.teams.set(curT.id,{...o,id:curT.id});
+          ledgerOpen.delete(curT.id);ver++;continue;
+        }
         const curTr=teamMoney(curT).treasury;
         const winMids=d.allPlayed.filter(m=>(m.home===curT.id&&num(m.winH))||(m.away===curT.id&&num(m.winA))).map(m=>m.id);
         const oldLed=[...S.data.ledger.values()].filter(e=>e.teamId===curT.id).map(e=>e.id);
@@ -574,8 +586,9 @@ function startForm(){
 }
 function leagueStatusCard(){
   const c=cfg(),seeds=(Array.isArray(c.seeds)?c.seeds:[]).filter(id=>T(id)),nPlayed=derive().played.length;
+  const lockedT=[...S.data.teams.values()].filter(t=>!t.retired&&t.locked).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   if(!started())return `<div class="card sec"><div class="row between"><h3>Team building${c.season?' · '+esc(c.season):''}</h3>${adminUI()?'<button class="btn pri" data-act="startLeague">Start the league…</button>':''}</div>
-    <p class="small" style="margin:8px 0 0">The league hasn't officially started. Until it does, firing a player or removing staff gives back what was paid, re-rolls cost their normal price, and extra dedicated fans can be bought (${fmtK(DF_COST)} each, up to 3). Starting the league draws the seeds at random and locks the teams in.${nPlayed?` <b>${nPlayed} game${nPlayed===1?' has':'s have'} already been played</b>, so the commissioner will probably want to start the league now.`:''}</p></div>`;
+    <p class="small" style="margin:8px 0 0">The league hasn't officially started. Until it does, firing a player or removing staff gives back what was paid, re-rolls cost their normal price, and extra dedicated fans can be bought (${fmtK(DF_COST)} each, up to 3). Teams that are ready can lock in early on their team page to play pre-season friendlies and advance under post-start rules. Starting the league draws the seeds at random and locks the remaining teams in.${nPlayed?` <b>${nPlayed} game${nPlayed===1?' has':'s have'} already been played</b>, so the commissioner will probably want to start the league now.`:''}</p>${lockedT.length?`<p class="small" style="margin:8px 0 0"><b>Locked for pre-season friendlies (${lockedT.length}):</b> ${lockedT.map(t=>`<a href="#team-${esc(t.id)}">${esc(t.name)}</a>`).join(' · ')}</p>`:''}</div>`;
   return `<div class="card sec"><div class="row between"><h3>League started${c.startedOn?' '+esc(fmtDate(c.startedOn)):''}</h3>${adminUI()?'<span class="row"><button class="btn sm" data-act="unstartLeague">Reopen team building</button><button class="btn sm" data-act="newSeason">End season…</button></span>':''}</div>
     <p class="small" style="margin:8px 0 4px">Teams are locked in:</p><ul class="small" style="margin:0">${STARTED_RULES.map(x=>`<li>${x}</li>`).join('')}</ul>
     ${seeds.length?`<h4 style="margin:12px 0 6px">Seeds (drawn at random)</h4><ol class="seeds">${seeds.map(id=>`<li>${tl(id)}</li>`).join('')}</ol>`:''}</div>`;
@@ -618,7 +631,7 @@ function seasonForm(){
     for(const b of brs)await put('brackets',b.id,{...strip(b),archived:old});
     if(rd){i=0;for(const t of curTeams){
       const bud=budgets[t.id],curT=T(t.id)||t,to={...strip(curT),rerolls:0,assistants:0,cheerleaders:0,apothecary:false,staffPaid:{},inducements:[],baseFans:Math.max(1,int0(curT.fans)||1),redraftCap:bud.b,updatedAt:Date.now()};
-      delete to.captainId;
+      delete to.captainId;delete to.locked;delete to.lockedAt;delete to.lockedOn;
       await put('teams',t.id,to);
       if(bud.b-bud.tr)await put('ledger',uid(),{teamId:t.id,amount:bud.b-bud.tr,note:`Redraft budget for ${name}`,date:today(),at:Date.now()});
       for(const p of roster(t.id).filter(pTakesSlot)){
@@ -630,7 +643,9 @@ function seasonForm(){
       step(`Redrafting ${++i}/${curTeams.length}…`)}}
     else{i=0;for(const t of curTeams){
       const curT=T(t.id)||t,tmNow=teamMoney(curT),capKeep=Math.max(startTr(),tmNow.tv+Math.max(0,tmNow.treasury));
-      await put('teams',t.id,{...strip(curT),staffPaid:{},inducements:[],baseFans:Math.max(1,int0(curT.fans)||1),redraftCap:capKeep,carryOver:true,updatedAt:Date.now()});
+      const to={...strip(curT),staffPaid:{},inducements:[],baseFans:Math.max(1,int0(curT.fans)||1),redraftCap:capKeep,carryOver:true,updatedAt:Date.now()};
+      delete to.locked;delete to.lockedAt;delete to.lockedOn;
+      await put('teams',t.id,to);
       for(const p of roster(t.id).filter(pTakesSlot)){
         const curP=P(p.id),po=strip(curP);if(Array.isArray(po.inj))po.inj=clearManualMng(po.inj);
         if(p.journeyman){await put('players',p.id,{...po,status:'released',updatedAt:Date.now()});continue}
@@ -662,7 +677,7 @@ function redraftCalcDlg(tid){
   const d=derive(),c=cfg(),RT=TEAMS[t.raceKey],positions=RT?RT.p:[],apoAllowed=!RT||!!RT.apo;
   const tm=teamMoney(t),row=redraftRecord(d,tid);
   const act=roster(tid).filter(p=>pTakesSlot(p)&&!p.journeyman),uns=roster(tid).filter(p=>p.status==='unsigned');
-  const inRedraft=!started()&&(uns.length>0||(num(t.redraftCap)>0&&!t.carryOver));
+  const inRedraft=!teamLocked(t)&&(uns.length>0||(num(t.redraftCap)>0&&!t.carryOver));
   const pool=(uns.length?[...act,...uns]:act).slice().sort(byRosterOrder);
   const posOf=p=>positions.find(x=>x.n===(p.posKey||p.pos))||positions.find(x=>normSk(x.n)===normSk(p.posKey||p.pos))||null;
   const isInj=p=>{const x=pst(p.id);return x.ni>0||['ma','st','ag','pa','av'].some(k=>x.mod?.[k])};
@@ -849,7 +864,7 @@ async function resignPlayer(id){
   if(resignBusy.has(id))return;resignBusy.add(id);
   try{
     const p0=P(id);if(!p0||p0.status!=='unsigned')return;
-    const pre=!started();
+    const pre=!teamLocked(T(p0.teamId));
     if(pre)await waitPreFlush(p0.teamId);
     const p=P(id);if(!p||p.status!=='unsigned')return;
     const t=T(p.teamId),c=cfg(),RT=TEAMS[t?.raceKey],act=roster(p.teamId).filter(pTakesSlot),cost=num(p.resign),tm=teamMoney(t),tr=tm.treasury,cap=teamBuildCap(t);

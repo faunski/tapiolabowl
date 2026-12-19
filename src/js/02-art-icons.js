@@ -1,5 +1,6 @@
 /* ---------- artwork: original SVG drawn for this site ---------- */
 const WXT=[{k:'heat',n:'Sweltering Heat',lo:2,hi:2},{k:'sunny',n:'Very Sunny',lo:3,hi:3},{k:'perfect',n:'Perfect Conditions',lo:4,hi:10},{k:'rain',n:'Pouring Rain',lo:11,hi:11},{k:'blizzard',n:'Blizzard',lo:12,hi:12}];
+const wxLbl=w=>`${w.lo===w.hi?w.lo:`${w.lo}–${w.hi}`}: ${w.n}`;
 const KICKOFF={2:'Get the Ref',3:'Time-out',4:'Solid Defence',5:'High Kick',6:'Cheering Fans',7:'Brilliant Coaching',8:'Changing Weather',9:'Quick Snap',10:'Charge!',11:'Dodgy Snack',12:'Pitch Invasion'};
 const STADIUMS=[
   {lo:2,hi:2,n:'Squig-Infested Pitch',d:'Wild Squigs nip at ankles: players attempting a Rush suffer −1 to the roll; natural 1s trigger an immediate armour roll.'},

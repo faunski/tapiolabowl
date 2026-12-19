@@ -164,6 +164,8 @@ const RC_ROLL=r=>r>=8?['ma','st','ag','pa','av']:r===7?['ag','st']:r===6?['ag','
 const RC_TXT=r=>{const a=RC_ROLL(r).map(k=>k.toUpperCase());return r>=8?'improve any characteristic':`improve ${a.slice(0,-1).join(', ')}${a.length>1?' or ':''}${a[a.length-1]}`};
 const clampStat=(k,v)=>Math.min(LIM[k][1],Math.max(LIM[k][0],int0(v)||LIM[k][0]));
 const INJ={bh:'Badly Hurt',sh:'Seriously Hurt (MNG)',si:'Serious Injury (NI + MNG)','li-av':'Lasting Injury: −1 AV','li-ma':'Lasting Injury: −1 MA','li-pa':'Lasting Injury: −1 PA','li-ag':'Lasting Injury: −1 AG','li-st':'Lasting Injury: −1 ST',dead:'Dead'};
+const INJ_ROLL={bh:'1–8',sh:'9–10',si:'11–12','li-av':'13–14, D6 1–2','li-ma':'13–14, D6 3','li-pa':'13–14, D6 4','li-ag':'13–14, D6 5','li-st':'13–14, D6 6',dead:'15–16'};
+const injOpts=()=>Object.entries(INJ).map(([k,l])=>[k,`${INJ_ROLL[k]}: ${l}`]);
 /* Casualty table (D16): Third Season: 1-8 Badly Hurt, 9-10 Seriously Hurt, 11-12 Serious Injury, 13-14 Lasting Injury (D6), 15-16 Dead.
    Lasting Injury (D6): 1-2 Head Injury −1 AV, 3 Smashed Knee −1 MA, 4 Broken Arm −1 PA, 5 Dislocated Hip −1 AG, 6 Broken Shoulder −1 ST. */
 const CAS_ROLL=r=>r<=8?'bh':r<=10?'sh':r<=12?'si':r<=14?'li':'dead';
@@ -196,6 +198,7 @@ const ROLEN={admin:'Admin',coach:'Coach',pending:'Waiting for approval',removed:
 const mName=id=>memberOf(id)?.name||'Unknown coach';
 const lg=()=>S.data.league.get('main')||{};
 const started=()=>lg().started===true;   // league officially started: teams locked in
+const teamLocked=t=>started()||!!(t&&t.locked);   // team finished building: league started or locked early for pre-season friendlies
 const sppOf=(c,k,brute)=>k==='td'?(brute?c.spp.bruteTd:c.spp.td):k==='cas'?(brute?c.spp.bruteCas:c.spp.cas):num(c.spp[k]);
 const EVN={td:'Touchdown',cas:'Casualty caused',cp:'Completed pass',int:'Interception',ttm:'Team-mate throw',land:'Safe landing',mvp:'MVP award'};
 function cfg(){const l=lg(),o={...DEF,...l};for(const k of ['spp','adv','val','staff'])o[k]={...DEF[k],...(l[k]||{})};return o}
@@ -499,14 +502,14 @@ function armPreFlush(tid,ms){
   preTimers[tid]=setTimeout(()=>{
     delete preTimers[tid];
     if(!T(tid)?.preBuf||!canTeam(tid))return;
-    if(!started()&&(dlg?.open||staffBusy.has(tid))){armPreFlush(tid,Math.min(15000,preFlushMs()));return}
+    if(!teamLocked(T(tid))&&(dlg?.open||staffBusy.has(tid))){armPreFlush(tid,Math.min(15000,preFlushMs()));return}
     flushPreBuf(tid).catch(e=>{if(e?.code==='invalid_argument')fail(e)});
   },Math.max(0,ms==null?preFlushMs():ms));
 }
 function shouldFlushPreBuf(t,curTid,leaving){
   if(preResetting||!t||!t.preBuf||!canTeam(t.id)||preFlushing[t.id])return false;
   const buf=activePreBuf(t);
-  if(!buf||started())return true;
+  if(!buf||teamLocked(t))return true;
   const mine=!buf.by||buf.by===(S.me.id||''),age=Date.now()-num(buf.at);
   if(age>=preFlushMs())return true;
   if(mine&&(leaving||t.id!==curTid))return true;
