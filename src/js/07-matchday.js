@@ -413,7 +413,7 @@ function evText(e,m){
     e.t==='rr'?`<b class="${e.kind==='add'?'rr-add':'injtag'}">Re-roll</b> ${tn(e.team)} ${e.kind==='add'?(int0(e.count)>1?`gained ${int0(e.count)} team re-rolls`:'gained a team re-roll'):(int0(e.count)>1?`used ${int0(e.count)} team re-rolls`:'used a team re-roll')}${e.reason?` · ${esc(e.reason)}`:''} <span class="tiny mute">(${int0(e.left)} left)</span>`:
     e.t==='bribe'?`<b>Bribe</b> ${tn(e.team)} ${int0(e.count)>1?`used ${int0(e.count)} bribes`:'used a bribe'}${e.text?` · ${esc(e.text)}`:''} <span class="tiny mute">(${int0(e.left)} left)</span>`:
     e.t==='apo'?`<b>Apothecary</b> ${tn(e.team)} used the apothecary`:
-    e.t==='surf'?`<b>Crowd surf</b> by ${pn(e.pid)||tn(e.team)}${e.vpid?` on ${pn(e.vpid)}`:''}`:
+    e.t==='surf'?`<b>Crowd surf</b> by ${pn(e.pid)||tn(e.team)}${e.vpid?` on ${pn(e.vpid)}`:''}${out?` — <b class="injtag">Casualty:</b> ${out}`:''}`:
     e.t==='prayer'?`<b>Prayer to Nuffle</b> (${tn(e.team)}): ${esc(e.name||'Prayer')}${e.text?` · ${esc(e.text)}`:''}`:
     e.t==='turn'?`<span class="mute">${esc(e.text||'')}</span>`:
     e.t==='kick'?`<b>Kick-off</b> ${tn(e.team)} kick${e.roll?` · ${int0(e.roll)}: ${esc(KICKOFF[int0(e.roll)]||'')}`:''}${e.wx?` · weather now ${esc(e.wx)}`:''}${e.text?` · ${esc(e.text)}`:''}`:
@@ -707,7 +707,7 @@ function liveRosterFold(m,s,list,{open=false,attr='data-lvfold',idPre='lvfold',t
   const deadSet=new Set(),outSet=new Set(),sentSet=new Set(),stMap=new Map();
   const addSt=(pid,k)=>{if(!pid)return;const x=stMap.get(pid)||{td:0,cas:0,cp:0,int:0};x[k]++;stMap.set(pid,x)};
   for(const e of list){
-    if((e.t==='cas'||e.t==='inj'||e.t==='ccas')&&e.vpid){if(e.out==='dead')deadSet.add(e.vpid);else if(e.out)outSet.add(e.vpid)}
+    if((e.t==='cas'||e.t==='inj'||e.t==='ccas'||(e.t==='surf'&&e.out))&&e.vpid){if(e.out==='dead')deadSet.add(e.vpid);else if(e.out)outSet.add(e.vpid)}
     else if((e.t==='sent'||(e.t==='foul'&&e.sent))&&e.pid)sentSet.add(e.pid);
     if(e.pid&&['td','cas','cp','int'].includes(e.t))addSt(e.pid,e.t);
   }
@@ -804,6 +804,7 @@ function liveStatsCard(m,list){
     if(e.t==='td'){addP(s,e.pid,'td')}
     else if(e.t==='cas'){if(e.pid&&(lfx||e.spp!==false))addP(s,e.pid,'cas');if(e.vpid&&e.out)injs[o].push({pid:e.vpid,kind:e.out})}
     else if(e.t==='inj'||e.t==='ccas'){if(e.vpid&&e.out)injs[s].push({pid:e.vpid,kind:e.out});if(e.to)sC[s].to++}
+    else if(e.t==='surf'){if(e.vpid&&e.out)injs[o].push({pid:e.vpid,kind:e.out})}
     else if(e.t==='cp'){sC[s].cp++;addP(s,e.pid,'cp')}
     else if(e.t==='int'){sC[s].int++;addP(s,e.pid,'int');if(e.to)sC[o].to++}
     else if(e.t==='ttm'){sC[s].ttm++;if(e.land&&e.superb!==false)addP(s,e.pid,'ttm');if(e.land){sC[s].land++;addP(s,e.tpid,'land')}if(e.to)sC[s].to++}
@@ -857,12 +858,14 @@ function vLive(id){
   if(!on&&!list.length)return `<p><a href="#${lfx?'fixtures':'match-'+esc(id)}" class="btn sm back">← ${lfx?'Matches':'Match'}</a></p><div class="empty">This match isn't being played live right now.${!lfx&&canMatch(m)&&m.status!=='played'?` <a href="#pre-${esc(id)}">Start the pre-game</a>.`:''}</div>`;
   const u=liveUi[id]||(liveUi[id]={});
   const curAct=L.active||'';
-  if(curAct&&curAct!==u.lastActive){u.mSide=curAct;u.lastActive=curAct}
-  else if(!curAct&&u.lastActive)u.lastActive='';
+  if(curAct&&curAct!==u.lastActive){
+    if(u.lastActive&&u.lastActive!==curAct)u.slideDir=curAct==='a'?'l':'r';
+    u.mSide=curAct;u.lastActive=curAct;
+  }else if(!curAct&&u.lastActive)u.lastActive='';
   const canSide=s=>lfx?(!!S.me.id&&mSide(m,s).L?.ownerId===S.me.id):canTeam(tidOf(m,s));
-  const defSide=L.active||(!canSide('h')&&canSide('a')?'a':'h');
-  const mSide_=u.mSide||defSide;
-  const ccasSide=L.active?other(L.active):mSide_;
+  const defSide=curAct||(!canSide('h')&&canSide('a')?'a':'h');
+  const actSide=curAct||u.mSide||defSide;
+  const oppSide=other(actSide);
   const undoHit=ed?lastUndoableEv(m):null;
   const undoTip=undoHit?`Undo last event: ${evShortLabel(undoHit.ev,m)}`:'Nothing to undo yet';
   const undoBtn=cls=>`<button type="button" class="${cls}" data-act="lvUndo" data-id="${esc(id)}"${undoHit?'':' disabled'} title="${esc(undoTip)}">${ICO.undo}<span>Undo</span></button>`;
@@ -870,20 +873,53 @@ function vLive(id){
   const fRight=`<button type="button" class="btn sm fbact" data-act="lvDrawer" data-id="${esc(id)}" data-tab="roster" data-tog="1" aria-controls="lvDrawer" aria-expanded="${!!u.drawer&&u.dTab==='roster'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 18.5c.4-3 2.6-4.5 5.5-4.5s5.1 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M16.5 14c2.1.2 3.8 1.4 4.2 4.5"/></svg><span>Roster</span></button><button type="button" class="btn sm fbact" data-act="lvDrawer" data-id="${esc(id)}" data-tab="menu" data-tog="1" aria-controls="lvDrawer" aria-expanded="${!!u.drawer&&u.dTab!=='roster'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>Menu</span></button>`;
   const poss=n=>/s$/i.test(n)?n+'’':n+'’s';
   const tp=ed&&u.toPrompt?`<div class="to-prompt sec" role="alert" aria-live="assertive"><div class="to-prompt-main">${evIcon('to')}<div class="to-prompt-txt"><b>Turnover! ${u.toPrompt.nextTeam?`Turn advanced to ${esc(u.toPrompt.nextTeam)}`:`End of the ${u.toPrompt.half===2?'match':'half'}`}</b><span>${esc(u.toPrompt.why)} ended ${esc(poss(u.toPrompt.prevTeam))} turn.${u.toPrompt.nextTeam?` Now <b>${esc(u.toPrompt.nextTeam)} · Turn ${int0(u.toPrompt.nextTurn)}/8</b>.`:''}</span></div></div><button type="button" class="btn sm" data-act="toPromptOff" data-id="${esc(id)}">Got it</button></div>`:'';
-  const mtabs=ed?`<div class="lv-mtabs" role="tablist" aria-label="Team actions">${['h','a'].map(s=>{const X=mSide(m,s);return `<button type="button" class="btn" role="tab" data-act="lvTab" data-id="${esc(id)}" data-s="${s}" aria-pressed="${mSide_===s}" aria-selected="${mSide_===s}" title="${esc(X.name)}">${X.crest(18)}<span class="lv-mt-nm">${tDisp(X.name)}</span>${L.active===s?'<span class="lv-dot" title="Active turn" aria-label="Active turn"></span>':''}</button>`}).join('')}</div>`:'';
   const slideDir=u.slideDir||'';if(slideDir)u.slideDir='';
   const sideTitle=s=>{const X=mSide(m,s);if(!lfx)return tl(X.id,28);const inner=`${X.crest(28)}<span>${esc(X.name)}${X.race?` <span class="trace">(${esc(X.race)})</span>`:''}</span>`;return X.href?`<a class="tlink crh" href="${esc(X.href)}">${inner}</a>`:`<span class="tlink crh">${inner}</span>`};
   const mQuick=ed?`<div class="lv-mquick">${isCoach()?`<button type="button" class="btn lv-mq-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn lv-undo')}${lvClkHtml(id)}<button type="button" class="btn" data-act="lvDrawer" data-id="${esc(id)}" data-tab="feed"><span>Feed${feedN?` (${feedN})`:''}</span></button>${lfx?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div>`:'';
-  const side=s=>{const X=mSide(m,s),S_=s.toUpperCase(),ttmOk=canTtm(m,s);
+  const watchSide=s=>{const X=mSide(m,s),S_=s.toUpperCase(),prayers=allEv.filter(e=>e.t==='prayer'&&e.team===s);
+    return `<section class="card lv lv-watch" data-side="${s}"><div class="row between lv-head"><h3>${sideTitle(s)}</h3><span class="row lv-badges">${liveApoChip(m,s,false)}<span class="pill">${s==='h'?'Home':'Away'}</span></span></div>
+    <div class="turn lv-hud${L.active===s?' on':''}"><div class="lv-turn"><span>${L.active===s?'<b class="tnow">Their turn</b><span class="tsep"> · </span>':''}Turn <b data-mnum="lv-turn-${s}">${int0(L['turn'+S_])}</b>/8</span></div>${liveRrBox(m,s,false)}</div>
+    ${liveResExtra(m,s,false)}
+    ${prayers.length?`<div class="lv-prayers">${prayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">${ICO.pray} ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
+    ${(lfx?X.L:X.t)?liveRosterFold(m,s,allEv,{open:!!u['roOpen'+S_],attr:'data-lvfold',idPre:'lvfold',title:'Roster'}):''}</section>`};
+  const activeCockpit=()=>{
+    const s=actSide,o=oppSide,X=mSide(m,s),O=mSide(m,o),S_=s.toUpperCase(),OS_=o.toUpperCase(),ttmOk=canTtm(m,s);
     const prayers=allEv.filter(e=>e.t==='prayer'&&e.team===s);
-    const sc=!watch&&mSide_===s&&slideDir?` lv-slide-${slideDir}`:'';
-    return `<section class="card lv${watch?' lv-watch':mSide_!==s?' m-hide':''}${sc}" data-side="${s}"><div class="row between lv-head"><h3>${sideTitle(s)}</h3><span class="row lv-badges">${liveApoChip(m,s,ed)}<span class="pill">${s==='h'?'Home':'Away'}</span></span></div>
-    <div class="turn lv-hud${L.active===s?' on':''}"><div class="lv-turn"><span>${L.active===s?'<b class="tnow">Their turn</b><span class="tsep"> · </span>':''}Turn <b data-mnum="lv-turn-${s}">${int0(L['turn'+S_])}</b>/8</span>${ed&&L.active===s?`<span class="row lv-tbtns"><button class="btn sm" data-act="turnBack" data-id="${esc(id)}" title="Roll back this turn (events from this turn won’t be logged)" aria-label="Previous turn">↶</button><button class="btn sm pri" data-act="endTurn" data-id="${esc(id)}">End turn</button></span>`:''}</div>${liveRrBox(m,s,ed)}</div>
+    const oppPrayers=allEv.filter(e=>e.t==='prayer'&&e.team===o);
+    const rOpp=liveResOf(m,o);
+    const sc=slideDir?` lv-slide-${slideDir}`:'';
+    const betweenSwitch=!curAct?`<div class="lv-switch" role="tablist" aria-label="Switch team between drives">${['h','a'].map(sd=>{const Z=mSide(m,sd),ZS=sd.toUpperCase();return `<button type="button" class="btn sm" role="tab" data-act="lvTab" data-id="${esc(id)}" data-s="${sd}" aria-pressed="${s===sd}" aria-selected="${s===sd}" title="${esc(Z.name)}">${Z.crest(18)}<span class="lv-mt-nm">${tDisp(Z.name)}</span><span class="lv-sw-t">T${int0(L['turn'+ZS])}/8</span></button>`}).join('')}</div>`:'';
+    const oppActs=[
+      ['int','Opponent intercepts','Opponent intercepts a pass (awards INT & causes a turnover)'],
+      ['cas','Opponent casualty','Opponent causes a casualty (e.g. Skull or Both Down on a block)'],
+      ['td','Opponent TD','Opponent scores a touchdown during this turn (e.g. pushed into end zone or bounce)'],
+      ['cp','Dump-Off pass','Opponent completes a Dump-Off pass when blocked'],
+      ['inj','Opponent injury','Opponent suffers a non-block injury (e.g. Trapdoor, Throw a Rock, Pitch Invasion — no turnover)']
+    ];
+    return `<section class="card lv lv-active${sc}" data-side="${s}" style="--tc:${col(X.col,'#1b5a35')}">
+    ${betweenSwitch}
+    <div class="row between lv-head"><h3>${sideTitle(s)}</h3><span class="row lv-badges">${liveApoChip(m,s,ed)}<span class="pill">${s==='h'?'Home':'Away'}</span></span></div>
+    <div class="turn lv-hud${curAct===s?' on':''}"><div class="lv-turn"><span>${curAct===s?'<b class="tnow">Their turn</b><span class="tsep"> · </span>':''}Turn <b data-mnum="lv-turn-${s}">${int0(L['turn'+S_])}</b>/8</span>${curAct===s?`<span class="row lv-tbtns"><button class="btn sm" data-act="turnBack" data-id="${esc(id)}" title="Roll back this turn (events from this turn won’t be logged)" aria-label="Previous turn">↶</button><button class="btn sm pri" data-act="endTurn" data-id="${esc(id)}">End turn</button></span>`:''}</div>${liveRrBox(m,s,ed)}</div>
     ${liveResExtra(m,s,ed)}
     ${prayers.length?`<div class="lv-prayers">${prayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">${ICO.pray} ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
-    ${ed?`<div class="evb">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['int','Interception'],['ttm','Throw team-mate'],['inj','Own injury']].map(([k,l])=>{const dis=k==='ttm'&&!ttmOk;return `<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}"${dis?' disabled title="This team needs a player with Throw/Kick Team-mate and a player with Right Stuff"':''}>${evIcon(k)}<span>${l}</span></button>`}).join('')}</div>${L.active===s?`<div class="torow"><button class="btn tobtn" data-act="turnover" data-id="${esc(id)}" data-s="${s}">${evIcon('to')}<span>Turnover</span></button></div>`:''}<div class="evb-sub">${[['foul','Foul'],['sent','Sent off'],['surf','Crowd surf']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>`:''}
-    ${mQuick}
-    ${(lfx?X.L:X.t)?liveRosterFold(m,s,allEv,{open:!!u['roOpen'+S_],attr:'data-lvfold',idPre:'lvfold',title:'Roster'}):''}</section>`};
+    <div class="evb">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['ttm','Throw team-mate'],['foul','Foul'],['surf','Crowd surf']].map(([k,l])=>{const dis=k==='ttm'&&!ttmOk;return `<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}"${dis?' disabled title="This team needs a player with Throw/Kick Team-mate and a player with Right Stuff"':''}>${evIcon(k)}<span>${l}</span></button>`}).join('')}</div>
+    ${curAct===s?`<div class="torow"><button class="btn tobtn" data-act="turnover" data-id="${esc(id)}" data-s="${s}">${evIcon('to')}<span>Turnover</span></button></div>`:''}
+    <div class="evb-sub">${[['inj','Own injury'],['sent','Sent off']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>
+    </section>
+    <section class="card lv-opp" data-opp="${o}" style="--oc:${col(O.col,'#4a5b52')}">
+      <div class="lv-opp-h">
+        <div class="lv-opp-who">${O.crest(20)}<span class="lv-opp-lbl"><span class="lv-opp-k">Opponent</span><b title="${esc(O.name)}">${tDisp(O.name)}</b></span></div>
+        <div class="lv-opp-res"><span class="pill" title="${esc(O.name)} turn">T<b data-mnum="lv-turn-${o}">${int0(L['turn'+OS_])}</b>/8</span><span class="pill" title="${esc(O.name)} re-rolls left">${rOpp.rr} RR</span>${rOpp.bribeMax?`<span class="pill" title="${esc(O.name)} bribes left">${rOpp.bribeLeft} Bribe${rOpp.bribeLeft===1?'':'s'}</span>`:''}${liveApoChip(m,o,ed)}${rOpp.prayMax?`<button type="button" class="btn xs" data-act="ev" data-id="${esc(id)}" data-k="prayer" data-s="${o}" title="Roll or record a Prayer to Nuffle (${rOpp.prayLeft} of ${rOpp.prayMax} left)">${ICO.pray}<span>Prayer (${rOpp.prayLeft})</span></button>`:''}</div>
+      </div>
+      ${oppPrayers.length?`<div class="lv-prayers lv-opp-prayers">${oppPrayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">${ICO.pray} ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
+      <div class="lv-opp-acts">${oppActs.map(([k,l,tip])=>`<button type="button" class="btn lv-opp-btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${o}" title="${esc(tip)}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>
+    </section>
+    ${mQuick}`;
+  };
+  const rostersBar=ed?(()=>{
+    const items=['h','a'].map(sd=>{const Z=mSide(m,sd);return (lfx?Z.L:Z.t)?liveRosterFold(m,sd,allEv,{open:!!u['roOpen'+sd.toUpperCase()],attr:'data-lvfold',idPre:'lvfold',title:`${Z.name} roster`,withCrest:true}):''}).filter(Boolean);
+    return items.length?`<div class="grid g2 lv-rosters">${items.join('')}</div>`:'';
+  })():'';
   const dTab=u.dTab||'menu';
   const pendLbl=L.active?`This turn · H${int0(L.half)||1} T${int0(L['turn'+L.active.toUpperCase()])}`:`Pending · H${int0(L.half)||1}`;
   const pendHtml=pendBuf.length?`<div class="fe-turn"><div class="fe-th"><span>${esc(pendLbl)}</span><span class="tiny mute">Logs to timeline when turn ends</span></div>${pendBuf.slice().reverse().map(e=>`<div class="fe fe-pend"><span>${evText(e,m)}</span><button class="btn sm ghost" data-act="evDel" data-id="${esc(id)}" data-i="${esc(e.id)}" data-buf="1" aria-label="Undo">Undo</button></div>`).join('')}</div>`:'';
@@ -891,12 +927,12 @@ function vLive(id){
   const feedHtml=(pendHtml||feedRows)?`<div class="card feed" style="padding:4px 14px;margin-top:10px">${pendHtml}${feedRows}</div>`:'<div class="empty" style="margin-top:10px">No events logged yet.</div>';
   let drawerHtml='';
   if(u.drawer){
-    const rSides=mSide_==='a'?['a','h']:['h','a'];
-    const body=dTab==='roster'?rSides.map(s=>liveRosterFold(m,s,allEv,{open:u['dRoOpen'+s.toUpperCase()]??(s===mSide_),attr:'data-lvdfold',idPre:'lvdfold',title:`${mSideName(m,s)} roster`,withCrest:true})).join(''):
+    const rSides=actSide==='a'?['a','h']:['h','a'];
+    const body=dTab==='roster'?rSides.map(s=>liveRosterFold(m,s,allEv,{open:u['dRoOpen'+s.toUpperCase()]??(s===actSide),attr:'data-lvdfold',idPre:'lvdfold',title:`${mSideName(m,s)} roster`,withCrest:true})).join(''):
       dTab==='feed'?`${loreSection(m,'live')}<section><div class="row between"><h3>Match feed</h3>${ed?undoBtn('btn sm lv-undo'):''}</div>${feedHtml}</section>`:
-      `${ed?`<div class="lvdraw-sec"><h4>Match actions</h4><div class="lvdraw-tools">${isCoach()?`<button type="button" class="btn pri" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn lv-undo')}${!fullTime(m)&&!halfTime(m)?`<button type="button" class="btn" data-act="kickoff" data-id="${esc(id)}">${ICO.ball}<span>Kick-off</span></button>`:''}<button type="button" class="btn" data-act="wxChange" data-id="${esc(id)}">Change weather</button><button type="button" class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="${mSide_}">${evIcon('note')}<span>Add note</span></button>${lfx?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div></div>`:''}
+      `${ed?`<div class="lvdraw-sec"><h4>Match actions</h4><div class="lvdraw-tools">${isCoach()?`<button type="button" class="btn pri" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn lv-undo')}${!fullTime(m)&&!halfTime(m)?`<button type="button" class="btn" data-act="kickoff" data-id="${esc(id)}">${ICO.ball}<span>Kick-off</span></button>`:''}<button type="button" class="btn" data-act="wxChange" data-id="${esc(id)}">Change weather</button><button type="button" class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="${actSide}">${evIcon('note')}<span>Add note</span></button>${lfx?`<button type="button" class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:''}</div></div>`:''}
       <div class="lvdraw-sec"><h4>Reference &amp; theme</h4><div class="lvdraw-tools"><button type="button" class="btn" data-act="passChart">${ICO.ball}Quick reference</button><button type="button" class="btn" data-act="oddsCalc">${ICO.dice}Odds</button><button type="button" class="btn lv-skin-btn${fanOn?' on':''}" data-act="lvSkin" data-id="${esc(id)}" aria-pressed="${fanOn}">⚔ ${fanOn?'Standard look':'Fantasy mode'}</button></div></div>
-      ${ed?`<div class="lvdraw-sec"><h4>Dice roller</h4><div class="lvdraw-dice">${['d3','d6','2d6','d8','d16'].map(k=>`<button type="button" class="btn" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}</div><button type="button" class="btn ccas lvdraw-ccas" data-act="ev" data-id="${esc(id)}" data-k="ccas" data-s="${ccasSide}" title="Log a casualty caused by the crowd (no SPP, no turnover)">${evIcon('cas')}<span>Crowd casualty</span></button><span class="dice">${esc(diceLast[id]||'')}</span></div>
+      ${ed?`<div class="lvdraw-sec"><h4>Dice roller</h4><div class="lvdraw-dice">${['d3','d6','2d6','d8','d16'].map(k=>`<button type="button" class="btn" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}</div><span class="dice">${esc(diceLast[id]||'')}</span></div>
       <div class="lvdraw-danger">${lfx?'':fullTime(m)?'':`<button type="button" class="btn dng" data-act="forfeit" data-id="${esc(id)}">Forfeit…</button>`}<button type="button" class="btn dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button></div>`:''}`;
     drawerHtml=`<div class="lvdraw-back" data-act="lvDrawer" data-id="${esc(id)}" data-tab="close" aria-hidden="true"></div>
     <aside id="lvDrawer" class="lvdraw" role="dialog" aria-modal="true" aria-label="Match roster and menu">
@@ -911,19 +947,21 @@ function vLive(id){
   const backBtn=`<a href="#${lfx?'fixtures':'match-'+esc(id)}" class="btn sm back">← ${lfx?'Matches':'Match'}</a>`;
   const skinBtn=`<button type="button" class="btn sm lv-skin-btn${fanOn?' on':''}" data-act="lvSkin" data-id="${esc(id)}" aria-pressed="${fanOn}" title="Toggle medieval Fantasy Tavern theme">⚔ ${fanOn?'Standard':'Fantasy'}</button>`;
   const endBtn=lfx?`<button class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`;
-  const topBar=ed?`<div class="row nofl lvtop lvtools">${backBtn}${isCoach()?`<button class="btn lv-tool-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn sm lv-undo')}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="h">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button>${lvClkHtml(id)}<span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<button type="button" class="btn sm ccas" data-act="ev" data-id="${esc(id)}" data-k="ccas" data-s="${ccasSide}" title="Log a casualty caused by the crowd (no SPP, no turnover)">${evIcon('cas')}<span>Crowd casualty</span></button><span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span class="row lvtop-end">${skinBtn}${endBtn}</span></div>`:`<div class="row nofl lvtop">${backBtn}<button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row lvtop-end">${skinBtn}</span></div>`;
+  const topBar=ed?`<div class="row nofl lvtop lvtools">${backBtn}${isCoach()?`<button class="btn lv-tool-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn sm lv-undo')}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="${actSide}">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button>${lvClkHtml(id)}<span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span class="row lvtop-end">${skinBtn}${endBtn}</span></div>`:`<div class="row nofl lvtop">${backBtn}<button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row lvtop-end">${skinBtn}</span></div>`;
   const watchCtx=watch&&!lfx?(()=>{const tpCard=matchPreviewCard(m),h2=h2hCard(m);return tpCard||h2?`<details class="card sec scout-fold lv-ctx"><summary><span>Matchup, scouting &amp; head-to-head</span><span class="tiny mute">Expand</span></summary><div class="lv-ctx-in">${tpCard}${h2}</div></details>`:''})():'';
+  const feedLoreBlock=`<div class="${ed?'':'grid g2 sec '}feedlore${on?' lv-on':''}${watch?' lv-watch':''}"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
+  ${feedHtml}</section>
+  ${loreSection(m,'live')}</div>`;
   return `${flowBar(m,'live',`${tot.hs}–${tot.as}`,fRight)}${topBar}
   <div class="big mhead live night${lfx?' lfxhead':''}" data-mk="${lfx?'lists':kindOf(m)}"${wxk?` data-wx="${wxk}"`:''} style="--hc:${col(mSide(m,'h').col,'#60a5fa')};--ac:${col(mSide(m,'a').col,'#34d399')}"><span class="dsc" data-sc="h">${tot.hs}</span>${headSide('h',true)}<span class="sc tbd">vs</span>${headSide('a',false)}<span class="dsc" data-sc="a">${tot.as}</span>
   <div class="meta row" style="justify-content:center;gap:8px">${mkTag(m)}${on?'<span class="livepill">Live</span>':''}<span>${int0(L.half)===2?'2nd half':'1st half'} · casualties ${tot.hcas}–${tot.acas}${on?'':' · Finished'}</span>${wxBadge(m.pre?.weather)}${stBadge(m.pre?.stadium)}${ed?`<button class="btn sm" data-act="wxChange" data-id="${esc(id)}">Change weather</button>`:''}</div></div>
   ${watch?liveMatchInfoStrip(m):''}
-  ${ed?kickPrompt(m,allEv):''}${ed?turnPrompt(m):''}${tp}${mtabs}
-  ${on?`<div class="grid g2 sec lvgrid${watch?' lv-watch':''}">${side('h')}${side('a')}</div>`:''}
+  ${ed?kickPrompt(m,allEv):''}${ed?turnPrompt(m):''}${tp}
+  ${ed?`<div class="sec lv-work"><div class="lv-main">${activeCockpit()}${rostersBar}</div><div class="lv-side">${feedLoreBlock}</div></div>`:''}
+  ${watch?`<div class="grid g2 sec lvgrid lv-watch">${watchSide('h')}${watchSide('a')}</div>`:''}
   ${watch||(!on&&list.length)?matchTimelineCard(m,{live:true}):''}
   ${watch||(!on&&list.length)?liveStatsCard(m,list):''}
-  <div class="grid g2 sec feedlore${on?' lv-on':''}${watch?' lv-watch':''}"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
-  ${feedHtml}</section>
-  ${loreSection(m,'live')}</div>
+  ${!ed?feedLoreBlock:''}
   ${watchCtx}
   ${!canAnyMatch(m)&&on?'<p class="tiny mute sec">You’re watching. This page updates by itself as the coaches log the game.</p>':''}${drawerHtml}`;
 }
@@ -943,17 +981,18 @@ function evForm(id,k,s){
   const injOpts=Object.entries(INJ),unk=lfx?'Unknown / not recorded':'Unknown / journeyman';
   const casRollUI=`<div class="full casroll"><button type="button" class="btn sm pri" id="casRollBtn">Roll on the casualty table (D16)</button><p class="small" id="casOut" style="margin:6px 0 0">Or pick the result yourself below.${adminUI()?'':' Once rolled, the result is locked.'}</p></div>`;
   const prayRollUI=`<div class="full casroll"><button type="button" class="btn sm pri" id="prayRollBtn">Roll Prayer to Nuffle (D16)</button><p class="small" id="prayDesc" style="margin:6px 0 0">Roll D16 or pick a prayer from the list below.</p></div>`;
-  const defV=s==='a'?'a':'h';
+  const defV=s==='a'?'a':'h',isOppInj=k==='inj'&&!!L.active&&L.active!==s;
+  const surfCasUI=`<label class="full surf-tog-row"><input type="checkbox" name="surfCas" id="surfCasChk" class="lswitch"><span><b>Passed armour (caused a casualty)</b><small class="tiny mute">Toggle on to roll on the casualty table for the surfed player</small></span></label><div id="surfCasBox" class="full fields surf-cas-box" hidden>${casRollUI}${sel('Casualty result','out',injOpts,'bh','full')}</div>`;
   const body=k==='td'?sel('Scorer','pid',plOpts(m,s,unk),'','full'):
     k==='cp'?sel('Thrower','pid',plOpts(m,s,unk),'','full'):
     k==='int'?sel('Player','pid',plOpts(m,s,unk),'','full')+'<p class="full tiny mute">An interception causes a turnover and automatically advances to the opponent’s turn.</p>':
     k==='ttm'?sel('Thrower','pid',plOpts(m,s,'Unknown'),'','full')+sel('Thrown player','tpid',plOpts(m,s,'Unknown'),'','full')+`<div class="full">${chk('Landed safely','land',true)}${chk('Superb throw (thrower earns 1 SPP if landed)','superb',true)}${chk('Caused a turnover if failed landing','ttmTo',true)}</div>`+'<p class="full tiny mute">In Third Season, the thrower earns 1 SPP only on a Superb throw where the thrown player lands safely. Untick “Caused a turnover” if a failed landing did not knock down a team-mate or drop the ball.</p>':
     k==='cas'?sel(`${tn} player who caused it`,'pid',plOpts(m,s,'No player (crowd, foul, other)'),'','full')+(lfx?'':`<div class="full">${chk('Earns Star Player Points','spp',true)}</div>`)+sel(`Injured ${onm} player`,'vpid',plOpts(m,o,unk),'','full')+casRollUI+sel('Casualty result','out',injOpts,'bh','full'):
-    k==='inj'?sel(`Injured ${tn} player`,'vpid',plOpts(m,s,unk),'','full')+casRollUI+sel('Result','out',injOpts,'bh','full')+'<p class="full tiny mute">For injuries with no opposing player to credit (such as a failed dodge or rush). These don’t count as casualties caused, and cause a turnover advancing to the opponent’s turn.</p>':
+    k==='inj'?sel(`Injured ${tn} player`,'vpid',plOpts(m,s,unk),'','full')+casRollUI+sel('Result','out',injOpts,'bh','full')+`<p class="full tiny mute">${isOppInj?'For injuries on the defending team with no opposing player to credit (such as a Trapdoor, Throw a Rock, or Pitch Invasion). Records the injury with no SPP and no turnover.':'For injuries with no opposing player to credit (such as a failed dodge or rush). These don’t count as casualties caused, and cause a turnover advancing to the opponent’s turn.'}</p>`:
     k==='ccas'?sel('Injured team','vteam',[['h',mSideName(m,'h')],['a',mSideName(m,'a')]],defV,'full')+sel('Injured player','vpid',plOpts(m,defV,unk),'','full')+casRollUI+sel('Casualty result','out',injOpts,'bh','full')+'<p class="full tiny mute">For casualties caused by the crowd (Crowd Surf, Throw a Rock, Pitch Invasion, Trapdoor). Records the injury with no turnover.</p>':
     k==='foul'?sel(`Fouling ${tn} player`,'pid',plOpts(m,s,unk),'','full')+sel(`Fouled ${onm} player (optional)`,'vpid',plOpts(m,o,'None / unknown'),'','full')+`<div class="full">${chk('Sent off by the ref','sent',false)}</div>`+fld('Note (optional)','text','','maxlength="120" placeholder="e.g. Bribe used, Argued the Call"','full')+'<p class="full tiny mute">Ticking “Sent off by the ref” causes a turnover and automatically advances to the opponent’s turn.</p>':
     k==='sent'?sel(`Sent-off ${tn} player`,'pid',plOpts(m,s,unk),'','full')+sel('Reason','reason',[['Foul','Foul'],['Secret Weapon','Secret Weapon'],['Other','Other']],'Foul','full')+'<p class="full tiny mute">A sent-off during this team’s turn causes a turnover and automatically advances to the opponent’s turn (Secret Weapon send-offs happen at the end of the drive and do not cause a turnover).</p>':
-    k==='surf'?sel(`${tn} player who pushed them out`,'pid',plOpts(m,s,unk),'','full')+sel(`Surfed ${onm} player`,'vpid',plOpts(m,o,unk),'','full')+'<p class="full tiny mute">If the crowd caused a Casualty, use the Crowd casualty button next to the dice rolls (or log a Casualty if Fan Interaction applies).</p>':
+    k==='surf'?sel(`${tn} player who pushed them out`,'pid',plOpts(m,s,unk),'','full')+sel(`Surfed ${onm} player`,'vpid',plOpts(m,o,unk),'','full')+surfCasUI+'<p class="full tiny mute">Crowd casualties record the injury with no SPP and no turnover. If Fan Interaction applies, log a Casualty instead to award SPP.</p>':
     k==='prayer'?prayRollUI+sel('Prayer to Nuffle','prayer',[['','Choose a prayer…'],...PRAYERS.map(([n,nm])=>[nm,`${n}. ${nm}`]),['__other','Other / custom']],'','full')+fld('Affected player or note (optional)','text','','maxlength="120" placeholder="e.g. #4 Blitzer, or custom prayer name"','full'):
     fld('Note','text','','maxlength="200" placeholder="Kick-off event, anything else"','full');
   const title={td:'Touchdown',cp:'Completed pass',int:'Interception',ttm:'Throw team-mate',cas:'Casualty',inj:'Injury',ccas:'Crowd casualty',foul:'Foul',sent:'Sent off',surf:'Crowd surf',prayer:'Prayer to Nuffle',note:'Note'}[k];
@@ -961,21 +1000,22 @@ function evForm(id,k,s){
     if(!isAnyLive(id))bad('The match has ended, so nothing more can be logged.');
     const curM=MA(id),curL=curM.live||{},outVal=dform.out?.disabled?evForm.diceOut:g('out');
     const evSide=k==='ccas'?(g('vteam')==='a'?'a':'h'):k==='note'?(curL.active||''):s;
-    const e={t:k,team:evSide,half:int0(curL.half)||1,turn:(k==='note'||k==='int'||k==='cas'||k==='ccas')?liveTurnOf(curL,k==='note'?'':evSide):int0(curL['turn'+evSide.toUpperCase()]),at:Date.now(),by:S.me.id||''};
+    const isOppAct=!!curL.active&&curL.active!==evSide;
+    const e={t:k,team:evSide,half:int0(curL.half)||1,turn:(k==='note'||k==='int'||k==='cas'||k==='ccas'||isOppAct)?liveTurnOf(curL,k==='note'?'':evSide):int0(curL['turn'+evSide.toUpperCase()]),at:Date.now(),by:S.me.id||''};
     if(['td','cp','int','ttm','cas','foul','sent','surf'].includes(k))e.pid=g('pid');
     if(k==='ttm'){e.tpid=g('tpid');e.land=fd.has('land');e.superb=fd.has('superb');e.ttmTo=!e.land&&fd.has('ttmTo')}
     if(k==='cas'){e.spp=!lfx&&!!g('pid')&&fd.has('spp');e.vpid=g('vpid');e.out=outVal}
     if(k==='inj'||k==='ccas'){e.vpid=g('vpid');e.out=outVal}
     if(k==='foul'){e.vpid=g('vpid');e.sent=fd.has('sent');const tx=g('text');if(tx)e.text=tx}
     if(k==='sent'){e.reason=g('reason')||'Foul'}
-    if(k==='surf'){e.vpid=g('vpid')}
+    if(k==='surf'){e.vpid=g('vpid');if(dform.surfCas?.checked){e.out=outVal}}
     if(k==='prayer'){
       const pv=g('prayer');if(!pv)bad('Roll or choose a Prayer to Nuffle.');
       if(pv==='__other'){const tx=g('text');if(!tx)bad('Enter the prayer name in the note field.');e.name=tx;e.desc=''}
       else{const pr=PRAYERS.find(x=>x[1]===pv);e.name=pv;e.desc=pr?pr[2]:'';const tx=g('text');if(tx)e.text=tx}
       if(evForm.prayDice)e.dice=evForm.prayDice;
     }
-    if((k==='cas'||k==='inj'||k==='ccas')&&evForm.dice&&evForm.diceOut===outVal)e.dice=evForm.dice;   // the roll, if the result wasn't changed by hand
+    if((k==='cas'||k==='inj'||k==='ccas'||(k==='surf'&&e.out))&&evForm.dice&&evForm.diceOut===outVal)e.dice=evForm.dice;   // the roll, if the result wasn't changed by hand
     if(k==='note'){e.text=g('text');if(!e.text)bad('Write the note.')}
     const sentTo=k==='sent'&&e.reason!=='Secret Weapon',ttmFailTo=k==='ttm'&&!e.land&&e.ttmTo!==false;
     if((k==='inj'&&curL.active===s)||(k==='int'&&curL.active===o)||((sentTo||(k==='foul'&&e.sent)||ttmFailTo)&&curL.active===s))e.to=true;   // ends the turn (marked "turnover" in the feed)
@@ -1015,14 +1055,19 @@ function evForm(id,k,s){
     const vs=dform.vteam.value==='a'?'a':'h',opts=plOpts(m,vs,unk);
     if(dform.vpid)dform.vpid.innerHTML=opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
   });
+  $('#surfCasChk')?.addEventListener('change',e=>{
+    const cb=e.currentTarget,box=$('#surfCasBox');
+    if(!cb.checked&&evForm.dice&&!adminUI()){cb.checked=true;return}
+    if(box)box.hidden=!cb.checked;
+  });
   $('#casRollBtn')?.addEventListener('click',e=>{
     if(evForm.dice&&!adminUI())return;
     const r=roll(16);let kind=CAS_ROLL(r),txt=`D16: ${r} → ${INJ[kind]||'Lasting Injury'}`;
     if(kind==='li'){const d=roll(6),[k2,nm]=LI_ROLL(d);kind=k2;txt=`D16: ${r} → Lasting Injury, D6: ${d} → ${nm} (${INJ[k2].split(': ')[1]})`}
     dform.out.value=kind;evForm.dice=txt;evForm.diceOut=kind;$('#casOut').innerHTML=`Rolled <b>${esc(txt)}</b>`;
-    if(!adminUI()){e.currentTarget.disabled=true;e.currentTarget.textContent='Rolled (locked)';dform.out.disabled=true;
-      const curL=MA(id)?.live||{},rollSide=k==='ccas'?(dform.vteam?.value==='a'?'a':'h'):s;
-      put('matches/'+id+'/events',uid(),{t:'dice',text:`${k==='ccas'?'Crowd casualty':'Casualty'} roll (${txt})`,team:rollSide,half:int0(curL.half)||1,turn:int0(curL['turn'+rollSide.toUpperCase()]),at:Date.now(),by:S.me.id||''}).catch(()=>{})}
+    if(!adminUI()){e.currentTarget.disabled=true;e.currentTarget.textContent='Rolled (locked)';dform.out.disabled=true;if(dform.surfCas)dform.surfCas.disabled=true;
+      const curL=MA(id)?.live||{},rollSide=k==='ccas'?(dform.vteam?.value==='a'?'a':'h'):k==='surf'?o:s;
+      put('matches/'+id+'/events',uid(),{t:'dice',text:`${k==='ccas'||k==='surf'?'Crowd casualty':'Casualty'} roll (${txt})`,team:rollSide,half:int0(curL.half)||1,turn:liveTurnOf(curL,rollSide),at:Date.now(),by:S.me.id||''}).catch(()=>{})}
   });
   const showPray=()=>{const v=dform.prayer?.value,pr=PRAYERS.find(x=>x[1]===v),el=$('#prayDesc');if(el)el.innerHTML=pr?`<b>${esc(pr[1])}:</b> ${esc(pr[2])}`:v==='__other'?'Type the custom prayer name in the note field below.':'Roll D16 or pick a prayer from the list below.'};
   dform.prayer?.addEventListener('change',()=>{evForm.prayDice='';showPray()});
@@ -1480,7 +1525,7 @@ function postSource(m){
   if(list.length||m.phase==='post'&&m.live){const stats={},injuries=[],part={h:new Set(m.pre?.plH||[]),a:new Set(m.pre?.plA||[])};
     const add=(pid,k,n=1)=>{if(!pid||!P(pid))return;(stats[pid]=stats[pid]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0})[k]+=n};
     for(const e of list){if(e.t==='td')add(e.pid,'td');if(e.t==='cp')add(e.pid,'cp');if(e.t==='int')add(e.pid,'int');if(e.t==='ttm'){if(e.land&&e.superb!==false)add(e.pid,'ttm');if(e.land)add(e.tpid,'land')}if(e.t==='cas'&&e.spp)add(e.pid,'cas');
-      if((e.t==='cas'||e.t==='inj'||e.t==='ccas')&&e.vpid&&e.out&&P(e.vpid))injuries.push({pid:e.vpid,kind:e.out});
+      if((e.t==='cas'||e.t==='inj'||e.t==='ccas'||(e.t==='surf'&&e.out))&&e.vpid&&e.out&&P(e.vpid))injuries.push({pid:e.vpid,kind:e.out});
       for(const k of ['pid','tpid','vpid'])if(e[k]&&P(e[k]))part[sideOf(m,P(e[k]).teamId)].add(e[k])}
     for(const s of ['h','a'])for(const pid of part[s])if(P(pid))stats[pid]=stats[pid]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0};
     const totals=evTotals(list);

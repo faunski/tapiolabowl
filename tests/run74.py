@@ -129,8 +129,9 @@ with sync_playwright() as p:
     mob_br = page.inner_text('.bracket')
     assert 'OGF' in mob_br and 'TRR' in mob_br and 'Bad Moon' in mob_br and 'Supercalifragilistic' in mob_br, mob_br
     go(page, 'live-mlive')
-    mt_txt = page.inner_text('.lv-mtabs')
-    assert 'OGF' in mt_txt and 'TRR' in mt_txt and 'The Reikland Reavers' not in mt_txt, mt_txt
+    lv_hd = page.inner_text('.big.live')
+    assert 'OGF' in lv_hd and 'TRR' in lv_hd, lv_hd
+    assert page.evaluate('document.documentElement.scrollWidth') <= 391
 
     b.close()
 print('ERRORS', errors)

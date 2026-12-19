@@ -606,7 +606,9 @@ function matchTimelineCard(m,opts={}){
       }else if(e.t==='apo'){
         ico=evIcon('apo');body=`<b class="mtl-k">Apothecary</b><span>Used the apothecary</span>`;lbl=`Apothecary ${Tm.name}`;
       }else if(e.t==='surf'){
-        ico=evIcon('surf');body=`<b class="mtl-k">Crowd surf</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}`;
+        if(e.out)cls='is-inj';
+        ico=e.out==='dead'?FX_ICO.dead:evIcon('surf');
+        body=`<b class="mtl-k${e.out?' mtl-red':''}">Crowd surf</b>${pn(e.pid)?` <span>${pn(e.pid)}</span>`:''}${pn(e.vpid)?` <span class="mute">→</span> <span>${pn(e.vpid)}</span>`:''}${e.out?injT(e.out):''}`;
         lbl=`Crowd surf ${Tm.name}`;
       }else if(e.t==='prayer'){
         cls='is-gold';ico=evIcon('prayer');body=`<b class="mtl-k">Prayer</b><span title="${esc(e.desc||e.name||'')}">${esc(e.name||'Prayer')}</span>${e.text?`<span class="tp-sub">${esc(e.text)}</span>`:''}`;

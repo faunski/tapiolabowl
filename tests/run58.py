@@ -159,17 +159,15 @@ with sync_playwright() as p:
     assert page.evaluate("document.querySelector('#l-ac').classList.contains('num-pop')")
     page.screenshot(path=OUT + '/r58-list-390-dark.png')
 
-    # 7. Mobile Live Match: #bnav hidden, sliding team tabs, top-positioned toast, dice pop & turnover flash
+    # 7. Mobile Live Match: #bnav hidden, active-team cockpit, top-positioned toast, slide & turnover flash
     go(page, 'live-m1')
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
     assert not page.is_visible('#bnav')
-    assert page.evaluate("document.querySelector('.lv-mtabs .seghi')?.classList.contains('on')")
-    # Switch team tab to Away and verify slide animation
-    page.click('.lv-mtabs [data-act=lvTab][data-s=a]'); page.wait_for_timeout(120)
-    assert page.evaluate("document.querySelector('.lv[data-side=a]').classList.contains('lv-slide-l')")
-    # Switch back to Home and trigger Turnover -> top toast + to-flash!
-    page.click('.lv-mtabs [data-act=lvTab][data-s=h]'); page.wait_for_timeout(200)
+    assert page.locator('#app .lv[data-side=h]').is_visible()
+    assert page.locator('#app .lv-opp[data-opp=a]').is_visible()
+    # Trigger Turnover -> slides to Away team + top toast + to-flash!
     page.click('[data-act=turnover][data-s=h]'); page.wait_for_timeout(150)
+    assert page.evaluate("document.querySelector('.lv[data-side=a]')?.classList.contains('lv-slide-l')")
     tbb = page.locator('#toast').bounding_box()
     assert tbb and tbb['y'] < 140, f'Expected top mobile toast, got {tbb}'
     assert page.evaluate("document.querySelector('.big.live').classList.contains('to-flash')")

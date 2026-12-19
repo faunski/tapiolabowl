@@ -975,7 +975,7 @@ wireSheetSwipe(dlg,'.dh',closeDlg);
 const segMem=new Map();
 function syncSegPills(snap){
   const app=$('#app');if(!app)return;
-  const els=app.querySelectorAll('.ttabs,.seg,.lv-mtabs,.lvdraw-tabs');
+  const els=app.querySelectorAll('.ttabs,.seg,.lv-mtabs,.lv-switch,.lvdraw-tabs');
   els.forEach((box,idx)=>{
     const act=box.querySelector('[aria-current=page],[aria-pressed=true],[aria-selected=true]');
     if(!act||!box.offsetWidth)return;
@@ -1076,7 +1076,7 @@ function applyMotionAfter(app,same,hadLast,snap){
     const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
     if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.5)return;
     const r=route();if(!isLiveRoute(r))return;
-    const m=MA(r.id);if(!m||!isAnyLive(r.id)||!canAnyMatch(m))return;
+    const m=MA(r.id);if(!m||!isAnyLive(r.id)||!canAnyMatch(m)||m.live?.active)return;
     const u=liveUi[r.id]||(liveUi[r.id]={});
     const canS=s=>isLfx(m)?(!!S.me.id&&mSide(m,s).L?.ownerId===S.me.id):canTeam(tidOf(m,s));
     const cur=u.mSide||m.live?.active||(!canS('h')&&canS('a')?'a':'h');

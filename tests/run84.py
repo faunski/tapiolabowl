@@ -274,8 +274,8 @@ with sync_playwright() as p:
     })
     go(page, 'live-m_ogre')
     lv_h = page.locator('#app .lv').nth(0)
-    # .evb-sub still has 3 buttons, while .lv-res-ex has "Roll prayer (2)"!
-    assert lv_h.locator('.evb-sub .btn').count() == 3
+    # .evb-sub has 2 buttons (Own injury, Sent off), while .lv-res-ex has "Roll prayer (2)"!
+    assert lv_h.locator('.evb-sub .btn').count() == 2
     pray_btn = lv_h.locator('.lv-res-ex [data-act=ev][data-k=prayer]')
     assert pray_btn.count() == 1 and 'Roll prayer (2)' in pray_btn.inner_text(), pray_btn.inner_text()
     pray_btn.click(); page.wait_for_timeout(150)

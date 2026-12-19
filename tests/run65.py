@@ -140,9 +140,9 @@ with sync_playwright() as p:
     # Full screen utilization on desktop (1440px): main should be wide (>= 1350px)
     main_w = page.evaluate('document.querySelector("main").getBoundingClientRect().width')
     assert main_w >= 1350, f'Expected wide matchday layout on 1440px desktop, got {main_w}'
-    # Scoreboard + weather + two team cockpits + Lore & photo tool button
+    # Scoreboard + weather + active team cockpit + opponent strip + Lore & photo tool button
     assert page.locator('#app .big.live .livepill').count() == 1
-    assert page.locator('#app .lv').count() == 2
+    assert page.locator('#app .lv').count() == 1 and page.locator('#app .lv-opp').count() == 1
     assert page.locator('#app .lv-tool-lore').is_visible()
     assert page.locator('#app .lvtools [data-act=lfxEnd]').is_visible()
     # Top utility bar: Lore & photo sits beside Back to Matches ABOVE the scoreboard
@@ -154,14 +154,14 @@ with sync_playwright() as p:
     # Both sides have their resources from the team list (3 RR + Apo + 1 Bribe vs 2 RR + 2 Bribes)
     assert 'Apo ready' in page.locator('#app .lv').first.inner_text()
     assert 'bribe' in page.locator('#app .lv').first.inner_text().lower()
-    assert 'bribes' in page.locator('#app .lv').nth(1).inner_text().lower()
+    assert 'bribes' in page.locator('#app .lv-opp').first.inner_text().lower()
     # TTM button enabled for Nordic Marauders (has Ogre + Halfling)
     assert not page.locator('#app [data-act=ev][data-k=ttm][data-s=h]').is_disabled()
     # Check big buttons on desktop live match
     check_min_btns(page, 40, 'desktop live lfx', ignore_sel='.lv-obj-act .btn')
 
-    # Kick-off + Turn advance + Re-roll use + Apothecary toggle
-    page.click('[data-act=kickoff]'); page.wait_for_timeout(150); submit(page)
+    # Kick-off (Away kicks -> Home receives Turn 1) + Re-roll use + Apothecary toggle
+    page.click('[data-act=kickoff]'); page.wait_for_timeout(150); fill(page, {'kt': 'a'}); submit(page)
     page.click('#app .lv:first-child [data-act=rrUse]'); page.wait_for_timeout(200)
     assert store(page, 'matches')['f1']['live']['rrUsedH'] == 1
     page.click('#app .lv:first-child [data-act=apoTog]'); page.wait_for_timeout(200)
@@ -184,14 +184,17 @@ with sync_playwright() as p:
     fill(page, {'pid': '#3 Gob 3'}); submit(page)
     page.click('[data-act=ev][data-k=td][data-s=a]'); page.wait_for_timeout(150)
     fill(page, {'pid': '#3 Gob 3'}); submit(page)
+    # Between drives (no active turn), switch cockpit to Away to log Foul, then back to Home for Crowd surf
+    page.click('.lv-switch [data-act=lvTab][data-s=a]'); page.wait_for_timeout(120)
     page.click('[data-act=ev][data-k=foul][data-s=a]'); page.wait_for_timeout(150)
     fill(page, {'pid': '#4 Gob 4', 'vpid': '#5 Loki', 'sent': True}); submit(page)
+    page.click('.lv-switch [data-act=lvTab][data-s=h]'); page.wait_for_timeout(120)
     page.click('[data-act=ev][data-k=surf][data-s=h]'); page.wait_for_timeout(150)
     fill(page, {'pid': '#1 Bork', 'vpid': '#5 Gob 5'}); submit(page)
 
     # Roster badges should show Dead on #2 Zog and Sent off on #4 Gob 4
-    page.click('#app .lv:nth-child(2) .plfold summary'); page.wait_for_timeout(120)
-    away_ros = page.locator('#app .lv:nth-child(2) .plfold').inner_text()
+    page.click('#lvfold-a summary'); page.wait_for_timeout(120)
+    away_ros = page.locator('#lvfold-a').inner_text()
     assert 'Dead' in away_ros and 'Sent off' in away_ros, away_ros
 
     # Add Lore log entry WITH a photo during live team-list friendly!
@@ -211,7 +214,7 @@ with sync_playwright() as p:
 
     page.set_viewport_size({'width': 1024, 'height': 768}); page.wait_for_timeout(200)
     check_no_overflow(page, 1024, 'lfx live 1024')
-    assert page.locator('#app .lv:visible').count() == 2, 'Landscape tablet should show both team panels side by side'
+    assert page.locator('#app .lv:visible').count() == 1 and page.locator('#app .lv-opp:visible').count() == 1, 'Landscape tablet should show focused active cockpit + opponent actions'
     check_min_btns(page, 40, 'tablet landscape live lfx', ignore_sel='.lv-obj-act .btn')
     page.screenshot(path=_os.path.join(SCRATCH, 'run65_lfx_live_1024_dark.png'), full_page=True)
 

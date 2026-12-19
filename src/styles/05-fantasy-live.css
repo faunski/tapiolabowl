@@ -302,7 +302,8 @@ html[data-lvskin="fantasy"] .card.lv .lv-badges .pill{
   color:#ffe9b6!important;
   border:1.5px solid #d1a34b!important;
 }
-html[data-lvskin="fantasy"] .card.lv .reschip{
+html[data-lvskin="fantasy"] .card.lv .reschip,
+html[data-lvskin="fantasy"] .card.lv-opp .reschip{
   font-family:var(--fn-sign);
   font-size:var(--fs-14);
   letter-spacing:.03em;
@@ -310,7 +311,8 @@ html[data-lvskin="fantasy"] .card.lv .reschip{
   border:1.5px solid #d6aa4c!important;
   color:#fff2ca!important;
 }
-html[data-lvskin="fantasy"] .card.lv .reschip.used{
+html[data-lvskin="fantasy"] .card.lv .reschip.used,
+html[data-lvskin="fantasy"] .card.lv-opp .reschip.used{
   background:rgba(30,18,9,.65)!important;
   border-color:#694c2c!important;
   color:#a88f6c!important;
@@ -453,34 +455,85 @@ html[data-lvskin="fantasy"] .evb-sub .btn{
 }
 html[data-lvskin="fantasy"] .evb-sub .btn:hover{border-color:#e5b957!important;color:#fff4d4!important}
 
+/* Opponent reaction band & between-drives switcher on parchment */
+html[data-lvskin="fantasy"] .lv-switch{
+  background:rgba(42,24,11,.85)!important;
+  border:2px solid #7d5629!important;
+}
+html[data-lvskin="fantasy"] .lv-switch .btn{
+  font-family:var(--fn-head);
+  color:#d8be92!important;
+}
+html[data-lvskin="fantasy"] .lv-switch .btn[aria-pressed=true]{
+  background:linear-gradient(180deg,rgba(244,225,184,.96),rgba(218,188,136,.96))!important;
+  border-color:#d8aa4d!important;
+  color:#261408!important;
+}
+html[data-lvskin="fantasy"] .lv-opp{
+  background:linear-gradient(180deg,rgba(48,28,13,.9),rgba(28,16,7,.94)),url('fantasy-wood.webp') center/cover!important;
+  border:2px solid #7d5628!important;
+  border-left:5px solid #c99a3c!important;
+  color:#f7e4bc!important;
+  box-shadow:inset 0 1px 0 rgba(255,214,132,.22),0 4px 12px rgba(0,0,0,.35)!important;
+}
+html[data-lvskin="fantasy"] .lv-opp-k{color:#d5b482!important;font-family:var(--fn-hand)}
+html[data-lvskin="fantasy"] .lv-opp-lbl b{font-family:var(--fn-head);color:#fce2a2!important}
+html[data-lvskin="fantasy"] .lv-opp-res .pill{background:rgba(18,10,5,.72)!important;color:#f7e2b2!important;border-color:#8d6530!important;font-family:var(--fn-hand)}
+html[data-lvskin="fantasy"] .lv-opp-acts .lv-opp-btn{
+  font-family:var(--fn-sign)!important;
+  font-size:var(--fs-15)!important;
+  letter-spacing:.03em;
+  background:linear-gradient(180deg,rgba(82,50,24,.9),rgba(44,25,11,.96)),url('fantasy-wood.webp') center/cover!important;
+  border:2px solid #8a602c!important;
+  color:#faebc6!important;
+  text-shadow:0 1px 2px #000;
+  box-shadow:0 3px 0 #1c0e04!important;
+}
+html[data-lvskin="fantasy"] .lv-opp-acts .lv-opp-btn:hover{border-color:#f3ca66!important;color:#fff8e0!important}
+html[data-lvskin="fantasy"] .lv-opp-acts .lv-opp-btn[data-k="int"]{border-color:#e0b248!important;background:linear-gradient(180deg,#7a4f12,#472a08)!important}
+html[data-lvskin="fantasy"] .lv-opp-acts .lv-opp-btn[data-k="cas"]{border-color:#c96c45!important;background:linear-gradient(180deg,#781c18,#450d0b)!important}
+
 /* Parchment inked Roster Ledger */
-html[data-lvskin="fantasy"] .card.lv .plfold{
-  background:rgba(128,84,36,.12)!important;
+html[data-lvskin="fantasy"] .card.lv .plfold,
+html[data-lvskin="fantasy"] .lv-rosters .plfold{
+  background:linear-gradient(180deg,rgba(246,232,199,.86),rgba(232,208,162,.88)),url('fantasy-parchment.webp') center/cover!important;
   border:2px solid #7d5628!important;
   border-radius:8px!important;
 }
-html[data-lvskin="fantasy"] .card.lv .plfold>summary{color:var(--fn-ink)!important}
-html[data-lvskin="fantasy"] .card.lv .plfold>summary h4{font-family:var(--fn-head);font-size:var(--fs-16);color:#2c180a}
-html[data-lvskin="fantasy"] .card.lv .plfold .pill{background:rgba(48,28,12,.85)!important;color:#f7e2b2!important;border-color:#8d6530!important;font-family:var(--fn-hand)}
-html[data-lvskin="fantasy"] .card.lv .plfold .pill.red{background:#8c1d19!important;color:#ffe6d6!important}
-html[data-lvskin="fantasy"] .card.lv .plr{
+html[data-lvskin="fantasy"] .card.lv .plfold>summary,
+html[data-lvskin="fantasy"] .lv-rosters .plfold>summary{color:var(--fn-ink)!important}
+html[data-lvskin="fantasy"] .card.lv .plfold>summary h4,
+html[data-lvskin="fantasy"] .lv-rosters .plfold>summary h4{font-family:var(--fn-head);font-size:var(--fs-16);color:#2c180a}
+html[data-lvskin="fantasy"] .card.lv .plfold .pill,
+html[data-lvskin="fantasy"] .lv-rosters .plfold .pill{background:rgba(48,28,12,.85)!important;color:#f7e2b2!important;border-color:#8d6530!important;font-family:var(--fn-hand)}
+html[data-lvskin="fantasy"] .card.lv .plfold .pill.red,
+html[data-lvskin="fantasy"] .lv-rosters .plfold .pill.red{background:#8c1d19!important;color:#ffe6d6!important}
+html[data-lvskin="fantasy"] .card.lv .plr,
+html[data-lvskin="fantasy"] .lv-rosters .plr{
   background:rgba(255,244,218,.48)!important;
   border-top-color:rgba(110,68,26,.35)!important;
   color:var(--fn-ink)!important;
 }
-html[data-lvskin="fantasy"] .card.lv .plr.off{background:rgba(130,90,46,.22)!important;opacity:.72}
-html[data-lvskin="fantasy"] .card.lv .pln{font-family:var(--fn-sign);font-size:var(--fs-22);color:#731c17!important}
-html[data-lvskin="fantasy"] .card.lv .plm b{font-family:var(--fn-head);font-size:var(--fs-15);color:#231307}
+html[data-lvskin="fantasy"] .card.lv .plr.off,
+html[data-lvskin="fantasy"] .lv-rosters .plr.off{background:rgba(130,90,46,.22)!important;opacity:.72}
+html[data-lvskin="fantasy"] .card.lv .pln,
+html[data-lvskin="fantasy"] .lv-rosters .pln{font-family:var(--fn-sign);font-size:var(--fs-22);color:#731c17!important}
+html[data-lvskin="fantasy"] .card.lv .plm b,
+html[data-lvskin="fantasy"] .lv-rosters .plm b{font-family:var(--fn-head);font-size:var(--fs-15);color:#231307}
 html[data-lvskin="fantasy"] .card.lv .plp,
-html[data-lvskin="fantasy"] .card.lv .plsk{color:#593c21!important;font-family:var(--fn-body);font-size:var(--fs-14)}
-html[data-lvskin="fantasy"] .card.lv .plst span{
+html[data-lvskin="fantasy"] .card.lv .plsk,
+html[data-lvskin="fantasy"] .lv-rosters .plp,
+html[data-lvskin="fantasy"] .lv-rosters .plsk{color:#593c21!important;font-family:var(--fn-body);font-size:var(--fs-14)}
+html[data-lvskin="fantasy"] .card.lv .plst span,
+html[data-lvskin="fantasy"] .lv-rosters .plst span{
   background:rgba(56,33,14,.14)!important;
   border:1px solid rgba(98,62,25,.38);
   color:#231307!important;
   font-family:var(--fn-sign);
   font-size:var(--fs-16);
 }
-html[data-lvskin="fantasy"] .card.lv .plst i{color:#6a4622!important;font-family:var(--fn-hand)}
+html[data-lvskin="fantasy"] .card.lv .plst i,
+html[data-lvskin="fantasy"] .lv-rosters .plst i{color:#6a4622!important;font-family:var(--fn-hand)}
 
 /* ===== MATCH FEED & LORE CHRONICLE SCROLLS ===== */
 html[data-lvskin="fantasy"] .feedlore>section{

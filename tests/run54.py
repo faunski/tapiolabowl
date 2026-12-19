@@ -95,17 +95,16 @@ with sync_playwright() as p:
     go(page, 'live-m1')
     page.locator('#app .lv').first.wait_for(state='visible', timeout=5000)
 
-    # ---------- 1. Prayers to Nuffle button removed ----------
+    # ---------- 1. Active-team cockpit buttons & Prayers button absent ----------
     assert page.locator('#app .lv [data-act=ev][data-k=prayer]').count() == 0
-    assert page.locator('#app .lv').nth(0).locator('.evb-sub .btn').count() == 3
+    assert page.locator('#app .lv').count() == 1
+    assert page.locator('#app .lv').nth(0).locator('.evb-sub .btn').count() == 2
     sub_labels = page.locator('#app .lv').nth(0).locator('.evb-sub .btn').all_inner_texts()
-    assert [x.strip() for x in sub_labels] == ['Foul', 'Sent off', 'Crowd surf'], sub_labels
+    assert [x.strip() for x in sub_labels] == ['Own injury', 'Sent off'], sub_labels
 
-    # ---------- 2. Throw Team-Mate disabled for Dwarfs, enabled for Orcs ----------
-    ttm_h = page.locator('#app .lv').nth(0).locator('[data-act=ev][data-k=ttm]')
-    ttm_a = page.locator('#app .lv').nth(1).locator('[data-act=ev][data-k=ttm]')
+    # ---------- 2. Throw Team-Mate disabled for Dwarfs, enabled for Orcs when active ----------
+    ttm_h = page.locator('#app .lv [data-act=ev][data-k=ttm][data-s=h]')
     assert ttm_h.count() == 1 and ttm_h.is_disabled(), 'Dwarfs should have disabled TTM button'
-    assert ttm_a.count() == 1 and not ttm_a.is_disabled(), 'Orcs with Troll + Goblin should have enabled TTM button'
 
     # Edge case: If Dwarfs hire Morg 'n' Thorg (Throw Team-mate) + Puggy Baconbreath (Right Stuff), TTM enables!
     put(page, 'teams/dwf', {
@@ -122,27 +121,18 @@ with sync_playwright() as p:
     page.wait_for_timeout(200)
     assert ttm_h.is_disabled()
 
-    # ---------- 3. Crowd casualty button next to dice rolls ----------
-    ccas_btn = page.locator('.lvtools .dicebar .btn.ccas[data-act=ev][data-k=ccas]')
-    assert ccas_btn.count() == 1 and ccas_btn.is_visible()
-    assert 'Crowd casualty' in ccas_btn.inner_text()
-    assert ccas_btn.locator('svg.evi').count() == 1
-    # Verify red color styling on the button/skull
-    col_rgb = ccas_btn.locator('svg.evi').evaluate('el => getComputedStyle(el).color')
-    m_rgb = re.match(r'rgb\((\d+),\s*(\d+),\s*(\d+)\)', col_rgb)
-    assert m_rgb and int(m_rgb.group(1)) > int(m_rgb.group(2)) + 40, f'Expected red skull color, got {col_rgb}'
-
-    # Click Crowd casualty -> dialog opens defaulting to Away (since Home is active), allows switching teams
-    ccas_btn.click(); page.wait_for_timeout(150)
+    # ---------- 3. Top-bar Crowd casualty button removed; Crowd surf popup has Passed armour toggle + casualty roll ----------
+    assert page.locator('.lvtools .dicebar .btn.ccas').count() == 0, 'Top-bar Crowd casualty button should be removed'
+    page.click('#app .lv [data-act=ev][data-k=surf][data-s=h]'); page.wait_for_timeout(150)
     assert page.evaluate('document.getElementById("dlg").open') is True
-    assert 'Crowd casualty' in page.inner_text('#dlg h3')
-    assert page.locator('#dlgForm [name="vteam"]').input_value() == 'a'
-    # Switch to Home team and confirm player dropdown updates to Dwarf players
-    page.locator('#dlgForm [name="vteam"]').select_option('h'); page.wait_for_timeout(100)
-    opts_h = page.locator('#dlgForm [name="vpid"] option').all_inner_texts()
-    assert any('Thorin' in o for o in opts_h), opts_h
-    # Switch back to Away and injure Skarsnik (Dead) with D16 roll then override to dead
-    page.locator('#dlgForm [name="vteam"]').select_option('a'); page.wait_for_timeout(100)
+    assert 'Crowd surf' in page.inner_text('#dlg h3')
+    assert page.locator('#surfCasChk').is_visible() and not page.locator('#surfCasChk').is_checked()
+    assert page.locator('#surfCasBox').is_hidden(), 'Casualty roll UI should stay hidden until Passed armour is toggled on'
+
+    # Toggle Passed armour ON -> casualty roll UI appears in the same popup!
+    page.locator('#surfCasChk').click(); page.wait_for_timeout(100)
+    assert page.locator('#surfCasBox').is_visible()
+    page.locator('#dlgForm [name="pid"]').select_option('d1')
     page.locator('#dlgForm [name="vpid"]').select_option('o2')
     page.click('#casRollBtn'); page.wait_for_timeout(100)
     assert 'Rolled' in page.inner_text('#casOut')
@@ -154,10 +144,10 @@ with sync_playwright() as p:
     assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 2
     assert page.locator('.to-prompt').count() == 0
     assert M1(page)['live'].get('hcas', 0) == 0 and M1(page)['live'].get('acas', 0) == 0
-    assert not [e for e in evs(page) if e['t'] == 'ccas'], 'Mid-turn crowd casualty should wait for turn end to commit'
+    assert not [e for e in evs(page) if e['t'] == 'surf'], 'Mid-turn crowd surf should wait for turn end to commit'
     ev_last = M1(page)['live']['turnBuf'][-1]
-    assert ev_last['t'] == 'ccas' and ev_last['team'] == 'a' and ev_last['vpid'] == 'o2' and ev_last['out'] == 'dead' and 'to' not in ev_last, ev_last
-    assert 'Crowd casualty' in page.inner_text('#app .feed') and 'Skarsnik' in page.inner_text('#app .feed') and 'Dead' in page.inner_text('#app .feed')
+    assert ev_last['t'] == 'surf' and ev_last['team'] == 'h' and ev_last['pid'] == 'd1' and ev_last['vpid'] == 'o2' and ev_last['out'] == 'dead' and 'to' not in ev_last, ev_last
+    assert 'Crowd surf' in page.inner_text('#app .feed') and 'Skarsnik' in page.inner_text('#app .feed') and 'Dead' in page.inner_text('#app .feed')
     assert '1 out' in page.inner_text('#lvfold-a summary')
     page.click('#lvfold-a summary'); page.wait_for_timeout(120)
     assert 'Dead' in page.inner_text('#lvfold-a .plr[data-pid=o2]')
@@ -168,7 +158,7 @@ with sync_playwright() as p:
     page.evaluate('document.documentElement.dataset.theme="light"'); page.wait_for_timeout(200)
     page.screenshot(path=OUT + '/lv49-live-light.png', full_page=True)
 
-    # ---------- 4. Mobile 390x844: 3-button evb-sub, disabled TTM, Crowd casualty in Menu drawer ----------
+    # ---------- 4. Mobile 390x844: active cockpit, Crowd casualty absent from Menu drawer ----------
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(250)
     btns_ok_390(page)
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(200)
@@ -176,30 +166,34 @@ with sync_playwright() as p:
 
     page.click('[data-act=lvDrawer][data-tab=menu]'); page.wait_for_timeout(200)
     btns_ok_390(page)
-    mob_ccas = page.locator('#lvDrawer .btn.ccas[data-act=ev][data-k=ccas]')
-    assert mob_ccas.count() == 1 and mob_ccas.is_visible()
+    assert page.locator('#lvDrawer .btn.ccas').count() == 0, 'Crowd casualty button should be removed from mobile drawer too'
     page.screenshot(path=OUT + '/lv49-drawer-390.png')
 
-    # Verify non-admin coach roll lock works inside Crowd casualty dialog
+    # Verify non-admin coach roll lock works inside Crowd surf casualty roll (and locks toggle)
     as_user(page, 'u1', False, 'live-m1')
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(250)
-    page.click('.lvtools .dicebar .btn.ccas'); page.wait_for_timeout(150)
+    page.click('#app .lv [data-act=ev][data-k=surf][data-s=h]'); page.wait_for_timeout(150)
+    page.locator('#surfCasChk').click(); page.wait_for_timeout(100)
     page.click('#casRollBtn'); page.wait_for_timeout(150)
     assert page.locator('#casRollBtn').is_disabled()
     assert page.locator('#dlgForm [name="out"]').is_disabled()
+    assert page.locator('#surfCasChk').is_disabled()
     page.locator('#dlgForm [name="vpid"]').select_option('o1')
     page.click('#dsub'); page.wait_for_timeout(300)
     assert any(e['t'] == 'dice' and 'Crowd casualty roll' in e.get('text', '') for e in evs(page))
 
-    # ---------- 5. Verify post-game inherits Crowd casualty injuries with 0 SPP & saves to match ----------
+    # ---------- 5. End turn -> switches to Orcs (TTM enabled!) & verify post-game inherits Crowd surf casualty with 0 SPP ----------
     as_user(page, 'own', True, 'live-m1')
     page.click('[data-act=endTurn]'); page.wait_for_timeout(250)
-    assert any(e['t'] == 'ccas' and e.get('vpid') == 'o2' for e in evs(page)), 'Crowd casualty should commit on turn end'
+    ttm_a = page.locator('#app .lv [data-act=ev][data-k=ttm][data-s=a]')
+    assert ttm_a.count() == 1 and not ttm_a.is_disabled(), 'Orcs with Troll + Goblin should have enabled TTM button when active'
+    assert any(e['t'] == 'surf' and e.get('vpid') == 'o2' and e.get('out') == 'dead' for e in evs(page)), 'Crowd surf casualty should commit on turn end'
     put(page, 'matches/m1', {**M1(page), 'phase': 'post', 'live': {**M1(page)['live'], 'on': False}})
     go(page, 'post-m1')
     page.wait_for_timeout(250)
     page.click('[data-act=poRoll][data-k=ffH]'); page.wait_for_timeout(200)
     page.click('[data-act=poRoll][data-k=ffA]'); page.wait_for_timeout(200)
+    page.click('[data-act=mvpRoll][data-k=h]'); page.wait_for_timeout(250)
     page.click('[data-act=mvpRoll][data-k=a]'); page.wait_for_timeout(250)
     page.click('[data-act=postSave]'); page.wait_for_timeout(450)
     m_saved = M1(page)
@@ -209,7 +203,8 @@ with sync_playwright() as p:
     assert '#match-m1' in page.url
     m_txt = page.inner_text('#app')
     assert 'Skarsnik' in m_txt and 'Dead' in m_txt, m_txt
-    assert 'Crowd casualty' in page.inner_html('#app .mtimeline'), page.inner_html('#app .mtimeline')
+    tl_html = page.inner_html('#app .mtimeline')
+    assert 'Crowd surf' in tl_html and 'Dead' in tl_html, tl_html
 
     b.close()
 

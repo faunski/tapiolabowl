@@ -197,7 +197,7 @@ with sync_playwright() as p:
 
     # ---------- 6. Mobile 390px: Undo button visible in lv-mquick and works cleanly ----------
     page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(220)
-    mob_undo = page.locator('#app .lv[data-side="h"] .lv-mquick [data-act=lvUndo]')
+    mob_undo = page.locator('#app .lv-mquick [data-act=lvUndo]')
     assert mob_undo.is_visible() and not mob_undo.is_disabled()
     page.locator('#app .lv[data-side="h"] [data-act=rrUse]').click(); page.wait_for_timeout(180)
     assert M1(page)['live']['rrH'] == 3

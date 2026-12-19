@@ -161,19 +161,18 @@ with sync_playwright() as p:
     assert M1(page)['live']['active'] == 'h' and M1(page)['live']['turnH'] == 1
 
     # ---------- 2. Single-line Turn + Re-rolls HUD & conditional extra resources ----------
-    for idx in range(2):
-        hud = page.locator('#app .lv').nth(idx)
-        turn_bb = hud.locator('.lv-turn').bounding_box()
-        rr_bb = hud.locator('.rrbox').bounding_box()
-        assert same_row(turn_bb, rr_bb), (idx, turn_bb, rr_bb)
-    apo_bb = page.locator('#app .lv').nth(0).locator('.lv-head [data-act=apoTog]').bounding_box()
-    h3_bb = page.locator('#app .lv').nth(0).locator('.lv-head h3').bounding_box()
+    assert page.locator('#app .lv').count() == 1 and page.locator('#app .lv-opp').count() == 1
+    hud = page.locator('#app .lv').nth(0)
+    turn_bb = hud.locator('.lv-turn').bounding_box()
+    rr_bb = hud.locator('.rrbox').bounding_box()
+    assert same_row(turn_bb, rr_bb), (turn_bb, rr_bb)
+    apo_bb = hud.locator('.lv-head [data-act=apoTog]').bounding_box()
+    h3_bb = hud.locator('.lv-head h3').bounding_box()
     assert apo_bb and same_row(apo_bb, h3_bb), (apo_bb, h3_bb)
-    assert page.locator('#app .lv').nth(0).locator('.lv-res-ex').count() == 1
-    assert page.locator('#app .lv').nth(0).locator('.lv-res-ex [data-act=apoTog]').count() == 0
-    assert page.locator('#app .lv').nth(1).locator('[data-act=apoTog]').count() == 0
-    assert page.locator('#app .lv').nth(1).locator('.lv-res-ex').count() == 0
-    page.locator('#app .lv').nth(0).locator('[data-act=rrUse]').click(); page.wait_for_timeout(200)
+    assert hud.locator('.lv-res-ex').count() == 1
+    assert hud.locator('.lv-res-ex [data-act=apoTog]').count() == 0
+    assert page.locator('#app .lv-opp [data-act=apoTog]').count() == 0
+    hud.locator('[data-act=rrUse]').click(); page.wait_for_timeout(200)
     assert M1(page)['live']['rrH'] == 2
 
     # ---------- 3. Collapsible Roster on Live Match & Live Badges ----------
@@ -189,7 +188,7 @@ with sync_playwright() as p:
 
     # ---------- 4 & 5. Throw Team-Mate: landed (no turnover) vs failed (turnover + alert banner) ----------
     def log_ev(k, s, vals):
-        page.click(f'#app .lv [data-act=ev][data-k={k}][data-s={s}]'); page.wait_for_timeout(120)
+        page.click(f'#app .lv-main [data-act=ev][data-k={k}][data-s={s}]'); page.wait_for_timeout(120)
         fill(page, vals); submit(page); page.wait_for_timeout(250)
         assert not dlg(page), page.inner_text('#dmsg')
 
@@ -229,8 +228,7 @@ with sync_playwright() as p:
     assert 'Sent off for fouling' in tp_foul and 'Reikland Reavers’ turn' in tp_foul, tp_foul
     assert 'Sent off' in page.inner_text('#lvfold-h .plr[data-pid=r4]')
 
-    # Log opponent Casualty (kills r0) & Own injury/Dead on Blues? Check Dead/Injured badges in roster
-    # First log Casualty by r1 on b4 (Dead) during Blues turn (no turnover from cas itself)
+    # Log opponent Casualty (kills b4) & Interception by Reds during Blues' Turn 2 via Opponent Actions!
     log_ev('cas', 'h', {'pid': 'r1', 'vpid': 'b4', 'out': 'dead'})
     # Note: non-turnover event clears previous toPrompt!
     assert page.locator('.to-prompt').count() == 0
@@ -256,11 +254,12 @@ with sync_playwright() as p:
     assert page.evaluate('document.documentElement.dataset.flow') == 'live'
     assert page.locator('#app .fsteps').bounding_box()['height'] < 20, page.locator('#app .fsteps').bounding_box()
     btns_ok_390(page)
-    # Only the focused (active: Home) card is visible; desktop tools/feedlore/wxChange/inline roster are hidden
+    # Only the active team's cockpit + opponent actions are visible; desktop tools/feedlore/wxChange/inline roster are hidden
     assert page.locator('#app .lv:visible').count() == 1
+    assert page.locator('#app .lv-opp:visible').count() == 1
     assert page.locator('#app .lvtools:visible').count() == 0
     assert page.locator('#app .feedlore:visible').count() == 0
-    assert page.locator('#app .lv .plfold:visible').count() == 0
+    assert page.locator('#app .lv-rosters:visible').count() == 0
     assert page.locator('#app .big.live [data-act=wxChange]:visible').count() == 0
     assert 'Reikland Reavers' in page.locator('#app .lv:visible h3').inner_text()
     # Active-turn HUD on 390px gives wide, easy-to-hit End turn and Use RR buttons with breathing room
@@ -270,12 +269,6 @@ with sync_playwright() as p:
 
     page.evaluate('document.documentElement.dataset.theme="dark"'); page.wait_for_timeout(250)
     page.screenshot(path=OUT + '/lv47-live-mobile-390.png')
-
-    # Mobile team tabs switch between Home and Away
-    page.click('.lv-mtabs [data-act=lvTab][data-s=a]'); page.wait_for_timeout(150)
-    assert 'Orcland Raiders' in page.locator('#app .lv:visible h3').inner_text()
-    page.click('.lv-mtabs [data-act=lvTab][data-s=h]'); page.wait_for_timeout(150)
-    assert 'Reikland Reavers' in page.locator('#app .lv:visible h3').inner_text()
 
     # Ending turn auto-focuses the newly active team (Blues)!
     page.click('#app .lv:visible [data-act=endTurn]'); page.wait_for_timeout(250)

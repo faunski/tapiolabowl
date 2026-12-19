@@ -378,6 +378,7 @@ function lfxCompileFromEvents(list){
     else if(e.t==='int')add(s,e.pid,'int');
     else if(e.t==='ttm'){if(e.land&&e.superb!==false)add(s,e.pid,'ttm');if(e.land)add(s,e.tpid,'land')}
     else if((e.t==='inj'||e.t==='ccas')&&e.vpid&&e.out)injs[s].push({p:e.vpid,kind:e.out});
+    else if(e.t==='surf'&&e.vpid&&e.out)injs[o].push({p:e.vpid,kind:e.out});
   }
   return {stats,injs};
 }
