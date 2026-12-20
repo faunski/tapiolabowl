@@ -331,14 +331,15 @@ function buildStandings(c,playedSeason,winMatches,archivedOnly=false){
     const h=tS(m.home),a=tS(m.away),hs=int0(m.hs),as=int0(m.as),[rh,ra]=mRes(m);
     h.all[rh.toLowerCase()]++;a.all[ra.toLowerCase()]++;
     if(kindOf(m)==='league'){
-      for(const [x,r,f,ag,cf,ca,cc] of [[h,rh,hs,as,int0(m.hcas),int0(m.acas),m.conc==='home'],[a,ra,as,hs,int0(m.acas),int0(m.hcas),m.conc==='away']]){
+      const cFree=!!m.post?.concFree;
+      for(const [x,r,f,ag,cf,ca,cc] of [[h,rh,hs,as,int0(m.hcas),int0(m.acas),!cFree&&m.conc==='home'],[a,ra,as,hs,int0(m.acas),int0(m.hcas),!cFree&&m.conc==='away']]){
         x.p++;x[r.toLowerCase()]++;x.tf+=f;x.ta+=ag;x.cf+=cf;x.ca+=ca;x.form.push(r);x.base+=ptsFor(r,cc);if(cc)x.conc++;
         if(c.bTd&&!cc&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&!cc&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
     }
   }
   for(const x of Object.values(ts))x.pts=x.base+x.bonus;
   const lms=playedSeason.filter(m=>kindOf(m)==='league');
-  const h2hPts=ids=>{const st=new Set(ids),o={};for(const id of ids)o[id]=0;for(const m of lms)if(st.has(m.home)&&st.has(m.away)&&m.home!==m.away){const [rh,ra]=mRes(m);o[m.home]+=ptsFor(rh,m.conc==='home');o[m.away]+=ptsFor(ra,m.conc==='away')}return o};
+  const h2hPts=ids=>{const st=new Set(ids),o={};for(const id of ids)o[id]=0;for(const m of lms)if(st.has(m.home)&&st.has(m.away)&&m.home!==m.away){const [rh,ra]=mRes(m),cf=!!m.post?.concFree;o[m.home]+=ptsFor(rh,!cf&&m.conc==='home');o[m.away]+=ptsFor(ra,!cf&&m.conc==='away')}return o};
   const tbs=(Array.isArray(c.tb)?c.tb:DEF.tb).filter(k=>TBK[k]);
   const sortRows=rows=>{const g={};for(const r of rows)(g[r.pts]=g[r.pts]||[]).push(r);
     for(const grp of Object.values(g)){if(grp.length>1){const o=h2hPts(grp.map(r=>r.id));for(const r of grp)r.h2h=o[r.id]}else grp[0].h2h=0}
@@ -535,17 +536,23 @@ async function flushPreBuf(tid){
     }
     const cur=T(tid);
     if(cur&&cur.preBuf&&(!raw.bid||cur.preBuf.bid===raw.bid)){
-      const o=strip(cur);
+      const o=strip(cur);let dirtyTeam=false;
       if(num(cur.preBuf.at)===num(raw.at)){
-        delete o.preBuf;
+        delete o.preBuf;dirtyTeam=true;
       } else if(buf){
-        // Another tab appended to preBuf with the same bid while our ledger write was in flight: preserve the remaining delta under a fresh bid
-        const rem=num(cur.preBuf.amt)-num(buf.amt);
-        if(rem){o.preBuf={...cur.preBuf,bid:'pb_'+uid(),amt:rem}}else delete o.preBuf;
+        // Another tab appended to preBuf with the same bid while our ledger write was in flight: subtract flushed pl/st deltas under a fresh bid
+        const pl={},st={};
+        for(const [k,v] of Object.entries(cur.preBuf.pl||{})){const a=num(v?.amt)-num(buf.pl?.[k]?.amt);if(a)pl[k]={...v,amt:a}}
+        for(const [k,v] of Object.entries(cur.preBuf.st||{})){const n=Math.trunc(num(v?.n))-Math.trunc(num(buf.st?.[k]?.n)),a=num(v?.amt)-num(buf.st?.[k]?.amt);if(n||a)st[k]={n,amt:a}}
+        let rem=0;for(const v of Object.values(pl))rem+=num(v.amt);for(const v of Object.values(st))rem+=num(v.amt);
+        if(Object.keys(pl).length||Object.keys(st).length){o.preBuf={...cur.preBuf,bid:'pb_'+uid(),amt:rem,pl,st}}else delete o.preBuf;
+        dirtyTeam=true;
       }
-      o.updatedAt=Date.now();
-      await put('teams',tid,o);S.data.teams.set(tid,{...o,id:tid});ver++;
-      if(toast.undo&&toast.undoTid===tid){toast.undo=null;toast.undoTid=null;$('#toast')?.classList.remove('u');$('#undoBtn')?.remove()}
+      if(dirtyTeam){
+        o.updatedAt=Date.now();
+        await put('teams',tid,o);S.data.teams.set(tid,{...o,id:tid});ver++;
+        if(toast.undo&&toast.undoTid===tid){toast.undo=null;toast.undoTid=null;$('#toast')?.classList.remove('u');$('#undoBtn')?.remove()}
+      }
     }
     schedule();
   })();

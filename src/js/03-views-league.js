@@ -571,8 +571,9 @@ function matchTimelineCard(m,opts={}){
         lbl=`Casualty ${Tm.name}`;
       }else if(e.t==='inj'){
         cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.inj;
-        body=`<b class="mtl-k mtl-red">Own injury</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag bad">turnover</span>':''}`;
-        lbl=`Own injury ${Tm.name}`;
+        const injLbl=e.to?'Own injury':'Injury';
+        body=`<b class="mtl-k mtl-red">${injLbl}</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}${e.to?'<span class="mtl-tag bad">turnover</span>':''}`;
+        lbl=`${injLbl} ${Tm.name}`;
       }else if(e.t==='ccas'){
         cls='is-inj';ico=e.out==='dead'?FX_ICO.dead:FX_ICO.cas;
         body=`<b class="mtl-k mtl-red">Crowd casualty</b>${pn(e.vpid)?` <span>${pn(e.vpid)}</span>`:''}${injT(e.out)}`;
@@ -1613,8 +1614,8 @@ function vStats(sub='overview'){
       const hs=int0(m.hs),as=int0(m.as);if(hs===as)continue;
       const wH=hs>as,wId=wH?m.home:m.away,lId=wH?m.away:m.home;
       if(!T(wId)||!T(lId))continue;
-      const wCtv=num(wH?m.pre?.ctvH:m.pre?.ctvA)||teamMoney(T(wId)).tv;
-      const lCtv=num(wH?m.pre?.ctvA:m.pre?.ctvH)||teamMoney(T(lId)).tv;
+      const wCtv=num(wH?m.pre?.ctvH:m.pre?.ctvA)||num(wH?m.snap?.h?.ctv:m.snap?.a?.ctv)||teamMoney(T(wId)).ctv;
+      const lCtv=num(wH?m.pre?.ctvA:m.pre?.ctvH)||num(wH?m.snap?.a?.ctv:m.snap?.h?.ctv)||teamMoney(T(lId)).ctv;
       const gap=lCtv-wCtv,diff=Math.abs(hs-as);
       if(gap>0&&(!giant||gap>giant.gap||(gap===giant.gap&&diff>giant.diff)))giant={m,wId,lId,gap,hs,as,diff};
     }
@@ -1651,7 +1652,7 @@ function vStats(sub='overview'){
         if(Math.abs(hs-as)===1){const w=hs>as?m.home:m.away;clutchMap.set(w,(clutchMap.get(w)||0)+1)}
       }
       for(const j of (m.injuries||[])){
-        if(!INJ[j.kind]||j.kind==='bh')continue;
+        if(!INJ[j.kind]||j.kind==='bh'||j.kind==='sh')continue;
         const vp=P(j.pid);if(!vp)continue;
         const killer=vp.teamId===m.home?m.away:vp.teamId===m.away?m.home:null;
         if(killer&&T(killer))bountyMap.set(killer,(bountyMap.get(killer)||0)+1);
@@ -1820,7 +1821,7 @@ function render(){
    if((document.documentElement.dataset.flow||'')!==fl){if(fl)document.documentElement.dataset.flow=fl;else delete document.documentElement.dataset.flow}
    const sk=fl==='live'&&lvFantasyOn()?'fantasy':'';
    if((document.documentElement.dataset.lvskin||'')!==sk){if(sk){loadFantasyFonts();document.documentElement.dataset.lvskin=sk}else delete document.documentElement.dataset.lvskin}
-   syncWakeLock(fl==='live')}
+   syncWakeLock((r.v==='live'&&!!fm&&mPhase(fm)==='live')||lfxOn)}
   const tab=r.v==='team'||r.v==='roster'||r.v==='games'||r.v==='player'||r.v==='race'||r.v==='teamblock'?'teams':r.v==='match'||r.v==='lfx'||r.v==='pre'||r.v==='live'||r.v==='post'?'fixtures':r.v==='list'||r.v==='block'?'lists':r.v==='records'||r.v==='leaders'||r.v==='stats'||r.v==='stats-skills'||r.v==='stats-teams'||r.v==='stats-awards'?'stats':r.v==='profile'||r.v==='coach'?'members':r.v==='news'?'home':r.v==='rule'||r.v==='rules-naf'||r.v==='rules-downloads'||r.v==='skills'||r.v==='skill'||r.v==='stars'||r.v==='star'?'rules':r.v;
   for(const a of document.querySelectorAll('#tabs a,#homeLink')){if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   fitNav();renderBnav(tab,r,nLive,pend);

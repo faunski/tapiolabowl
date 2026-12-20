@@ -85,6 +85,7 @@ function importLeagueBackup(){
       try{
         for(const [col,doc] of items){
           const {id,...rest}=doc;
+          if(col==='lists'){if(typeof saveTimers==='object'){clearTimeout(saveTimers[id]);delete saveTimers[id]}if(typeof dirty==='object')delete dirty[id];if(typeof drafts==='object')delete drafts[id]}
           // New lists must belong to their creator on the first write.
           if(col==='lists'&&!S.data.lists.has(id)&&rest.ownerId!==S.me.id)
             await put(col,id,{...rest,ownerId:S.me.id});

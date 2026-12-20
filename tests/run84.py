@@ -237,17 +237,17 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
 
-    # 5. Star Player Pair (Dribl & Drull) = 1 Star choice & 2 of 16 match-day spaces on 14-player Lizardmen!
+    # 5. Star Player Pair (Dribl & Drull) = 2 Star Player slots & 2 of 16 match-day spaces on 14-player Lizardmen!
     go(page, 'pre-m_norse')
     page.click('[data-act=preInd][data-k=a]'); page.wait_for_timeout(150)
     page.click('#indModal [data-ind-tab="star"]'); page.wait_for_timeout(120)
     page.locator('#indModal [data-ind-star="Dribl & Drull"]').click(); page.wait_for_timeout(200)
     liz_inds = store(page, 'teams')['t_liz'].get('inducements', [])
     assert any(x['name'] == 'Dribl & Drull' for x in liz_inds), f'14-player Lizardmen should fit 2-player pair Dribl & Drull (16 total): {liz_inds}'
-    assert '1/2 Stars' in page.inner_text('#indModal .sp-bar')
-    # Now Lizardmen are at 16/16 match-day players, so hiring a 2nd Star (Boa Kon'ssstriktr) is disabled with 'Roster 16'!
+    assert '2/2 Stars' in page.inner_text('#indModal .sp-bar')
+    # Pair uses both Star Player slots (2/2), so hiring another Star (Boa Kon'ssstriktr) is disabled with 'Max 2'!
     boa_btn = page.locator('#indModal [data-ind-star="Boa Kon\'ssstriktr"]')
-    assert boa_btn.is_disabled() and boa_btn.inner_text().strip() == 'Roster 16', boa_btn.inner_text()
+    assert boa_btn.is_disabled() and boa_btn.inner_text().strip() == 'Max 2', boa_btn.inner_text()
     page.click('#dlgForm [data-close]'); page.wait_for_timeout(100)
 
     # 6. Pre-game Shambling Undead Journeyman picker (Skeleton vs Zombie) + Replacement Team Captain picker when Captain died

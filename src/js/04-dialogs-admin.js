@@ -110,7 +110,7 @@ function teamForm(t){
     if(!n)o.retired=fd.has('retired');
     if(isAdm()){o.division=g('division');o.ownerId=g('ownerId')}else if(n)o.ownerId=S.me.id;
     if(n){o.createdAt=Date.now();o.retired=false;o.staffPaid={}}
-    if(reset){Object.assign(o,{rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,staffPaid:{},inducements:[]});delete o.preBuf;delete o.redraftCap;delete o.captainId}   // a new race: no staff, re-rolls, extra fans, captain or inducements
+    if(reset){Object.assign(o,{rerolls:0,assistants:0,cheerleaders:0,apothecary:false,fans:1,staffPaid:{},inducements:[]});delete o.preBuf;delete o.redraftCap;delete o.baseFans;delete o.carryOver;delete o.ledgerCut;delete o.captainId;delete o.locked;delete o.lockedAt;delete o.lockedOn}   // a new race: no staff, re-rolls, extra fans, captain, lock or inducements
     const tr0=reset?teamMoney(curT).treasury-preBufAmt(curT):0;
     await put('teams',id,o);S.data.teams.set(id,{...o,id});ver++;
     if(reset){   // players go (those with match history stay on record as released), and the treasury goes back to 1000k
@@ -278,17 +278,21 @@ function advForm(p){
   <p class="tiny mute">SPP is locked to the advancement type from the league settings${adm?'; as commissioner you can adjust the value increase':''}. Characteristic results update the stat line automatically. A characteristic can be improved at most twice, up to MA 9, ST 8, AG 1+, PA 1+ and AV 11+.</p>`,{submit:'Add advancement',handler:async g=>{
     const curP=P(p.id);if(!curP)bad('This player was deleted.');
     if(!pActive(curP)&&!adm)bad('Only active players can take advancements.');
+    if((curP.adv||[]).length>=6)bad(`${curP.name} already has 6 advancements, the most a player can have.`);
+    if(curP.pendingRoll&&curP.pendingRoll.skills)bad('A random skill roll is already waiting for this player.');
+    const curK=Math.min((curP.adv||[]).length,5),curFree=pSppFree(curP),curHave=pSkills(curP),curOwn=new Set(curHave.map(normSk));
+    const curLeft=x=>SKILLS[x].filter(sk=>skLegalFor(curHave,sk).ok);
     let vt=g('vt');const track=g('track'),skill=String(g('skill')||'').trim();if(!TRACKS[track])bad('Pick the kind of advancement.');
-    const spp=num((c.adv[track]||[])[k]);
-    const sppOk=()=>{if(spp>free){if(!adm)bad(`That costs ${spp} SPP but ${p.name} only has ${free}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(p.name)} only has ${free}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}return true};
-    if(track==='rp'){   // random primary skill: roll two on the chosen table, then the coach picks one
-      const cat=g('cat');if(!cats('P').includes(cat))bad('Choose a primary skill category.');const pool=left(cat);if(!pool.length)bad(`${p.name} already has every legal ${CATN[cat]} skill.`);
+    const spp=num((c.adv[track]||[])[curK]);
+    const sppOk=()=>{if(spp>curFree){if(!adm)bad(`That costs ${spp} SPP but ${curP.name} only has ${curFree}.`);if(!advForm.ok){advForm.ok=true;dmsg(`<p class="err">That costs ${spp} SPP but ${esc(curP.name)} only has ${curFree}. As commissioner you can press “Add advancement” again to record it anyway.</p>`);return false}}return true};
+    if(track==='rp'){   // random primary skill: roll two distinct skills on the chosen table, then the coach picks one
+      const cat=g('cat');if(!cats('P').includes(cat))bad('Choose a primary skill category.');const pool=curLeft(cat);if(!pool.length)bad(`${curP.name} already has every legal ${CATN[cat]} skill.`);
       const tmA=T(curP.teamId),capA=tmA?teamBuildCap(tmA):startTr();
       const rpMax=pool.some(sk=>ELITE.has(sk))?Math.max(num(c.val.p),num(c.val.pe)):num(c.val.p);
       if(tmA&&!teamLocked(tmA)&&pActive(curP)&&teamMoney(tmA).tv+rpMax>capA)bad(`During team building a team's value can't go above ${fmtK(capA)}.`);
       if(!sppOk())return false;advForm.ok=false;
-      const one=()=>{for(let i=0;i<200;i++){const d1=roll(6),d2=roll(6),sk=SKILLS[cat][(d1<=3?0:6)+d2-1];if(skLegalFor(haveList,sk).ok)return [sk,`${d1}, ${d2}`]}return [pool[0],'']};
-      const [a,b]=[one(),one()],dv=c.val.p;
+      const one=(excl='')=>{for(let i=0;i<200;i++){const d1=roll(6),d2=roll(6),sk=SKILLS[cat][(d1<=3?0:6)+d2-1];if(sk!==excl&&skLegalFor(curHave,sk).ok)return [sk,`${d1}, ${d2}`]}const alt=pool.find(sk=>sk!==excl)||pool[0];return [alt,'']};
+      const a=one(),b=one(pool.length>1?a[0]:''),dv=c.val.p;
       const nextP={...strip(curP),pendingRoll:{cat,skills:[a[0],b[0]],dice:[a[1],b[1]],spp,mid:advMid(curP),...(adm&&num(g('value'))!==dv?{value:Math.min(100,Math.max(0,num(g('value'))))}:{}),at:Date.now()},updatedAt:Date.now()};
       await put('players',p.id,nextP);S.data.players.set(p.id,{...nextP,id:p.id});ver++;
       setTimeout(()=>rpChoose(p.id),40);return}
@@ -299,19 +303,19 @@ function advForm(p){
     if(track==='cs'&&!['s','se'].includes(vt))bad('A chosen secondary skill gives a secondary skill.');
     if(STAT_VT.has(vt)&&track!=='rc')bad('Characteristic improvements come from the random characteristic roll.');
     const rcRoll=int0(g('rcRoll'));
-    if(track==='rc'&&STAT_VT.has(vt)){if(!rcRoll)bad('Roll the D8 first, or enter the number you rolled with real dice.');if(!RC_ROLL(rcRoll).includes(vt))bad(`A roll of ${rcRoll} lets ${p.name} ${RC_TXT(rcRoll)}, not ${vt.toUpperCase()}. A primary or secondary skill can be taken instead.`)}
+    if(track==='rc'&&STAT_VT.has(vt)){if(!rcRoll)bad('Roll the D8 first, or enter the number you rolled with real dice.');if(!RC_ROLL(rcRoll).includes(vt))bad(`A roll of ${rcRoll} lets ${curP.name} ${RC_TXT(rcRoll)}, not ${vt.toUpperCase()}. A primary or secondary skill can be taken instead.`)}
     if(isSk){const cat=Object.keys(SKILLS).find(x=>SKILLS[x].some(sk=>normSk(sk)===normSk(skill)));
-      if(own.has(normSk(skill)))bad(`${p.name} already has ${skill}.`);
-      const leg=skLegalFor(haveList,skill);
+      if(curOwn.has(normSk(skill)))bad(`${curP.name} already has ${skill}.`);
+      const leg=skLegalFor(curHave,skill);
       if(!leg.ok&&!adm)bad(leg.why);
       if(!cat&&!adm)bad(`“${skill}” isn't a skill on the Third Season skill list. Pick one from the list.`);
-      if(cat&&known){const pri=(p.pri||'').includes(cat),sec=(p.sec||'').includes(cat);
-        if((vt==='p'||vt==='pe')&&!pri)bad(`${skill} is a ${CATN[cat]} skill, which isn't primary for this player (primary: ${p.pri||'–'}).`);
-        if((vt==='s'||vt==='se')&&!sec&&!pri)bad(`${skill} is a ${CATN[cat]} skill, which this player can't take (primary ${p.pri||'–'}, secondary ${p.sec||'–'}).`);
+      if(cat&&known){const pri=(curP.pri||'').includes(cat),sec=(curP.sec||'').includes(cat);
+        if((vt==='p'||vt==='pe')&&!pri)bad(`${skill} is a ${CATN[cat]} skill, which isn't primary for this player (primary: ${curP.pri||'–'}).`);
+        if((vt==='s'||vt==='se')&&!sec&&!pri)bad(`${skill} is a ${CATN[cat]} skill, which this player can't take (primary ${curP.pri||'–'}, secondary ${curP.sec||'–'}).`);
         if((vt==='s'||vt==='se')&&pri)bad(`${skill} is a primary skill for this player; record it as a primary skill.`)}}
     if(STAT_VT.has(vt)){const times=(curP.adv||[]).filter(a=>a.vt===vt).length,cur=pStats(curP),nm=vt.toUpperCase();
       if(times>=2)bad(`${nm} has already been improved twice, the most allowed.`);
-      if(vt==='pa'&&(cur.pa==null||cur.pa===''||num(cur.pa)<=0))bad(`${p.name} has PA –, which can't be improved.`);
+      if(vt==='pa'&&(cur.pa==null||cur.pa===''||num(cur.pa)<=0))bad(`${curP.name} has PA –, which can't be improved.`);
       if(vt==='ma'&&cur.ma>=9||vt==='st'&&cur.st>=8||vt==='av'&&cur.av>=11||vt==='ag'&&cur.ag<=1||vt==='pa'&&num(cur.pa)<=1)bad(`${nm} is already at its best (${{ma:'9',st:'8',ag:'1+',pa:'1+',av:'11+'}[vt]}).`)}
     const value=adm?Math.min(100,Math.max(0,num(g('value')))):num(c.val[vt]);
     const tmA=T(curP.teamId),capA=tmA?teamBuildCap(tmA):startTr(),tvInc=tmA&&!teamLocked(tmA)?Math.max(value,num(c.val[vt]??0)):value;
@@ -319,7 +323,7 @@ function advForm(p){
     if(!sppOk())return false;
     advForm.ok=false;
     await put('players',p.id,{...strip(curP),adv:[...(curP.adv||[]),{track,vt,skill:STAT_VT.has(vt)?'':skill,spp,value,...(track==='rc'&&rcRoll?{roll:rcRoll}:{}),mid:advMid(curP),at:Date.now()}],updatedAt:Date.now()});
-    logEv(`${p.name}: advancement ${STAT_VT.has(vt)?VTYPES[vt]:skill} (${spp} SPP)`,'#player-'+p.id);toast('Advancement added.');
+    logEv(`${curP.name}: advancement ${STAT_VT.has(vt)?VTYPES[vt]:skill} (${spp} SPP)`,'#player-'+p.id);toast('Advancement added.');
   }});
   advForm.ok=false;
   // what each kind of advancement allows; characteristics also need the D8 roll and must not be maxed out
@@ -343,7 +347,7 @@ function advForm(p){
     drawOpts()};
   const newRoll=()=>{const okStats=RC_ROLL(int0(dform.rcRoll.value)).filter(k=>!maxed(k));dform.vt.value=okStats[0]||(hasSec?'s':'p');upd()};   // a new roll suggests the first characteristic it allows
   $('#rcRollBtn').addEventListener('click',()=>{dform.rcRoll.value=String(roll(8));newRoll()});
-  dform.track.addEventListener('change',()=>{dform.skill.value='';upd()});dform.vt.addEventListener('change',upd);dform.rcRoll.addEventListener('change',newRoll);
+  dform.track.addEventListener('change',()=>{advForm.ok=false;dform.skill.value='';upd()});dform.vt.addEventListener('change',upd);dform.rcRoll.addEventListener('change',newRoll);
   dform.skill.addEventListener('input',upd);
   dform.skill.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const first=$('#skOpts .sko');const q=normSk(dform.skill.value);if(first&&!Object.values(SKILLS).flat().some(sk=>normSk(sk)===q)){e.preventDefault();dform.skill.value=first.dataset.sk;upd()}});
   $('#skOpts').addEventListener('click',e=>{const b=e.target.closest('.sko');if(!b)return;dform.skill.value=b.dataset.sk;upd()});
@@ -631,12 +635,12 @@ function seasonForm(){
     for(const b of brs)await put('brackets',b.id,{...strip(b),archived:old});
     if(rd){i=0;for(const t of curTeams){
       const bud=budgets[t.id],curT=T(t.id)||t,to={...strip(curT),rerolls:0,assistants:0,cheerleaders:0,apothecary:false,staffPaid:{},inducements:[],baseFans:Math.max(1,int0(curT.fans)||1),redraftCap:bud.b,updatedAt:Date.now()};
-      delete to.captainId;delete to.locked;delete to.lockedAt;delete to.lockedOn;
+      delete to.captainId;delete to.carryOver;delete to.locked;delete to.lockedAt;delete to.lockedOn;
       await put('teams',t.id,to);
       if(bud.b-bud.tr)await put('ledger',uid(),{teamId:t.id,amount:bud.b-bud.tr,note:`Redraft budget for ${name}`,date:today(),at:Date.now()});
-      for(const p of roster(t.id).filter(pTakesSlot)){
+      for(const p of roster(t.id).filter(x=>pTakesSlot(x)||x.status==='unsigned')){
         const curP=P(p.id),po=strip(curP);if(Array.isArray(po.inj))po.inj=clearManualMng(po.inj);
-        if(p.journeyman){await put('players',p.id,{...po,status:'released',updatedAt:Date.now()});continue}
+        if(p.journeyman||p.status==='unsigned'){await put('players',p.id,{...po,status:'released',updatedAt:Date.now()});continue}
         const nextSeas=int0(p.seasons)+1;
         await put('players',p.id,{...po,status:'unsigned',seasons:nextSeas,resign:pValue(p)+o.fee*nextSeas,updatedAt:Date.now()});
       }
@@ -646,9 +650,9 @@ function seasonForm(){
       const to={...strip(curT),staffPaid:{},inducements:[],baseFans:Math.max(1,int0(curT.fans)||1),redraftCap:capKeep,carryOver:true,updatedAt:Date.now()};
       delete to.locked;delete to.lockedAt;delete to.lockedOn;
       await put('teams',t.id,to);
-      for(const p of roster(t.id).filter(pTakesSlot)){
+      for(const p of roster(t.id).filter(x=>pTakesSlot(x)||x.status==='unsigned')){
         const curP=P(p.id),po=strip(curP);if(Array.isArray(po.inj))po.inj=clearManualMng(po.inj);
-        if(p.journeyman){await put('players',p.id,{...po,status:'released',updatedAt:Date.now()});continue}
+        if(p.journeyman||p.status==='unsigned'){await put('players',p.id,{...po,status:'released',updatedAt:Date.now()});continue}
         await put('players',p.id,{...po,paid:0,seasons:int0(p.seasons)+1,updatedAt:Date.now()});
       }
       step(`Updating teams ${++i}/${curTeams.length}…`)}}
@@ -997,12 +1001,13 @@ async function deleteMany(col,ids,label){
 /* ---------- database audit & purge (admins) ---------- */
 async function dbRefreshLive(){
   if(!S.db)return;
-  for(const c of ['teams','players','ledger']){
+  for(const c of ['teams','players','ledger','matches','brackets','league']){
     try{
       const sn=await S.db.collection(c).get();
       if(sn&&Array.isArray(sn.docs)){
         const m=new Map();
         for(const d of sn.docs){const v=d.data?.();if(v)m.set(d.id,{...v,id:d.id})}
+        if(c==='matches'){const lf=new Map();for(const [k,v] of m)if(v.kind==='lists'){lf.set(k,v);m.delete(k)}S.lfx=lf}
         S.data[c]=m;ver++;
       }
     }catch{}
@@ -1263,6 +1268,18 @@ async function purgePlayers(ids){
   const idSet=new Set(ids);
   const ps=ids.map(id=>P(id)).filter(Boolean);
   for(const p of ps)if(p.pic)await del('pics',p.pic).catch(()=>{});
+  for(const t of S.data.teams.values()){
+    const dropCap=t.captainId&&idSet.has(t.captainId),hasBuf=t.preBuf?.pl&&Object.keys(t.preBuf.pl).some(pid=>idSet.has(pid));
+    if(!dropCap&&!hasBuf)continue;
+    const o=strip(t);if(dropCap)o.captainId='';
+    if(hasBuf){
+      const pl=Object.fromEntries(Object.entries(t.preBuf.pl).filter(([pid])=>!idSet.has(pid)));
+      const st=t.preBuf.st||{};
+      if(Object.keys(pl).length||Object.keys(st).length){let tot=0;for(const v of Object.values(pl))tot+=num(v.amt);for(const v of Object.values(st))tot+=num(v.amt);o.preBuf={...t.preBuf,pl,amt:tot}}
+      else delete o.preBuf;
+    }
+    o.updatedAt=Date.now();await put('teams',t.id,o);S.data.teams.set(t.id,{...o,id:t.id});ver++;
+  }
   await deleteMany('players',ps.map(p=>p.id),'Purging players');
   const r=route();
   if(r.v==='player'&&idSet.has(r.id))location.hash='#profile';

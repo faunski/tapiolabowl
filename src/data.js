@@ -138,10 +138,10 @@ const TEAMS={
  ['Pestigor',2,6,3,3,4,9,70,'Horns, Plague Ridden, Regeneration, Steady Footing, Thick Skull','GSM','APD'],
  ['Bloater',4,4,4,4,6,10,110,'Disturbing Presence, Foul Appearance, Plague Ridden, Regeneration, Stand Firm, Unsteady','GSM','AD'],
  ['Rotspawn',1,4,5,5,6,10,140,'Disturbing Presence, Foul Appearance, Loner (4+), Mighty Blow, Pick-me-up, Plague Ridden, Really Stupid, Regeneration, Tentacles','S','GMD',1]]),
-'ogre':R_('Ogre',70,1,"Brawlin' Brutes, Low Cost Linemen",'Badlands Brawl, Worlds Edge Superleague',[
+ 'ogre':R_('Ogre',70,1,"Brawlin' Brutes, Low Cost Linemen",'Badlands Brawl, Worlds Edge Superleague',[
  ['Gnoblar Lineman',16,5,1,3,4,6,15,'Dodge, Right Stuff, Sidestep, Stunty, Titchy','AD','G'],
- ['Ogre Blocker',5,5,5,4,5,10,140,'Bone Head, Mighty Blow, Thick Skull, Throw Team-mate','S','GAPD'],
- ['Ogre Runt Punter',1,5,5,4,4,10,145,'Bone Head, Kick Team-mate, Mighty Blow, Thick Skull','PS','GAD']]),
+ ['Ogre Blocker',5,5,5,4,5,10,140,'Bone Head, Mighty Blow, Thick Skull, Throw Team-mate','S','GAPD',1],
+ ['Ogre Runt Punter',1,5,5,4,4,10,145,'Bone Head, Kick Team-mate, Mighty Blow, Thick Skull','PS','GAD',1]]),
 'old-world-alliance':R_('Old World Alliance',70,1,'','Old World Classic',[
  ['Human Lineman',16,6,3,3,4,9,50,'','G','AS'],
  ['Halfling Hopeful',3,5,2,3,4,7,30,'Dodge, Right Stuff, Stunty','A','GS'],
@@ -183,7 +183,7 @@ const TEAMS={
  ['Fun Hoppa',2,6,1,3,4,6,20,'Dodge, Pogo, Right Stuff, Sidestep, Stunty','AD','G'],
  ['Stilty Runna',2,6,1,3,4,6,20,'Dodge, Right Stuff, Sidestep, Sprint, Stunty','AD','G'],
  ['Fungus Flinga',2,5,1,3,4,6,30,'Bombardier, Dodge, Right Stuff, Secret Weapon, Sidestep, Stunty, Titchy','APD','G'],
- ['Pump Wagon',2,5,5,5,6,9,100,'Dirty Player, Juggernaut, Mighty Blow, Really Stupid, Stand Firm','SD','GA'],
+ ['Pump Wagon',2,5,5,5,6,9,100,'Dirty Player, Juggernaut, Mighty Blow, Really Stupid, Stand Firm','SD','GA',1],
  ['Trained Troll',2,4,5,5,5,10,115,TROLL_S,'S','GAP',1]]),
 'tomb-kings':R_('Tomb Kings',60,0,'Masters of Undeath','Sylvanian Spotlight',[
  ['Skeleton Lineman',16,5,3,4,6,8,40,'Regeneration, Thick Skull','G','ASD'],
@@ -210,7 +210,7 @@ const TEAMS={
  ['Wood Elf Thrower',2,7,3,2,2,8,85,'Pass, Safe Pair of Hands','GAP','S'],
  ['Wood Elf Catcher',2,8,2,2,3,8,90,'Catch, Dodge, Sprint','GA','PS'],
  ['Wardancer',2,8,3,2,3,8,130,'Block, Dodge, Leap','GA','PS'],
- ['Loren Forest Treeman',1,2,6,5,5,11,120,'Loner (4+), Mighty Blow, Stand Firm, Strong Arm, Take Root, Thick Skull, Throw Team-mate','S','GA',1]],1),
+ ['Loren Forest Treeman',1,2,6,5,5,11,120,'Loner (4+), Mighty Blow, Stand Firm, Strong Arm, Take Root, Thick Skull, Throw Team-mate','S','GA',1]]),
 };
 /* Short race introductions for the race pages: [background, how the team plays]. Written for this site. */
 const RACE_LORE={

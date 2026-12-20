@@ -191,7 +191,7 @@ button.mtl-node.mtl-tbtn.ed{border-style:dashed;border-color:var(--gold);color:v
 .qtab{font-size:var(--fs-14);margin:4px 0 10px}.qtab th,.qtab td{padding:6px 8px}.qtab td:first-child{font-weight:800;white-space:nowrap;color:var(--acc-tx)}
 .qsec{margin:12px 0 6px;font-size:var(--fs-18)}
 .odds-res{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--glass-soft);border:1px solid var(--glass-bd);margin-bottom:10px}
-.odds-pct{font:800 42px/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.odds-pct{font:800 var(--fs-44)/1 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .odds-pct.hi{color:var(--win)}.odds-pct.mid{color:var(--gold)}.odds-pct.lo{color:var(--red)}
 .odds-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--line) 65%,transparent);overflow:hidden;margin:6px 0 0;width:100%}
 .odds-bar i{display:block;height:100%;border-radius:99px;transition:width .2s}

@@ -89,12 +89,6 @@ html[data-lvskin="fantasy"] .lv-mquick .lv-mq-lore{
   border:2px solid #8c261f!important;
   box-shadow:0 3px 0 #3f130c,0 5px 12px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,240,200,.5)!important;
 }
-/* Blood-iron Crowd casualty */
-html[data-lvskin="fantasy"] main .lvtop .btn.ccas{
-  background:linear-gradient(180deg,#5d1816,#350c0b)!important;
-  border-color:#a53c34!important;
-  color:#ffd9c9!important;
-}
 /* Optional Turn Timer states in Fantasy mode */
 html[data-lvskin="fantasy"] .lv-clk.run{
   background:linear-gradient(180deg,#256330,#143a1a)!important;

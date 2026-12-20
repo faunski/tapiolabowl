@@ -98,7 +98,7 @@ drunkard:{n:'Drunkard',a:'P',d:'−1 when this player Rushes.'},
 hatred:{n:'Hatred',a:'P',d:'When blocking a player with the keyword in brackets, this player may re-roll one Player Down result.'},
 hypnoticgaze:{n:'Hypnotic Gaze',a:'A',d:'Special action (can be declared while Prone; the player can move first): roll a D6 against a standing opponent next to them; on 3+ that opponent becomes Distracted. The activation then ends.'},
 insignificant:{n:'Insignificant',a:'P',d:'A team can\'t have more players with this trait than players without it.'},
-kickteammate:{n:'Kick Team-mate',a:'P',d:'Special action, one per team turn, that works like [Throw Team-mate] but doesn\'t use up the team\'s throw for the turn. On a fumble the kicked player gets an injury roll, with Stunned counting as Knocked Out.'},
+kickteammate:{n:'Kick Team-mate',a:'A',d:'Special action, one per team turn, that works like [Throw Team-mate] but doesn\'t use up the team\'s throw for the turn. On a fumble the kicked player gets an injury roll, with Stunned counting as Knocked Out.'},
 loner:{n:'Loner',a:'P',d:'To use a team re-roll, this player first rolls a D6: below the number in brackets the re-roll is lost without being used.'},
 myball:{n:'My Ball',a:'P',d:'This player never gives up the ball willingly: no passes, hand-offs or skills that would let go of it. They only lose it by going down or to an opponent\'s skill.'},
 noball:{n:'No Ball',a:'P',d:'This player can never hold the ball: catches and pick-ups fail automatically, and they can\'t intercept.'},
@@ -129,7 +129,7 @@ const skInfo=s=>SKI[normSk(s)]||null;
 
 /* ---------- Star Player ★ Special Rules (BB2025 / Third Season) ---------- */
 const STAR_SR_RAW=[
- ['A Sneaky Pair','Hired together as a pair. Whenever Dribl or Drull performs a Foul or [Stab] against an opponent marked by both of them, add +1 to the roll.'],
+ ['A Sneaky Pair','Hired together as a pair. Whenever Dribl or Drull performs a Foul or [Stab] against an opponent marked by both of them, add +1 to the injury roll.'],
  ['All You Can Eat','Once per game, Cindy may perform two Throw Bomb actions in one activation; afterwards roll a D6 and on 1–3 she is sent off.'],
  ['Baleful Hex','Once per game when activated, pick an opponent within 5 squares and roll a D6: on 2+ they become Distracted and cannot activate in their next team turn.'],
  ['Beer Barrel Bash','Once per drive at the start of his activation, pick a standing opponent within 3 squares and roll a D6: on 3+ they are Knocked Down; on a 1 Thorsson Falls Over. Either way, Thorsson\'s activation then ends.'],

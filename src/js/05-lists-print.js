@@ -322,7 +322,7 @@ function listTier(L,rk){
   const r=L?.rules||'';
   if(r==='eb26')return EB.tierOf[rk]?`Tier ${EB.tierOf[rk]}`:'';
   if(r==='wc27'){const w=WC.teams[rk];const t=w&&WC_TIER[w[1]];return t?`Tier ${t}`:''}
-  return EB.tierOf[rk]?`Tier ${EB.tierOf[rk]}`:'';
+  return '';
 }
 function lfxRow(m){
   const sc=lfxScore(m),h=lfxSide(m,'home'),a=lfxSide(m,'away'),lv=lfxLive(m),played=m.status==='played';
@@ -476,7 +476,8 @@ const LFX_ACT={
       const extras={hfoul:tot.hfoul,afoul:tot.afoul,hsent:tot.hsent,asent:tot.asent,hsurf:tot.hsurf,asurf:tot.asurf,hpray:tot.hpray,apray:tot.apray};
       const prayers=list.filter(e=>e.t==='prayer').map(e=>({team:e.team,name:e.name||'',desc:e.desc||'',text:e.text||''}));
       const now=Date.now();
-      delete liveUi[id];await patch('matches',id,{status:'played',hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,prayers,lfxStats:comp.stats,lfxInjs:comp.injs,live:{...(m2.live||{}),on:false,active:'',turnBuf:[],endedAt:now,updatedAt:now,...tot},endedAt:now,updatedAt:now});logEv(`Team list one-off ${h} ${tot.hs} – ${tot.as} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
+      delete liveUi[id];if(typeof liveTimer==='object'){delete liveTimer[id];if(typeof lvClkStopIfIdle==='function')lvClkStopIfIdle()}
+      await patch('matches',id,{status:'played',hs:tot.hs,as:tot.as,hcas:tot.hcas,acas:tot.acas,ev,extras,prayers,lfxStats:comp.stats,lfxInjs:comp.injs,live:{...(m2.live||{}),on:false,active:'',turnBuf:[],endedAt:now,updatedAt:now,...tot},endedAt:now,updatedAt:now});logEv(`Team list one-off ${h} ${tot.hs} – ${tot.as} ${a}`,'#lfx-'+id);toast('Final score saved.')}catch(e){fail(e)}},
   lfxCopy(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home'),a=lfxSide(m,'away');
     const lines=[`${h.name} ${int0(m.hs)} – ${int0(m.as)} ${a.name}`,`Casualties: ${int0(m.hcas)} – ${int0(m.acas)}${m.date?' · '+fmtDate(m.date):''}`];
     const comp=lfxStatsFor(m);
@@ -484,18 +485,20 @@ const LFX_ACT={
     copyText(lines.join('\n'),'Result copied.')},
   async lfxDel(id){const m=S.lfx.get(id);if(!m)return;const h=lfxSide(m,'home').name,a=lfxSide(m,'away').name;
     if(!await confirmDlg('Delete match',`Delete the team list one-off ${h} v ${a}?`,'Delete'))return;closeDlg();
+    delete liveUi[id];if(typeof liveTimer==='object'){delete liveTimer[id];if(typeof lvClkStopIfIdle==='function')lvClkStopIfIdle()}
     const restore=[['matches',id,snap(m)]];
-    if(EV.mid===id){
-      for(const e of loreItems())for(const pid of e.pics||[]){
-        const data=picCache.get(pid);
-        if(typeof data==='string'&&data.startsWith('data:'))restore.push(['pics',pid,{data,by:e.by||S.me.id||'',mid:id,at:e.at||Date.now()}]);
-        del('pics',pid).catch(()=>{});
+    let evs=EV.mid===id&&EV.list.size?evList():[];
+    if(!evs.length&&S.db){const evSnap=await S.db.collection('matches/'+id+'/events').get().catch(()=>null);if(evSnap)evs=evSnap.docs.map(d=>({...d.data(),id:d.id}))}
+    if(evs.length){
+      for(const e of evs){
+        restore.push(['matches/'+id+'/events',e.id,snap(e)]);
+        if(e.t==='lore')for(const pid of e.pics||[]){
+          const data=picCache.get(pid);
+          if(typeof data==='string'&&data.startsWith('data:'))restore.push(['pics',pid,{data,by:e.by||S.me.id||'',mid:id,at:e.at||Date.now()}]);
+          del('pics',pid).catch(()=>{});
+        }
       }
-      if(EV.list.size){
-        const evs=evList();
-        for(const e of evs)restore.push(['matches/'+id+'/events',e.id,snap(e)]);
-        await deleteMany('matches/'+id+'/events',evs.map(e=>e.id),'Deleting').catch(()=>{});
-      }
+      await deleteMany('matches/'+id+'/events',evs.map(e=>e.id),'Deleting').catch(()=>{});
     }
     await del('matches',id);if(location.hash==='#lfx-'+id)location.hash='#fixtures';logEv(`Deleted team list one-off ${h} v ${a}`);undoToast('Match deleted.',restore,'deleting a team list one-off')},
 };
@@ -630,20 +633,20 @@ async function flushList(id){
 }
 document.addEventListener('input',e=>{const el=e.target,id=route().id;if(route().v!=='list'||!id)return;
   if(['name','coach','notes','vname'].includes(el.dataset.lf))listEdit(id,L=>{L[el.dataset.lf]=el.value},false);
-  else if(el.dataset.pf==='name')listEdit(id,L=>{L.players[+el.dataset.i].name=el.value},false);
+  else if(el.dataset.pf==='name')listEdit(id,L=>{if(L.players?.[+el.dataset.i])L.players[+el.dataset.i].name=el.value},false);
 });
 document.addEventListener('change',e=>{const el=e.target,id=route().id;if(route().v!=='list'||!id)return;const i=+el.dataset.i;
   const cl=v=>{let x=int0(v);if(el.max!==''&&el.max!=null&&Number.isFinite(+el.max))x=Math.min(+el.max,x);if(el.min!==''&&el.min!=null&&Number.isFinite(+el.min))x=Math.max(+el.min,x);if(String(x)!==el.value)el.value=x;return x};   // keep numbers inside the box's limits
   if(el.dataset.lf==='ownerId'){if(!isAdm())return;const oid=el.value||'',nm=oid?(memberOf(oid)?.name||''):'';listEdit(id,L=>{L.ownerId=oid;L.coach=nm},true);flushList(id);toast(oid?`Ownership transferred to ${nm||'selected coach'}.`:'List assigned to admins only.')}
-  else if(el.dataset.lf==='rules')listEdit(id,L=>{L.rules=el.value;if(L.rules==='wc27')L.ind=Object.fromEntries(Object.entries(L.ind||{}).filter(([k])=>WC.ind.includes(k)))},true);
+  else if(el.dataset.lf==='rules')listEdit(id,L=>{L.rules=el.value;const R=RULESETS[L.rules];if(R&&int0(L.fans)>R.fanMax)L.fans=R.fanMax;if(L.rules==='wc27')L.ind=Object.fromEntries(Object.entries(L.ind||{}).filter(([k])=>WC.ind.includes(k)))},true);
   else if(el.dataset.lf==='apo'){const L=draftOf(id);if(!L)return;const r=checkList(L);if(el.checked&&(!r.t?.apo||listAvailGold(L,r)<50)){el.checked=false;return}listEdit(id,L=>{L.apo=el.checked},true)}
   else if(el.dataset.lf==='budget'){const v=Math.round(cl(el.value)/5)*5;if(draftOf(id)?.budget!==v)listEdit(id,L=>{L.budget=v},true)}
   else if(el.dataset.lf==='c1'||el.dataset.lf==='c2')listEdit(id,L=>{L[el.dataset.lf]=col(el.value,el.dataset.lf==='c1'?'#1b5a35':'#f2f6f0')},true);
   else if(el.id==='l-variant'){if(el.value==='__new'){el.value=id;variantForm(id)}else if(el.value!==id)switchVariant(el.value)}
   else if(['name','coach','notes','vname'].includes(el.dataset.lf))schedule();
-  else if(el.dataset.pf==='num')listEdit(id,L=>{L.players[i].num=Math.min(99,Math.max(1,int0(el.value)||1))},true);
+  else if(el.dataset.pf==='num')listEdit(id,L=>{if(L.players?.[i])L.players[i].num=Math.min(99,Math.max(1,int0(el.value)||1))},true);
   else if(el.dataset.lcap!==undefined){const ci=parseInt(el.value,10);listEdit(id,L=>{(L.players||[]).forEach((p,idx)=>{if(idx===ci)p.captain=true;else delete p.captain})},true)}
-  else if(el.dataset.sk!==undefined)listEdit(id,L=>{const p=L.players[i],s=[...(p.skills||[])];s[+el.dataset.sk]=el.value;p.skills=s[0]?[s[0],s[1]].filter(Boolean):[]},true);
+  else if(el.dataset.sk!==undefined)listEdit(id,L=>{const p=L.players?.[i];if(!p)return;const s=[...(p.skills||[])];s[+el.dataset.sk]=el.value;p.skills=s[0]?[s[0],s[1]].filter(Boolean):[]},true);
 });
 function newListForm(){
   const adm=isAdm();
@@ -678,11 +681,11 @@ function variantForm(id){   // another version of the same team (same race), e.g
     const copy=dform.querySelector('[name=from]:checked')?.value!=='empty',src=JSON.parse(JSON.stringify(strip(L))),nid=uid(),grp=lgrp({...L,id});
     const keepOwner=L.ownerId!==undefined?L.ownerId:(S.me.id||'');
     const o={name:L.name||'',coach:L.coach||'',race:L.race,rules:R.id,...(L.c1?{c1:L.c1}:{}),...(L.c2?{c2:L.c2}:{}),group:grp,vname:String(g('vname')||'').trim(),ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now(),
-      ...(copy?{players:src.players||[],rr:int0(src.rr),apo:!!src.apo,ac:int0(src.ac),ch:int0(src.ch),fans:int0(src.fans),ff:0,ind:Object.fromEntries(Object.entries(src.ind||{}).filter(([k])=>R.ind.includes(k))),stars:src.stars||[],notes:src.notes||''}
+      ...(copy?{players:src.players||[],rr:int0(src.rr),apo:!!src.apo,ac:int0(src.ac),ch:int0(src.ch),fans:Math.min(int0(src.fans),R.fanMax),ff:0,ind:Object.fromEntries(Object.entries(src.ind||{}).filter(([k])=>R.ind.includes(k))),stars:src.stars||[],notes:src.notes||''}
         :{players:[],rr:0,apo:false,ac:0,ch:0,fans:0,ff:0,ind:{},stars:[],notes:''}),
       ...(R===CUSTOM?{budget:Math.min(5000,Math.max(0,int0(g('budget'))))}:{})};
     const cur=first?String(g('curname')||'').trim().slice(0,40):'';o.pickedAt=Date.now();
-    await flushList(id);if(!L.group||cur)await put('lists',id,{...strip(draftOf(id)),group:grp,...(cur?{vname:cur}:{})});
+    await flushList(id);const curL=draftOf(id);if(curL&&(!L.group||cur))await put('lists',id,{...strip(curL),group:grp,...(cur?{vname:cur}:{})});
     await put('lists',nid,o);
     if(isAdm()&&keepOwner!==(S.me.id||''))await put('lists',nid,{...o,ownerId:keepOwner,updatedAt:Date.now()});
     varRemember({...o,ownerId:keepOwner,id:nid});navReplace=true;location.hash='#list-'+nid;toast(`Variant ${n+1} of ${L.name||'this team'} created.`);
@@ -714,7 +717,6 @@ function listText(L){
 const safeName=s=>(String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()||'roster').slice(0,80);
 /* Skills on rosters and stat blocks: badges are coloured by category; skills gained later are italic and highlighted in blue (primary) or green (secondary). */
 const SK_LEGEND_APP='Skills in <i>italics</i> were added after hiring: primary skills are <span class="sk-leg sk-p">highlighted with blue</span>, secondary skills are <span class="sk-leg sk-s">highlighted with green</span>.';
-const SK_LEGEND=SK_LEGEND_APP;
 function skCell(base,extra){
   const e=esc,b=String(base||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>e(x));
   const x=extra.map(([s,k])=>`<span class="sk-add${k==='P'?' sk-p':k==='S'?' sk-s':''}">${e(s)}</span>`);
@@ -744,33 +746,6 @@ function rosterGlossary(pdfRows){
   return [...seen.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
 const advKind=(p,a)=>/^p/.test(a.vt||'')?'P':/^s/.test(a.vt||'')?'S':skAccess(p,a.skill);
-function sheetHTML(o){
-  const e=esc,c1=col(o.c1,'#1b5a35'),gl=o.glossary||[];
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${e(o.title)}</title><style>
-@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font:9.5pt/1.35 "Segoe UI",Arial,Helvetica,sans-serif;color:#13201a;margin:0;padding:16px;background:#fff}
-.hdr{display:flex;align-items:center;gap:14px;background:#f6f1e4;border:1px solid #1a2b22;border-left:6px solid ${c1};border-radius:4px;padding:10px 14px;margin:0 0 8px;box-shadow:inset 0 0 0 2px #f6f1e4,inset 0 0 0 3px #c49a3a}
-.hdr h1{font:700 19pt/1.1 Georgia,"Times New Roman",serif;margin:0 0 2px;color:#13201a}.sub{color:#48564d;margin:0;font-size:9pt}
-.status{margin-left:auto;padding:4px 10px;border:1.5px solid ${o.ok?'#196b3c':'#a61c22'};background:${o.ok?'#e8f4ec':'#fbeaea'};color:${o.ok?'#196b3c':'#a61c22'};font-weight:700;font-size:8.5pt;border-radius:3px;text-align:right}
-.meta{display:flex;flex-wrap:wrap;gap:0;border:1px solid #cfc5b0;border-top:2px solid #c49a3a;background:#faf7ef;margin:0 0 9px}
-.meta span{flex:1 1 90px;padding:5px 7px;border-right:1px solid #e3dccb;text-align:center;font-size:9pt}.meta span:last-child{border-right:0}.meta b{display:block;font-size:7pt;text-transform:uppercase;letter-spacing:.04em;color:#526058;margin-bottom:1px}
-table{border-collapse:collapse;width:100%;margin:0 0 8px;border:1px solid #1a2b22}th,td{border:1px solid #d4ccba;padding:4px 6px;text-align:left;vertical-align:middle}
-th{background:#1a2b22;color:#f7f3e8;border-bottom:2px solid #c49a3a;font-size:8pt;text-transform:uppercase;letter-spacing:.04em}
-tbody tr:nth-child(even) td{background:#f7f4ec}td.n,th.n{text-align:center;white-space:nowrap}td.st{background:#f2eee3;font-weight:700}tbody tr:nth-child(even) td.st{background:#eae3d4}
-.sk-add{font-style:italic}.sk-p{color:#1b52a8}.sk-s{color:#197240}td.pos{white-space:nowrap;font-weight:700}
-.extra{background:#faf7ef;border:1px solid #cfc5b0;border-left:3px solid #c49a3a;padding:7px 11px;font-size:8.5pt;margin:0 0 8px}.extra p{margin:2px 0}
-.gsec{page-break-before:always;break-before:page}.ggrid{column-count:2;column-gap:16px;border:1px solid #1a2b22;border-top:2px solid #c49a3a;padding:8px 12px}
-.gitem{break-inside:avoid;padding:4px 0 6px;border-bottom:1px solid #d4ccba}.gitem:last-child{border-bottom:0}.gtop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.gtop b{font-size:9pt}.gtop span{font-size:7.5pt;color:#526058}.gitem p{margin:2px 0 0;font-size:8.2pt;color:#2a3730}
-button{font:600 9.5pt/1 inherit;padding:7px 14px;margin-bottom:12px;background:#1a2b22;color:#f7f3e8;border:1px solid #c49a3a;border-radius:4px;cursor:pointer}@media print{button{display:none}body{padding:0}}
-</style></head><body><button onclick="print()">Print (A4 Landscape)</button>
-<div class="hdr"><div><h1>${e(o.title)}</h1><p class="sub">${e(o.sub)}</p></div>${o.status?`<div class="status">${e(o.status)}</div>`:''}</div>
-<div class="meta">${o.meta.map(([k,v])=>`<span><b>${e(k)}</b>${e(v)}</span>`).join('')}</div>
-<table><thead><tr>${o.cols.map(c=>`<th${c.n?' class="n"':''}>${e(c.h)}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${[o.cols[i].n?'n':'',o.cols[i].k==='st'?'st':'',o.cols[i].c||''].filter(Boolean).join(' ')}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>
-${(o.extra.length||o.notes)?`<div class="extra">${o.extra.map(([k,v])=>`<p><b>${e(k)}:</b> ${e(v)}</p>`).join('')}${o.notes?`<p><b>Notes:</b><br>${e(o.notes).replace(/\n/g,'<br>')}</p>`:''}</div>`:''}
-${gl.length?`<section class="gsec"><div class="hdr"><div><h1>${e(o.title)} — Skill Glossary</h1><p class="sub">${gl.length} skill${gl.length===1?'':'s'} &amp; trait${gl.length===1?'':'s'} on this roster</p></div></div><div class="ggrid">${gl.map(g=>`<div class="gitem"><div class="gtop"><b>${e(g.name)}</b><span>${e(g.cat)} · ${e(g.type)}</span></div><p>${e(g.desc)}</p></div>`).join('')}</div></section>`:''}
-<script>window.addEventListener('load',function(){setTimeout(function(){try{window.print()}catch(e){}},400)})<\/script></body></html>`;
-}
-function listSheet(L){return sheetHTML(listSheetData(L))}
 function listSheetData(L,block){
   const r=checkList(L),t=r.t,isEB=L.rules==='eb26',e=esc,capIdx=listCaptainIdx(L);
   const pdfRows=[];
@@ -801,11 +776,10 @@ function listSheetData(L,block){
   return ({kind:'list',title:L.name||'Untitled team',sub:`${t.n} · ${String(L.vname||'').trim()?L.vname.trim()+' · ':''}${r.R.name}${L.coach?' · Coach '+L.coach:''}`,ok:r.ok,status:r.ok?'Legal roster':'Not legal: '+r.err.join(' '),
     c1:col(L.c1,RACE_EMBLEM[L.race]?.[0]||'#1b5a35'),c2:col(L.c2,'#e8dec5'),crestSvg:raceEmblem(L.race,120),logoData:'',rerolls:int0(L.rr),playerCount:(L.players||[]).length,starCount:r.starSlots||0,errors:r.err||[],tierShort:`${/^Tier \d+/.test(r.tierText||'')?r.tierText.match(/^Tier \d+/)[0]+' · ':''}${r.R.short||r.R.name}`,
     meta:[...(L.rules==='custom'?[['Treasury',`${r.gold}k of ${r.budget}k`],['Extra skills',`${r.skill}k`]]:[['Team budget',`${r.gold}k of ${r.budget}k`],[isEB?'Skill Gold':'SPP for skills',`${r.skill}${isEB?'k':''} of ${r.skillBudget}${isEB?'k':''}`]]),...(isEB?[['Flowing Funds',`${r.ffUsed}k of ${r.ff}k used`]]:[]),['Re-rolls',`${int0(L.rr)} (${t.rr}k each)`],['Apothecary',L.apo?'Yes':'No'],['Assistant coaches',int0(L.ac)],['Cheerleaders',int0(L.ch)],['Extra dedicated fans',int0(L.fans)]],
-    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'Cost',n:1,k:'x'}],rows,pdfRows,glossary:rosterGlossary(pdfRows),legend:SK_LEGEND,stars:r.starSlots||0,
+    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'Cost',n:1,k:'x'}],rows,pdfRows,glossary:rosterGlossary(pdfRows),legend:SK_LEGEND_APP,stars:r.starSlots||0,
     extra:[...(ind.length?[['Inducements',ind.join(', ')]]:[]),['Special rules',t.rules||'None'],['League',t.leagues]],notes:L.notes});
 }
 let sbHideMng=false;
-function teamSheet(tid){return sheetHTML(teamSheetData(tid))}
 function teamSheetData(tid){
   const t=T(tid),$m=teamMoney(t),c=cfg(),e=esc,act=roster(tid).filter(pActive);
   const pdfRows=[],rowMeta=[];
@@ -828,7 +802,7 @@ function teamSheetData(tid){
   return ({kind:'team',title:t.name,sub:`${t.race||''}${t.coach?' · Coach '+t.coach:''} · ${c.name} ${c.season||''}`,ok:true,status:'',
     c1:col(t.c1,'#1b5a35'),c2:col(t.c2,'#f2f6f0'),crestSvg:hasUp?'':crest(t,120),logoData:hasUp?t.logo:'',rerolls:int0(t.rerolls),playerCount:act.length,starCount:0,errors:[],seasonLabel:[c.name,c.season].filter(Boolean).join(' · '),
     meta:[['Team value',fmtK($m.tv)],['Current team value',fmtK($m.ctv)],['Treasury',fmtK($m.treasury)],['Re-rolls',`${int0(t.rerolls)} (${fmtK(t.rerollCost)})`],['Apothecary',t.apothecary?'Yes':'No'],['Assistant coaches',int0(t.assistants)],['Cheerleaders',int0(t.cheerleaders)],['Dedicated fans',int0(t.fans)||1]],
-    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'SPP',n:1,k:'x'},{h:'Value',n:1,k:'x'}],rows,rowMeta,pdfRows,glossary:rosterGlossary(pdfRows),legend:SK_LEGEND,
+    cols:[{h:'#',n:1,k:'num'},{h:'Position',c:'pos',k:'pos'},{h:'Name',k:'name'},{h:'MA',n:1,k:'st'},{h:'ST',n:1,k:'st'},{h:'AG',n:1,k:'st'},{h:'PA',n:1,k:'st'},{h:'AV',n:1,k:'st'},{h:'Skills & traits',k:'sk'},{h:'SPP',n:1,k:'x'},{h:'Value',n:1,k:'x'}],rows,rowMeta,pdfRows,glossary:rosterGlossary(pdfRows),legend:SK_LEGEND_APP,
     extra:[...((t.inducements||[]).length?[['Inducements for the next game',(t.inducements||[]).map(x=>(int0(x.qty)>1?int0(x.qty)+' × ':'')+x.name).join(', ')]]:[]),...(TEAMS[t.raceKey]?[['Special rules',TEAMS[t.raceKey].rules||'None'],['League',TEAMS[t.raceKey].leagues]]:[])],notes:t.notes||''});
 }
 /* Stat block: the roster with everything needed during a game, readable on a phone or a computer instead of a printout.
@@ -1002,12 +976,12 @@ const LIST_ACT={
     if(d>0&&(!okT||listAvailGold(L,r)<ind.c(t)))return;
     listEdit(id,L=>{L.ind={...(L.ind||{}),[k]:nxt}},true);
   },
-  lPrint(id){const L=draftOf(id);return offerSheet(L.name||'team',listSheetData(L),listText(L))},
-  async lCopy(id){const txt=listText(draftOf(id));try{await navigator.clipboard.writeText(txt);toast('Team list copied.')}catch{openDlg('Team list',`<textarea readonly style="min-height:300px">${esc(txt)}</textarea>`,{submit:''})}},
-  async lDup(id){const L=draftOf(id);const nid=uid(),meName=memberOf(S.me.id)?.name||'';try{await put('lists',nid,{...JSON.parse(JSON.stringify(L)),name:(L.name||'Team')+' (copy)',coach:meName||(L.ownerId===S.me.id?L.coach||'':''),group:nid,vname:'',pickedAt:0,ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});location.hash='#list-'+nid;toast('List duplicated.')}catch(e){fail(e)}},
-  async lDelList(id){const L=draftOf(id),other=variantsOf({...L,id}).filter(x=>x.id!==id);
+  lPrint(id){const L=draftOf(id);if(!L)return;return offerSheet(L.name||'team',listSheetData(L),listText(L))},
+  lCopy(id){const L=draftOf(id);if(!L)return;copyText(listText(L),'Team list copied.','Team list')},
+  async lDup(id){const L=draftOf(id);if(!L)return;const nid=uid(),meName=memberOf(S.me.id)?.name||'';try{await put('lists',nid,{...JSON.parse(JSON.stringify(L)),name:(L.name||'Team')+' (copy)',coach:meName||(L.ownerId===S.me.id?L.coach||'':''),group:nid,vname:'',pickedAt:0,ownerId:S.me.id||'',createdAt:Date.now(),updatedAt:Date.now()});location.hash='#list-'+nid;toast('List duplicated.')}catch(e){fail(e)}},
+  async lDelList(id){const L=draftOf(id);if(!L)return;const other=variantsOf({...L,id}).filter(x=>x.id!==id);
     if(!await confirmDlg(other.length?'Delete variant':'Delete team list',other.length?`Delete the “${vLabel({...L,id})}” variant of ${L.name||'this team'}? The other ${other.length===1?'variant stays':other.length+' variants stay'}. This can't be undone.`:'Delete “'+(L.name||'Untitled')+'”? This can\'t be undone.','Delete'))return;
     try{clearTimeout(saveTimers[id]);dirty[id]=false;await del('lists',id);delete drafts[id];closeDlg();if(other.length){navReplace=true;location.hash='#list-'+leadOf(other).id;toast('Variant deleted.')}else{location.hash='#lists';toast('List deleted.')}}catch(e){closeDlg();fail(e)}},
-  teamPrint(id){return offerSheet(T(id).name,teamSheetData(id),teamText(id))},
+  teamPrint(id){const t=T(id);if(!t)return;return offerSheet(t.name,teamSheetData(id),teamText(id))},
 };
 

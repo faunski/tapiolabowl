@@ -682,7 +682,7 @@ const CHAPTERS = [
       ]},
       { h: 'Hand-Off & Throw Team-Mate', ul: [
         'Hand-Off (once per turn): Move up to MA, then hand the ball to an adjacent Standing teammate. No Passing roll—just a standard Catch roll! (Can be combined with a Pass in the same turn, since they are separate once-per-turn actions.)',
-        'Throw Team-Mate (once per turn, requires Throw Team-mate + Right Stuff): Quick Pass (0) or Short Pass (−1) range ONLY. Succeed = Superb Throw (Scatters 3× D8 from target, or 2× D8 with Bullseye—which also lets you re-roll one Scatter!). Fail = Subpar Throw (Scatters 3× D8 and landing gets −1). Natural 1 / modified 1 or less = Fumbled Throw (Bounces 1 sq from Thrower).',
+        'Throw Team-Mate (once per turn, requires Throw Team-mate + Right Stuff): Quick Pass (0) or Short Pass (−1) range ONLY. Succeed = Superb Throw (Scatters 3× D8 from target, or 2× D8 with Bullseye—which also lets you re-roll one Scatter!). Fail = Subpar Throw (Scatters 3× D8 and landing gets −1). Natural 1 or modified less than 1 (0 or less) = Fumbled Throw (Bounces 1 sq from Thrower).',
         'Landing: Thrown teammate rolls AG test (−1 per opponent Marking landing square, −1 on Subpar/Fumbled; automatic fail if Prone/Stunned/Distracted). Fail = Falls Over (Armour roll; only a Turnover if carrying the ball!). Crash-landing on another player knocks that player down (Armour roll; Turnover if active-team player!) and the thrown player Bounces until reaching an empty square, where they automatically Fall Over (Armour roll, no landing roll).'
       ]}
     ]
@@ -1202,7 +1202,7 @@ function genTemplatesSheet() {
       <span style="background:#fde0c2;color:#8f3d00;padding:1px 6px;font-weight:700;border-radius:3px">L = Long Pass (−2)</span> ·
       <span style="background:#fad4d6;color:#8f0d14;padding:1px 6px;font-weight:700;border-radius:3px">B = Long Bomb (−3)</span> ·
       <b>–</b> = Out of range.
-      <br><span style="font-size:7.8pt;color:#4a5a50">Note: Chart uses centre-to-centre distance matching the 34 mm Range Ruler (3.5 / 6.5 / 10 / 13 sq). In tournaments, agree with your opponent before kick-off whether to use the physical ruler or chart.</span>
+      <br><span style="font-size:7.8pt;color:#4a5a50">Note: Chart approximates the 34 mm Range Ruler (3.5 / 6.5 / 10 / 13 sq) on a square grid. In tournaments, agree with your opponent before kick-off whether to use the physical ruler or chart.</span>
     </div>
     <div class="foot"><span>Tapiola Blood Bowl — Printable Pitch Templates &amp; Passing Chart</span><span>tapiolabowl.org</span></div>
   </div>`;
@@ -1415,7 +1415,7 @@ function renderRuleChapter(slug, backHtml) {
     ${b.table ? `<div class="scroll"><table class="rtab"><thead><tr>${b.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map(r => `<tr>${r.map((cell, ci) => `<td${ci === 0 ? ' class="rkey"' : ''}>${rich(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
   </section>`;
 
-  const trMap = { 'tackle-zones': ['tz', 'Tackle zones'], 'moving-dodging': ['dodge', 'Dodging'], 'blocking': ['block', 'Blocking & assists'], 'passing': ['pass', 'Passing & interceptions'] };
+  const trMap = { 'tackle-zones': ['tz', 'Tackle zones'], 'moving-dodging': ['dodge', 'Dodging'], 'ball-handling': ['pickup', 'Pick-up & Secure the Ball'], 'blocking': ['block', 'Blocking & assists'], 'fouling': ['foul', 'Fouling & assists'], 'passing': ['pass', 'Passing & interceptions'] };
   const trHit = trMap[ch.id];
   const trBar = trHit ? `<div class="note small row between" style="margin:12px 0 14px;gap:10px"><span><b>Try it on the pitch:</b> Drag players around and test ${esc(trHit[1].toLowerCase())} live on the interactive Training ground.</span><div class="row" style="gap:8px"><button type="button" class="btn sm pri" data-act="trOpen" data-id="${trHit[0]}">Practice ${esc(trHit[1])} →</button>${ch.id === 'passing' ? '<button type="button" class="btn sm" data-act="passChart">Open Passing Chart</button>' : ''}</div></div>` : '';
 
