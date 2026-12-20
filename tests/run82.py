@@ -416,7 +416,7 @@ with sync_playwright() as pw:
 
     # 10. Live kickForm BB2025 rule callout + Brilliant Coaching +1 RR + defensive-TD Turn-8 sync
     go(page, 'live-m_live')
-    rr_h_before = int(page.locator('.lv .rrnum b').first.inner_text())
+    rr_h_before = int(page.locator('.lv[data-side=h] .rrbox .rrnum b').inner_text())
     page.click('.kickbar [data-act=kickoff]'); page.wait_for_timeout(150)
     page.select_option('#dlgForm [name=kr]', '7'); page.wait_for_timeout(100)
     ko_rule = page.inner_text('#koRule')
@@ -425,7 +425,9 @@ with sync_playwright() as pw:
     page.fill('#dlgForm [name=note]', 'Won 6 vs 4')
     page.screenshot(path=_os.path.join(OUT, 'r81_kickform_dark.png'))
     submit(page)
-    rr_h_after = int(page.locator('.lv .rrnum b').first.inner_text())
+    # The receiving team takes the controls, so the home counter moves to the opponent card.
+    rr_h_after = store(page, 'matches')['m_live']['live']['rrH']
+    assert f'{rr_h_after} RR' in page.inner_text('.lv-opp[data-opp=h] .lv-opp-res')
     assert rr_h_after == rr_h_before + 1, f'Brilliant Coaching koRr did not award +1 RR: {rr_h_before} -> {rr_h_after}'
     assert 'Won 6 vs 4' in page.inner_text('.feed'), 'Kick-off note did not render in live feed!'
 

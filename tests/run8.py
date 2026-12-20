@@ -44,18 +44,21 @@ with sync_playwright() as p:
     assert '(Block, Tackle, ) Tj' in pdf_s
     assert '(SKILL GLOSSARY) Tj' in pdf_s and 'primary skill' not in pdf_s and '(HALF 1) Tj' not in pdf_s and 'Printed ' not in pdf_s
     assert 'Bone Head' not in pdf_s   # only skills present on this team appear in the glossary
-    # Also verify teamSheet() HTML helper keeps Position before Name, landscape @page, and primary/secondary skill classes
-    sh = page.evaluate("teamSheet('reds')")
-    assert '@page{size:A4 landscape' in sh and sh.index('>Position</th>') < sh.index('>Name</th>')
-    assert '<span class="sk-add sk-p">Guard</span>' in sh and '<span class="sk-add sk-s">Dodge</span>' in sh and '<span class="sk-add sk-p">Mighty Blow</span>' in sh
-    assert 'Block, Tackle, <span' in sh and 'sk-add">' not in sh
-    sp = ctx.new_page(); sp.set_content(sh.replace('window.print()', '0')); sp.wait_for_timeout(100)
-    cells = sp.eval_on_selector_all('tbody tr', 'rs=>rs.map(r=>[...r.cells].slice(0,3).map(c=>c.innerText.trim()))')
+    # The PDF exporter and the responsive roster now share teamSheetData.
+    rows = page.evaluate("teamSheetData('reds').pdfRows")
+    cells = [[r['num'], r['pos'], r['name']] for r in rows]
     assert cells[0] == ['1', 'Human Blitzer', 'Anna'] and cells[2] == ['3', 'Human Lineman', 'Cid'], cells
-    sty = sp.eval_on_selector('.sk-p', 'e=>[getComputedStyle(e).fontStyle,getComputedStyle(e).color]')
-    assert sty == ['italic', 'rgb(27, 82, 168)'], sty
+    assert [(s['t'], s['k']) for s in rows[0]['skills']] == [
+        ('Block', 'base'), ('Tackle', 'base'), ('Guard', 'P'), ('Dodge', 'S')]
+    assert {'t': 'Mighty Blow', 'k': 'P'} in rows[1]['skills']
+    sp = ctx.new_page()
+    sp.add_init_script('window.__seed=' + json.dumps({'store': page.evaluate('Object.fromEntries(window.__store)'), 'uid': 'own', 'owner': True}))
+    sp.goto(PAGE + '#teamblock-reds')
+    sp.wait_for_selector('.sbt tbody tr')
+    assert sp.locator('.sbt tbody tr').count() == 3
     sp.screenshot(path=OUT + '/print-team.png', full_page=True)
     sp.set_viewport_size({'width': 390, 'height': 800}); sp.screenshot(path=OUT + '/print-team-390.png', full_page=True)
+    sp.close()
 
     # ---------- "My team" sidebar
     page.bring_to_front()

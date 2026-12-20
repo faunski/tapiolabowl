@@ -46,7 +46,7 @@ with sync_playwright() as p:
     m0 = lambda: store(page, 'matches')['m0']
     # not started: no cancel button anywhere
     go(page, 'match-m0')
-    page.wait_for_selector('#app a[href="#pre-m0"]')
+    page.locator('#app a[href="#pre-m0"]').filter(has_text='Pre-game & play live').first.wait_for(timeout=5000)
     assert page.locator('#app [data-act=cancelPre]').count() == 0 and 'Pre-game & play live' in page.text_content('#app')
     # opening the pre-game starts it; pick some weather
     go(page, 'pre-m0'); page.wait_for_timeout(300); assert m0().get('phase') == 'pre', m0()

@@ -177,6 +177,13 @@ with sync_playwright() as p:
     fill(page, {'home': tid['Blues'], 'away': tid['Blues']}); submit(page); assert dlg(page)
     page.click('#dlgForm [data-close]')
     page.click('[data-act=addMatch]'); page.wait_for_timeout(100); fill(page, {'home': tid['Reds'], 'away': tid['Blues']}); submit(page)
+    assert dlg(page) and 'must be locked' in page.inner_text('#dmsg')
+    page.click('#dlgForm [data-close]')
+    # Seed locked rosters, then repeat the same fixture as the coach.
+    page.evaluate("ids=>ids.forEach(id=>window.__store.get('teams/'+id).locked=true)", [tid['Reds'], tid['Blues']])
+    as_user(page, 'u2', False, 'fixtures')
+    page.click('[data-act=addMatch]')
+    fill(page, {'home': tid['Reds'], 'away': tid['Blues']}); submit(page)
     assert not dlg(page) and any(m.get('kind') == 'friendly' for m in store(page, 'matches').values())
     # league + playoffs locked
     go(page, 'league'); assert page.locator('[data-act=editLeague]').count() == 0

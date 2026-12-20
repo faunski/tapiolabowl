@@ -99,6 +99,7 @@ with sync_playwright() as p:
     })
 
     go(page, 'live-m1')
+    page.wait_for_selector('#app .lv-active[data-side="h"]', timeout=5000)
 
     # 1. Verify active-team-only cockpit + companion Opponent Actions card + top Crowd casualty button removed
     assert page.locator('#app .lv').count() == 1

@@ -47,7 +47,9 @@ with sync_playwright() as p:
     put(page, 'league/main', {'name': 'Tapiola', 'season': 'S1'})
 
     # ---------- the default is 1000k, shown on the League page and in League settings
-    go(page, 'league'); assert 'New teams start with 1,000k.' in text(page), text(page)[:2000]
+    go(page, 'league')
+    page.wait_for_selector('#app [data-act=editLeague]', timeout=5000)
+    assert 'New teams start with 1,000k.' in text(page), text(page)[:2000]
     page.click('[data-act=editLeague]'); page.wait_for_timeout(150)
     assert page.input_value('#dlgForm [name=startTr]') == '1000'
     fill(page, {'startTr': 1203}); submit(page); page.wait_for_timeout(250); assert not dlg(page), page.inner_text('#dmsg')

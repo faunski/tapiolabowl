@@ -76,10 +76,21 @@ with sync_playwright() as p:
     # Standings compact on desktop (.hstand): names that fit on 1 line stay full; multi-word names that would wrap onto 2+ lines collapse to acronyms (OGF, TVLLCT)
     st_txt = page.inner_text('.hstand .stand-tbl')
     assert 'The Reikland Reavers' in st_txt and 'Supercalifragilistic' in st_txt and 'Bad Moon' in st_txt, st_txt
-    assert 'OGF' in st_txt and 'Order of the Golden Fleece' not in st_txt, st_txt
+    # Fallback fonts differ by OS. Check that the full name is visible only if it fits one line.
+    full_name = 'Order of the Golden Fleece'
+    team = page.locator('.hstand .stand-tbl .tname-fit').filter(has_text=full_name)
+    if full_name in st_txt:
+        assert 'OGF' not in st_txt and team.get_attribute('title') is None
+        assert team.evaluate("""el => {
+            const span = el.querySelector('.tn-full'), box = el.closest('td').getBoundingClientRect();
+            const rects = Array.from(span.getClientRects()).filter(r => r.width > 0);
+            return rects.length === 1 && rects[0].left >= box.left - 1 && rects[0].right <= box.right + 1;
+        }"""), st_txt
+    else:
+        assert 'OGF' in st_txt and team.get_attribute('title') == full_name, st_txt
     assert 'TVLLCT' in st_txt and 'The Very Long Legendary Championship Team of Great Glory' not in st_txt, st_txt
     titles = page.eval_on_selector_all('.hstand .stand-tbl .tname-fit.is-acr', 'es => es.map(e => e.getAttribute("title"))')
-    assert 'Order of the Golden Fleece' in titles and 'The Very Long Legendary Championship Team of Great Glory' in titles, titles
+    assert 'The Very Long Legendary Championship Team of Great Glory' in titles, titles
     # Non-collapsed names should not carry redundant title attributes
     assert page.locator('.heronext .tname-fit:not(.is-acr)').first.get_attribute('title') is None
     # Full #standings table on desktop has ample width so Order of the Golden Fleece stays full there

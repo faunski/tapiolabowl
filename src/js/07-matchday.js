@@ -467,7 +467,7 @@ function liveResExtra(m,s,ed){
   const R=liveResOf(m,s),showPray=ed&&R.prayMax>0;if(!R.bribeMax&&!showPray)return '';
   const id=esc(m.id),a=(act,txt,cls='',dis='',title='')=>`<button type="button" class="btn ${cls}" data-act="${act}" data-s="${s}" data-id="${id}"${dis}${title?` title="${esc(title)}"`:''}>${txt}</button>`;
   const br=R.bribeMax?`<div class="brbox"><div class="rrnum${R.bribeLeft?'':' zero'}" aria-label="Bribes left"><b>${R.bribeLeft}</b><span>Bribe${R.bribeLeft===1?'':'s'} left</span></div><div class="rrmeta"><span>of ${R.bribeMax}</span><span>${R.bribeUsed} used</span></div>${ed?`<div class="rrbtns">${a('bribeUse','Use bribe','rruse',R.bribeLeft>0?'':' disabled','Spend a Bribe (logged when turn ends)')}</div>`:''}</div>`:'';
-  const pr=showPray?`<button type="button" class="btn sm" data-act="ev" data-id="${id}" data-k="prayer" data-s="${s}" title="Roll or record a Prayer to Nuffle (${R.prayLeft} of ${R.prayMax} left)">${ICO.pray}<span>Roll prayer (${R.prayLeft})</span></button>`:'';
+  const pr=showPray?`<button type="button" class="btn sm" data-act="ev" data-id="${id}" data-k="prayer"${R.prayLeft?'':' disabled'} data-s="${s}" title="Roll or record a Prayer to Nuffle (${R.prayLeft} of ${R.prayMax} left)">${ICO.pray}<span>Roll prayer (${R.prayLeft})</span></button>`:'';
   return `<div class="resbar lv-res-ex">${br}${pr}</div>`;
 }
 /* ---------- turn-staged live event buffer & undo ----------
@@ -915,7 +915,7 @@ function vLive(id){
     <section class="card lv-opp" data-opp="${o}" style="--oc:${col(O.col,'#4a5b52')}">
       <div class="lv-opp-h">
         <div class="lv-opp-who">${O.crest(20)}<span class="lv-opp-lbl"><span class="lv-opp-k">Opponent</span><b title="${esc(O.name)}">${tDisp(O.name)}</b></span></div>
-        <div class="lv-opp-res"><span class="pill" title="${esc(O.name)} turn">T<b data-mnum="lv-turn-${o}">${int0(L['turn'+OS_])}</b>/8</span><span class="pill" title="${esc(O.name)} re-rolls left">${rOpp.rr} RR</span>${rOpp.bribeMax?`<span class="pill" title="${esc(O.name)} bribes left">${rOpp.bribeLeft} Bribe${rOpp.bribeLeft===1?'':'s'}</span>`:''}${liveApoChip(m,o,ed)}${rOpp.prayMax?`<button type="button" class="btn xs" data-act="ev" data-id="${esc(id)}" data-k="prayer" data-s="${o}" title="Roll or record a Prayer to Nuffle (${rOpp.prayLeft} of ${rOpp.prayMax} left)">${ICO.pray}<span>Prayer (${rOpp.prayLeft})</span></button>`:''}</div>
+        <div class="lv-opp-res"><span class="pill" title="${esc(O.name)} turn">T<b data-mnum="lv-turn-${o}">${int0(L['turn'+OS_])}</b>/8</span><span class="pill" title="${esc(O.name)} re-rolls left">${rOpp.rr} RR</span>${rOpp.bribeMax?`<span class="pill" title="${esc(O.name)} bribes left">${rOpp.bribeLeft} Bribe${rOpp.bribeLeft===1?'':'s'}</span>`:''}${liveApoChip(m,o,ed)}${rOpp.prayMax?`<button type="button" class="btn xs" data-act="ev" data-id="${esc(id)}" data-k="prayer"${rOpp.prayLeft?'':' disabled'} data-s="${o}" title="Roll or record a Prayer to Nuffle (${rOpp.prayLeft} of ${rOpp.prayMax} left)">${ICO.pray}<span>Prayer (${rOpp.prayLeft})</span></button>`:''}</div>
       </div>
       ${oppPrayers.length?`<div class="lv-prayers lv-opp-prayers">${oppPrayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">${ICO.pray} ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
       <div class="lv-opp-acts">${oppActs.map(([k,l,tip])=>`<button type="button" class="btn lv-opp-btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${o}" title="${esc(tip)}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>
@@ -983,6 +983,20 @@ function plOpts(m,s,blank){
 function evForm(id,k,s){
   const m=MA(id);if(!m)return;
   const lfx=isLfx(m),o=other(s),L=m.live||{},tn=esc(mSideName(m,s)),onm=esc(mSideName(m,o));
+  const turnKey=l=>[int0(l.half)||1,l.active||'',int0(l.turnH),int0(l.turnA)].join(':');
+  const openedTurn=turnKey(L);
+  const eventError=()=>{
+    if(!isAnyLive(id))return 'The match has ended, so nothing more can be logged.';
+    const current=MA(id);
+    if(turnKey(current.live||{})!==openedTurn)return 'The turn changed. Close this form and check the match feed before logging another event.';
+    if(k==='prayer'){
+      if(!EV.ready||EV.mid!==id)return 'Wait for the match log to load.';
+      if(!liveResOf(current,s).prayLeft)return 'No prayers left for this team.';
+    }
+    return '';
+  };
+  const problem=eventError();
+  if(problem)return toast(problem);
   if(k==='ttm'&&!canTtm(m,s))return toast('This team needs a player with Throw/Kick Team-mate and a player with Right Stuff.');
   const injL=injOpts(),unk=lfx?'Unknown / not recorded':'Unknown / journeyman';
   const casRollUI=`<div class="full casroll"><button type="button" class="btn sm pri" id="casRollBtn">Roll on the casualty table (D16)</button><p class="small" id="casOut" style="margin:6px 0 0">Or pick the result yourself below.${adminUI()?'':' Once rolled, the result is locked.'}</p></div>`;
@@ -1003,7 +1017,8 @@ function evForm(id,k,s){
     fld('Note','text','','maxlength="200" placeholder="Kick-off event, anything else"','full');
   const title={td:'Touchdown',cp:'Completed pass',int:'Interception',ttm:'Throw team-mate',cas:'Casualty',inj:'Injury',ccas:'Crowd casualty',foul:'Foul',sent:'Sent off',surf:'Crowd surf',prayer:'Prayer to Nuffle',note:'Note'}[k];
   openDlg(k==='note'||k==='ccas'?title:`${title}: ${mSideName(m,s)}`,`<div class="fields">${body}</div>`,{submit:'Log it',handler:async(g,fd)=>{
-    if(!isAnyLive(id))bad('The match has ended, so nothing more can be logged.');
+    const issue=eventError();
+    if(issue)bad(issue);
     const curM=MA(id),curL=curM.live||{},outVal=dform.out?.disabled?evForm.diceOut:g('out');
     const evSide=k==='ccas'?(g('vteam')==='a'?'a':'h'):k==='note'?(curL.active||''):s;
     const isOppAct=!!curL.active&&curL.active!==evSide;
@@ -1016,7 +1031,7 @@ function evForm(id,k,s){
     if(k==='sent'){e.reason=g('reason')||'Foul'}
     if(k==='surf'){e.vpid=g('vpid');if(dform.surfCas?.checked){e.out=outVal}}
     if(k==='prayer'){
-      const pv=g('prayer');if(!pv)bad('Roll or choose a Prayer to Nuffle.');
+      const pv=dform.prayer?.disabled?dform.prayer.value:g('prayer');if(!pv)bad('Roll or choose a Prayer to Nuffle.');
       if(pv==='__other'){const tx=g('text');if(!tx)bad('Enter the prayer name in the note field.');e.name=tx;e.desc=''}
       else{const pr=PRAYERS.find(x=>x[1]===pv);e.name=pv;e.desc=pr?pr[2]:'';const tx=g('text');if(tx)e.text=tx}
       if(evForm.prayDice)e.dice=evForm.prayDice;
@@ -1069,6 +1084,8 @@ function evForm(id,k,s){
   });
   $('#casRollBtn')?.addEventListener('click',e=>{
     if(evForm.dice&&!adminUI())return;
+    const issue=eventError();
+    if(issue)return toast(issue);
     const r=roll(16);let kind=CAS_ROLL(r),txt=`D16: ${r} → ${INJ[kind]||'Lasting Injury'}`;
     if(kind==='li'){const d=roll(6),[k2,nm]=LI_ROLL(d);kind=k2;txt=`D16: ${r} → Lasting Injury, D6: ${d} → ${nm} (${INJ[k2].split(': ')[1]})`}
     dform.out.value=kind;evForm.dice=txt;evForm.diceOut=kind;$('#casOut').innerHTML=`Rolled <b>${esc(txt)}</b>`;
@@ -1078,10 +1095,18 @@ function evForm(id,k,s){
   });
   const showPray=()=>{const v=dform.prayer?.value,pr=PRAYERS.find(x=>x[1]===v),el=$('#prayDesc');if(el)el.innerHTML=pr?`<b>${esc(pr[1])}:</b> ${esc(pr[2])}`:v==='__other'?'Type the custom prayer name in the note field below.':'Roll D16 or pick a prayer from the list below.'};
   dform.prayer?.addEventListener('change',()=>{evForm.prayDice='';showPray()});
-  $('#prayRollBtn')?.addEventListener('click',()=>{
+  $('#prayRollBtn')?.addEventListener('click',e=>{
+    if(evForm.prayDice&&!adminUI())return;
+    const issue=eventError();
+    if(issue)return toast(issue);
     const r=roll(16),pr=PRAYERS[r-1];
     if(dform.prayer)dform.prayer.value=pr[1];
     evForm.prayDice=`D16: ${r}`;
+    if(!adminUI()){
+      e.currentTarget.disabled=true;
+      e.currentTarget.textContent='Rolled (locked)';
+      dform.prayer.disabled=true;
+    }
     const el=$('#prayDesc');if(el)el.innerHTML=`Rolled <b>D16: ${r} — ${esc(pr[1])}</b>: ${esc(pr[2])}`;
   });
 }

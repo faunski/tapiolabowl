@@ -285,6 +285,27 @@ with sync_playwright() as p:
     page.click('#dsub'); page.wait_for_timeout(250)
     assert 'Roll prayer (1)' in lv_h.locator('.lv-res-ex [data-act=ev][data-k=prayer]').inner_text()
 
+    # A second coach can change the turn or use the remaining prayer while the form is open.
+    before = store(page, 'matches')['m_ogre']
+    live = before['live']
+    for change, message in [
+        ({'active': 'a', 'turnA': 1}, 'The turn changed'),
+        ({'turnBuf': live['turnBuf'] + [{'id': 'other', 't': 'prayer', 'team': 'h', 'name': 'Other coach'}]},
+         'No prayers left'),
+    ]:
+        pray_btn.click()
+        page.click('#prayRollBtn')
+        updated = {**live, **change}
+        put(page, 'matches/m_ogre', {**before, 'live': updated})
+        page.click('#dsub')
+        page.locator('#dmsg').filter(has_text=message).wait_for(timeout=4000)
+        assert store(page, 'matches')['m_ogre']['live']['turnBuf'] == updated['turnBuf']
+        page.keyboard.press('Escape')
+        if 'turnBuf' in change:
+            assert pray_btn.is_disabled()
+        put(page, 'matches/m_ogre', before)
+        page.wait_for_function("document.querySelector('.lv[data-side=h] [data-k=prayer]:enabled') !== null")
+
     # Multi-Apothecary: Ogre has team Apothecary + 1 Wandering Apothecary = Apo 2/2 -> click once -> Apo 1/2 (not fully used!) -> click twice -> Apo 0/2
     apo_btn = lv_h.locator('[data-act=apoTog]')
     assert 'Apo 2/2' in apo_btn.inner_text(), apo_btn.inner_text()

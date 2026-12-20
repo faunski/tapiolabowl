@@ -225,7 +225,7 @@ with sync_playwright() as p:
     assert page.locator('header.top').is_hidden() and page.locator('#app .back').is_visible()
     assert 'SG' not in page.inner_text('#app .sbt tbody'), page.inner_text('#app .sbt tbody')[:300]
     assert page.evaluate("document.querySelectorAll('#app .sbt tbody tr')[0].querySelector('.b-x').innerHTML") == '50k'
-    assert '+20k SG' in page.evaluate("listSheet(draftOf('l1'))")   # the printed roster keeps it
+    assert '+20k SG' in page.evaluate("listSheetData(draftOf('l1')).pdfRows.map(row=>row.subVal)")   # the printed roster keeps it
     page.screenshot(path=OUT + '/block-nomenu.png')
     page.click('#app .back'); page.wait_for_timeout(300)
     assert page.url.endswith('#list-l1') and page.evaluate('scrollY') == 0 and page.locator('header.top').is_visible()
