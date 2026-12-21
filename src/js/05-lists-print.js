@@ -89,7 +89,7 @@ function checkList(L){
   if(P.length+starSlotsUsed>16)o.err.push(`${P.length+starSlotsUsed} players${starSlotsUsed?' including Star Players':''}: the maximum is 16.`);
   if(stars.length){
     if(stars.some(s=>!s.name||!(num(s.cost)>0)))o.err.push('Give every Star Player a name and a cost.');
-    if(starSlotsUsed>2)o.err.push(`At most 2 Star Players may be hired (${starSlotsUsed} slots used).`);
+    if(stars.length>2)o.err.push(`At most 2 Star Players may be hired (${stars.length} on the list).`);
     const seenStars=new Set(),favNeeds=new Set(),tLgs=(t.leagues||'').split(', ').filter(Boolean);
     let lgOk=tLgs.slice(),hasSWStar=false;
     for(const s of stars){
@@ -225,9 +225,9 @@ function vList(id){
   const P=L.players||[],stars=L.stars||[],starSlotsUsed=r.starSlots||0;
   const lsInfo=legalStars(L.race,L.rules);
   const ebHasLeg=isEB&&stars.some(s=>(starEbKind(s.name)||s.kind)==='leg');
-  const starCapReached=starSlotsUsed>=2||ebHasLeg;
+  const starCapReached=stars.length>=2||ebHasLeg;
   const starHint=isCU?'Star Players: up to 2 per team, paid from the treasury.':isEB?(!tier?`${t.n} teams aren’t in EuroBowl 2026.`:tier.n<5?'Tiers 1–4 can’t take Star Players.':`Tier ${tier.n} Star Players: 1–2 Veterans (+${tier.vet}k Skill Gold each) or 1 Legend (+${tier.leg}k). Teams with a Star Player can’t take Secondary or Stack advancements.`):(r.starsOk?'World Cup Star Players: hire 11 regular players first; cumulative SPP tax 18 (≤200k), 24 (201–300k), or 32 (301k+) across hired Stars; each Star uses one skill stack.':lsInfo.reason||'This team can’t take Star Players at the World Cup.');
-  const starBtn=!ro&&lsInfo.allowed?`<button class="btn posb starb" data-act="lStar" data-id="${esc(id)}"${starCapReached?' disabled':''}><span class="posb-l"><span class="posb-n">★ Add Star Player</span><span class="posb-m">${starCapReached?(ebHasLeg?'1/1 Legend hired':'2/2 hired'):`${starSlotsUsed}/2 hired · ${lsInfo.legal.length} legal`}</span></span><span class="posb-c">★</span></button>`:'';
+  const starBtn=!ro&&lsInfo.allowed?`<button class="btn posb starb" data-act="lStar" data-id="${esc(id)}"${starCapReached?' disabled':''}><span class="posb-l"><span class="posb-n">★ Add Star Player</span><span class="posb-m">${starCapReached?(ebHasLeg?'1/1 Legend hired':'2/2 hired'):`${stars.length}/2 hired · ${lsInfo.legal.length} legal`}</span></span><span class="posb-c">★</span></button>`:'';
   const starRows=stars.map((s,i)=>{
     const sp=starInfo(s.name),kd=isEB?(starEbKind(s.name)||s.kind||'vet'):'';
     const roleTag=isEB?(kd==='leg'?'Legend':kd==='banned'?'Banned':'Veteran'):(sp?.pair?'Pair · 2 players':'Star Player');
@@ -291,7 +291,7 @@ function vList(id){
     <p class="tiny mute" style="margin:8px 0 0">Staff, re-rolls and inducements come out of the team budget. Total: ${r.staff+r.ind}k.</p></section>${notesCard}</div>
   <section class="card"><div class="row between" style="margin-bottom:6px"><h3>Inducements</h3>${r.ind?`<span class="pill ltot">${r.ind}k</span>`:''}</div><div class="lpick-list">${indRows}</div></section></div>
   <div class="row sec"><button class="btn" data-act="lCopy" data-id="${esc(id)}">${ICO.copy}Copy as text</button>${ro?'':`<button class="btn" data-act="lDup" data-id="${esc(id)}">Duplicate</button><button class="btn dng" data-act="lDelList" data-id="${esc(id)}">${vs.length>1?'Delete this variant':'Delete list'}</button>`}</div>
-  <p class="tiny mute sec">Rules: EuroBowl 2026 (Oct 2026) and NAF World Cup 2027 v3.0 (draft, Oct 2026), Third Season rosters.</p>`;
+  <p class="tiny mute sec">Rules: EuroBowl 2026 (Oct 2026) and NAF World Cup 2027 v3.2 (draft, Dec 2026), Third Season rosters.</p>`;
 }
 /* ---------- one-off friendlies: games between two team lists ("one-off" rosters).
    Added from "Add match" (type "One-off friendly"). They live in the matches collection with kind 'lists' (home and away are list ids),
@@ -853,7 +853,7 @@ function starPickerDlg(id){
   const ls=legalStars(L.race,L.rules);
   if(!ls.allowed){toast(ls.reason||'Star Players aren’t allowed for this team.');return}
   const isEB=L.rules==='eb26',isCU=L.rules==='custom',tier=isEB?ebTier(L.race):null;
-  const cur=L.stars||[],usedSlots=cur.reduce((a,s)=>a+starSlots(s),0);
+  const cur=L.stars||[];
   const hiredKeys=new Set(cur.map(s=>starKey(s.name)).filter(Boolean));
   const curVet=isEB&&cur.some(s=>(starEbKind(s.name)||s.kind)!=='leg');
   const curLeg=isEB&&cur.some(s=>(starEbKind(s.name)||s.kind)==='leg');
@@ -868,12 +868,11 @@ function starPickerDlg(id){
   const summary=isEB
     ? `Tier ${tier.n} · ${ls.legal.length} legal · Veteran +${tier.vet}k SG (up to 2) or Legend +${tier.leg}k SG (1 max) · ${remGold}k gold left${r.ff?` (+${Math.max(0,r.ff-r.ffUsed)}k FF)`:''}.`
     : isCU
-      ? `${ls.legal.length} legal Star Players for ${t.n} · up to 2 per team (${usedSlots}/2 hired) · ${remGold}k treasury left.`
-      : `${ls.legal.length} legal for ${t.n} · ${remGold}k gold left · Cumulative SPP tax: 18 (≤200k), 24 (201–300k), 32 (301k+) · ${usedSlots}/2 hired.`;
+      ? `${ls.legal.length} legal Star Players for ${t.n} · up to 2 per team (${cur.length}/2 hired) · ${remGold}k treasury left.`
+      : `${ls.legal.length} legal for ${t.n} · ${remGold}k gold left · Cumulative SPP tax: 18 (≤200k), 24 (201–300k), 32 (301k+) · ${cur.length}/2 hired.`;
   const blockWhy=sp=>{
     if(hiredKeys.has(starKey(sp.n)))return 'Hired';
-    const slots=sp.pair?2:1;
-    if(usedSlots+slots>2)return usedSlots>=2?'Max 2 hired':'Needs 2 slots';
+    if(cur.length>=2)return 'Max 2 hired';   // a pair is one choice (two roster spaces)
     if(isEB){
       if(curLeg)return 'Legend hired';
       if(sp.kind==='leg'&&curVet)return 'Can’t mix w/ Vet';

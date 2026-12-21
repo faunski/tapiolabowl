@@ -739,11 +739,10 @@ function rosterTable(list,tid,drag){
   const hasPro=(String(p.skills||'').split(',').map(normSk).includes('pro'))||advSk.some(([sk])=>normSk(sk)==='pro');
   const capBase=cap&&!hasPro?(p.skills?p.skills+', Pro':'Pro'):p.skills;
   return `<tr data-pid="${esc(p.id)}">${drag?`<td class="gripc">${rGrip(p)}</td>`:''}<td class="n">${esc(p.num??'')}</td><td>${esc(p.pos||'')}</td><td><a class="plink" href="#player-${esc(p.id)}"><b>${esc(p.name||'Unnamed')}</b></a>${cap?' <span class="pill gold cap-pill" title="Team Captain: gains Pro for free">★ Captain</span>':''}${tb?' '+tb:''}${p.journeyman?' <span class="pill" title="Free for one game; can be hired permanently after it">Journeyman</span>':''}</td><td class="n"${ch('ma')}>${s.ma}</td><td class="n"${ch('st')}>${s.st}</td><td class="n"${ch('ag')}>${tgt(s.ag)}</td><td class="n"${ch('pa')}>${tgt(s.pa)}</td><td class="n"${ch('av')}>${s.av}+</td><td class="skills">${skCell(capBase,advSk)||'<span class="mute">–</span>'}</td><td class="n" title="Unspent / earned">${free} <span class="mute tiny">/ ${totSpp}</span></td><td class="n">${fmtK(pValue(p))}</td><td>${(flags||'<span class="pill grn">Ready</span>')+advB}</td></tr>`}).join('')}</tbody></table></div><p class="legend">MA Movement · ST Strength · AG Agility · PA Passing · AV Armour · SPP Star Player Points</p>`;
-  void c;void tid;
 }
 let rosterMode=(()=>{try{return localStorage.getItem('bb.rosterMode')==='table'?'table':'cards'}catch{return 'cards'}})();
 function pCard(p,t){
-  const s=pStats(p),x=pst(p.id),c=cfg(),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tr=pTier(p),nAdv=(p.adv||[]).length,cap=isTeamCaptain(p);
+  const s=pStats(p),x=pst(p.id),c=cfg(),free=pSppFree(p),tr=pTier(p),nAdv=(p.adv||[]).length,cap=isTeamCaptain(p);
   const better=k=>statBetter(s,k);
   const show=k=>k==='ag'||k==='pa'?tgt(s[k]):k==='av'?s[k]+'+':s[k];
   const base=(p.skills||'').split(',').map(v=>v.trim()).filter(Boolean),gained=(p.adv||[]).filter(a=>!STAT_VT.has(a.vt)&&a.skill).map(a=>a.skill.trim());
@@ -1173,11 +1172,15 @@ function vTeam(id,tab='team'){
 const paidFor=p=>p.paid!=null?num(p.paid):num(p.cost);
 const pUsed=id=>[...S.data.matches.values()].some(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
 const fireBusy=new Set();
+/* After team building, firing may not take the players ready for the next game below 11 (hire first, then fire).
+   A team that is already below 11 may still fire. */
+const nextGameReady=p=>pActive(p)&&!p.journeyman&&!pst(p.id).mng;
+const canLeave=p=>!nextGameReady(p)||roster(p.teamId).filter(nextGameReady).length!==11;
+const leaveWhy=nm=>`${nm} can't be fired: the team would have fewer than 11 players for its next game. Hire a replacement first.`;
 async function firePlayer(id){
   const p=P(id);if(!p||!pActive(p)||fireBusy.has(id))return;
   const pre0=!teamLocked(T(p.teamId)),back0=pre0?paidFor(p):0,used0=pUsed(id),nm=p.name||'this player';
-  if(!pre0&&!isAdm()&&isTeamCaptain(p)&&!pst(id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
-    return toast(`${nm} is the Team Captain and can only be fired during the season if they suffer a Lasting Injury.`);
+  if(!pre0&&!isAdm()&&!canLeave(p))return toast(leaveWhy(nm));
   const txt=pre0?`Fire ${nm}? The league hasn't started yet, so ${back0?'the hire price of '+fmtK(back0)+' goes back to the treasury':'nothing was paid, so nothing goes back'}${used0?' and the player is marked Released.':' and the player is taken off the roster.'}`
     :`Fire ${nm}? ${started()?'The league has started':'This team is locked in'}, so no money comes back. The player is marked Released and stays in the records.`;
   const ok=await confirmDlg('Fire '+nm,txt,'Fire');closeDlg();if(!ok)return;
@@ -1254,7 +1257,7 @@ function pTimeline(p){   // the player page: every game, advancement and hand-ad
 }
 function vPlayer(id){
   const p=P(id);if(!p)return `<div class="empty">This player doesn't exist. <a class="btn sm" href="#teams">Back to teams</a></div>`;
-  const t=T(p.teamId),s=pStats(p),x=pst(id),c=cfg(),free=pSppFree(p),totSpp=x.spp+num(p.sppAdj),tb=pTierBadge(p),bg=teamBannerBg(t),lk=teamLocked(t);
+  const t=T(p.teamId),s=pStats(p),x=pst(id),c=cfg(),free=pSppFree(p),tb=pTierBadge(p),bg=teamBannerBg(t),lk=teamLocked(t);
   const games=derive().allPlayed.filter(m=>(m.stats||{})[id]||(m.injuries||[]).some(j=>j.pid===id));
   const cap=isTeamCaptain(p);
   return `${backBtn('#team-'+p.teamId,tname(p.teamId))}

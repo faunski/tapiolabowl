@@ -99,9 +99,7 @@ with sync_playwright() as p:
     if dlg(page): submit(page); page.wait_for_timeout(200)
     assert store(page, 'teams')[tid]['rerolls'] == 1 and treasury(page, tid) == 995, treasury(page, tid)
     go(page, 'team-' + tid); assert int(tiles(page)[0].rstrip('k')) - int(tv0.rstrip('k')) == 50, (tv0, tiles(page)[0])
-    page.click('[data-act=staff][data-k=rerolls][data-d="-1"]'); page.wait_for_timeout(150)
-    assert 'nothing goes back' in page.inner_text('#dlgForm') and '100k' in page.inner_text('#dlgForm'); submit(page); page.wait_for_timeout(200)
-    assert treasury(page, tid) == 995 and store(page, 'teams')[tid]['rerolls'] == 0
+    assert page.locator('[data-act=staff][data-k=rerolls][data-d="-1"]').is_disabled()   # a bought re-roll stays with the team
     # fans: no buttons for the coach; team details locked to the notes; no new teams
     assert page.locator('[data-act=staff][data-k=fans]').count() == 0
     page.click('[data-act=editTeam]'); page.wait_for_timeout(150)

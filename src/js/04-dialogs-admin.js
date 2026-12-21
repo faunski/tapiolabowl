@@ -180,8 +180,7 @@ function playerForm(tid,p,initPos){
     const st=n?'active':(isAdm()||(lk&&was))&&allowedSt.includes(reqSt)?reqSt:(cur.status||'active');
     if(!n&&!isAdm()&&st==='retired'&&cur.status!=='retired'&&!pst(cur.id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
       bad('Only players who have suffered a Lasting Injury may temporarily retire during the season.');
-    if(!n&&!isAdm()&&lk&&st==='released'&&isTeamCaptain(cur)&&!pst(cur.id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
-      bad(`${name} is the Team Captain and can only be released during the season if they suffer a Lasting Injury.`);
+    if(!n&&!isAdm()&&lk&&st==='released'&&was&&!canLeave(cur))bad(leaveWhy(name));
     const onRoster=n||(st==='active'&&!pDead({...cur,status:st}));
     const takesSlot=onRoster||(!n&&st==='retired'&&!pDead({...cur,status:st}));
     const number=Math.min(99,Math.max(1,int0(g('num'))||1));
@@ -263,7 +262,7 @@ function advForm(p){
   if((p.adv||[]).length>=6)return toast(`${p.name} already has 6 advancements, the most a player can have.`);
   if(p.pendingRoll&&p.pendingRoll.skills)return rpChoose(p.id);   // a random skill was already rolled: choose from that pair, no re-rolling
   const c=cfg(),k=Math.min((p.adv||[]).length,5),free=pSppFree(p),adm=isAdm();
-  const own=new Set(pSkills(p).map(normSk)),haveList=pSkills(p),known=!!(p.pri||p.sec);
+  const haveList=pSkills(p),known=!!(p.pri||p.sec);
   const cats=kind=>[...(known?(kind==='P'?p.pri||'':p.sec||''):'GASPMD')].filter(x=>SKILLS[x]);
   const left=x=>SKILLS[x].filter(sk=>skLegalFor(haveList,sk).ok);
   openDlg('Add advancement',`<p class="small">${esc(p.name)} has <b>${free}</b> unspent SPP and ${(p.adv||[]).length} advancement${(p.adv||[]).length===1?'':'s'}.${known?` Skill access: primary ${esc(p.pri||'–')}, secondary ${esc(p.sec||'–')}.`:''}</p><div class="fields">
@@ -356,7 +355,7 @@ function advForm(p){
 /* Random primary skill, step 2: the two rolled skills are kept on the player, so closing this can't give a new roll. */
 function rpChoose(pid){
   const p=P(pid),pr=p&&p.pendingRoll;if(!pr||!Array.isArray(pr.skills))return;
-  const c=cfg(),k=Math.min((p.adv||[]).length,5),uniq=[...new Set(pr.skills)];
+  const c=cfg(),uniq=[...new Set(pr.skills)];
   const skLink=sk=>{const v=skInfo(sk);return v?`<a class="skl" href="#skill-${v.k}">${esc(sk)}</a>`:esc(sk)};
   openDlg('Random primary skill',`<p>${esc(p.name)} rolled twice on the <b>${esc(CATN[pr.cat]||'')}</b> skill table. Choose one:</p>
   <div class="forfopts">${uniq.map((sk,i)=>{const d=skPlain(sk);return `<label class="c" style="align-items:flex-start;flex-wrap:wrap"><input type="radio" name="sk" value="${esc(sk)}"${i===0?' checked':''} style="margin-top:4px"> <span class="skc">${skIcon(SKCAT[normSk(sk)]||'T')}${skLink(sk)}</span>${ELITE.has(sk)?' <span class="tiny mute">elite</span>':''}<span class="tiny mute" style="margin-left:auto">${pr.skills.map((s2,j)=>s2===sk&&pr.dice?.[j]?'D6s '+esc(pr.dice[j]):'').filter(Boolean).join(' · ')}</span>${d?`<span class="tiny mute" style="flex-basis:100%;padding-left:28px;line-height:1.4;margin-top:2px">${esc(d.length>150?d.slice(0,147).replace(/\s+\S*$/,'')+'…':d)}</span>`:''}</label>`}).join('')}</div>

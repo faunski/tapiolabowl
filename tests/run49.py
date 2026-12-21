@@ -75,10 +75,12 @@ with sync_playwright() as p:
         'postRolls': {
             'fanH': {'v': '5', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
             'fanA': {'v': '1', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
-            'emH': {'v': '2', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
+            'emH': {'v': '1', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
             'emSubH': {'v': '3', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
             'emA': {'v': '3', 'how': 'rolled', 'reset': False, 'by': 'own', 'name': 'Boss', 'at': 1},
         },
+        # jm1 was ticked before the Expensive Mistakes roll, which then settled the hires; jm2 is let go
+        'postState': {'keepJ': ['jm1']},
         'mvpRoll': {
             'h': {'noms': ['r0'], 'picked': ['r0'], 'roll': '1', 'how': 'rolled', 'by': 'own', 'name': 'Boss', 'at': 1},
             'a': {'noms': ['b0'], 'picked': ['b0'], 'roll': '1', 'how': 'rolled', 'by': 'own', 'name': 'Boss', 'at': 1},
@@ -92,8 +94,7 @@ with sync_playwright() as p:
     put(page, 'matches/m1/events/e6', {'t': 'td', 'team': 'h', 'pid': 'r1', 'half': 2, 'turn': 8, 'at': 60})
 
     go(page, 'post-m1'); page.wait_for_timeout(300)
-    # Hire jm1 only; leave jm2 unchecked so it's released
-    page.locator('[data-jmkeep=jm1]').check(); page.wait_for_timeout(150)
+    assert page.locator('[data-jmkeep=jm1]').is_checked() and page.locator('[data-jmkeep=jm2]').is_disabled()
     page.click('[data-act=postSave]'); page.wait_for_timeout(500)
     assert '#match-m1' in page.url, page.url
 

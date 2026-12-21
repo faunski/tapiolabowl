@@ -106,7 +106,7 @@ with sync_playwright() as p:
 
     # 4. Dedicated fans and 5. Expensive mistakes sit side-by-side
     c4_bb = page.locator('section.card:has(h3:text("4. Dedicated fans"))').bounding_box()
-    c5_bb = page.locator('section.card:has(h3:text("5. Expensive mistakes"))').bounding_box()
+    c5_bb = page.locator('[data-em-card]').bounding_box()
     assert abs(c4_bb['y'] - c5_bb['y']) < 5 and c5_bb['x'] > c4_bb['x'], (c4_bb, c5_bb)
 
     # 6. After saving and 7. Match story sit side-by-side

@@ -107,15 +107,14 @@ with sync_playwright() as p:
     put(page, 'league/main', {'name': 'Tapiola Blood Bowl', 'season': 'Season 1', 'started': True})
     go(page, 'team-reds'); page.wait_for_timeout(200)
 
+    assert page.locator('[data-act=staff][data-k=rerolls][data-d="-1"]').is_disabled()   # bought re-rolls stay with the team
     # After league start: every sideline staff removal opens a dialog showing 0 refund & buy-back cost
-    for k, expected in [('rerolls', '100k'), ('assistants', '10k'), ('cheerleaders', '10k')]:
+    for k, expected in [('assistants', '10k'), ('cheerleaders', '10k')]:
         tr_before = treasury(page, 'reds')
         page.click(f'[data-act=staff][data-k={k}][data-d="-1"]'); page.wait_for_timeout(150)
         assert dlg(page), f'Expected dialog when removing {k} post-start'
         dtxt = page.inner_text('#dlgForm')
         assert 'nothing goes back' in dtxt and expected in dtxt, (k, dtxt)
-        if k == 'rerolls':
-            assert 'double price' in dtxt, dtxt
         page.click('#dlgForm [data-close]'); page.wait_for_timeout(100)
         assert store(page, 'teams')['reds'][k] == 1
         page.click(f'[data-act=staff][data-k={k}][data-d="-1"]'); page.wait_for_timeout(150)

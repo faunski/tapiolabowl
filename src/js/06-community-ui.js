@@ -1126,7 +1126,7 @@ function staffCard(t){
   const ed=canTeam(t.id),lk=teamLocked(t),v=k=>k==='apothecary'?(t.apothecary?1:0):k==='fans'?(int0(t.fans)||1):int0(t[k]),RT=TEAMS[t.raceKey];
   const apo=v('apothecary'),apoOk=!(RT&&!RT.apo);
   const apoRow=`<div class="stp"><div><b>Apothecary</b><div class="tiny mute">${apoOk?`${fmtK(staffPrice(t,'apothecary'))}, paid from the treasury when hired${lk?'':'; given back in full if removed before the league starts'}`:'Not available to this team'}</div></div><div class="ctl">${ed&&apoOk?`<button class="switch" role="switch" aria-checked="${apo?'true':'false'}" data-act="apoToggle" data-id="${esc(t.id)}" aria-label="Apothecary"><i></i></button>`:''}<span class="val">${apo?'Yes':'No'}</span></div></div>`;
-  const row=(k,sub)=>{const admFans=k==='fans'&&adminUI()&&(lk||fansLockedRedraft(t)),mn=admFans?(STAFF.fans.min||1):k==='fans'?minFansOf(t):(STAFF[k].min||0),mx=admFans?STAFF.fans.max:!lk&&k==='fans'?Math.max(3,mn):STAFF[k].max;return `<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=mn?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=mx||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`};
+  const row=(k,sub)=>{const admFans=k==='fans'&&adminUI()&&(lk||fansLockedRedraft(t)),mn=admFans?(STAFF.fans.min||1):k==='fans'?minFansOf(t):(STAFF[k].min||0),mx=admFans?STAFF.fans.max:!lk&&k==='fans'?Math.max(3,mn):STAFF[k].max;return `<div class="stp"><div><b>${STAFF[k].n}</b><div class="tiny mute">${sub}</div></div><div class="ctl">${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="-1" aria-label="Fewer ${STAFF[k].n}"${v(k)<=mn||(k==='rerolls'&&lk&&!adminUI())?' disabled':''}>−</button>`:''}<span class="val">${k==='apothecary'?(v(k)?'Yes':'No'):v(k)}</span>${ed?`<button class="btn sm" data-act="staff" data-id="${esc(t.id)}" data-k="${k}" data-d="1" aria-label="More ${STAFF[k].n}"${v(k)>=mx||(k==='apothecary'&&RT&&!RT.apo)?' disabled':''}>+</button>`:''}</div></div>`};
   const fansHtml=lk
     ?(adminUI()?row('fans','Changes in the post-game; commissioner can correct it here'):`<div class="stp"><div><b>Dedicated fans</b><div class="tiny mute">Changes in the post-game</div></div><div class="ctl"><span class="val">${v('fans')}</span></div></div>`)
     :fansLockedRedraft(t)
@@ -1192,6 +1192,7 @@ async function staffBuy(tid,k){
 }
 async function staffRemove(tid,k){
   const t0=T(tid),def=STAFF[k];if(!t0||!def||staffBusy.has(tid))return;
+  if(teamLocked(t0)&&k==='rerolls'&&!isAdm())return toast('Bought re-rolls stay with the team: they can only be removed while building it.');
   if(teamLocked(t0)){
     const noun=staffNoun(k),buyBack=staffPrice(t0,k);
     const rebuy=buyBack?` Buying ${k==='apothecary'?'it':'one'} back later costs ${fmtK(buyBack)}${k==='rerolls'?' (double price)':''}.`:'';
@@ -1260,7 +1261,7 @@ function indForm(tid,ctx){
     }else if(k==='star'){
       if(starCur.some(x=>starKey(x.name)&&starKey(x.name)===starKey(name)))return setMsg(`${name} is already hired.`);
       const starModels=starCur.reduce((a,x)=>a+(starInfo(x.name)?.pair?2:1),0);
-      if(starModels+models>2)return setMsg('At most 2 Star Players per game (a Star Player Pair counts as 2).');
+      if(starCur.length>=2)return setMsg('At most 2 Star Players per game (a pair counts as one, but takes two roster spaces).');
       if(fieldPlayers+starModels+models>cfg().rosterMax)return setMsg(`Hiring ${name} would exceed the ${cfg().rosterMax}-player match roster limit.`);
       if(starKey(name)===BUGMAN_K&&scoped.some(x=>x.k==='bugman'))return setMsg('Josef Bugman is already hired as Infamous Coaching Staff.');
       const sp=starInfo(name),tLgs=(RT?.leagues||'').split(', ').filter(Boolean);
@@ -1358,12 +1359,12 @@ function indForm(tid,ctx){
     }else if(st.tab==='star'){
       const q=st.q.trim().toLowerCase();
       const stars=(ls.legal||[]).filter(sp=>!q||[sp.n,sp.sr,sp.sk||'',sp.needFav||'',...(sp.pair?sp.pair.flatMap(x=>[x.n,x.sk]):[])].join(' ').toLowerCase().includes(q));
-      tabHtml=`<div class="sp-bar"><input id="indSpSearch" type="search" value="${esc(st.q)}" autocomplete="off" placeholder="Search legal Star Players for ${esc(RT?.n||cur.race)}…"><span class="pill${starModels>=2?' gold':''}">${starModels}/2 Stars</span></div>
+      tabHtml=`<div class="sp-bar"><input id="indSpSearch" type="search" value="${esc(st.q)}" autocomplete="off" placeholder="Search legal Star Players for ${esc(RT?.n||cur.race)}…"><span class="pill${starCur.length>=2?' gold':''}">${starCur.length}/2 Stars</span></div>
       <div class="sp-list" style="max-height:44vh;overflow-y:auto">${stars.length?stars.map(sp=>{
         const models=sp.pair?2:1;let why='';
         if(hiredStars.has(starKey(sp.n)))why='Hired';
         else if(starKey(sp.n)===BUGMAN_K&&hasBugmanStaff)why='Staff hired';
-        else if(starModels+models>2)why='Max 2';
+        else if(starCur.length>=2)why='Max 2';
         else if(fieldPlayers+starModels+models>cfg().rosterMax)why=`Roster ${cfg().rosterMax}`;
         else if(sp.needFav&&curFavs.size&&!curFavs.has(sp.needFav))why='Conflicts';
         else if(RT&&tLgs.length>1&&starCur.length&&!curLgs.some(l=>starTeamLeagues(sp,RT).includes(l)))why='Conflicts';

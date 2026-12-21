@@ -599,7 +599,7 @@ async function commitTurn(id,{extraEvents=[],nextLive={},last=undefined}={}){
   return {committed:written,list:fullList,tot};
 }
 async function undoPendingEvent(id,bufId=null){
-  const m=MA(id),L=m?.live||{},buf=[...turnBufOf(m)];
+  const m=MA(id),buf=[...turnBufOf(m)];
   const idx=bufId?buf.findIndex(e=>e.id===bufId):buf.length-1;
   if(idx<0)return null;
   const [ev]=buf.splice(idx,1);
@@ -1591,8 +1591,10 @@ function mvpSync(m,D){   // the MVP roll lives on the match, so every viewer see
 }
 const ownRoll=(m,k)=>!/^fanD?[HA]$/.test(k)||canTeam(tidOf(m,k.slice(-1).toLowerCase()));   // dedicated fans: each team's own coach rolls (or an admin)
 const POST_ROLLS=['ffH','ffA','winD3','fanH','fanA','fanDH','fanDA','emH','emA','emSubH','emSubA','emMiH','emMiA','emCaH','emCaA'];
-const POST_SYNC_KEYS=['hs','as','hcas','acas','conc','concFree','winner','stallH','stallA','nomH','nomA','keepJ','clearInd','date'];
+const POST_SYNC_KEYS=['hs','as','hcas','acas','conc','concFree','winner','stallH','stallA','nomH','nomA','keepJ','clearInd','date','concPrev'];
 const jmOf=mid=>[...S.data.players.values()].filter(p=>p.journeyman&&p.jmMatch===mid&&pActive(p));
+const keptJm=(m,D)=>{const dead=new Set((D.src?.injuries||[]).filter(j=>j?.kind==='dead').map(j=>j.pid));return jmOf(m.id).filter(p=>!dead.has(p.id)&&(D.keepJ||[]).includes(p.id))};
+const jmLocked=(m,D,tid)=>!!D['lkem'+(tid===m.home?'H':'A')];   // the roll is made on what is left after hiring, so it settles the hires
 function postSync(m,D){   // post-game rolls and shared state live on the match: synced live for everyone
   const ps=m.postState||{};
   for(const k of POST_SYNC_KEYS)if(ps[k]!==undefined&&ps[k]!==null)D[k]=Array.isArray(ps[k])?ps[k].slice():ps[k];
@@ -1628,14 +1630,14 @@ function postCalc(m,D){
     else how='Draw: no change';
     const canFanChg=(c&&pen)?df>1:r==='W'?df<7:r==='L'?df>1:false;
     O['fan'+s]={df,d,how,canChg:canFanChg,need:canFanChg&&((c&&pen)?!int0(D['fanD'+S_]):!roll)};
-    const base=teamMoney(t).treasury-(m.status==='played'?num(s==='h'?m.winH:m.winA):0)+O.win[s].k;
+    const before=teamMoney(t).treasury-(m.status==='played'?num(s==='h'?m.winH:m.winA):0)+O.win[s].k,hires=keptJm(m,D).filter(p=>p.teamId===t?.id).reduce((a,p)=>a+pValue(p),0),base=before-hires;   // hiring comes before Expensive Mistakes
     let em=null;if(base>=100){const col=Math.min(5,Math.floor((base-100)/100)),rl=int0(D['em'+S_]);
       const miSub=int0(D['emMi'+S_])||int0(D['emSub'+S_]),caSub=int0(D['emCa'+S_])||int0(D['emSub'+S_]);
       em={base,col,rl,out:rl?EM[rl][col]:null,loss:0,sub:0};
       if(em.out==='mi'){em.sub=miSub;em.loss=miSub?miSub*10:null}
       else if(em.out==='ma'){em.loss=Math.floor(base/2/5)*5}
       else if(em.out==='ca'){em.sub=caSub;em.loss=caSub?Math.max(0,base-caSub*10):null}}
-    O['em'+s]=em;O['tr'+s]=base;
+    O['em'+s]=em;O['tr'+s]=before;O['hires'+s]=hires;O['left'+s]=base;
   }
   return O;
 }
@@ -1684,7 +1686,7 @@ function vPost(id){
     return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><b class="small" style="white-space:nowrap">${F.d?`Change: ${sign(F.d)} → ${F.df+F.d}`:'No change'}</b></div>
     <p class="tiny mute" style="margin:0">${esc(F.how)}. Currently ${F.df}.</p>${ctrl?`<div class="po-srow-ctrl">${ctrl}</div>`:''}</div>`};
   const emRow=s=>{const E=O['em'+s],S_=s.toUpperCase();
-    if(!E)return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><span class="tiny mute">${COIN}${fmtK(O['tr'+s])} · under 100k, no roll</span></div></div>`;
+    if(!E)return `<div class="po-srow"><div class="po-srow-h"><span class="tgn">${crest(T(tidOf(m,s)),20)}${team(s)}</span><span class="tiny mute">${COIN}${fmtK(O['left'+s])} · under 100k, no roll</span></div></div>`;
     const band=E.col===5?'600k+':`${100*(E.col+1)}k–${100*(E.col+1)+95}k`;
     const miKey=D['lkemMi'+S_]||!D['lkemSub'+S_]?'emMi'+S_:'emSub'+S_;
     const caKey=D['lkemCa'+S_]||!D['lkemSub'+S_]?'emCa'+S_:'emSub'+S_;
@@ -1702,8 +1704,8 @@ function vPost(id){
   }).filter(Boolean).join('');
   const postObjCard=objCards?`<section class="card sec po-objs"><h3>Secret objectives</h3><p class="tiny mute" style="margin:-4px 0 8px">${ed?'Reveal your secret objective and mark whether it was achieved before saving the match.':'Secret objectives drawn for this match (shown once revealed).'}</p><div class="po-obj-grid">${objCards}</div></section>`:'';
   const advH=adv('h'),advA=adv('a'),jmL=jmOf(id).filter(p=>!deadOf(p.id));
-  const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()||teamLocked(T(m.home))||teamLocked(T(m.away))?' (re-rolls cost double now)':''}, hire any journeymen you want to keep, and temporarily retire players if needed.</p>${advH}${advA}
-   ${jmL.length?`<div class="jmkeep"><p class="small" style="margin:8px 0 4px"><b>Journeymen:</b> ${ed?'tick the ones to hire permanently, for their current value (Loner goes). The others leave the team when you save.':'journeymen eligible to be hired permanently after this match.'}</p>${jmL.map(p=>ed?`<label class="c small"><input type="checkbox" data-jmkeep="${esc(p.id)}"${(D.keepJ||[]).includes(p.id)?' checked':''}${dis}><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · hire for ${fmtK(pValue(p))}</span></label>`:`<div class="c small"><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · ${fmtK(pValue(p))}${(D.keepJ||[]).includes(p.id)?' <span class="pill grn">Hired</span>':''}</span></div>`).join('')}</div>`:''}
+  const jmBlock=jmL.length?`<div class="jmkeep"><p class="small" style="margin:0 0 4px"><b>Journeymen:</b> ${ed?'tick the ones to hire permanently, for their current value (Loner goes). The others leave the team when you save. Hiring comes before the roll, so tick them first: the cost is taken off before Expensive Mistakes.':'journeymen eligible to be hired permanently after this match.'}</p>${jmL.map(p=>ed?`<label class="c small"><input type="checkbox" data-jmkeep="${esc(p.id)}"${(D.keepJ||[]).includes(p.id)?' checked':''}${jmLocked(m,D,p.teamId)?' disabled title="Expensive Mistakes has been rolled, so the hires are settled (an admin can reset the roll)"':dis}><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · hire for ${fmtK(pValue(p))}</span></label>`:`<div class="c small"><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · ${fmtK(pValue(p))}${(D.keepJ||[]).includes(p.id)?' <span class="pill grn">Hired</span>':''}</span></div>`).join('')}</div>`:'';
+  const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()||teamLocked(T(m.home))||teamLocked(T(m.away))?' (re-rolls cost double now)':''}, and temporarily retire players if needed.</p>${advH}${advA}
    ${ed?`<label class="c small" style="margin-top:4px"><input type="checkbox" data-po="clearInd"${D.clearInd?' checked':''}${dis}> Clear both teams' inducements (they last one game)</label>`:''}`;
   return `${flowBar(m,'post',`${int0(D.hs)}–${int0(D.as)}`)}<div class="postpage">
   <div class="po-head nofl"><div class="row po-head-l"><a href="#match-${esc(id)}" class="btn sm back">← Match</a><h2 class="crh">Post-game: ${crest(T(m.home),26)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),26)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2></div><span class="mute small">${src.kind==='live'?'Filled in from the live match':src.kind==='report'?'Filled in from the match report':ed?'No live data: enter the score below':'No live data yet'}</span></div>
@@ -1738,13 +1740,13 @@ function vPost(id){
    </div>
    ${!int0(D.ffH)||!int0(D.ffA)?(ed?'<p class="small err" style="margin:8px 0 0">Roll both fan factors (dedicated fans + D3; usually done in the pre-game).</p>':'<p class="small mute" style="margin:8px 0 0">Waiting for both fan factor rolls.</p>'):''}`}</section>
   ${O.isFr?'<section class="card sec"><h3>3. MVP</h3><p class="small mute" style="margin:0">Friendly games do not have an MVP roll.</p></section>':`<div class="grid g2 sec po-mvpg">${['h','a'].map(s=>`<section class="card"><h3 class="crh">3. MVP: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${mvpBlock(s)}</section>`).join('')}</div>`}
-  <div class="grid g2 sec"><section class="card"><h3>4. Dedicated fans</h3><div class="po-split">${fanRow('h')}${fanRow('a')}</div></section><section class="card"><h3>5. Expensive mistakes</h3><div class="po-split">${emRow('h')}${emRow('a')}</div></section></div>
+  <div class="grid g2 sec"><section class="card"><h3>4. Dedicated fans</h3><div class="po-split">${fanRow('h')}${fanRow('a')}</div></section><section class="card" data-em-card><h3>5. ${jmL.length?'Journeymen and expensive mistakes':'Expensive mistakes'}</h3>${jmBlock}${ed&&(O.trh>=100||O.tra>=100)?'<p class="tiny mute" style="margin:0 0 8px">Rolled on the gold left after hiring. To spend gold you already have before the roll, buy players or staff on the team page first.</p>':''}<div class="po-split">${emRow('h')}${emRow('a')}</div></section></div>
   ${ed?`<div class="grid g2 sec"><section class="card">${afterBody}</section><section class="card po-story"><h3>7. Match story <span class="mute small" style="font-weight:500">(optional)</span></h3>
    <p class="tiny mute" style="margin:0 0 8px">Add a headline, lore and pictures for the front page and match page (you can also add this later).</p>
    <div class="fields"><label class="f full">Headline<input id="po-storyTitle" data-story="storyTitle" maxlength="120" value="${esc(D.storyTitle||'')}" placeholder="e.g. ${esc(tname(m.home))} and ${esc(tname(m.away))} trade blows in the rain"></label>
    <label class="f full">The story<textarea id="po-storyText" data-story="storyText" maxlength="6000" rows="3" placeholder="Match highlights, big plays, casualties…">${esc(D.storyText||'')}</textarea></label>
    <div class="full"><label class="btn sm">Add pictures<input type="file" accept="image/*" multiple data-storypics hidden></label> <span class="tiny mute">Up to ${MAXPICS}.</span> <span class="small" id="poPicMsg">${esc(D.picMsg||'')}</span>
-   <div class="thumbs">${(D.pics||[]).map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-act="poPicDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove picture">✕</button></span>`).join('')}</div></div></div></section></div>`:(advH||advA||jmL.length?`<section class="card sec">${afterBody}</section>`:'')}
+   <div class="thumbs">${(D.pics||[]).map((u,i)=>`<span class="th"><img src="${u}" alt=""><button type="button" data-act="poPicDel" data-id="${esc(id)}" data-i="${i}" aria-label="Remove picture">✕</button></span>`).join('')}</div></div></div></section></div>`:(advH||advA?`<section class="card sec">${afterBody}</section>`:'')}
   </div>${ed?`<div class="row sec flowact"><button class="btn pri" data-act="postSave" data-id="${esc(id)}">Save result and post-game</button><a class="btn ghost" href="#match-${esc(id)}">Cancel</a></div>`:'<p class="tiny mute sec">You’re watching the post-game live. Rolls and selections update automatically.</p>'}
   <p class="tiny mute sec" style="margin-top:10px">${O.isFr?'Post-game steps follow the friendly game house rule: winnings are one shared D3 × 10k + 10k for both teams (+10k for the winner, not tied to fan factor) and there is no MVP roll; dedicated fans and expensive mistakes follow the Third Season league rules.':'Post-game steps follow the Third Season league rules: winnings are (fan attendance ÷ 2 + touchdowns + 1 if nobody stalled) × 10k; dedicated fans change on a D6 after a win or loss; expensive mistakes apply from 100k in the treasury.'}</p>`;
 }
@@ -1769,9 +1771,12 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset?.m
   try{await patchMatch(m,{mvpRoll:{[s]:{noms,picked:[pid],roll:`D6: ${d}`,how:'entered',by:S.me.id||'',name:whoName(),at:Date.now()}}});toast(`MVP for ${tname(tidOf(m,s))}: ${P(pid)?.name}`)}catch(err){fail(err)}});
 document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='post'||el.dataset.story||el.dataset.poman||el.dataset.mvpman||el.matches('[data-storypics]'))return;const m=M(r.id);if(!m||!canMatch(m))return;const D=postSync(m,postOf(m));const ps={};
   if(el.dataset.po){const k=el.dataset.po;D[k]=el.type==='checkbox'?el.checked:el.value;ps[k]=D[k];
-    if(k==='conc'&&D.conc){const w=D.conc==='home'?'as':'hs',l=D.conc==='home'?'hs':'as';D[w]=Math.max(2,int0(D[w]));D[l]=0;ps[w]=D[w];ps[l]=0}
+    if(k==='conc'){   // the score from before the pick is kept, so a mistaken concession can be changed or cleared
+      const was=D.concPrev?.length===2?D.concPrev:[int0(D.hs),int0(D.as)];D.hs=was[0];D.as=was[1];
+      if(D.conc){const w=D.conc==='home'?'as':'hs',l=D.conc==='home'?'hs':'as';D[w]=Math.max(2,D[w]);D[l]=0}
+      D.concPrev=D.conc?was:[];ps.hs=D.hs;ps.as=D.as;ps.concPrev=D.concPrev}
     patch('matches',m.id,{postState:ps}).catch(()=>{});schedule()}
-  else if(el.dataset.jmkeep){const k=el.dataset.jmkeep;D.keepJ=el.checked?[...new Set([...(D.keepJ||[]),k])]:(D.keepJ||[]).filter(x=>x!==k);patch('matches',m.id,{postState:{keepJ:D.keepJ}}).catch(()=>{});schedule()}
+  else if(el.dataset.jmkeep){const k=el.dataset.jmkeep;if(jmLocked(m,D,P(k)?.teamId)){schedule();return toast('Expensive Mistakes has already been rolled for this team, so its hires are settled.')}D.keepJ=el.checked?[...new Set([...(D.keepJ||[]),k])]:(D.keepJ||[]).filter(x=>x!==k);patch('matches',m.id,{postState:{keepJ:D.keepJ}}).catch(()=>{});schedule()}
   else if(el.dataset.nom){const k='nom'+el.dataset.nom.toUpperCase(),previous=D[k];
     const deadIds=new Set((D.src.injuries||[]).filter(j=>j?.kind==='dead'&&j.pid).map(j=>j.pid));
     const cur=previous.filter(pid=>P(pid)&&!pDead(P(pid))&&!deadIds.has(pid)).slice(0,6);
@@ -1799,11 +1804,10 @@ async function postSave(id){
     const aliveN=Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)&&!pDead(P(pid))&&!deadIds.has(pid)).length;
     if(O.mvpN[s]&&D['mvp'+s.toUpperCase()].length<Math.min(O.mvpN[s],aliveN))return toast(`Roll the MVP for ${tname(tidOf(m,s))} first.`)}
   const journeymen=jmOf(id);
-  const keep=journeymen.filter(p=>!deadIds.has(p.id)&&(D.keepJ||[]).includes(p.id));
+  const keep=keptJm(m,D);
   for(const s of ['h','a']){
-    const tid=tidOf(m,s),keptSide=keep.filter(p=>p.teamId===tid),cost=keptSide.reduce((a,p)=>a+pValue(p),0);
-    const available=num(O['tr'+s])-num(O['em'+s]?.loss);
-    if(cost&&cost>available)return toast(`Hiring those journeymen costs ${fmtK(cost)}, more than ${tname(tid)} will have after expensive mistakes (${fmtK(available)}).`);
+    const tid=tidOf(m,s),keptSide=keep.filter(p=>p.teamId===tid),cost=O['hires'+s];
+    if(cost&&cost>O['tr'+s])return toast(`Hiring those journeymen costs ${fmtK(cost)}, more than ${tname(tid)} has (${fmtK(O['tr'+s])}).`);
     if(keptSide.length){
       const perm=roster(tid).filter(x=>pTakesSlot(x)&&!x.journeyman);
       if(perm.length+keptSide.length>cfg().rosterMax)return toast(`${tname(tid)} can have at most ${cfg().rosterMax} permanent players.`);
@@ -1996,7 +2000,7 @@ const MD_ACT={
   async rrUse(id,el){const m=MA(id);if(!isAnyLive(id)||el.disabled)return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{};if(R.rr<=0)return toast('No re-rolls left.');
     el.disabled=true;
     try{await stageTurnEvent(id,{t:'rr',kind:'use',team:s,left:R.rr-1,half:int0(L.half)||1,turn:liveTurnOf(L,s),at:Date.now(),by:S.me.id||''},{['rr'+S_]:R.rr-1,['rrMax'+S_]:R.rrMax,['rrUsed'+S_]:R.rrUsed+1,last:`Re-roll used ${mSideName(m,s)}`});toast(`Re-roll used: ${R.rr-1} left.`)}catch(e){el.disabled=false;fail(e)}},
-  rrAdd(id,el){const m=MA(id);if(!isAnyLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),L=m.live||{},snm=mSideName(m,s),list=evAll(m);
+  rrAdd(id,el){const m=MA(id);if(!isAnyLive(id))return;const s=el.dataset.s==='a'?'a':'h',S_=s.toUpperCase(),R=liveResOf(m,s),snm=mSideName(m,s),list=evAll(m);
     const lastKick=[...list].reverse().find(e=>e.t==='kick');
     const starHasLeader=nm=>{const sp=starInfo(nm);if(!sp)return false;return /\bleader\b/i.test(sp.pair?sp.pair.map(p=>p.sk||'').join(', '):(sp.sk||''))};
     const hasLeader=isLfx(m)?lfxRosterEntries(m,s).some(p=>/\bleader\b/i.test([p.skBase,...(p.skExtra||[]).map(x=>Array.isArray(x)?x[0]:x)].join(', '))):(roster(tidOf(m,s)).some(p=>pActive(p)&&!pst(p.id).mng&&pSkills(p).some(sk=>/^leader$/i.test(sk)))||matchInds(T(tidOf(m,s)),m.id).some(x=>x.k==='star'&&starHasLeader(x.name)));

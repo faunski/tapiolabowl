@@ -267,7 +267,7 @@ with sync_playwright() as p:
     assert dlg_open(page)
     dt = page.inner_text('#dlg')
     assert 'Nobbla Blackwart' in dt and 'Varag Ghoul-Chewer' in dt and 'Banned in World Cup 2027' in dt
-    assert page.locator('#spList [data-sp-add="Morg \'n\' Thorg"]').count() == 0
+    assert page.locator('#spList [data-sp-add="Morg \'n\' Thorg"]').count() == 1   # allowed again in rules pack v3.2
     page.click('[data-sp-add="Nobbla Blackwart"]'); page.wait_for_timeout(120)
     assert not dlg_open(page)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
@@ -281,7 +281,7 @@ with sync_playwright() as p:
     page.click('[data-act=lStar]'); page.wait_for_timeout(100)
     page.click('[data-sp-add="Akhorne the Squirrel"]'); page.wait_for_timeout(120)
     v = page.eval_on_selector_all('#app .tile .v', 'es=>es.map(e=>e.innerText.replace(/\\n/g,""))')
-    assert v[0] == '1105/1180k' and v[1] == '32/72 SPP', v   # World Cup 2027 v3.0 taxes cumulative Star Player cost: 260k + 80k = 340k -> 32 SPP
+    assert v[0] == '1105/1180k' and v[1] == '32/72 SPP', v   # World Cup 2027 v3.2 taxes cumulative Star Player cost: 260k + 80k = 340k -> 32 SPP
     assert page.locator('[data-act=lStar]').is_disabled()
     page.click('[data-act=lStarDel][data-i="1"]'); page.wait_for_timeout(100)
     setsk(5, 0, 'Guard'); setsk(5, 1, 'Mighty Blow'); setsk(6, 0, 'Stand Firm'); setsk(6, 1, 'Juggernaut')
