@@ -113,7 +113,7 @@ const DIAGRAMS = {
   'scatter-deviation': () => {
     const W = 580, H = 220;
     // Left: D8 compass rose
-    const cx = 105, cy = 118, rr = 66;
+    const cx = 105, cy = 118;
     const dirs = [[1, -1, -1], [2, 0, -1], [3, 1, -1], [4, -1, 0], [5, 1, 0], [6, -1, 1], [7, 0, 1], [8, 1, 1]];
     let d8 = `<rect x="26" y="38" width="158" height="158" rx="10" fill="#2a6e3f" stroke="#184727" stroke-width="2"/>`;
     for (const [n, dx, dy] of dirs) {
@@ -346,7 +346,6 @@ function skillMeta(sk) {
   const g = glossOf(sk);
   return g ? [g.a === 'P' ? 'Passive' : 'Active', g.d.replace(/\[([^\]]+)\]/g, '$1')] : ['Active', ''];
 }
-const skLink = (sk, html) => { const g = glossOf(sk); return g ? `<a class="rlink" href="#skill-${g.k}">${html}</a>` : html; };
 
 /* ---------- 13 Blood Bowl Third Season chapters (skills and traits: the skill glossary, #skills) ---------- */
 const CHAPTERS = [

@@ -294,13 +294,13 @@ const EB={id:'eb26',name:'EuroBowl 2026',short:'EuroBowl 2026',
  legs:['Deeproot Strongbranch','Grak & Crumbleberry','Ivar Eriksson','Kreek Rustgouger','Lord Borak','Lucien & Valen Swift','Maple Highgrove','Ripper Bolgrot','Skitter Stab-Stab','Skrorg Snowpelt','Zolcath the Zoat'],
  banned:['Bomber Dribblesnot','Cindy Piewhistle','Dribl & Drull','Estelle La Veneaux','Griff Oberwald',"H'thark",'Hakflem Skuttlespike','Ivan Deathshroud','Jeremiah Kool','Jordell Freshbreeze',"Morg 'n' Thorg",'Roxanna Darknail'],
  ind:['dodgy','kegs','bribes','chef','mortuary','plague','rookies','mascot','wapo','weather']};
-/* NAF World Cup 2027 Rules Pack v3.0 (draft, 28 Oct 2026), per-team values from bbtc.pl "World Cup 2027 v3.0". [gold k, SPP] */
-const WC={id:'wc27',name:'World Cup 2027 (Rules Pack v3.0)',short:'World Cup 2027',
- teams:{'amazon':[1100,44],'black-orc':[1180,72],'bretonnian':[1160,66],'chaos-chosen':[1140,66],'chaos-dwarf':[1200,66],'chaos-renegade':[1160,72],'dark-elf':[1100,44],'dwarf':[1200,72],'elven-union':[1140,52],'gnome':[1180,60],'goblin':[1180,72],'halfling':[1180,72],'high-elf':[1100,44],'human':[1100,52],'imperial-nobility':[1140,66],'khorne':[1200,66],'lizardmen':[1100,44],'necromantic-horror':[1160,52],'norse':[1200,60],'nurgle':[1100,60],'ogre':[1200,72],'old-world-alliance':[1100,44],'orc':[1100,52],'shambling-undead':[1100,52],'skaven':[1100,52],'slann':[1160,52],'snotling':[1100,66],'tomb-kings':[1140,60],'underworld-denizens':[1100,52],'vampire':[1100,52],'wood-elf':[1100,44]},
- banned:['Anqi Panqi',"Boa Kon'ssstriktr",'Dribl & Drull','Deeproot Strongbranch','Estelle La Veneaux','Glotl Stop','Grak & Crumbleberry','Griff Oberwald','Hakflem Skuttlespike',"H'thark the Unstoppable",'Ivar Eriksson','Jordell Freshbreeze','Maple Highgrove',"Morg 'n' Thorg",'Ripper Bolgrot','Skitter Stab-Stab','Skrorg Snowpelt'],
+/* NAF World Cup 2027 Rules Pack v3.2 (draft, 16 Dec 2026), per-team values from bbtc.pl "World Cup 2027 v3.2" and nufflezone.com. [gold k, SPP] */
+const WC={id:'wc27',name:'World Cup 2027 (Rules Pack v3.2)',short:'World Cup 2027',
+ teams:{'amazon':[1100,44],'black-orc':[1180,72],'bretonnian':[1140,60],'chaos-chosen':[1140,66],'chaos-dwarf':[1200,66],'chaos-renegade':[1160,72],'dark-elf':[1100,44],'dwarf':[1160,66],'elven-union':[1140,52],'gnome':[1180,66],'goblin':[1180,72],'halfling':[1180,72],'high-elf':[1100,44],'human':[1100,52],'imperial-nobility':[1140,66],'khorne':[1200,66],'lizardmen':[1140,44],'necromantic-horror':[1160,52],'night-goblins':[1140,60],'norse':[1180,60],'nurgle':[1100,60],'ogre':[1200,72],'old-world-alliance':[1100,44],'orc':[1100,52],'shambling-undead':[1100,52],'skaven':[1100,52],'slann':[1160,52],'snotling':[1100,66],'tomb-kings':[1140,60],'underworld-denizens':[1100,52],'vampire':[1200,52],'wood-elf':[1100,44]},
+ banned:['Anqi Panqi',"Boa Kon'ssstriktr",'Dribl & Drull','Estelle La Veneaux','Glotl Stop','Grak & Crumbleberry','Griff Oberwald','Hakflem Skuttlespike',"H'thark the Unstoppable",'Ivar Eriksson','Jordell Freshbreeze','Maple Highgrove','Skitter Stab-Stab','Skrorg Snowpelt'],
  ind:['mascot','kegs','bribes','rookies','chef']};
 const BRIBERY=t=>hasRule(t,'Bribery and Corruption');
-/* Prices and limits checked against bbtc.pl (EuroBowl 2026 and World Cup 2027 v3.0 rulesets, December 2026).
+/* Prices and limits checked against bbtc.pl (EuroBowl 2026 and World Cup 2027 v3.2 rulesets, December 2026).
    Bribery and Corruption teams: Bribes 50k (up to 6) and the Dodgy League Rep for 80k. */
 const IND={
  dodgy:{n:'Biased Referee: Dodgy League Rep',c:t=>BRIBERY(t)?80:120,max:1},

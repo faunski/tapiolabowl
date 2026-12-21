@@ -81,26 +81,22 @@ with sync_playwright() as p:
         page.select_option(f'#po-{k}', value)
         page.click('#dsub')
         page.wait_for_selector(f'span.rolled#po-{k}')
-    # A catastrophe leaves only 20k, too little for the 50k journeyman.
+    # journeymen are hired before Expensive Mistakes: keep the scorer, let the other go
+    assert page.locator('[data-jmkeep]').count() == 2
+    page.check(f'[data-jmkeep="{jids[0]}"]'); page.wait_for_timeout(100)
+    # A catastrophe comes after the hire, so it can't stop it, and the hires are settled.
     enter_roll('emH', '1')
     enter_roll('emCaH', '2')
+    assert page.locator(f'[data-jmkeep="{jids[1]}"]').is_disabled()
     for k in ['ffH', 'ffA', 'fanDH', 'fanDA', 'emA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
     for k in ['emSubH', 'emSubA', 'emMiH', 'emMiA', 'emCaH', 'emCaA']:
         if page.locator(f'[data-act=poRoll][data-k={k}]').count(): page.click(f'[data-act=poRoll][data-k={k}]'); page.wait_for_timeout(250)
     for s in ['h', 'a']:
         if page.locator(f'[data-act=mvpRoll][data-k={s}]').count(): page.click(f'[data-act=mvpRoll][data-k={s}]'); page.wait_for_timeout(250)
-    # journeymen: keep the scorer, let the other go
-    assert page.locator('[data-jmkeep]').count() == 2
-    page.check(f'[data-jmkeep="{jids[0]}"]'); page.wait_for_timeout(100)
     page.screenshot(path=OUT + '/jm-post.png', full_page=True)
-    page.click('[data-act=postSave]')
-    page.wait_for_function("document.querySelector('#toast').innerText.includes('Hiring those journeymen costs')")
-    assert store(page, 'matches')['m1']['status'] == 'scheduled'
-    assert store(page, 'players')[jids[0]]['journeyman']
-    assert len(store(page, 'ledger')) == 2
-    # Correct the admin roll. The hire and the result can now be saved together.
-    page.click('[data-act=poReset][data-k=emH]'); page.click('#dsub')
+    # The admin corrects the roll. The hire and the result are saved together.
+    page.click('[data-act=poReset][data-k=emH]'); page.click('#dsub'); page.wait_for_selector('select#po-emH')
     enter_roll('emH', '6')
     enter_roll('emMiH', '1')
     page.click('[data-act=postSave]'); page.wait_for_timeout(600)

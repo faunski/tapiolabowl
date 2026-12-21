@@ -7,7 +7,7 @@
 #    Pairs (Dribl & Drull = 1 Star choice, 2 of 16 match-day spaces), and Josef Bugman staff vs Star exclusion.
 # 4. BB2025 Prayers to Nuffle table + live "Roll prayer (N)" button when induced, Multi-Apothecary (Apo 2/2),
 #    Superb vs Subpar TTM thrower SPP, and optional non-Turnover failed TTM landing.
-# 5. Team Captain mid-season lock for non-admin coaches, Lasting Injury requirement to fire Captain mid-season,
+# 5. Team Captain mid-season lock for non-admin coaches, who can still fire the Captain,
 #    Temporarily Retiring occupying 1 of 16 roster slots (0 TV/CTV), and pre-game replacement Captain & Undead Journeyman picker.
 # 6. Training Pitch: Big Hand ignores Pouring Rain -1 on Secure the Ball (2+), and chain-pushed Sidestep.
 import os as _os, re, json
@@ -192,17 +192,18 @@ with sync_playwright() as p:
     tv_txt = pc.inner_text('#app .tvbd')
     assert '525k' in tv_txt and 'Low Cost Linemen' in tv_txt and '30k' in tv_txt and '495k' in tv_txt, f'Expected Low Cost Linemen CTV breakdown: {tv_txt}'
 
-    # 3. Team Captain mid-season lock for non-admin coach + Lasting Injury firing restriction + 16-slot Retired check
+    # 3. Team Captain mid-season lock for non-admin coach + Captain can be fired + 16-slot Retired check
     go(pc, 'team-t_hum')
     assert pc.locator('select[data-cap-team="t_hum"]').count() == 0, 'Mid-season active Team Captain dropdown should be locked for non-admin coach'
     assert 'locked for season' in pc.inner_text('#app .capbar')
     # Trying to hire a 17th player when 15 active + 1 Temporarily Retired = 16 slots must be blocked!
     pc.click('[data-act=addPlayer]'); pc.wait_for_timeout(120)
     assert '16 of 16 players' in pc.inner_text('#toast') and not pc.evaluate('document.getElementById("dlg").open'), pc.inner_text('#toast')
-    # Trying to fire healthy Captain Eagle 1 mid-season must be blocked (requires Lasting Injury)
+    # A healthy Captain can be fired mid-season (GW Nov/Dec 2026 errata); cancel here, run86 does the firing
     go(pc, 'player-hp1')
     pc.click('[data-act=firePlayer]'); pc.wait_for_timeout(150)
-    assert 'Lasting Injury' in pc.inner_text('#toast'), f'Expected Lasting Injury warning when firing healthy Captain, got: {pc.inner_text("#toast")}'
+    assert 'Fire Eagle 1' in pc.inner_text('#dlgForm'), pc.inner_text('#toast')
+    pc.click('#dlgForm [data-close]'); pc.wait_for_timeout(100)
     assert store(pc, 'players')['hp1']['status'] == 'active'
 
     # 4. Multi-league Star Player conflict on Norse (Petty cash in #pre-m_norse)
@@ -237,17 +238,17 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: errors.append('console: ' + m.text) if (m.type == 'error' and 'ERR_FAILED' not in m.text) or 'FSCHECK' in m.text else None)
 
-    # 5. Star Player Pair (Dribl & Drull) = 2 Star Player slots & 2 of 16 match-day spaces on 14-player Lizardmen!
+    # 5. Star Player Pair (Dribl & Drull) = 1 Star Player choice & 2 of 16 match-day spaces on 14-player Lizardmen!
     go(page, 'pre-m_norse')
     page.click('[data-act=preInd][data-k=a]'); page.wait_for_timeout(150)
     page.click('#indModal [data-ind-tab="star"]'); page.wait_for_timeout(120)
     page.locator('#indModal [data-ind-star="Dribl & Drull"]').click(); page.wait_for_timeout(200)
     liz_inds = store(page, 'teams')['t_liz'].get('inducements', [])
     assert any(x['name'] == 'Dribl & Drull' for x in liz_inds), f'14-player Lizardmen should fit 2-player pair Dribl & Drull (16 total): {liz_inds}'
-    assert '2/2 Stars' in page.inner_text('#indModal .sp-bar')
-    # Pair uses both Star Player slots (2/2), so hiring another Star (Boa Kon'ssstriktr) is disabled with 'Max 2'!
+    assert '1/2 Stars' in page.inner_text('#indModal .sp-bar')
+    # The pair is one choice, but fills the 16-player match roster, so another Star (Boa Kon'ssstriktr) doesn't fit
     boa_btn = page.locator('#indModal [data-ind-star="Boa Kon\'ssstriktr"]')
-    assert boa_btn.is_disabled() and boa_btn.inner_text().strip() == 'Max 2', boa_btn.inner_text()
+    assert boa_btn.is_disabled() and boa_btn.inner_text().strip() == 'Roster 16', boa_btn.inner_text()
     page.click('#dlgForm [data-close]'); page.wait_for_timeout(100)
 
     # 6. Pre-game Shambling Undead Journeyman picker (Skeleton vs Zombie) + Replacement Team Captain picker when Captain died
