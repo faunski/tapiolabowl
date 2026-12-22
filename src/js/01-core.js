@@ -146,7 +146,7 @@ function loadMod(k){
   }));
 }
 
-const DEF={name:'Blood Bowl League',season:'Season 1',ptsW:3,ptsD:1,ptsL:0,ptsConc:0,bTd:0,bTdN:3,bCas:0,bCasN:3,bClose:0,tb:['tdd','casd','tdf','none'],rosterMax:16,startTr:1000,
+const DEF={name:'Blood Bowl League',season:'Season 1',ptsW:3,ptsD:1,ptsL:0,ptsConc:0,bTd:0,bTdN:3,bCas:0,bCasN:3,bShut:0,bClose:0,tb:['tdd','casd','tdf','none'],rosterMax:16,startTr:1000,
   spp:{td:3,cas:2,cp:1,int:2,ttm:1,land:1,mvp:4,bruteTd:2,bruteCas:3},
   adv:{rp:[3,4,6,8,10,15],cp:[6,8,12,16,20,30],cs:[10,12,16,20,24,34],rc:[14,16,20,24,28,38]},
   val:{p:20,pe:30,s:40,se:50,ma:20,st:60,ag:30,pa:20,av:10},
@@ -334,7 +334,7 @@ function buildStandings(c,playedSeason,winMatches,archivedOnly=false){
       const cFree=!!m.post?.concFree;
       for(const [x,r,f,ag,cf,ca,cc] of [[h,rh,hs,as,int0(m.hcas),int0(m.acas),!cFree&&m.conc==='home'],[a,ra,as,hs,int0(m.acas),int0(m.hcas),!cFree&&m.conc==='away']]){
         x.p++;x[r.toLowerCase()]++;x.tf+=f;x.ta+=ag;x.cf+=cf;x.ca+=ca;x.form.push(r);x.base+=ptsFor(r,cc);if(cc)x.conc++;
-        if(c.bTd&&!cc&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&!cc&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
+        if(c.bTd&&!cc&&f>=c.bTdN)x.bonus+=c.bTd;if(c.bCas&&!cc&&cf>=c.bCasN)x.bonus+=c.bCas;if(c.bShut&&!cc&&ag===0)x.bonus+=c.bShut;if(c.bClose&&r==='L'&&!cc&&ag-f===1)x.bonus+=c.bClose}
     }
   }
   for(const x of Object.values(ts))x.pts=x.base+x.bonus;
@@ -381,6 +381,9 @@ function derive(){
       if(j.kind.startsWith('li-')){const st=j.kind.slice(3);x.mod[st]+=(st==='ag'||st==='pa')?1:-1}
       if(MNG_KINDS.has(j.kind)&&j.mng!==false&&int0(j.gp)===(gpT[p.teamId]||0))x.mng=true}
   }
+  // Injuries healed in an off-season (restRolls) stay in the history but no longer count.
+  for(const p of S.data.players.values())for(const h of Array.isArray(p.healed)?p.healed:[]){const x=ps[p.id];if(!x)continue;
+    if(h.k==='si')x.ni=Math.max(0,x.ni-1);else if(x.mod[h.k])x.mod[h.k]-=Math.sign(x.mod[h.k])}
   for(const [pid,x] of Object.entries(ps)){const p=P(pid);if(!p)continue;const lm=last[p.teamId];if(lm&&(lm.injuries||[]).some(j=>j.pid===pid&&MNG_KINDS.has(j.kind)))x.mng=true}
   const {ts,table,eligible,sortRows}=buildStandings(c,played,allPlayed,!!view);
   const divs=[...new Set(eligible.map(x=>(T(x.id).division||'').trim()))];
@@ -395,6 +398,7 @@ function standingsAt(m){
 const pst=id=>derive().ps[id]||{gp:0,td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0,spp:0,inj:[],ni:0,mod:{ma:0,st:0,ag:0,pa:0,av:0},dead:false,mng:false};
 function pDead(p){return pst(p.id).dead||p.status==='dead'}
 function pActive(p){return !pDead(p)&&(p.status||'active')==='active'}
+const hasLasting=id=>Object.values(pst(id).mod).some(v=>v);
 function pTakesSlot(p){return pActive(p)||(!pDead(p)&&p.status==='retired')}
 function pValue(p){return num(p.cost)+(p.adv||[]).reduce((s,a)=>s+num(a.value),0)}
 function pSppFree(p){return pst(p.id).spp+num(p.sppAdj)-(p.adv||[]).reduce((s,a)=>s+num(a.spp),0)}

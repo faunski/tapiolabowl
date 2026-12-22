@@ -401,7 +401,7 @@ function fxRow(m){   // each team's race, e.g. '(Norse)', on a line of its own u
   return `<div class="fx" data-mk="${mk}" style="--hc:${hc};--ac:${ac}"><a class="fxm" href="#${lv?'live':'match'}-${esc(m.id)}"><span class="sr">${esc(what)}</span></a>${num(hs,hw,aw)}<span class="h">${wg.h}${team(m.home,true)}</span><span class="score tbd">vs</span><span class="a">${team(m.away,false)}${wg.a}</span>${num(as,aw,hw)}<span class="meta">${mkTag(m)}${stTag}<span>${when}${w&&!when?w.slice(3):w}</span></span></div>`;
 }
 function scoringText(c){
-  const b=[];if(c.bTd)b.push(`+${c.bTd} for scoring ${c.bTdN}+ touchdowns`);if(c.bCas)b.push(`+${c.bCas} for causing ${c.bCasN}+ casualties`);if(c.bClose)b.push(`+${c.bClose} for losing by one touchdown`);
+  const b=[];if(c.bTd)b.push(`+${c.bTd} for scoring ${c.bTdN}+ touchdowns`);if(c.bCas)b.push(`+${c.bCas} for causing ${c.bCasN}+ casualties`);if(c.bShut)b.push(`+${c.bShut} for conceding no touchdowns`);if(c.bClose)b.push(`+${c.bClose} for losing by one touchdown`);
   const tb=(Array.isArray(c.tb)?c.tb:DEF.tb).filter(k=>TBK[k]).map(k=>TBK[k].n.toLowerCase());
   return `Win ${c.ptsW} · Draw ${c.ptsD} · Loss ${c.ptsL} · Conceded game ${c.ptsConc} points.${b.length?' Bonus points: '+b.join(', ')+'.':''} Ties on points are broken by ${tb.length?tb.join(', then '):'team name'}${tb.length?', then team name':''}.`;
 }

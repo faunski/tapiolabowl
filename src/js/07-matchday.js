@@ -1353,7 +1353,7 @@ function skChips(p){   // the player page's skill list: an icon & category tint 
 const SKULL='<svg class="skull" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0c0 2.2-1 3.6-2.5 4.4V19h-9v-3.6C6 14.6 5 13.2 5 11z"/><circle cx="9.3" cy="11.2" r="1.6" fill="currentColor"/><circle cx="14.7" cy="11.2" r="1.6" fill="currentColor"/><path d="M10.5 19v-2.2M13.5 19v-2.2"/></svg>';
 function injBanner(p,x){   // a clear red notice on the player page while a player is dead, out injured, or carries lasting injuries
   const dead=pDead(p),last=[...x.inj].reverse().find(j=>dead?j.kind==='dead':MNG_KINDS.has(j.kind));
-  const lasting=x.inj.filter(j=>/^li-/.test(j.kind)).map(j=>INJ[j.kind].replace('Lasting Injury: ','')),ni=x.ni;
+  const lasting=Object.keys(x.mod).filter(k=>x.mod[k]).map(k=>`−${Math.abs(x.mod[k])} ${k.toUpperCase()}`),ni=x.ni;
   const perm=[...(ni?[`${ni} niggling injur${ni===1?'y':'ies'}`]:[]),...lasting].join(', ');
   if(!dead&&!x.mng&&!perm)return '';
   const when=last?.date?` on ${esc(fmtDate(last.date))}`:'',where=last?.mid?` <a href="#match-${esc(last.mid)}">See the match</a>`:'';
@@ -1561,8 +1561,10 @@ function postSource(m){
       for(const k of ['pid','tpid','vpid'])if(e[k]&&P(e[k]))part[sideOf(m,P(e[k]).teamId)].add(e[k])}
     for(const s of ['h','a'])for(const pid of part[s])if(P(pid))stats[pid]=stats[pid]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0};
     const totals=evTotals(list);
+    // The league only counts casualties that earn SPP; the live score shows every casualty.
+    for(const s of ['h','a'])totals[s+'cas']=list.filter(e=>e.t==='cas'&&e.spp&&(e.team==='a'?'a':'h')===s).length;
     if(!list.length)for(const k of ['hs','as','hcas','acas'])totals[k]=int0(m.live[k]);
-    return {kind:'live',stats,injuries,...totals};
+    return {kind:'live',stats,injuries,...totals,nCas:list.filter(e=>e.t==='cas'&&!e.spp).length};
   }
   const stats={};
   for(const s of ['h','a']){
@@ -1578,9 +1580,9 @@ function postOf(m){
     const part=s=>Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).sort((x,y)=>byRosterOrder(P(x),P(y)));
     const defNom=s=>{const all=part(s),alive=all.filter(pid=>!pDead(P(pid))&&!deadIds.has(pid));return alive.slice(0,6)};
     const oldMvp=s=>Object.entries(m.stats||{}).filter(([pid,st])=>int0(st.mvp)&&P(pid)?.teamId===tidOf(m,s)).map(([pid])=>pid);
-    postDraft[m.id]={src,hs:src.hs,as:src.as,hcas:src.hcas,acas:src.acas,conc:m.conc||m.forfeit||'',concFree:false,winner:m.winner||'',ffH:pre.ffH||'',ffA:pre.ffA||'',stallH:false,stallA:false,
+    postDraft[m.id]={src,hs:src.hs,as:src.as,hcas:src.hcas,acas:src.acas,conc:m.conc||m.forfeit||'',concPrev:[],concTd:[],concFree:false,winner:m.winner||'',ffH:pre.ffH||'',ffA:pre.ffA||'',stallH:false,stallA:false,
       nomH:defNom('h'),nomA:defNom('a'),mvpH:oldMvp('h'),mvpA:oldMvp('a'),rollH:'',rollA:'',fanH:'',fanA:'',fanDH:'',fanDA:'',emH:'',emA:'',emSubH:'',emSubA:'',emMiH:'',emMiA:'',emCaH:'',emCaA:'',keepJ:[],clearInd:true,date:m.date||today()};
-    const D0=postDraft[m.id];if(!m.conc&&m.forfeit){const w=m.forfeit==='home'?'as':'hs',l=m.forfeit==='home'?'hs':'as';D0[w]=Math.max(2,int0(D0[w]));D0[l]=0}}   // a forfeit counts as conceding: same score rule as picking it below
+    const D0=postDraft[m.id];if(!m.conc&&m.forfeit){const w=m.forfeit==='home'?'as':'hs',l=m.forfeit==='home'?'hs':'as';D0.concPrev=[int0(D0.hs),int0(D0.as)];D0[w]=Math.max(2,int0(D0[w]));D0[l]=0}}   // a forfeit counts as conceding: same score rule as picking it below
   return postDraft[m.id];
 }
 function mvpSync(m,D){   // the MVP roll lives on the match, so every viewer sees the same one as soon as it's made
@@ -1591,7 +1593,11 @@ function mvpSync(m,D){   // the MVP roll lives on the match, so every viewer see
 }
 const ownRoll=(m,k)=>!/^fanD?[HA]$/.test(k)||canTeam(tidOf(m,k.slice(-1).toLowerCase()));   // dedicated fans: each team's own coach rolls (or an admin)
 const POST_ROLLS=['ffH','ffA','winD3','fanH','fanA','fanDH','fanDA','emH','emA','emSubH','emSubA','emMiH','emMiA','emCaH','emCaA'];
-const POST_SYNC_KEYS=['hs','as','hcas','acas','conc','concFree','winner','stallH','stallA','nomH','nomA','keepJ','clearInd','date','concPrev'];
+const POST_SYNC_KEYS=['hs','as','hcas','acas','conc','concFree','winner','stallH','stallA','nomH','nomA','keepJ','clearInd','date','concPrev','concTd'];
+// Touchdowns a concession awarded on top of those scored in play: the winner's coach picks who gets the SPP for each.
+const awardedTds=D=>{if(!D.conc||D.concPrev?.length!==2)return 0;const i=D.conc==='home'?1:0;return Math.min(2,Math.max(0,int0(i?D.as:D.hs)-int0(D.concPrev[i])))};
+const canTakeTd=(m,D,pid)=>!!P(pid)&&!!D.src.stats[pid]&&P(pid).teamId===tidOf(m,D.conc==='home'?'a':'h');
+const concTdOf=(m,D)=>(D.concTd||[]).slice(0,awardedTds(D)).filter(pid=>canTakeTd(m,D,pid));
 const jmOf=mid=>[...S.data.players.values()].filter(p=>p.journeyman&&p.jmMatch===mid&&pActive(p));
 const keptJm=(m,D)=>{const dead=new Set((D.src?.injuries||[]).filter(j=>j?.kind==='dead').map(j=>j.pid));return jmOf(m.id).filter(p=>!dead.has(p.id)&&(D.keepJ||[]).includes(p.id))};
 const jmLocked=(m,D,tid)=>!!D['lkem'+(tid===m.home?'H':'A')];   // the roll is made on what is left after hiring, so it settles the hires
@@ -1649,7 +1655,8 @@ function vPost(id){
   const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),ed=canMatch(m),dis=ed?'':' disabled',src=D.src,u=postUi[m.id]||(postUi[m.id]={}),c_=cfg();
   const num_=(k,v,a='')=>ed?`<input id="po-${k}" type="number" min="0" data-po="${k}" value="${esc(v)}" style="max-width:110px"${dis}${a}>`:`<span class="ro-val">${int0(v)}</span>`;
   const team=s=>esc(tname(tidOf(m,s)));
-  const matchSpp=p=>{const st=src.stats[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;if(O.pen&&tidOf(m,D.conc==='home'?'h':'a')===p.teamId)return 0;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land};
+  const nTd=awardedTds(D),concTd=concTdOf(m,D);
+  const matchSpp=p=>{const st=src.stats[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;if(O.pen&&tidOf(m,D.conc==='home'?'h':'a')===p.teamId)return 0;return (int0(st.td)+concTd.filter(x=>x===p.id).length)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land};
   const already=m.status==='played'?(p=>{const st=(m.stats||{})[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land+int0(st.mvp)*c_.spp.mvp}):()=>0;
   const injMap=new Map();for(const x of src.injuries||[])if(x?.pid)injMap.set(x.pid,[...(injMap.get(x.pid)||[]),x.kind]);
   const deadOf=pid=>{const p=P(pid),injs=injMap.get(pid)||[];return !p||pDead(p)||injs.includes('dead')};
@@ -1714,6 +1721,7 @@ function vPost(id){
    <div class="po-out">
     <div class="tgrid"><span></span><span class="tgh">Touchdowns</span><span class="tgh">Casualties caused</span>
      ${['h','a'].map(s=>`<span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span>${num_(s+'s',D[s+'s'],` aria-label="${team(s)} touchdowns"`)}${num_(s+'cas',D[s+'cas'],` aria-label="${team(s)} casualties caused"`)}`).join('')}</div>
+    ${src.kind==='live'&&src.nCas?`<p class="tiny mute" style="margin:0">${src.nCas} casualt${src.nCas===1?'y':'ies'} without SPP (crowd, foul, Star Player or other) left out: only casualties that earn SPP count for the league.</p>`:''}
     <div class="po-out-meta">
      ${ed?`<label class="f">Date played<input id="po-date" type="date" data-po="date" value="${esc(D.date)}"${dis}></label>
      <label class="f">Did a team concede?<select id="po-conc" data-po="conc"${dis}><option value="">No</option><option value="home"${D.conc==='home'?' selected':''}>${team('h')} conceded</option><option value="away"${D.conc==='away'?' selected':''}>${team('a')} conceded</option></select></label>`
@@ -1723,6 +1731,7 @@ function vPost(id){
    </div>
    ${D.conc||pr?`<div class="po-out-extra">
     ${D.conc?(ed?`<label class="c"><input type="checkbox" id="po-concFree" data-po="concFree"${D.concFree?' checked':''}${dis}> Conceded without penalty (couldn't put three players on the line of scrimmage)</label>`:(D.concFree?'<p class="small mute" style="margin:0">Conceded without penalty (couldn\'t put three players on the line of scrimmage).</p>':'')):''}
+    ${nTd?`<div data-conctd><p class="small" style="margin:0 0 4px"><b>Touchdowns awarded by the concession.</b> ${ed?`Choose who in ${team(D.conc==='home'?'a':'h')} gets the SPP for each.`:'The SPP for each goes to:'}</p>${Array.from({length:nTd},(_,i)=>{const cur=canTakeTd(m,D,D.concTd?.[i])?D.concTd[i]:'';return ed?`<label class="f" style="max-width:340px">Touchdown ${i+1}<select data-conctd-i="${i}"${dis}><option value="">Nobody</option>${Object.keys(src.stats).filter(pid=>canTakeTd(m,D,pid)).sort((x,y)=>byRosterOrder(P(x),P(y))).map(pid=>`<option value="${esc(pid)}"${pid===cur?' selected':''}>#${esc(P(pid).num??'')} ${esc(P(pid).name||'Unnamed')}</option>`).join('')}</select></label>`:`<div class="small">Touchdown ${i+1}: <b>${cur?esc(P(cur).name||'Unnamed'):'Not chosen yet'}</b></div>`}).join('')}</div>`:''}
     ${pr?(ed?`<label class="f" style="max-width:340px">Drawn playoff game: who advances?<select id="po-winner" data-po="winner"${dis}><option value="">Choose</option><option value="${esc(m.home)}"${D.winner===m.home?' selected':''}>${team('h')}</option><option value="${esc(m.away)}"${D.winner===m.away?' selected':''}>${team('a')}</option></select></label>`:`<div class="small">Playoff tie-break winner: <b>${D.winner?esc(tname(D.winner)):'Not decided yet'}</b></div>`):''}
     ${D.conc&&O.pen?`<p class="note small" style="margin:0">Conceding: the winner takes it 2–0 (or more if they had already scored more). The conceding team gets no winnings, loses the SPP its players earned this game, loses D3 dedicated fans, and each of its players with three or more advancements rolls a D6: on 1–3 they leave the team. Do those player rolls and remove anyone who leaves on the team page.</p>`:''}
    </div>`:''}</section>
@@ -1774,8 +1783,9 @@ document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='pos
     if(k==='conc'){   // the score from before the pick is kept, so a mistaken concession can be changed or cleared
       const was=D.concPrev?.length===2?D.concPrev:[int0(D.hs),int0(D.as)];D.hs=was[0];D.as=was[1];
       if(D.conc){const w=D.conc==='home'?'as':'hs',l=D.conc==='home'?'hs':'as';D[w]=Math.max(2,D[w]);D[l]=0}
-      D.concPrev=D.conc?was:[];ps.hs=D.hs;ps.as=D.as;ps.concPrev=D.concPrev}
+      D.concPrev=D.conc?was:[];D.concTd=[];ps.hs=D.hs;ps.as=D.as;ps.concPrev=D.concPrev;ps.concTd=[]}
     patch('matches',m.id,{postState:ps}).catch(()=>{});schedule()}
+  else if(el.dataset.conctdI!=null){const L=[0,1].map(i=>D.concTd?.[i]||'');L[int0(el.dataset.conctdI)]=el.value;D.concTd=L;patch('matches',m.id,{postState:{concTd:L}}).catch(()=>{});schedule()}
   else if(el.dataset.jmkeep){const k=el.dataset.jmkeep;if(jmLocked(m,D,P(k)?.teamId)){schedule();return toast('Expensive Mistakes has already been rolled for this team, so its hires are settled.')}D.keepJ=el.checked?[...new Set([...(D.keepJ||[]),k])]:(D.keepJ||[]).filter(x=>x!==k);patch('matches',m.id,{postState:{keepJ:D.keepJ}}).catch(()=>{});schedule()}
   else if(el.dataset.nom){const k='nom'+el.dataset.nom.toUpperCase(),previous=D[k];
     const deadIds=new Set((D.src.injuries||[]).filter(j=>j?.kind==='dead'&&j.pid).map(j=>j.pid));
@@ -1817,6 +1827,7 @@ async function postSave(id){
   }
   const stats=JSON.parse(JSON.stringify(src.stats));
   for(const s of ['h','a'])for(const pid of D['mvp'+s.toUpperCase()].slice(0,O.mvpN[s]))if(stats[pid])stats[pid].mvp=int0(stats[pid].mvp)+1;
+  for(const pid of concTdOf(m,D))stats[pid].td=int0(stats[pid].td)+1;
   if(O.pen){const cs=D.conc==='home'?'h':'a';for(const [pid,st] of Object.entries(stats))if(P(pid)?.teamId===tidOf(m,cs))for(const k of STATKEYS)st[k]=0}
   const conc=D.conc==='home'||D.conc==='away'?D.conc:null;
   const evs=evList(),ex=evTotals(evs);

@@ -143,7 +143,7 @@ function playerForm(tid,p,initPos){
   if(n&&RT){const f=(initPos&&RT.p.find(x=>x.n===initPos&&!why(x)))||RT.p.find(x=>!why(x));if(!f)return toast('Every position on this roster is full.');Object.assign(p,{posKey:f.n,pos:f.n,ma:f.ma,st:f.st,ag:f.ag,pa:f.pa,av:f.av,cost:f.cost,skills:f.sk,pri:f.pri,sec:f.sec})}
   const tm0=tm?teamMoney(tm):{tv:0,treasury:0},cap0=tm?teamBuildCap(tm):startTr(),lk0=teamLocked(tm);
   const canStatus=!n&&(isAdm()||(lk0&&pActive(p)));
-  const hasLi=!n&&pst(p.id).inj.some(j=>j.kind&&j.kind.startsWith('li-'));
+  const hasLi=!n&&hasLasting(p.id);
   const statusOpts=isAdm()?[['active','On the roster'],['retired','Temporarily retired'],['released','Released / fired'],['dead','Dead']]:[['active','On the roster'],...(hasLi||p.status==='retired'?[['retired','Temporarily retired (Lasting Injury)']]:[]),['released','Released / fired']];
   openDlg(n?'Hire player':'Edit player',`${n&&count>=c.rosterMax?`<p class="note warn small">This roster already has ${count} players (limit ${c.rosterMax}).</p>`:''}<div class="fields">
   ${RT?`<label class="f full">${esc(RT.n)} position<select name="posKey"${!n?' disabled':''}>${RT.p.map(x=>`<option value="${esc(x.n)}"${x.n===(n?p.posKey:initPk)?' selected':''}${why(x)?' disabled':''}>${esc(x.n)} — ${x.cost}k (${why(x)||`${posCount(x.n)}/${x.max} on roster`})${x.bg?' · Big Guy':''}</option>`).join('')}${!n&&!initDef?`<option value="${esc(initPk)}" selected>${esc(p.pos||initPk||'Custom player')} (locked)</option>`:''}</select></label>
@@ -178,7 +178,7 @@ function playerForm(tid,p,initPos){
     const allowedSt=isAdm()?['active','retired','released','dead']:['active','retired','released'];
     const reqSt=g('status');
     const st=n?'active':(isAdm()||(lk&&was))&&allowedSt.includes(reqSt)?reqSt:(cur.status||'active');
-    if(!n&&!isAdm()&&st==='retired'&&cur.status!=='retired'&&!pst(cur.id).inj.some(j=>j.kind&&j.kind.startsWith('li-')))
+    if(!n&&!isAdm()&&st==='retired'&&cur.status!=='retired'&&!hasLasting(cur.id))
       bad('Only players who have suffered a Lasting Injury may temporarily retire during the season.');
     if(!n&&!isAdm()&&lk&&st==='released'&&was&&!canLeave(cur))bad(leaveWhy(name));
     const onRoster=n||(st==='active'&&!pDead({...cur,status:st}));
@@ -479,7 +479,7 @@ function reportForm(m){
       const tn=tname(tid);
       if(Object.keys(stats).some(id=>P(id)?.teamId===tid)&&tds!==score)warn.push(`${tn}: player touchdowns add up to ${tds}, but the score is ${score}.`);
       if(cs>cas)warn.push(`${tn}: players are credited with ${cs} casualties, more than the team total of ${cas}.`);
-      if(mvp>1)warn.push(`${tn}: ${mvp} MVPs ticked.`);
+      if(mvp>(conc===(tid===m.home?'away':'home')?2:1))warn.push(`${tn}: ${mvp} MVPs ticked.`);
     }
     const injuries=(m.injuries||[]).map(j=>injuryEdits.has(j)?injuryEdits.get(j):j).filter(Boolean).concat(addedInjuries);
     const signature=JSON.stringify([...fd]);
@@ -608,6 +608,17 @@ function redraftRecord(d,tid){
   }
   return {w,d:dr,l};
 }
+const healName=k=>k==='si'?'Niggling injury':'−1 '+String(k||'').toUpperCase();
+/* Off-season Rest & Relaxation (Third Season): a D6 for each niggling injury and, if the player was temporarily retired,
+   for each lost characteristic point. +1 with an apothecary; 4+ heals it. */
+function restRolls(p,t,season){
+  const x=pst(p.id),plus=t.apothecary?1:0,out=[];
+  const go=(k,n)=>{for(let i=0;i<n;i++){const r=roll(6);out.push({pid:p.id,name:p.name||'Unnamed',tid:t.id,k,r,plus,ok:r+plus>=4,season})}};
+  go('si',x.ni);
+  if(p.status==='retired')for(const [k,v] of Object.entries(x.mod))go(k,Math.abs(v));
+  return out;
+}
+const withHealed=(po,rolls)=>{const ok=rolls.filter(r=>r.ok);if(ok.length)po.healed=[...(Array.isArray(po.healed)?po.healed:[]),...ok.map(r=>({k:r.k,season:r.season,at:Date.now()}))];return po};
 const clearManualMng=inj=>Array.isArray(inj)?inj.map(j=>j&&j.mng?{...j,mng:false}:j):inj;
 function seasonForm(){
   const c=cfg(),d=derive(),old=c.season||'Season 1',teams=[...S.data.teams.values()].filter(t=>!t.retired);
@@ -615,7 +626,8 @@ function seasonForm(){
   openDlg('End the season and start a new one',`<p class="small">The final table of <b>${esc(old)}</b> is saved on the League tab${top&&d.ts[top.id]?.p?` (top of the table: <b>${esc(tname(top.id))}</b>)`:''}. This season's games and playoff brackets move to “earlier seasons”: standings and fixtures start empty, while players keep their SPP, injuries and career stats. The league goes back to team building.</p>
   ${unplayed?`<p class="note warn small">${unplayed} game${unplayed===1?' is':'s are'} still unplayed. They'll be put away with this season.</p>`:''}
   <div class="fields">${fld('Name of the new season','season',nextSeasonName(old),'maxlength="60" required','full')}
-  <div class="full">${chk('Redraft every team (rebuild from a new budget)','redraft',true)}</div></div>
+  <div class="full">${chk('Redraft every team (rebuild from a new budget)','redraft',true)}</div>
+  <div class="full">${chk('Roll for injuries healing in the off-season (Rest &amp; Relaxation)','rest',true)}<p class="tiny mute" style="margin:2px 0 0 30px">A D6 for each niggling injury, and for each lost characteristic of a temporarily retired player. On 4+ it heals (+1 if the team has an apothecary). The site rolls, and the results are listed under the season on this page.</p></div></div>
   <div id="rdBox"><p class="tiny mute" style="margin:4px 0 8px">Each team's treasury is set to its redraft budget (counting league &amp; playoff matches), while dedicated fans carry over. Re-rolls, sideline staff and inducements are cleared and bought again. Every player (including temporarily retired players) waits on the team page to be re-signed for their current value plus an agent fee per season played, or let go.</p>
   <div class="fields">${fld('Base budget (k)','rdBase',startTr(),'type="number" min="0" step="5" inputmode="numeric"')}${fld('Agent fee per season played (k)','rdFee',20,'type="number" min="0" step="5" inputmode="numeric"')}
   ${fld('Per win — league &amp; playoffs (k)','rdW',40,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per draw (k)','rdD',30,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per loss (k)','rdL',20,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Budget cap (k, 0 = none; BB2025: 1300)','rdCap',0,'type="number" min="0" step="5" inputmode="numeric"')}
@@ -624,6 +636,7 @@ function seasonForm(){
     for(const tid of Object.keys(preTimers)){clearTimeout(preTimers[tid]);delete preTimers[tid]}
     for(const t0 of S.data.teams.values())if(t0.preBuf)await flushPreBuf(t0.id);
     const dNow=derive(),curTeams=[...S.data.teams.values()].filter(t=>!t.retired);
+    const rest=[],rests=(p,t)=>{const L=fd.has('rest')?restRolls(p,t,old):[];rest.push(...L);return L};
     const rd=fd.has('redraft'),o={base:num(g('rdBase')),fee:Math.max(0,num(g('rdFee'))),w:num(g('rdW')),d:num(g('rdD')),l:num(g('rdL')),cap:Math.max(0,num(g('rdCap'))),tr:fd.has('rdTr')};
     const calcBud=(x,tr)=>{const raw=Math.max(0,o.base+(o.tr?Math.max(0,tr):0)+x.w*o.w+x.d*o.d+x.l*o.l);return o.cap>0?Math.min(o.cap,raw):raw};
     const sub=$('#dsub'),step=t=>{if(sub)sub.textContent=t};
@@ -641,7 +654,7 @@ function seasonForm(){
         const curP=P(p.id),po=strip(curP);if(Array.isArray(po.inj))po.inj=clearManualMng(po.inj);
         if(p.journeyman||p.status==='unsigned'){await put('players',p.id,{...po,status:'released',updatedAt:Date.now()});continue}
         const nextSeas=int0(p.seasons)+1;
-        await put('players',p.id,{...po,status:'unsigned',seasons:nextSeas,resign:pValue(p)+o.fee*nextSeas,updatedAt:Date.now()});
+        await put('players',p.id,{...withHealed(po,rests(p,curT)),status:'unsigned',seasons:nextSeas,resign:pValue(p)+o.fee*nextSeas,updatedAt:Date.now()});
       }
       step(`Redrafting ${++i}/${curTeams.length}…`)}}
     else{i=0;for(const t of curTeams){
@@ -652,11 +665,11 @@ function seasonForm(){
       for(const p of roster(t.id).filter(x=>pTakesSlot(x)||x.status==='unsigned')){
         const curP=P(p.id),po=strip(curP);if(Array.isArray(po.inj))po.inj=clearManualMng(po.inj);
         if(p.journeyman||p.status==='unsigned'){await put('players',p.id,{...po,status:'released',updatedAt:Date.now()});continue}
-        await put('players',p.id,{...po,paid:0,seasons:int0(p.seasons)+1,updatedAt:Date.now()});
+        await put('players',p.id,{...withHealed(po,rests(p,curT)),paid:0,seasons:int0(p.seasons)+1,updatedAt:Date.now()});
       }
       step(`Updating teams ${++i}/${curTeams.length}…`)}}
-    const l=lg();await put('league','main',{...strip(l),season:name,started:false,seeds:[],byes:{},seasons:[...(Array.isArray(l.seasons)?l.seasons:[]),{name:old,ended:today(),table,redraft:rd}],updatedAt:Date.now()});
-    logEv(`Ended ${old} and started ${name}${rd?' with a redraft':''}`,'#league');toast(`${name} has begun.${rd?' Coaches can now re-sign their players on their team pages.':''}`);location.hash='#league';
+    const l=lg();await put('league','main',{...strip(l),season:name,started:false,seeds:[],byes:{},seasons:[...(Array.isArray(l.seasons)?l.seasons:[]),{name:old,ended:today(),table,redraft:rd,...(rest.length?{rest:rest.map(({season,...r})=>r)}:{})}],updatedAt:Date.now()});
+    logEv(`Ended ${old} and started ${name}${rd?' with a redraft':''}${rest.length?`; off-season healing: ${rest.filter(r=>r.ok).length} of ${rest.length} rolls succeeded`:''}`,'#league');toast(`${name} has begun.${rd?' Coaches can now re-sign their players on their team pages.':''}`);location.hash='#league';
   }});
   const upd=()=>{$('#rdBox').hidden=!dform.redraft.checked;const o={base:num(dform.rdBase.value),w:num(dform.rdW.value),d:num(dform.rdD.value),l:num(dform.rdL.value),cap:Math.max(0,num(dform.rdCap.value)),tr:dform.rdTr.checked};
     $('#rdPrev').innerHTML='Budgets: '+teams.map(t=>{const x=redraftRecord(d,t.id),tr=teamMoney(t).treasury,raw=Math.max(0,o.base+(o.tr?Math.max(0,tr):0)+x.w*o.w+x.d*o.d+x.l*o.l);return `${esc(t.name)} <b>${fmtK(o.cap>0?Math.min(o.cap,raw):raw)}</b>`}).join(' · ')};
@@ -895,10 +908,12 @@ async function letGo(id){
   if(wasCap&&tm)await put('teams',tm.id,{...strip(tm),captainId:'',updatedAt:Date.now()});
   const what=`${tname(p.teamId)}: let ${p.name} go`;logEv(what,'#player-'+id);undoToast(`${p.name} let go.`,[['players',id,prev],...(wasCap&&prevT?[['teams',tm.id,prevT]]:[])],what);
 }
+const restHtml=x=>{const L=Array.isArray(x.rest)?x.rest:[];if(!L.length)return '';
+  return `<h4 style="margin:12px 0 4px">Off-season healing</h4><ul class="small" data-rest>${L.map(r=>`<li>${P(r.pid)?plink(r.pid):esc(r.name)} <span class="mute">(${esc(tname(r.tid))})</span>: ${esc(healName(r.k))}, D6 ${int0(r.r)}${r.plus?' + 1 apothecary':''}: <b>${r.ok?'healed':'not healed'}</b></li>`).join('')}</ul>`};
 function pastSeasons(){
   const L=(Array.isArray(cfg().seasons)?cfg().seasons:[]).slice().reverse();if(!L.length)return '';
   return `<div class="card sec"><h3>Earlier seasons</h3>${L.map(x=>`<details style="margin-top:8px"><summary><b>${esc(x.name)}</b>${x.table?.[0]?` · top of the table: ${esc(x.table[0].name)}`:''}${x.ended?` <span class="tiny mute">ended ${esc(fmtDate(x.ended))}</span>`:''}</summary>
-    <div class="scroll"><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">TD±</th><th class="n">CAS±</th><th class="n">Pts</th></tr></thead><tbody>${(x.table||[]).map(r=>`<tr><td class="n">${int0(r.pos)}</td><td>${T(r.id)?tl(r.id):esc(r.name)}</td><td class="n">${int0(r.p)}</td><td class="n">${int0(r.w)}</td><td class="n">${int0(r.d)}</td><td class="n">${int0(r.l)}</td><td class="n">${sign(int0(r.tf)-int0(r.ta))}</td><td class="n">${sign(int0(r.cf)-int0(r.ca))}</td><td class="n"><b>${num(r.pts)}</b></td></tr>`).join('')}</tbody></table></div></details>`).join('')}</div>`;
+    <div class="scroll"><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">P</th><th class="n">W</th><th class="n">D</th><th class="n">L</th><th class="n">TD±</th><th class="n">CAS±</th><th class="n">Pts</th></tr></thead><tbody>${(x.table||[]).map(r=>`<tr><td class="n">${int0(r.pos)}</td><td>${T(r.id)?tl(r.id):esc(r.name)}</td><td class="n">${int0(r.p)}</td><td class="n">${int0(r.w)}</td><td class="n">${int0(r.d)}</td><td class="n">${int0(r.l)}</td><td class="n">${sign(int0(r.tf)-int0(r.ta))}</td><td class="n">${sign(int0(r.cf)-int0(r.ca))}</td><td class="n"><b>${num(r.pts)}</b></td></tr>`).join('')}</tbody></table></div>${restHtml(x)}</details>`).join('')}</div>`;
 }
 const seedOf=id=>{const L=Array.isArray(cfg().seeds)?cfg().seeds:[];const i=L.indexOf(id);return i<0?0:i+1};
 function genForm(){
@@ -975,7 +990,7 @@ function leagueForm(){
   <h4 style="margin:16px 0 8px">Format &amp; scoring</h4>
   <div class="fields">${sel('Scoring preset','preset',[['','Choose a preset to fill the points…'],...Object.entries(PRESETS).map(([k,v])=>[k,v.n])],'','full')}
   ${nf('Points for a win','ptsW',c.ptsW)}${nf('Points for a draw','ptsD',c.ptsD)}${nf('Points for a loss','ptsL',c.ptsL)}${nf('Points for conceding','ptsConc',c.ptsConc)}
-  ${nf('Bonus for scoring N+ TDs (0 = off)','bTd',c.bTd)}${nf('N touchdowns','bTdN',c.bTdN)}${nf('Bonus for causing N+ CAS (0 = off)','bCas',c.bCas)}${nf('N casualties','bCasN',c.bCasN)}${nf('Bonus for losing by 1 TD (0 = off)','bClose',c.bClose)}${fld('Playoff spots (0 = auto from bracket)','playoffCut',int0(c.playoffCut),'type="number" min="0" max="32" step="1" inputmode="numeric"')}</div>
+  ${nf('Bonus for scoring N+ TDs (0 = off)','bTd',c.bTd)}${nf('N touchdowns','bTdN',c.bTdN)}${nf('Bonus for causing N+ CAS (0 = off)','bCas',c.bCas)}${nf('N casualties','bCasN',c.bCasN)}${nf('Bonus for conceding no TDs (0 = off)','bShut',c.bShut)}${nf('Bonus for losing by 1 TD (0 = off)','bClose',c.bClose)}${fld('Playoff spots (0 = auto from bracket)','playoffCut',int0(c.playoffCut),'type="number" min="0" max="32" step="1" inputmode="numeric"')}</div>
   <div class="fields" style="margin-top:12px">${[0,1,2,3].map(i=>sel(`Tie-breaker ${i+1}`,'tb'+i,[['none','—'],...Object.entries(TBK).map(([k,v])=>[k,v.n])],(Array.isArray(c.tb)?c.tb:DEF.tb)[i]||'none')).join('')}</div>
   <p class="tiny mute">Divisions: give teams a division on their Edit team page and the standings split into one table per division. Swiss pairing and round-robins are on the Matches &amp; Results tab.</p>
   <h4 style="margin:16px 0 8px">Star Player Points</h4><div class="fields">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['int','Interception'],['ttm','Throw team-mate'],['land','Safe landing'],['mvp','MVP'],['bruteTd','Brutes touchdown'],['bruteCas','Brutes casualty']].map(([k,l])=>nf(l,'spp.'+k,c.spp[k])).join('')}</div>
@@ -985,7 +1000,7 @@ function leagueForm(){
   <label class="f" style="margin-top:12px">League rules &amp; house rules<textarea name="rules" maxlength="20000" style="min-height:180px">${esc(c.rules)}</textarea></label>`,{wide:true,handler:async g=>{
     if(!g('name'))bad('Name the league.');
     const tb=[0,1,2,3].map(i=>g('tb'+i)).filter(k=>TBK[k]);if(new Set(tb).size!==tb.length)bad('Each tie-breaker can only be used once.');
-    const o={name:g('name'),short:String(cfg().short||''),season:g('season'),ptsW:Math.trunc(num(g('ptsW'))),ptsD:Math.trunc(num(g('ptsD'))),ptsL:Math.trunc(num(g('ptsL'))),ptsConc:Math.trunc(num(g('ptsConc'))),bTd:Math.trunc(num(g('bTd'))),bTdN:Math.max(1,int0(g('bTdN'))),bCas:Math.trunc(num(g('bCas'))),bCasN:Math.max(1,int0(g('bCasN'))),bClose:Math.trunc(num(g('bClose'))),playoffCut:Math.max(0,Math.min(32,int0(g('playoffCut')))),tb,rosterMax:Math.max(11,Math.min(30,int0(g('rosterMax'))||16)),startTr:Math.max(0,Math.min(5000,Math.round(num(g('startTr'))/5)*5)),notice:g('notice'),rules:g('rules'),spp:{},adv:{},val:{},staff:{},updatedAt:Date.now()};
+    const o={name:g('name'),short:String(cfg().short||''),season:g('season'),ptsW:Math.trunc(num(g('ptsW'))),ptsD:Math.trunc(num(g('ptsD'))),ptsL:Math.trunc(num(g('ptsL'))),ptsConc:Math.trunc(num(g('ptsConc'))),bTd:Math.trunc(num(g('bTd'))),bTdN:Math.max(1,int0(g('bTdN'))),bCas:Math.trunc(num(g('bCas'))),bCasN:Math.max(1,int0(g('bCasN'))),bShut:Math.trunc(num(g('bShut'))),bClose:Math.trunc(num(g('bClose'))),playoffCut:Math.max(0,Math.min(32,int0(g('playoffCut')))),tb,rosterMax:Math.max(11,Math.min(30,int0(g('rosterMax'))||16)),startTr:Math.max(0,Math.min(5000,Math.round(num(g('startTr'))/5)*5)),notice:g('notice'),rules:g('rules'),spp:{},adv:{},val:{},staff:{},updatedAt:Date.now()};
     for(const k of Object.keys(DEF.spp))o.spp[k]=int0(g('spp.'+k));
     for(const k of Object.keys(DEF.val))o.val[k]=Math.max(0,num(g('val.'+k)));
     for(const k of Object.keys(DEF.staff))o.staff[k]=Math.max(0,num(g('staff.'+k)));
