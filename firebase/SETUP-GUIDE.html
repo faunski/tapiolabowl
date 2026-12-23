@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tapiola Blood Bowl: Firebase setup guide</title>
+<title>Tapiola Blood Bowl: setup guide (Firebase and Cloudflare)</title>
 <style>
 body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#16201a;background:#f6f7f3}
 h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:34px 0 8px;padding-top:14px;border-top:1px solid #d9dfd6}
@@ -10,10 +10,12 @@ pre{background:#14211a;color:#e8f0ea;padding:12px 14px;border-radius:8px;overflo
 .ok{background:#eaf6ee;border-left:4px solid #2f8a50;padding:10px 14px;border-radius:6px;margin:14px 0}
 li{margin:4px 0}b{font-weight:650}
 </style></head><body>
-<h1>Putting the league site on Firebase</h1>
-<p class="sub">About 15 minutes, no coding. You only edit two lines of text in two files.</p>
+<h1>Setting up the league site</h1>
+<p class="sub">Firebase holds the league's data and accounts. Cloudflare puts the site online.</p>
 
-<div class="ok"><b>What's in this folder:</b> the site (<code>index.html</code> plus the pictures), three small Firebase files (<code>fb-boot.js</code>, <code>fb-shim.js</code>, and <code>fb-config.js</code>, which you edit), <code>firestore.rules</code> (the security rules) and <code>firebase.json</code> (only for option B in step 5).</div>
+<div class="ok"><b>The league's own site is already set up</b> at <a href="https://tapiolabowl.org">tapiolabowl.org</a>, so you don't need to repeat these steps. Use them to check a setting, or to set the site up again with a new Firebase project or Cloudflare account. For everyday changes, go to <a href="#updates">When the site gets updated</a>.</div>
+
+<p>The files named below are in the <a href="https://github.com/faunski/tapiolabowl">GitHub repository</a>. To edit one there, open it, press the pencil icon, make the change and press <b>Commit changes</b>. A change committed to <code>main</code> goes live straight away.</p>
 
 <h2>1. Create the database</h2>
 <ol>
@@ -26,8 +28,8 @@ li{margin:4px 0}b{font-weight:650}
 <h2>2. Add the security rules</h2>
 <ol>
 <li>Still in Firestore Database, open the <b>Rules</b> tab.</li>
-<li>Open <code>firestore.rules</code> from this folder in a text editor (Notepad or TextEdit), copy <b>everything</b>, and paste it over what's in the Rules tab.</li>
-<li>In the pasted text, find <code>'you@gmail.com'</code> near the top and change it to the commissioner's Google address, <b>in lower case</b>.</li>
+<li>Open <a href="https://github.com/faunski/tapiolabowl/blob/main/firebase/firestore.rules"><code>firebase/firestore.rules</code></a> on GitHub, copy <b>everything</b> (the copy button is above the file), and paste it over what's in the Rules tab.</li>
+<li>Check the address in <code>ownerEmail()</code> near the top. It must be the commissioner's Google address, <b>in lower case</b>. If the commissioner changes, change it in the file on GitHub too.</li>
 <li>Press <b>Publish</b>. Firebase checks the rules when you publish and points out any typo.</li>
 </ol>
 <p>The rules let anyone view the league without an account. Only approved coaches can change game data, and only you and admins can change league settings, brackets and approvals. Nobody can make themselves an admin or the commissioner.</p>
@@ -41,7 +43,7 @@ li{margin:4px 0}b{font-weight:650}
 
 <h2>4. Connect the site to your project</h2>
 <ol>
-<li>Click the gear icon → <b>Project settings → General</b>. Under <b>Your apps</b>, if there's no web app yet, click the <code>&lt;/&gt;</code> (Web) icon, give it any name and register it. You don't need Firebase Hosting here.</li>
+<li>Click the gear icon → <b>Project settings → General</b>. Under <b>Your apps</b>, if there's no web app yet, click the <code>&lt;/&gt;</code> (Web) icon, give it any name and register it. Leave Firebase Hosting off, because Cloudflare hosts the site.</li>
 <li>Under your web app, select <b>Config</b>. You'll see something like:
 <pre>const firebaseConfig = {
   apiKey: "AIza...",
@@ -49,33 +51,36 @@ li{margin:4px 0}b{font-weight:650}
   projectId: "your-project",
   ...
 };</pre></li>
-<li>Open <code>fb-config.js</code> from this folder in a text editor and replace the example values with yours, keeping the quotes and commas.</li>
-<li>In the same file, set <code>LEAGUE_OWNER_EMAIL</code> to the <b>same</b> Google address you put in the rules. Save.</li>
+<li>Open <a href="https://github.com/faunski/tapiolabowl/blob/main/firebase/fb-config.js"><code>firebase/fb-config.js</code></a> on GitHub and replace the values with the ones from your project, keeping the quotes and commas.</li>
+<li>In the same file, set <code>LEAGUE_OWNER_EMAIL</code> to the <b>same</b> Google address as in the rules, and commit the change.</li>
+<li>If the <code>projectId</code> changed, put the new one in <code>PROJECT</code> near the top of <code>worker/index.js</code> too. The calendar feeds use it.</li>
 </ol>
-<div class="note">These settings aren't secret. Firebase web settings are designed to be public, and the security rules from step 2 are what protect the data. If you'd rather not edit the file yourself, you can paste the config to Claude and get the folder back filled in.</div>
+<div class="note">These settings aren't secret. Firebase web settings are designed to be public, and the security rules from step 2 are what protect the data. If you'd rather not edit the files yourself, paste the config to Claude and ask for the change.</div>
 
-<h2>5. Put the site online</h2>
-<p><b>Option A: Netlify (easiest, drag and drop)</b></p>
+<h2>5. Put the site online with Cloudflare</h2>
 <ol>
-<li>Create a free account at <a href="https://app.netlify.com/">netlify.com</a> so the site stays up.</li>
-<li>Go to <b>Sites → Add new site → Deploy manually</b> and drag <b>this whole folder</b> onto the page.</li>
-<li>You get an address like <code>something-random.netlify.app</code>. You can rename it under <b>Site configuration → Change site name</b>, for example <code>tapiola-bloodbowl.netlify.app</code>.</li>
+<li>Sign in to the <a href="https://dash.cloudflare.com/">Cloudflare dashboard</a>. The free plan is enough.</li>
+<li>Make sure <code>tapiolabowl.org</code> is listed as an active domain in the same account. The site can't use the address otherwise. For a different address, change the two <code>pattern</code> lines in <code>wrangler.jsonc</code> first.</li>
+<li>Go to <b>Workers &amp; Pages → Create application</b>, choose <b>GitHub</b>, sign in if asked, and pick the <code>tapiolabowl</code> repository.</li>
+<li>Fill in the settings:
+<ul>
+<li>Name: <code>tapiolabowl</code> (the same as in <code>wrangler.jsonc</code>)</li>
+<li>Build command: <code>python3 build.py</code></li>
+<li>Deploy command: <code>npx wrangler deploy</code></li>
+<li>Production branch: <code>main</code></li>
+</ul></li>
+<li>Press <b>Save and Deploy</b>. Cloudflare builds the site and connects <code>tapiolabowl.org</code> and <code>www.tapiolabowl.org</code> to it.</li>
 </ol>
-<p><b>Option B: Firebase Hosting (needs <a href="https://nodejs.org/">Node.js</a> installed)</b></p>
-<pre>npm install -g firebase-tools
-firebase login
-cd path/to/this/folder
-firebase deploy --only hosting --project YOUR-PROJECT-ID</pre>
-<p>Your address will be <code>YOUR-PROJECT-ID.web.app</code>.</p>
+<div class="note">If connecting the address fails, look at the domain's <b>DNS</b> page in Cloudflare. An old <b>CNAME</b> record for the same address, for example from an earlier host, has to be deleted first. You can change the build settings later in the Worker under <b>Settings → Build</b>.</div>
 
 <h2>6. Allow your address to sign in</h2>
-<p>With option A, go to <b>Authentication → Settings → Authorized domains → Add domain</b> and add your Netlify address (for example <code>tapiola-bloodbowl.netlify.app</code>, without <code>https://</code>). Firebase Hosting addresses are already allowed. Without this step, Google sign-in shows an “authorised domains” error.</p>
+<p>In the Firebase console, go to <b>Authentication → Settings → Authorized domains → Add domain</b> and add <code>tapiolabowl.org</code>, without <code>https://</code>. Do the same for <code>www.tapiolabowl.org</code>, and for the site's <code>workers.dev</code> address if you want to sign in there. Without this step, Google sign-in shows an “authorised domains” error.</p>
 
-<h2>7. First sign-in and moving your data</h2>
+<h2>7. First sign-in and restoring a backup</h2>
 <ol>
-<li>In the <b>old</b> Claude version, open the <b>League</b> tab and click <b>Download backup (JSON)</b>.</li>
+<li>If you are moving from an existing site, open its <b>League</b> tab and click <b>Download backup (JSON)</b>.</li>
 <li>Open your new site, click <b>Sign in → Continue with Google</b> with the commissioner account, and set your commissioner name.</li>
-<li>Open the <b>League</b> tab, click <b>Import backup</b> and choose the file. Teams, players, matches, the treasury, brackets, team lists and settings are copied over.</li>
+<li>Open the <b>League</b> tab, click <b>Import backup</b> and choose the file. Teams, players, matches, the treasury, brackets, team lists and settings are copied over. News and pictures are not.</li>
 <li>Coach accounts don't carry over, because each coach signs up again on the new site. After they do, link each coach to their team in <b>Edit team → Coach account</b>.</li>
 </ol>
 <div class="note">The commissioner should sign in with <b>Google</b>. The site only treats an address as the commissioner once it's verified. Google addresses are verified automatically, while an email-and-password account would first need its verification link clicked.</div>
@@ -87,9 +92,14 @@ firebase deploy --only hosting --project YOUR-PROJECT-ID</pre>
 <li>You (or an admin) approve them in the <b>Coaches</b> tab. Until then they can only view.</li>
 </ol>
 
-<h2>When the site gets updated</h2>
-<p>New versions come as a new folder. <b>Copy your filled-in <code>fb-config.js</code> into it first</b>, replacing the example one. Then drag the folder onto Netlify again (Deploys tab → drag and drop), or run <code>firebase deploy</code> again. Your league data lives in Firestore, so updating the site never touches it.</p>
+<h2 id="updates">When the site gets updated</h2>
+<ul>
+<li>Every change that reaches <code>main</code> on GitHub goes live by itself, usually within a minute. For a pull request, that happens when you press <b>Merge</b>.</li>
+<li>To see whether an update worked, open <b>Workers &amp; Pages → tapiolabowl → Deployments → View build history</b> in Cloudflare. If a build fails, the previous version stays online.</li>
+<li>If <code>firebase/firestore.rules</code> changed, publish it yourself by repeating step 2. Merging doesn't update the rules in Firebase.</li>
+<li>The league data lives in Firestore, so updating the site doesn't touch it.</li>
+</ul>
 
 <h2>Cost</h2>
-<p>The free Spark plan needs no card. Its daily allowances (tens of thousands of database reads and writes) are far more than a league uses. If a limit were ever hit, the site would pause until the next day rather than charge you.</p>
+<p>Firebase's free Spark plan needs no card. Its daily allowances (tens of thousands of database reads and writes) are far more than a league uses. If a limit were ever hit, the site would pause until the next day rather than charge you. On Cloudflare's free plan, the site's files are free to serve, and it includes 3,000 build minutes a month. One update uses less than one.</p>
 </body></html>

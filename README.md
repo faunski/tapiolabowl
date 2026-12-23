@@ -82,4 +82,4 @@ Rules of the road:
 
 ## First-time setup
 
-See `firebase/SETUP-GUIDE.html` (create Firestore, paste rules, enable Google and email sign-in, add the site address to Firebase's authorised domains).
+See `firebase/SETUP-GUIDE.html` (create Firestore, paste rules, enable Google and email sign-in, connect the repository to Cloudflare, add the site address to Firebase's authorised domains).
