@@ -144,6 +144,9 @@ with sync_playwright() as p:
     page.click('[data-act=preObjRoll][data-k=a]'); page.wait_for_timeout(250)
     page.click('[data-act=preRoll][data-k=d3A]'); page.wait_for_timeout(200)
     away_obj = M1(page)['pre']['objA']['name']
+    if away_obj == home_obj:   # both teams can draw the same one, and then the checks below can't tell them apart
+        away_obj = 'Another Objective'; mm = M1(page)
+        put(page, 'matches/m1', {**mm, 'pre': {**mm['pre'], 'objA': {**mm['pre']['objA'], 'name': away_obj}}}); page.wait_for_timeout(200)
     assert home_obj and away_obj
 
     page.click('[data-act=startLive]'); page.wait_for_timeout(350)

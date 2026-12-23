@@ -484,7 +484,7 @@ function reportForm(m){
     const injuries=(m.injuries||[]).map(j=>injuryEdits.has(j)?injuryEdits.get(j):j).filter(Boolean).concat(addedInjuries);
     const signature=JSON.stringify([...fd]);
     if(warn.length&&signature!==acknowledged){acknowledged=signature;dmsg(`<div class="note warn small"><b>Please check:</b><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>Press “Save result” again to save anyway.</div>`);return false}
-    const cur=m;
+    const cur=m;if(cur.status!=='played')await settleEm(cur);
     const winH=Math.min(500,Math.max(0,num(g('winH')))),winA=Math.min(500,Math.max(0,num(g('winA'))));
     const nextM={...strip(cur),...(cur.live?{live:{...cur.live,on:false,endedAt:Date.now()}}:{}),phase:'done',status:'played',date,hs,as,hcas:int0(g('hcas')),acas:int0(g('acas')),winH,winA,winner,conc,stats,injuries,notes:g('notes'),updatedAt:Date.now()};
     if(cur.status!=='played'){const ms=captureMatchSnap({...nextM,id:m.id});if(ms)nextM.snap=ms}
@@ -633,6 +633,7 @@ function seasonForm(){
   ${fld('Per win — league &amp; playoffs (k)','rdW',40,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per draw (k)','rdD',30,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Per loss (k)','rdL',20,'type="number" min="0" step="5" inputmode="numeric"')}${fld('Budget cap (k, 0 = none; BB2025: 1300)','rdCap',0,'type="number" min="0" step="5" inputmode="numeric"')}
   <div class="full">${chk("Add the team's treasury to its budget",'rdTr',true)}</div></div><p class="small" id="rdPrev" style="margin:8px 0 0"></p></div>`,{submit:'Start the new season',danger:true,wide:true,handler:async(g,fd)=>{
     const name=g('season');if(!name)bad('Name the new season.');if(name===old||seasonNames().includes(name))bad('A season with that name already exists. Give the new season a unique name.');
+    const dueEm=[...S.data.teams.values()].filter(t=>!t.retired&&emDue(t.id).length);if(dueEm.length)bad(emDueMsg(dueEm.map(t=>t.id)));
     for(const tid of Object.keys(preTimers)){clearTimeout(preTimers[tid]);delete preTimers[tid]}
     for(const t0 of S.data.teams.values())if(t0.preBuf)await flushPreBuf(t0.id);
     const dNow=derive(),curTeams=[...S.data.teams.values()].filter(t=>!t.retired);
