@@ -263,6 +263,8 @@ function flowBar(m,ph,score,right=''){   // phones & portrait tablets (CSS): rep
 function vPre(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist. <a class="btn sm" href="#fixtures">Back to fixtures</a></div>`;
   const I=preState(m);if(!I)return `<div class="empty">Both teams need to exist for the pre-game sequence.</div>`;
+  const due=mPhase(m)==='pre'?emDueTeams(m):[];
+  if(due.length)return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Pre-game</h2><p class="note warn">Before this game can start, ${due.map(tid=>`<a href="#team-${esc(tid)}">${esc(tname(tid))}</a>`).join(' and ')} must roll Expensive Mistakes for the last game.</p>${due.map(emDueCard).join('')}`;
   ensurePreStarted(m);
   const ed=canMatch(m)&&mPhase(m)==='pre',P=preOf(m),adm=adminUI(),u=preUi[m.id]||(preUi[m.id]={});
   const wxLk=P.wxLock,wxLocked=!!wxLk&&!adm,wxDis=(!ed||wxLocked)?' disabled':'';
@@ -361,6 +363,7 @@ async function savePre(id,start){
   const pre={d3H,d3A,ffH:d3H?d3H+h.df:0,ffA:d3A?d3A+a.df:0,ctvH:h.ctv,ctvA:a.ctv,weather:P.weather||'',wxRoll:P.wxRoll||'',wxLock:P.wxLock||null,useSt:!!P.useSt,stadium:P.useSt?(P.stadium||''):'',stRoll:P.useSt?(P.stRoll||''):'',stLock:P.useSt?(P.stLock||null):null,useObj:!!P.useObj,objH:P.useObj?(P.objH||null):null,objA:P.useObj?(P.objA||null):null,objHLock:P.useObj?(P.objHLock||null):null,objALock:P.useObj?(P.objALock||null):null,d3HLock:P.d3HLock||null,d3ALock:P.d3ALock||null,plH:h?h.avail.map(x=>x.id):[],plA:a?a.avail.map(x=>x.id):[],jmH:h.jm,jmA:a.jm,startedAt:m.pre?.startedAt||Date.now(),at:Date.now()};
   const o={pre,phase:start?'live':'pre'};
   if(start&&mPhase(M(id))!=='pre')throw {message:'This game has already moved on from the pre-game.'};
+  if(start)await settleEm(m);
   if(start&&!(m.live&&m.live.on)){const tot=evTotals(evList());const initL={on:true,startedAt:Date.now(),half:1,turnH:0,turnA:0,...tot,turnBuf:[],by:S.me.id||'',updatedAt:Date.now()};initL.turnSnap=snapTurnRes(m,initL);o.live=initL}
   await patchMatch(m,o);delete preUi[id];
   if(start){location.hash='#live-'+id}else toast('Pre-game saved.');
@@ -1353,7 +1356,7 @@ function skChips(p){   // the player page's skill list: an icon & category tint 
 const SKULL='<svg class="skull" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0c0 2.2-1 3.6-2.5 4.4V19h-9v-3.6C6 14.6 5 13.2 5 11z"/><circle cx="9.3" cy="11.2" r="1.6" fill="currentColor"/><circle cx="14.7" cy="11.2" r="1.6" fill="currentColor"/><path d="M10.5 19v-2.2M13.5 19v-2.2"/></svg>';
 function injBanner(p,x){   // a clear red notice on the player page while a player is dead, out injured, or carries lasting injuries
   const dead=pDead(p),last=[...x.inj].reverse().find(j=>dead?j.kind==='dead':MNG_KINDS.has(j.kind));
-  const lasting=x.inj.filter(j=>/^li-/.test(j.kind)).map(j=>INJ[j.kind].replace('Lasting Injury: ','')),ni=x.ni;
+  const lasting=Object.keys(x.mod).filter(k=>x.mod[k]).map(k=>`−${Math.abs(x.mod[k])} ${k.toUpperCase()}`),ni=x.ni;
   const perm=[...(ni?[`${ni} niggling injur${ni===1?'y':'ies'}`]:[]),...lasting].join(', ');
   if(!dead&&!x.mng&&!perm)return '';
   const when=last?.date?` on ${esc(fmtDate(last.date))}`:'',where=last?.mid?` <a href="#match-${esc(last.mid)}">See the match</a>`:'';
@@ -1549,6 +1552,42 @@ async function pushTotals(id,list){
 const postDraft={},postUi={};
 const EM={1:['mi','mi','ma','ma','ca','ca'],2:['av','mi','mi','ma','ma','ca'],3:['av','av','mi','mi','ma','ma'],4:['av','av','av','mi','mi','ma'],5:['av','av','av','av','mi','mi'],6:['av','av','av','av','av','mi']};
 const EMN={av:'Crisis averted',mi:'Minor incident',ma:'Major incident',ca:'Catastrophe'};
+const emCol=k=>Math.min(5,Math.floor((k-100)/100));
+const emLoss=(out,k,sub)=>out==='mi'?(sub?sub*10:null):out==='ma'?Math.floor(k/2/5)*5:out==='ca'?(sub?Math.max(0,k-sub*10):null):0;
+/* Expensive Mistakes left for after the post-game is saved (`post.emDue`), so a coach can spend the winnings first.
+   It has to be rolled before the team's next game; a team that has dropped under 100k has nothing to roll. */
+const emOpen=tid=>[...S.data.matches.values()].filter(m=>!m.archived&&m.status==='played'&&(m.home===tid||m.away===tid)&&m.post?.emDue?.[sideOf(m,tid)]);
+const emDue=tid=>T(tid)&&teamMoney(T(tid)).treasury>=100?emOpen(tid):[];
+const emDueTeams=m=>[m.home,m.away].filter(tid=>emDue(tid).length);
+const emDueMsg=tids=>`${tids.map(tname).join(' and ')} must roll Expensive Mistakes for the last game first (on the team page).`;
+async function settleEm(m){   // before a team's next game or result: the roll must be made, or not be needed any more
+  const due=emDueTeams(m);if(due.length)throw {user:emDueMsg(due)};
+  for(const tid of [m.home,m.away])for(const x of emOpen(tid))await patch('matches',x.id,{post:{emDue:{[sideOf(x,tid)]:false}}});
+}
+function emDueCard(tid){
+  const L=emDue(tid);if(!L.length)return '';const m=L[0],k=teamMoney(T(tid)).treasury;
+  return `<section class="card sec" data-emdue="${esc(tid)}"><div class="row between"><h3>${esc(tname(tid))}: Expensive Mistakes still to roll</h3><span class="small">${COIN}Treasury <b>${fmtK(k)}</b></span></div>
+  <p class="small" style="margin:6px 0 10px">From the game against ${esc(tname(m.home===tid?m.away:m.home))}. Spend what you want on players and staff first, because the roll uses the gold that is left. Under 100k there is no roll. It has to be done before the team's next game.</p>
+  ${canTeam(tid)?`<button class="btn pri" data-act="emLate" data-id="${esc(tid)}">Done spending: roll Expensive Mistakes</button>`:'<p class="small mute" style="margin:0">Waiting for the team\'s coach.</p>'}</section>`;
+}
+function emLateForm(tid){
+  const m0=emDue(tid)[0];if(!m0||!canTeam(tid))return;
+  const base=teamMoney(T(tid)).treasury,col=emCol(base),opts=(lo,hi,l)=>[['','Roll for me'],...Array.from({length:hi-lo+1},(_,i)=>[String(lo+i),l(lo+i)])];
+  openDlg('Expensive Mistakes: '+tname(tid),`<p class="small">The treasury holds <b>${fmtK(base)}</b>. Buy players and staff before you roll. The roll can't be repeated.</p><div class="fields">
+  ${sel('D6','d6',opts(1,6,v=>`${v}: ${EMN[EM[v][col]]}`),'','full')}
+  ${EM[1][col]==='mi'||EM[2][col]==='mi'||EM[3][col]==='mi'||EM[4][col]==='mi'||EM[5][col]==='mi'||EM[6][col]==='mi'?sel('If it is a minor incident: D3','d3',opts(1,3,v=>`${v}: lose ${v*10}k`),'','full'):''}
+  ${EM[1][col]==='ca'?sel('If it is a catastrophe: 2D6','d26',opts(2,12,v=>`${v}: keep ${v*10}k`),'','full'):''}</div><p class="tiny mute">Pick a number only if you rolled real dice.</p>`,{submit:'Roll',handler:async g=>{
+    const m=emDue(tid)[0];if(!m||m.id!==m0.id)bad('This roll has already been made, or is no longer needed.');
+    if(teamMoney(T(tid)).treasury!==base)bad('The treasury has changed. Close this and open it again.');
+    const pick=(k,lo,hi,r)=>{const v=int0(g(k));return v>=lo&&v<=hi?v:r()};
+    const s=sideOf(m,tid),d=pick('d6',1,6,()=>roll(6)),out=EM[d][col],sub=out==='mi'?pick('d3',1,3,()=>roll(3)):out==='ca'?pick('d26',2,12,()=>roll(6)+roll(6)):0,loss=emLoss(out,base,sub);
+    const next={...strip(m),post:{...m.post,em:{...(m.post.em||{}),[s]:{out,loss,d6:d}},emDue:{...m.post.emDue,[s]:false}},updatedAt:Date.now()};
+    if(m.snap?.[s])next.snap={...m.snap,[s]:{...m.snap[s],treasury:base-loss}};
+    await saveMatchEdit(m,next,loss?[[uid(),{teamId:tid,amount:-loss,note:'Expensive mistakes: '+EMN[out],date:today(),at:Date.now()}]]:[]);
+    const what=`${tname(tid)}: Expensive Mistakes, D6 ${d}: ${EMN[out].toLowerCase()}${loss?`, lost ${fmtK(loss)}`:''}`;
+    logEv(what,'#match-'+m.id);toast(what+'.');
+  }});
+}
 function postSource(m){
   // A manually entered result takes precedence over a partial live log.
   if(m.status==='played'){const stats=JSON.parse(JSON.stringify(m.stats||{}));for(const s of Object.values(stats))s.mvp=0;return {kind:'report',stats,injuries:m.injuries||[],hs:int0(m.hs),as:int0(m.as),hcas:int0(m.hcas),acas:int0(m.acas)}}
@@ -1561,8 +1600,10 @@ function postSource(m){
       for(const k of ['pid','tpid','vpid'])if(e[k]&&P(e[k]))part[sideOf(m,P(e[k]).teamId)].add(e[k])}
     for(const s of ['h','a'])for(const pid of part[s])if(P(pid))stats[pid]=stats[pid]||{td:0,cas:0,cp:0,int:0,ttm:0,land:0,mvp:0};
     const totals=evTotals(list);
+    // The league only counts casualties that earn SPP; the live score shows every casualty.
+    for(const s of ['h','a'])totals[s+'cas']=list.filter(e=>e.t==='cas'&&e.spp&&(e.team==='a'?'a':'h')===s).length;
     if(!list.length)for(const k of ['hs','as','hcas','acas'])totals[k]=int0(m.live[k]);
-    return {kind:'live',stats,injuries,...totals};
+    return {kind:'live',stats,injuries,...totals,nCas:list.filter(e=>e.t==='cas'&&!e.spp).length};
   }
   const stats={};
   for(const s of ['h','a']){
@@ -1578,9 +1619,9 @@ function postOf(m){
     const part=s=>Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)).sort((x,y)=>byRosterOrder(P(x),P(y)));
     const defNom=s=>{const all=part(s),alive=all.filter(pid=>!pDead(P(pid))&&!deadIds.has(pid));return alive.slice(0,6)};
     const oldMvp=s=>Object.entries(m.stats||{}).filter(([pid,st])=>int0(st.mvp)&&P(pid)?.teamId===tidOf(m,s)).map(([pid])=>pid);
-    postDraft[m.id]={src,hs:src.hs,as:src.as,hcas:src.hcas,acas:src.acas,conc:m.conc||m.forfeit||'',concFree:false,winner:m.winner||'',ffH:pre.ffH||'',ffA:pre.ffA||'',stallH:false,stallA:false,
+    postDraft[m.id]={src,hs:src.hs,as:src.as,hcas:src.hcas,acas:src.acas,conc:m.conc||m.forfeit||'',concPrev:[],concTd:[],concFree:false,winner:m.winner||'',ffH:pre.ffH||'',ffA:pre.ffA||'',stallH:false,stallA:false,
       nomH:defNom('h'),nomA:defNom('a'),mvpH:oldMvp('h'),mvpA:oldMvp('a'),rollH:'',rollA:'',fanH:'',fanA:'',fanDH:'',fanDA:'',emH:'',emA:'',emSubH:'',emSubA:'',emMiH:'',emMiA:'',emCaH:'',emCaA:'',keepJ:[],clearInd:true,date:m.date||today()};
-    const D0=postDraft[m.id];if(!m.conc&&m.forfeit){const w=m.forfeit==='home'?'as':'hs',l=m.forfeit==='home'?'hs':'as';D0[w]=Math.max(2,int0(D0[w]));D0[l]=0}}   // a forfeit counts as conceding: same score rule as picking it below
+    const D0=postDraft[m.id];if(!m.conc&&m.forfeit){const w=m.forfeit==='home'?'as':'hs',l=m.forfeit==='home'?'hs':'as';D0.concPrev=[int0(D0.hs),int0(D0.as)];D0[w]=Math.max(2,int0(D0[w]));D0[l]=0}}   // a forfeit counts as conceding: same score rule as picking it below
   return postDraft[m.id];
 }
 function mvpSync(m,D){   // the MVP roll lives on the match, so every viewer sees the same one as soon as it's made
@@ -1591,7 +1632,11 @@ function mvpSync(m,D){   // the MVP roll lives on the match, so every viewer see
 }
 const ownRoll=(m,k)=>!/^fanD?[HA]$/.test(k)||canTeam(tidOf(m,k.slice(-1).toLowerCase()));   // dedicated fans: each team's own coach rolls (or an admin)
 const POST_ROLLS=['ffH','ffA','winD3','fanH','fanA','fanDH','fanDA','emH','emA','emSubH','emSubA','emMiH','emMiA','emCaH','emCaA'];
-const POST_SYNC_KEYS=['hs','as','hcas','acas','conc','concFree','winner','stallH','stallA','nomH','nomA','keepJ','clearInd','date','concPrev'];
+const POST_SYNC_KEYS=['hs','as','hcas','acas','conc','concFree','winner','stallH','stallA','nomH','nomA','keepJ','clearInd','date','concPrev','concTd'];
+// Touchdowns a concession awarded on top of those scored in play: the winner's coach picks who gets the SPP for each.
+const awardedTds=D=>{if(!D.conc||D.concPrev?.length!==2)return 0;const i=D.conc==='home'?1:0;return Math.min(2,Math.max(0,int0(i?D.as:D.hs)-int0(D.concPrev[i])))};
+const canTakeTd=(m,D,pid)=>!!P(pid)&&!!D.src.stats[pid]&&P(pid).teamId===tidOf(m,D.conc==='home'?'a':'h');
+const concTdOf=(m,D)=>(D.concTd||[]).slice(0,awardedTds(D)).filter(pid=>canTakeTd(m,D,pid));
 const jmOf=mid=>[...S.data.players.values()].filter(p=>p.journeyman&&p.jmMatch===mid&&pActive(p));
 const keptJm=(m,D)=>{const dead=new Set((D.src?.injuries||[]).filter(j=>j?.kind==='dead').map(j=>j.pid));return jmOf(m.id).filter(p=>!dead.has(p.id)&&(D.keepJ||[]).includes(p.id))};
 const jmLocked=(m,D,tid)=>!!D['lkem'+(tid===m.home?'H':'A')];   // the roll is made on what is left after hiring, so it settles the hires
@@ -1631,25 +1676,24 @@ function postCalc(m,D){
     const canFanChg=(c&&pen)?df>1:r==='W'?df<7:r==='L'?df>1:false;
     O['fan'+s]={df,d,how,canChg:canFanChg,need:canFanChg&&((c&&pen)?!int0(D['fanD'+S_]):!roll)};
     const before=teamMoney(t).treasury-(m.status==='played'?num(s==='h'?m.winH:m.winA):0)+O.win[s].k,hires=keptJm(m,D).filter(p=>p.teamId===t?.id).reduce((a,p)=>a+pValue(p),0),base=before-hires;   // hiring comes before Expensive Mistakes
-    let em=null;if(base>=100){const col=Math.min(5,Math.floor((base-100)/100)),rl=int0(D['em'+S_]);
+    let em=null;if(base>=100){const col=emCol(base),rl=int0(D['em'+S_]);
       const miSub=int0(D['emMi'+S_])||int0(D['emSub'+S_]),caSub=int0(D['emCa'+S_])||int0(D['emSub'+S_]);
       em={base,col,rl,out:rl?EM[rl][col]:null,loss:0,sub:0};
-      if(em.out==='mi'){em.sub=miSub;em.loss=miSub?miSub*10:null}
-      else if(em.out==='ma'){em.loss=Math.floor(base/2/5)*5}
-      else if(em.out==='ca'){em.sub=caSub;em.loss=caSub?Math.max(0,base-caSub*10):null}}
+      em.sub=em.out==='mi'?miSub:em.out==='ca'?caSub:0;em.loss=emLoss(em.out,base,em.sub)}
     O['em'+s]=em;O['tr'+s]=before;O['hires'+s]=hires;O['left'+s]=base;
   }
   return O;
 }
 function vPost(id){
   const m=M(id);if(!m)return `<div class="empty">This match doesn't exist.</div>`;
-  if(m.post&&m.post.done){const p=m.post;return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Post-game: done</h2><div class="card sec small">${['h','a'].map(s=>`<p class="tl2" style="flex-wrap:wrap">${crest(T(tidOf(m,s)),22)}<b>${esc(tname(tidOf(m,s)))}</b>${raceTag(tidOf(m,s))}: winnings ${fmtK(s==='h'?m.winH:m.winA)}${p.fans?.[s]?`, dedicated fans ${sign(p.fans[s])}`:''}${p.em?.[s]?`, ${esc(EMN[p.em[s].out]||'')}${p.em[s].loss?` (−${fmtK(p.em[s].loss)})`:''}`:''}.</p>`).join('')}<p class="mute">Recorded ${esc(new Date(p.at).toLocaleString())}. Change anything else by hand on the team pages.</p></div>`}
+  if(m.post&&m.post.done){const p=m.post;return `<p><a href="#match-${esc(id)}" class="btn sm back">← Match</a></p><h2>Post-game: done</h2><div class="card sec small">${['h','a'].map(s=>`<p class="tl2" style="flex-wrap:wrap">${crest(T(tidOf(m,s)),22)}<b>${esc(tname(tidOf(m,s)))}</b>${raceTag(tidOf(m,s))}: winnings ${fmtK(s==='h'?m.winH:m.winA)}${p.fans?.[s]?`, dedicated fans ${sign(p.fans[s])}`:''}${p.em?.[s]?`, ${esc(EMN[p.em[s].out]||'')}${p.em[s].loss?` (−${fmtK(p.em[s].loss)})`:''}`:''}.</p>`).join('')}<p class="mute">Recorded ${esc(new Date(p.at).toLocaleString())}. Change anything else by hand on the team pages.</p></div>${emDueTeams(m).map(emDueCard).join('')}`}
   if(EV.failed)return '<p class="note warn">Could not load the match log. Reload before saving the post-game.</p>';
   if(!EV.ready||EV.mid!==id)return '<p class="mute">Loading the match…</p>';
   const D=mvpSync(m,postSync(m,postOf(m))),O=postCalc(m,D),ed=canMatch(m),dis=ed?'':' disabled',src=D.src,u=postUi[m.id]||(postUi[m.id]={}),c_=cfg();
   const num_=(k,v,a='')=>ed?`<input id="po-${k}" type="number" min="0" data-po="${k}" value="${esc(v)}" style="max-width:110px"${dis}${a}>`:`<span class="ro-val">${int0(v)}</span>`;
   const team=s=>esc(tname(tidOf(m,s)));
-  const matchSpp=p=>{const st=src.stats[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;if(O.pen&&tidOf(m,D.conc==='home'?'h':'a')===p.teamId)return 0;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land};
+  const nTd=awardedTds(D),concTd=concTdOf(m,D);
+  const matchSpp=p=>{const st=src.stats[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;if(O.pen&&tidOf(m,D.conc==='home'?'h':'a')===p.teamId)return 0;return (int0(st.td)+concTd.filter(x=>x===p.id).length)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land};
   const already=m.status==='played'?(p=>{const st=(m.stats||{})[p.id];if(!st)return 0;const br=!!T(p.teamId)?.brutes;return int0(st.td)*(br?c_.spp.bruteTd:c_.spp.td)+int0(st.cas)*(br?c_.spp.bruteCas:c_.spp.cas)+int0(st.cp)*c_.spp.cp+int0(st.int)*c_.spp.int+int0(st.ttm)*c_.spp.ttm+int0(st.land)*c_.spp.land+int0(st.mvp)*c_.spp.mvp}):()=>0;
   const injMap=new Map();for(const x of src.injuries||[])if(x?.pid)injMap.set(x.pid,[...(injMap.get(x.pid)||[]),x.kind]);
   const deadOf=pid=>{const p=P(pid),injs=injMap.get(pid)||[];return !p||pDead(p)||injs.includes('dead')};
@@ -1705,7 +1749,7 @@ function vPost(id){
   const postObjCard=objCards?`<section class="card sec po-objs"><h3>Secret objectives</h3><p class="tiny mute" style="margin:-4px 0 8px">${ed?'Reveal your secret objective and mark whether it was achieved before saving the match.':'Secret objectives drawn for this match (shown once revealed).'}</p><div class="po-obj-grid">${objCards}</div></section>`:'';
   const advH=adv('h'),advA=adv('a'),jmL=jmOf(id).filter(p=>!deadOf(p.id));
   const jmBlock=jmL.length?`<div class="jmkeep"><p class="small" style="margin:0 0 4px"><b>Journeymen:</b> ${ed?'tick the ones to hire permanently, for their current value (Loner goes). The others leave the team when you save. Hiring comes before the roll, so tick them first: the cost is taken off before Expensive Mistakes.':'journeymen eligible to be hired permanently after this match.'}</p>${jmL.map(p=>ed?`<label class="c small"><input type="checkbox" data-jmkeep="${esc(p.id)}"${(D.keepJ||[]).includes(p.id)?' checked':''}${jmLocked(m,D,p.teamId)?' disabled title="Expensive Mistakes has been rolled, so the hires are settled (an admin can reset the roll)"':dis}><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · hire for ${fmtK(pValue(p))}</span></label>`:`<div class="c small"><span style="min-width:0"><span class="tl2" style="display:inline-flex">${crest(T(p.teamId),18)}${esc(p.name)}</span> <span class="mute">(${esc(tname(p.teamId))}${p.pos?' · '+esc(p.pos):''})</span> · ${fmtK(pValue(p))}${(D.keepJ||[]).includes(p.id)?' <span class="pill grn">Hired</span>':''}</span></div>`).join('')}</div>`:'';
-  const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()||teamLocked(T(m.home))||teamLocked(T(m.away))?' (re-rolls cost double now)':''}, and temporarily retire players if needed.</p>${advH}${advA}
+  const afterBody=`<h3>6. After saving</h3><p class="small" style="margin:0 0 6px">Then, on each team page: spend SPP (a player must take an advancement once they can afford a characteristic improvement), remove dead players, hire or fire players and staff${started()||teamLocked(T(m.home))||teamLocked(T(m.away))?' (re-rolls cost double now)':''}, and temporarily retire players if needed.</p>${advH}${advA}${O.emh&&!O.emh.out||O.ema&&!O.ema.out?'<p class="small" style="margin:6px 0 0">When a team has finished spending, roll its Expensive Mistakes on its team page.</p>':''}
    ${ed?`<label class="c small" style="margin-top:4px"><input type="checkbox" data-po="clearInd"${D.clearInd?' checked':''}${dis}> Clear both teams' inducements (they last one game)</label>`:''}`;
   return `${flowBar(m,'post',`${int0(D.hs)}–${int0(D.as)}`)}<div class="postpage">
   <div class="po-head nofl"><div class="row po-head-l"><a href="#match-${esc(id)}" class="btn sm back">← Match</a><h2 class="crh">Post-game: ${crest(T(m.home),26)}<span>${esc(tname(m.home))}${raceTag(m.home)}</span> v ${crest(T(m.away),26)}<span>${esc(tname(m.away))}${raceTag(m.away)}</span></h2></div><span class="mute small">${src.kind==='live'?'Filled in from the live match':src.kind==='report'?'Filled in from the match report':ed?'No live data: enter the score below':'No live data yet'}</span></div>
@@ -1714,6 +1758,7 @@ function vPost(id){
    <div class="po-out">
     <div class="tgrid"><span></span><span class="tgh">Touchdowns</span><span class="tgh">Casualties caused</span>
      ${['h','a'].map(s=>`<span class="tgn">${crest(T(tidOf(m,s)),24)}${team(s)}</span>${num_(s+'s',D[s+'s'],` aria-label="${team(s)} touchdowns"`)}${num_(s+'cas',D[s+'cas'],` aria-label="${team(s)} casualties caused"`)}`).join('')}</div>
+    ${src.kind==='live'&&src.nCas?`<p class="tiny mute" style="margin:0">${src.nCas} casualt${src.nCas===1?'y':'ies'} without SPP (crowd, foul, Star Player or other) left out: only casualties that earn SPP count for the league.</p>`:''}
     <div class="po-out-meta">
      ${ed?`<label class="f">Date played<input id="po-date" type="date" data-po="date" value="${esc(D.date)}"${dis}></label>
      <label class="f">Did a team concede?<select id="po-conc" data-po="conc"${dis}><option value="">No</option><option value="home"${D.conc==='home'?' selected':''}>${team('h')} conceded</option><option value="away"${D.conc==='away'?' selected':''}>${team('a')} conceded</option></select></label>`
@@ -1723,6 +1768,7 @@ function vPost(id){
    </div>
    ${D.conc||pr?`<div class="po-out-extra">
     ${D.conc?(ed?`<label class="c"><input type="checkbox" id="po-concFree" data-po="concFree"${D.concFree?' checked':''}${dis}> Conceded without penalty (couldn't put three players on the line of scrimmage)</label>`:(D.concFree?'<p class="small mute" style="margin:0">Conceded without penalty (couldn\'t put three players on the line of scrimmage).</p>':'')):''}
+    ${nTd?`<div data-conctd><p class="small" style="margin:0 0 4px"><b>Touchdowns awarded by the concession.</b> ${ed?`Choose who in ${team(D.conc==='home'?'a':'h')} gets the SPP for each.`:'The SPP for each goes to:'}</p>${Array.from({length:nTd},(_,i)=>{const cur=canTakeTd(m,D,D.concTd?.[i])?D.concTd[i]:'';return ed?`<label class="f" style="max-width:340px">Touchdown ${i+1}<select data-conctd-i="${i}"${dis}><option value="">Nobody</option>${Object.keys(src.stats).filter(pid=>canTakeTd(m,D,pid)).sort((x,y)=>byRosterOrder(P(x),P(y))).map(pid=>`<option value="${esc(pid)}"${pid===cur?' selected':''}>#${esc(P(pid).num??'')} ${esc(P(pid).name||'Unnamed')}</option>`).join('')}</select></label>`:`<div class="small">Touchdown ${i+1}: <b>${cur?esc(P(cur).name||'Unnamed'):'Not chosen yet'}</b></div>`}).join('')}</div>`:''}
     ${pr?(ed?`<label class="f" style="max-width:340px">Drawn playoff game: who advances?<select id="po-winner" data-po="winner"${dis}><option value="">Choose</option><option value="${esc(m.home)}"${D.winner===m.home?' selected':''}>${team('h')}</option><option value="${esc(m.away)}"${D.winner===m.away?' selected':''}>${team('a')}</option></select></label>`:`<div class="small">Playoff tie-break winner: <b>${D.winner?esc(tname(D.winner)):'Not decided yet'}</b></div>`):''}
     ${D.conc&&O.pen?`<p class="note small" style="margin:0">Conceding: the winner takes it 2–0 (or more if they had already scored more). The conceding team gets no winnings, loses the SPP its players earned this game, loses D3 dedicated fans, and each of its players with three or more advancements rolls a D6: on 1–3 they leave the team. Do those player rolls and remove anyone who leaves on the team page.</p>`:''}
    </div>`:''}</section>
@@ -1740,7 +1786,7 @@ function vPost(id){
    </div>
    ${!int0(D.ffH)||!int0(D.ffA)?(ed?'<p class="small err" style="margin:8px 0 0">Roll both fan factors (dedicated fans + D3; usually done in the pre-game).</p>':'<p class="small mute" style="margin:8px 0 0">Waiting for both fan factor rolls.</p>'):''}`}</section>
   ${O.isFr?'<section class="card sec"><h3>3. MVP</h3><p class="small mute" style="margin:0">Friendly games do not have an MVP roll.</p></section>':`<div class="grid g2 sec po-mvpg">${['h','a'].map(s=>`<section class="card"><h3 class="crh">3. MVP: ${crest(T(tidOf(m,s)),24)}${team(s)}</h3>${mvpBlock(s)}</section>`).join('')}</div>`}
-  <div class="grid g2 sec"><section class="card"><h3>4. Dedicated fans</h3><div class="po-split">${fanRow('h')}${fanRow('a')}</div></section><section class="card" data-em-card><h3>5. ${jmL.length?'Journeymen and expensive mistakes':'Expensive mistakes'}</h3>${jmBlock}${ed&&(O.trh>=100||O.tra>=100)?'<p class="tiny mute" style="margin:0 0 8px">Rolled on the gold left after hiring. To spend gold you already have before the roll, buy players or staff on the team page first.</p>':''}<div class="po-split">${emRow('h')}${emRow('a')}</div></section></div>
+  <div class="grid g2 sec"><section class="card"><h3>4. Dedicated fans</h3><div class="po-split">${fanRow('h')}${fanRow('a')}</div></section><section class="card" data-em-card><h3>5. ${jmL.length?'Journeymen and expensive mistakes':'Expensive mistakes'}</h3>${jmBlock}${ed&&(O.trh>=100||O.tra>=100)?'<p class="tiny mute" style="margin:0 0 8px">Rolled on the gold left after hiring. <b>Want to spend the winnings first?</b> Leave the roll and save the result. Then buy players or staff on the team page and roll there.</p>':''}<div class="po-split">${emRow('h')}${emRow('a')}</div></section></div>
   ${ed?`<div class="grid g2 sec"><section class="card">${afterBody}</section><section class="card po-story"><h3>7. Match story <span class="mute small" style="font-weight:500">(optional)</span></h3>
    <p class="tiny mute" style="margin:0 0 8px">Add a headline, lore and pictures for the front page and match page (you can also add this later).</p>
    <div class="fields"><label class="f full">Headline<input id="po-storyTitle" data-story="storyTitle" maxlength="120" value="${esc(D.storyTitle||'')}" placeholder="e.g. ${esc(tname(m.home))} and ${esc(tname(m.away))} trade blows in the rain"></label>
@@ -1774,8 +1820,9 @@ document.addEventListener('change',e=>{const el=e.target,r=route();if(r.v!=='pos
     if(k==='conc'){   // the score from before the pick is kept, so a mistaken concession can be changed or cleared
       const was=D.concPrev?.length===2?D.concPrev:[int0(D.hs),int0(D.as)];D.hs=was[0];D.as=was[1];
       if(D.conc){const w=D.conc==='home'?'as':'hs',l=D.conc==='home'?'hs':'as';D[w]=Math.max(2,D[w]);D[l]=0}
-      D.concPrev=D.conc?was:[];ps.hs=D.hs;ps.as=D.as;ps.concPrev=D.concPrev}
+      D.concPrev=D.conc?was:[];D.concTd=[];ps.hs=D.hs;ps.as=D.as;ps.concPrev=D.concPrev;ps.concTd=[]}
     patch('matches',m.id,{postState:ps}).catch(()=>{});schedule()}
+  else if(el.dataset.conctdI!=null){const L=[0,1].map(i=>D.concTd?.[i]||'');L[int0(el.dataset.conctdI)]=el.value;D.concTd=L;patch('matches',m.id,{postState:{concTd:L}}).catch(()=>{});schedule()}
   else if(el.dataset.jmkeep){const k=el.dataset.jmkeep;if(jmLocked(m,D,P(k)?.teamId)){schedule();return toast('Expensive Mistakes has already been rolled for this team, so its hires are settled.')}D.keepJ=el.checked?[...new Set([...(D.keepJ||[]),k])]:(D.keepJ||[]).filter(x=>x!==k);patch('matches',m.id,{postState:{keepJ:D.keepJ}}).catch(()=>{});schedule()}
   else if(el.dataset.nom){const k='nom'+el.dataset.nom.toUpperCase(),previous=D[k];
     const deadIds=new Set((D.src.injuries||[]).filter(j=>j?.kind==='dead'&&j.pid).map(j=>j.pid));
@@ -1800,9 +1847,11 @@ async function postSave(id){
   else if(!int0(D.ffH)||!int0(D.ffA))return toast('Roll both fan factors first.');
   if(O.res[0]==='D'&&kindOf(m)==='playoff'&&!D.conc&&!D.winner)return toast('Choose who advances from the drawn playoff game.');
   const deadIds=new Set((src.injuries||[]).filter(j=>j?.kind==='dead'&&j.pid).map(j=>j.pid));
-  for(const s of ['h','a']){if(O['fan'+s].need)return toast(`Roll the dedicated fans for ${tname(tidOf(m,s))} first.`);const E=O['em'+s];if(E&&(!E.out||E.loss==null))return toast(`Finish the expensive mistakes roll for ${tname(tidOf(m,s))} first.`);
+  for(const s of ['h','a']){if(O['fan'+s].need)return toast(`Roll the dedicated fans for ${tname(tidOf(m,s))} first.`);const E=O['em'+s];if(E?.out&&E.loss==null)return toast(`Finish the expensive mistakes roll for ${tname(tidOf(m,s))} first.`);
     const aliveN=Object.keys(src.stats).filter(pid=>P(pid)?.teamId===tidOf(m,s)&&!pDead(P(pid))&&!deadIds.has(pid)).length;
     if(O.mvpN[s]&&D['mvp'+s.toUpperCase()].length<Math.min(O.mvpN[s],aliveN))return toast(`Roll the MVP for ${tname(tidOf(m,s))} first.`)}
+  const emLeft=['h','a'].filter(s=>O['em'+s]&&!O['em'+s].out);
+  try{await settleEm(m)}catch(e){return fail(e)}
   const journeymen=jmOf(id);
   const keep=keptJm(m,D);
   for(const s of ['h','a']){
@@ -1817,12 +1866,13 @@ async function postSave(id){
   }
   const stats=JSON.parse(JSON.stringify(src.stats));
   for(const s of ['h','a'])for(const pid of D['mvp'+s.toUpperCase()].slice(0,O.mvpN[s]))if(stats[pid])stats[pid].mvp=int0(stats[pid].mvp)+1;
+  for(const pid of concTdOf(m,D))stats[pid].td=int0(stats[pid].td)+1;
   if(O.pen){const cs=D.conc==='home'?'h':'a';for(const [pid,st] of Object.entries(stats))if(P(pid)?.teamId===tidOf(m,cs))for(const k of STATKEYS)st[k]=0}
   const conc=D.conc==='home'||D.conc==='away'?D.conc:null;
   const evs=evList(),ex=evTotals(evs);
   const cur=M(id),prevWin={h:num(cur.winH),a:num(cur.winA)},wasPlayed=cur.status==='played';
   const o={...strip(cur),phase:'done',status:'played',date:D.date,hs:int0(D.hs),as:int0(D.as),hcas:int0(D.hcas),acas:int0(D.acas),winH:O.win.h.k,winA:O.win.a.k,conc,winner:O.res[0]==='D'&&!conc?(D.winner||null):null,stats,injuries:src.injuries,updatedAt:Date.now(),
-    post:{done:true,at:Date.now(),by:S.me.id||'',fans:{h:O.fanh.d,a:O.fana.d},em:{h:O.emh?{out:O.emh.out,loss:O.emh.loss}:null,a:O.ema?{out:O.ema.out,loss:O.ema.loss}:null},concFree:!!D.concFree}};
+    post:{done:true,at:Date.now(),by:S.me.id||'',fans:{h:O.fanh.d,a:O.fana.d},em:{h:O.emh?.out?{out:O.emh.out,loss:O.emh.loss}:null,a:O.ema?.out?{out:O.ema.out,loss:O.ema.loss}:null},concFree:!!D.concFree,...(emLeft.length?{emDue:Object.fromEntries(emLeft.map(s=>[s,true]))}:{})}};
   if(evs.length){
     o.extras={hfoul:ex.hfoul,afoul:ex.afoul,hsent:ex.hsent,asent:ex.asent,hsurf:ex.hsurf,asurf:ex.asurf,hpray:ex.hpray,apray:ex.apray};
     o.prayers=evs.filter(e=>e.t==='prayer').map(e=>({team:e.team,name:e.name||'',desc:e.desc||'',text:e.text||''}));
@@ -1862,7 +1912,7 @@ async function postSave(id){
     delete postDraft[id];delete postUi[id];delete liveUi[id];delete liveTimer[id];lvClkStopIfIdle();
     logEv(`Result and post-game: ${tname(cur.home)} ${int0(o.hs)} – ${int0(o.as)} ${tname(cur.away)}`,'#match-'+id);
     if(storyErr){toast("Result saved, but the story couldn't be saved. The commissioner may need to update the database rules.");location.hash='#match-'+id;return}
-    toast('Result and post-game saved.');location.hash='#match-'+id;
+    toast(`Result and post-game saved.${emLeft.length?` Still to roll: Expensive Mistakes for ${emLeft.map(s=>tname(tidOf(o,s))).join(' and ')}, on the team page.`:''}`);location.hash='#match-'+id;
   }catch(e){
     if(saved)toast('Result saved. Check the match summary before continuing.');
     else fail(e);
@@ -2117,7 +2167,7 @@ const ROLE_ACT={
   delInd(id,el){const t=T(id);if(!t)return;const item=(t.inducements||[]).find(x=>x.id===el.dataset.i),back=el.dataset.ref==='1'?num(item?.trCost||(item?.src==='treasury'?num(item.cost)*(int0(item.qty)||1):0)):0;return saveTeam(t,{inducements:(t.inducements||[]).filter(x=>x.id!==el.dataset.i)},back>0?{amount:back,note:`Inducement removed: ${item?.name||'item'}`}:null).then(()=>toast(back>0?`Removed (${fmtK(back)} back in treasury).`:'Removed.'))},
   async clearInd(id){if(!await confirmDlg('Clear inducements','Clear all inducements for this team? Use this after the game they were bought for.','Clear'))return;try{await saveTeam(T(id),{inducements:[]});closeDlg();toast('Inducements cleared.')}catch(e){closeDlg();fail(e)}},
 };
-const PERM={bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,tvToggle:()=>true,standToggle:()=>true,standView:()=>true,standCopy:()=>true,sbMng:()=>true,redraftCalc:()=>true,statsScope:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,editMember:()=>isAdm(),resetCoachPw:()=>isAdm(),copyEmail:()=>isAdm(),logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
+const PERM={emLate:id=>canTeam(id),bkLater:()=>true,installGo:()=>true,installOff:()=>true,setTheme:()=>true,tvToggle:()=>true,standToggle:()=>true,standView:()=>true,standCopy:()=>true,sbMng:()=>true,redraftCalc:()=>true,statsScope:()=>true,calDay:()=>true,calJump:()=>true,calMove:()=>true,calToday:()=>true,roundCopy:()=>true,calAdd:()=>true,calFile:()=>true,calCopy:()=>true,homeArrange:()=>true,homeDone:()=>true,homeReset:()=>true,homeUseBase:()=>true,homeSaveMe:()=>true,homeSaveBase:()=>adminUI(),homeWide:()=>true,homeHide:()=>true,hireJm:id=>canTeam(P(id)?.teamId),motto:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),mottoHint:(id,el)=>canTeam(el.dataset.k==='team'?id:P(id)?.teamId),delAccount:()=>!!S.me.id&&!S.me.owner,delMember:()=>!!S.me.owner,editMember:()=>isAdm(),resetCoachPw:()=>isAdm(),copyEmail:()=>isAdm(),logo:id=>canTeam(id),teamPhotos:id=>canTeam(id),playerPhoto:id=>canTeam(P(id)?.teamId),apoToggle:id=>canTeam(id),consolidate:id=>canTeam(id),unconsolidate:id=>canTeam(id),ledgerToggle:()=>true,rMode:()=>true,rGroup:()=>true,rBatch:id=>canTeam(id),schedMatch:id=>canMatch(S.data.matches.get(id)),recapPng:()=>true,authIn:()=>true,authOut:()=>true,importData:()=>!!S.me.owner,
   rulesGrp:()=>true,rulesClear:()=>true,glossView:()=>true,nafType:()=>true,nafCat:()=>true,nafReset:()=>true,rulesPrint:()=>true,rulesDl:()=>true,
   copyRoster:()=>true,copyResult:()=>true,search:()=>true,passChart:()=>true,oddsCalc:()=>true,fxQuick:()=>true,trOpen:()=>true,viewSeason:()=>true,picView:()=>true,newsWrite:()=>isCoach(),newsEdit:id=>canNews(S.news.get(id)),newsDel:id=>canNews(S.news.get(id)),export:()=>true,toggleRetired:()=>true,lPrint:()=>true,lCopy:()=>true,teamPrint:()=>true,signUp:()=>true,
   addTeam:()=>started()?isAdm():isCoach(),addMatch:()=>isCoach(),newList:()=>isCoach(),lDup:()=>isCoach(),
@@ -2139,7 +2189,7 @@ const RULES_ACT={
   rulesDl:id=>loadMod('rules').then(()=>BBRules.openOrDownload(id,'dl',S.dl,toast)),
 };
 const delBusy=new Set();
-const ACT={hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...ROLE_ACT,...MD_ACT,...HOME_ACT,...RULES_ACT,
+const ACT={emLate:id=>emLateForm(id),hireJm:id=>hireJourneyman(id),redraftCalc:id=>redraftCalcDlg(id),...CAL_ACT,...LIST_ACT,...LFX_ACT,...ROLE_ACT,...MD_ACT,...HOME_ACT,...RULES_ACT,
   setTheme:(id,el)=>{setTheme(el.dataset.t);schedule()},
   standToggle:()=>{standFull=!standFull;schedule()},
   statsScope:(id,el)=>{statsScope=el.dataset.v==='all'?'all':'season';schedule()},

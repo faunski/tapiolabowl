@@ -168,7 +168,7 @@ with sync_playwright() as p:
     page.evaluate("window.claude.use('db').then(db=>db.doc('matches/m1').update({phase:'post',live:{on:false}}))"); page.wait_for_timeout(400)
     assert '#post-m1' in page.url and 'The game has ended' in page.inner_text('#toast'), page.url
     assert page.locator('[data-act=backToLive]').count() == 1
-    assert page.input_value('#po-hs') == '1' and page.input_value('#po-as') == '0' and page.input_value('#po-acas') == '2'
+    assert page.input_value('#po-hs') == '1' and page.input_value('#po-as') == '0' and page.input_value('#po-acas') == '1'   # the casualty with no player earned no SPP, so it isn't counted
     ffh = d3h + 2
     t = text(page); win_h = (ffh + 5) / 2 + 1 + 1; win_a = (ffh + 5) / 2 + 0 + 1
     def k(x): return (f"{int(round(x*10)):,}k")
@@ -243,7 +243,7 @@ with sync_playwright() as p:
     assert n2id not in store(page, 'news') and page.url.endswith('#news')
     go(page, 'pre-m1')
     m = store(page, 'matches')['m1']
-    assert m['status'] == 'played' and m['hs'] == 1 and m['as'] == 0 and m['hcas'] == 0 and m['acas'] == 2 and m['post']['done'] and not m['live']['on'], m
+    assert m['status'] == 'played' and m['hs'] == 1 and m['as'] == 0 and m['hcas'] == 0 and m['acas'] == 1 and m['post']['done'] and not m['live']['on'], m
     assert m['stats']['r0']['td'] == 1 and m['stats']['r1']['cp'] == 1 and m['stats']['b11']['cas'] == 1, m['stats']
     assert {'pid': 'r2', 'kind': 'si'} in m['injuries'] and {'pid': 'r3', 'kind': 'bh'} in m['injuries'] and {'pid': 'b3', 'kind': 'li-ma'} in m['injuries']
     assert sum(int(s['mvp']) for s in m['stats'].values()) == 2

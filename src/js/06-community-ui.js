@@ -768,6 +768,7 @@ function todoItems(mine){
     const nx=d.allMs.find(m=>!m.archived&&m.status!=='played'&&(m.home===t.id||m.away===t.id)),avail=roster(t.id).filter(p=>pActive(p)&&!pst(p.id).mng).length;
     if(lk&&nx&&avail<11&&mPhase(nx)==='pre')items.push([`${pre}Only ${avail} player${avail===1?'':'s'} can play the next game: add ${11-avail} free journeym${11-avail===1?'an':'en'} in its pre-game`,canMatch(nx)?'#pre-'+nx.id:'#match-'+nx.id,'Pre-game']);
     for(const p of roster(t.id).filter(p=>p.journeyman&&pActive(p)&&p.jmMatch&&M(p.jmMatch)?.status==='played'))items.push([`${pre}${esc(p.name)} is a journeyman from a past game: hire for ${fmtK(pValue(p))} or let go`,'#player-'+p.id,'Decide']);
+    if(emDue(t.id).length)items.push([`${pre}Buy players if you want, then roll Expensive Mistakes`,'#team-'+t.id,'Roll']);
     for(const m of d.allMs.filter(m=>!m.archived&&(m.home===t.id||m.away===t.id)&&canMatch(m)&&((m.status==='played'&&!(m.post&&m.post.done))||(m.status!=='played'&&mPhase(m)==='post'))).slice(-2))items.push([`${pre}Post-game sequence not done: ${mLabel(m)} v ${esc(tname(m.home===t.id?m.away:m.home))}`,'#post-'+m.id,'Do it']);
     for(const p of roster(t.id).filter(pActive)){const x=pst(p.id),free=pSppFree(p),nc=nextAdvCost(p);
       if(free<0)items.push([`${pre}${esc(p.name)} has spent more SPP than earned (${free})`,'#player-'+p.id,'Check']);
