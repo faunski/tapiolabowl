@@ -163,7 +163,7 @@ function vCoach(uid){
     <p class="tiny mute" style="margin-top:10px">${isG?'This account uses Google sign-in, so its password is managed by Google and cannot be viewed or reset here.':'Passwords are encrypted one-way by Firebase Authentication and cannot be viewed directly. Use “Send password reset email” so the coach can set a new password safely.'}</p>
   </section>`:'';
   return `${backBtn('#members','Coaches')}
-  <div class="row between"><div class="row"><span class="av" style="width:48px;height:48px;font-size:18px">${esc(initials(m.name))}</span><div><h2 style="margin:0">${esc(m.name||'Unnamed')}</h2><div class="row" style="gap:6px;margin-top:4px">${roleBadge}${self?'<span class="pill">You</span>':''}${m.createdAt?`<span class="tiny mute">Joined ${esc(new Date(m.createdAt).toLocaleDateString())}</span>`:''}</div></div></div>
+  <div class="row between coachhd"><div class="row"><span class="av" style="width:48px;height:48px;font-size:18px">${esc(initials(m.name))}</span><div><h2 style="margin:0">${esc(m.name||'Unnamed')}</h2><div class="row" style="gap:6px;margin-top:4px">${roleBadge}${self?'<span class="pill">You</span>':''}${m.createdAt?`<span class="tiny mute">Joined ${esc(new Date(m.createdAt).toLocaleDateString())}</span>`:''}</div></div></div>
   ${self?'<button class="btn sm" data-act="signUp">Edit my name</button>':adm&&(!m.owner||own)?`<button class="btn sm" data-act="editMember" data-id="${esc(uid)}">${ICO.edit}Edit coach</button>`:''}</div>
   ${adminCard}
   <div class="grid g2 sec">

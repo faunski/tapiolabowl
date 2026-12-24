@@ -114,6 +114,10 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 .pill.red{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
 .pill.gold{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
 .pill.grn{background:color-mix(in srgb,var(--win) 15%,transparent);color:var(--win)}
+/* very long names (a 21-letter coach name without a space, a 50-letter team name) wrap or shorten instead of pushing the page sideways on a phone */
+.pill.opp{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.coachhd>.row{min-width:0;flex-wrap:nowrap}.coachhd>.row>div{min-width:0}.coachhd h2{max-width:100%;overflow-wrap:anywhere}
+.ledger td:nth-child(2){overflow-wrap:anywhere}
 .form{display:inline-flex;gap:4px}.form b{width:20px;height:20px;border-radius:4px;display:grid;place-items:center;font:700 var(--fs-12)/1 Barlow;color:#fff}
 .fW{background:var(--win);color:light-dark(#fff,#111317)}.fD{background:var(--draw);color:light-dark(#fff,#111317)}.fL{background:var(--loss)}
 .fcell{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.strk{font:700 var(--fs-12)/1 Barlow,sans-serif;padding:4px 4px;border-radius:4px;border:1px solid currentColor}.strk.sW{color:var(--win)}.strk.sD{color:var(--draw)}.strk.sL{color:var(--loss)}
