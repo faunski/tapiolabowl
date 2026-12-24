@@ -14,11 +14,21 @@ const err = (code, message) => Object.assign(new Error(message || code), { code 
 
 // ---------- rules (JS copy of firestore.rules) ----------
 const role = (uid) => S.store.get('roles/' + uid)?.role || 'none';
-function allowed(path, oldD, newD) { // newD null => delete
-  const u = S.user; const uid = u?.uid; const seg = path.split('/');
+const who = () => {
+  const u = S.user; const uid = u?.uid;
   const isOwner = !!u && u.emailVerified && String(u.email).toLowerCase() === OWNER;
   const isAdmin = isOwner || (!!u && role(uid) === 'admin');
-  const isCoach = isAdmin || (!!u && role(uid) === 'coach');
+  return { u, uid, isOwner, isAdmin, isCoach: isAdmin || (!!u && role(uid) === 'coach') };
+};
+function canRead(path) { // a document or a whole collection; everything is public except these two
+  const { u, uid, isAdmin } = who(); const seg = path.split('/');
+  if (seg[0] === 'log') return isAdmin;
+  if (seg[0] === 'memberMeta') return isAdmin || (!!u && uid === seg[1]);
+  return true;
+}
+const readable = (path) => { if (!canRead(path)) throw err('permission-denied', 'Missing or insufficient permissions.'); };
+function allowed(path, oldD, newD) { // newD null => delete
+  const { u, uid, isOwner, isAdmin, isCoach } = who(); const seg = path.split('/');
   const c = seg[0];
   if (['league', 'brackets'].includes(c)) return isAdmin;
   if (c === 'ledger') return !newD ? isAdmin : (oldD ? isAdmin : isCoach);
@@ -55,11 +65,12 @@ export function doc(a, path) {
   if (a && a.type === 'collection' && path === undefined) { const p = a.path + '/' + rid(); return { type: 'doc', path: p, id: p.split('/').pop() }; }
   if (path.split('/').length % 2 !== 0) throw err('invalid-argument', 'bad doc ' + path); return { type: 'doc', path, id: path.split('/').pop() };
 }
-export async function getDoc(r) { return docSnap(r.path); }
+export async function getDoc(r) { readable(r.path); return docSnap(r.path); }
 export async function runTransaction(fs, fn) {
   const reads = new Map(), writes = [];
   const result = await fn({
     async get(ref) {
+      readable(ref.path);
       reads.set(ref.path, S.store.get(ref.path));
       return docSnap(ref.path);
     },
@@ -83,7 +94,7 @@ export async function runTransaction(fs, fn) {
   S.save(); W.__fkWrites = (W.__fkWrites || 0) + writes.length; notify();
   return result;
 }
-export async function getDocs(r) { return colSnap(r.path); }
+export async function getDocs(r) { readable(r.path); return colSnap(r.path); }
 export async function setDoc(r, data, opt) {
   if (!W.__FBopts?.ignoreUndefinedProperties && hasUndef(data)) throw err('invalid-argument', 'undefined');
   checkData(data);
@@ -94,7 +105,10 @@ export async function setDoc(r, data, opt) {
 export async function deleteDoc(r) { const old = S.store.get(r.path); if (!allowed(r.path, old, null)) throw err('permission-denied', 'Missing or insufficient permissions.'); S.store.delete(r.path); S.save(); notify(); }
 export function onSnapshot(r, next, error) {
   let last = null;
-  const fire = () => { const snap = r.type === 'doc' ? docSnap(r.path) : colSnap(r.path); const key = JSON.stringify(r.type === 'doc' ? snap.data() : snap.docs.map((d) => [d.id, d.data()])); if (key !== last) { last = key; next(snap); } };
+  const fire = () => {
+    if (!canRead(r.path)) { S.listeners.delete(fire); if (error) error(err('permission-denied', 'Missing or insufficient permissions.')); return; }   // refused, or no longer allowed: the listener ends
+    const snap = r.type === 'doc' ? docSnap(r.path) : colSnap(r.path); const key = JSON.stringify(r.type === 'doc' ? snap.data() : snap.docs.map((d) => [d.id, d.data()])); if (key !== last) { last = key; next(snap); }
+  };
   S.listeners.add(fire); setTimeout(fire, 5); return () => S.listeners.delete(fire);
 }
 // ---------- auth ----------

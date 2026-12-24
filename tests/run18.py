@@ -86,19 +86,22 @@ with sync_playwright() as p:
     assert row.locator('a.btn').get_attribute('href') == '#pre-m1', row.inner_html()
     row.locator('a.upm').click(); page.wait_for_timeout(300)
     assert page.evaluate('location.hash') == '#match-m1'
-    # ---------- League page: Recent changes is the last box, folds away and stays folded
+    # ---------- League page: Recent changes is the last box; it starts folded, opens on a click and folds away again
     go(page, 'league')
     last = page.evaluate("(()=>{const c=[...document.querySelectorAll('#app .card')];return c[c.length-1].id})()")
     assert last == 'lgFold', last
+    assert not page.evaluate("document.getElementById('lgFold').open")
+    page.click('#lgFold > summary h3'); page.wait_for_timeout(250)
     assert page.evaluate("document.getElementById('lgFold').open") and 'Change number 13' in page.inner_text('#lgFold')
     assert 'Show older changes (4)' in page.inner_text('#lgFold')
     page.click('#lgFold > summary h3'); page.wait_for_timeout(150)
     assert not page.evaluate("document.getElementById('lgFold').open") and not page.locator('#lgFold li').first.is_visible()
     page.locator('#lgFold').screenshot(path=OUT + '/league-changes-closed.png')
     go(page, 'standings'); go(page, 'league')
-    assert not page.evaluate("document.getElementById('lgFold').open")   # remembered
+    assert not page.evaluate("document.getElementById('lgFold').open")   # stays folded
     # the home box's "All changes" link lands on it, opened
-    go(page, 'home'); page.click('#rcFold a[data-goto=lgFold]'); page.wait_for_timeout(400)
+    go(page, 'home'); page.click('#rcFold > summary h3'); page.wait_for_timeout(150)
+    page.click('#rcFold a[data-goto=lgFold]'); page.wait_for_timeout(400)
     assert page.evaluate("location.hash") == '#league' and page.evaluate("document.getElementById('lgFold').open")
     top = page.evaluate("document.getElementById('lgFold').getBoundingClientRect().top")
     assert 0 <= top < 300, top

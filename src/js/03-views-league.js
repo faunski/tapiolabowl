@@ -122,7 +122,7 @@ function vHome(){
   <h2 style="margin:10px 0 6px;font-size:24px">${rh}</h2><div class="round"${roundMk(r2)} style="margin-bottom:0">${r2.map(row).join('')}</div>`:showLatest?'':`
   <h2 style="margin:10px 0 6px;font-size:24px">Latest results</h2><div class="empty" style="padding:14px 16px">No results yet.</div>`}</section>`},
     leaders:()=>`<div class="grid g3">${leaderList('spp','Most SPP',5)}${leaderList('td','Top scorers',5)}${leaderList('cas','Most casualties',5)}</div>`,
-    changes:()=>adminUI()?`<details class="card flat rcfold" id="rcFold"${rcOpen()?' open':''}><summary><h3>Recent changes</h3><a class="small" href="#league" data-goto="lgFold">All changes →</a></summary>${logList(8)}</details>`:'',
+    changes:()=>adminUI()?`<details class="card flat rcfold" id="rcFold"${logFold('rcFold')}><summary><h3>Recent changes</h3><a class="small" href="#league" data-goto="lgFold">All changes →</a></summary>${logList(8)}</details>`:'',
   };
   return `${liveBanner()}${hero}${roleNote()}${setup}${backupNote()}${installCard()}${homeBlocks(blk)}`;
 }
@@ -1765,7 +1765,7 @@ function vLeague(){
   <div class="card glass sec"><h3>Advancement costs (SPP)</h3><div class="scroll"><table><thead><tr><th>Advancement</th>${['1st','2nd','3rd','4th','5th','6th'].map(x=>`<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${Object.keys(TRACKS).map(k=>`<tr><td>${TRACKS[k]}</td>${(c.adv[k]||[]).map(v=>`<td class="n">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="tiny mute">Defaults follow the Third Season Edition league rules as published in community references; your commissioner can change any value above if your rulebook or house rules differ. Values are in thousands of gold (k).</p></div>
   <div class="card sec"><h3>How this site works</h3><ul class="small"><li>Everything is shared live: anyone signed in sees changes at once.</li><li>Admins (the commissioner and promoted Admins) can change league settings, generate schedules, run playoff brackets and delete things. Approved Coaches can manage their own teams, build lists and enter results for their matches.</li><li>SPP, injuries, “misses next game”, standings, team value and treasury are all calculated from match reports, so correcting a report corrects everything.</li><li>Casualty results from the d16 table: Badly Hurt (no effect), Seriously Hurt (misses next game), Serious Injury (niggling injury + misses next game), Lasting Injury (−1 to one characteristic + misses next game), Dead.</li></ul></div>
-  <details class="card sec rcfold" id="lgFold" data-fold="tbb-lgrc"${foldOpen('tbb-lgrc')?' open':''}><summary><h3>Recent changes</h3><span class="small mute">${S.log.size?`${Math.min(S.log.size,250)} saved`:''}</span></summary>${logList(10)}${S.log.size>10?`<details style="margin-top:6px"><summary class="small">Show older changes (${Math.min(S.log.size,250)-10})</summary>${logList(240,10)}</details>`:''}</details>`;
+  ${adminUI()?`<details class="card sec rcfold" id="lgFold"${logFold('lgFold')}><summary><h3>Recent changes</h3><span class="small mute">${S.log.size?`${Math.min(S.log.size,250)} saved`:''}</span></summary>${logList(10)}${S.log.size>10?`<details style="margin-top:6px"><summary class="small">Show older changes (${Math.min(S.log.size,250)-10})</summary>${logList(240,10)}</details>`:''}</details>`:''}`;
 }
 
 /* ---------- render ---------- */

@@ -9,6 +9,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   window.__store = store;
   window.__writes = 0;
+  window.__subs = col => (colListeners.get(col) || new Set()).size;   // how many listeners a collection has right now
   const parent = p => p.split('/').slice(0, -1).join('/');
   const mkSnap = (id, data) => ({ id, exists: data !== undefined, data: () => data === undefined ? undefined : clone(data), metadata: { fromCache: false, hasPendingWrites: false } });
   const colSnap = col => {
@@ -37,7 +38,7 @@
       path: col,
       doc: id => doc(col + '/' + (id || Math.random().toString(36).slice(2))),
       async get() { return colSnap(col); },
-      onSnapshot(next, err) { if (!colListeners.has(col)) colListeners.set(col, new Set()); colListeners.get(col).add(next); setTimeout(() => next(colSnap(col)), 5); return () => colListeners.get(col).delete(next); },
+      onSnapshot(next, err) { if (!colListeners.has(col)) colListeners.set(col, new Set()); colListeners.get(col).add(next); setTimeout(() => next(colSnap(col)), (window.__lag || {})[col] ?? 5); return () => colListeners.get(col).delete(next); },   // __lag = {log: 400} makes one collection arrive late
     };
   };
   const db = { doc, collection };

@@ -98,9 +98,10 @@ with sync_playwright() as p:
     assert page.locator('.hlist .todo >> nth=1').locator('a[href="#pre-m1"]').count() == 1
     page.screenshot(path=OUT + '/todo.png', full_page=True)
 
-    # ---------- 5. change log
+    # ---------- 5. change log (admins only; each box starts folded and is opened by hand)
+    page.click('#rcFold > summary h3'); page.wait_for_timeout(250)
     t = text(page); assert 'Recent changes' in t and 'Reds: fired Red11' in t and 'Undid:' in t, t[-1500:]
-    go(page, 'league'); assert 'Reds: bought a team re-roll (50k)' in text(page)
+    go(page, 'league'); page.click('#lgFold > summary h3'); page.wait_for_timeout(250); assert 'Reds: bought a team re-roll (50k)' in text(page)
     assert all(e['by'] == 'own' for e in store(page, 'log').values()) and len(store(page, 'log')) >= 4
 
     # ---------- 4. copy result

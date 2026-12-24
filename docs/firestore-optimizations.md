@@ -20,6 +20,7 @@ Audit date: 2026-12-08 (branch `gemini`, no runtime code changes made).
 - **Optimization:**
   - Only attach the `log` listener if `adminUI()` / `isAdm()` is true—or even better, load recent log entries only when `#league` is visited or the `#rcFold` details box is opened.
 - **Expected savings:** Immediately cuts **~40–60%** of reads on every cold page load across all users.
+- **Done (2026-12-24):** the listener is attached only for admins, and only once they open a "Recent changes" box; the rules also limit reading `log` to admins (`tests/run90.py`).
 
 ### 2. Enable Firestore persistent local cache (IndexedDB)
 - **Current behavior (`firebase/fb-shim.js` line 13):**

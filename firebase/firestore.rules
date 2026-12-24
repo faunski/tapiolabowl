@@ -35,10 +35,10 @@ service cloud.firestore {
       match /events/{eid} { allow read: if true; allow write: if isCoach(); }
     }
 
-    // Change log: everyone can read it; approved coaches add entries in their own name;
-    // entries can't be edited; only the owner and admins can delete (to keep it short).
+    // Change log: only the owner and admins can read it; approved coaches add entries in their
+    // own name; entries can't be edited; only the owner and admins can delete (to keep it short).
     match /log/{id} {
-      allow read: if true;
+      allow read: if isAdmin();
       allow create: if isCoach() && request.resource.data.by == request.auth.uid;
       allow update: if false;
       allow delete: if isAdmin();

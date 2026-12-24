@@ -692,13 +692,37 @@ function logEv(text,href){
 }
 function pruneLog(){const old=[...S.log.values()].sort((a,b)=>num(a.at)-num(b.at)).slice(0,S.log.size-250);for(const e of old)S.db.doc('log/'+e.id).delete().catch(()=>{})}
 const ago=t=>{const s=Math.max(0,(Date.now()-num(t))/1000);return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':s<86400*7?Math.floor(s/86400)+' d ago':new Date(num(t)).toLocaleDateString()};
-const rcOpen=()=>{try{return localStorage.getItem('tbb-rc')!=='closed'}catch{return true}};
-const foldOpen=k=>{try{return localStorage.getItem(k)!=='closed'}catch{return true}};   // folding boxes remember being closed
-document.addEventListener('toggle',e=>{const k=e.target.dataset?.fold;if(k)try{localStorage.setItem(k,e.target.open?'open':'closed')}catch{}},true);
-document.addEventListener('toggle',e=>{if(e.target.id==='rcFold')try{localStorage.setItem('tbb-rc',e.target.open?'open':'closed')}catch{}},true);
+/* Only admins see the change log, and it is read from the database only once one of its two boxes is opened
+   (rcFold on the home page, lgFold on the League page). Both start folded on every visit. */
+const logBox={rcFold:false,lgFold:false};   // which box is open, for this visit
+let logSub=null,logLand='';   // logLand: the box "All changes" is heading for while the log is still on its way
+function needLog(){
+  if(logSub||!S.db||!isAdm())return;
+  let first=true;
+  const shown=()=>{S.logGot=true;schedule();
+    if(logLand){const id=logLand;logLand='';requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start'}))}};   // the box has grown: show it from its top again
+  try{logSub=S.db.collection('log').onSnapshot(snap=>{
+    const m=new Map();for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}
+    S.log=m;S.logOff=false;
+    if(first){first=false;if(isAdm()&&m.size>300)pruneLog()}   // trim once when it arrives, not again for every entry that goes
+    shown();
+  },()=>{S.logOff=true;shown()})}catch{logSub=()=>{};S.logOff=true;shown()}
+}
+function syncLogSub(){   // someone who stops being an admin stops reading it
+  if(isAdm()||!logSub)return;
+  try{logSub()}catch{}
+  logSub=null;logLand='';S.log=new Map();S.logOff=S.logGot=false;logBox.rcFold=logBox.lgFold=false;
+}
+const logFold=id=>{   // ' open' for a box that is open; "All changes" on the home page opens the League box
+  if(render.goto===id){logBox[id]=true;if(!S.logGot)logLand=id}
+  if(logBox[id])needLog();
+  return logBox[id]?' open':'';
+};
+document.addEventListener('toggle',e=>{const id=e.target.id;if(id==='rcFold'||id==='lgFold'){logBox[id]=e.target.open;if(e.target.open)needLog()}},true);
 function logList(n,skip=0){
   const L=[...S.log.values()].sort((a,b)=>num(b.at)-num(a.at)).slice(skip,skip+n);if(skip&&!L.length)return '';
   if(S.logOff&&!L.length)return '<p class="mute small">The change log isn\'t switched on yet (the commissioner needs to update the database rules).</p>';
+  if(!S.logGot)return '<p class="mute small">Loading the changes…</p>';
   if(!L.length)return '<p class="mute small">No changes yet.</p>';
   return `<ul class="loglist">${L.map(e=>`<li><span class="lt">${/^#[a-z0-9-]+$/i.test(e.href||'')?`<a href="${esc(e.href)}">${esc(e.text)}</a>`:esc(e.text)}</span><span class="tiny mute">${esc(e.name||'')} · ${esc(ago(e.at))}</span></li>`).join('')}</ul>`;
 }
