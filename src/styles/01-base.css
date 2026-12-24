@@ -9,7 +9,7 @@
 /* spacing (padding, margins, gaps) uses the steps 0 1 2 4 6 8 10 12 14 16 18 20 24 28 32 40 48 56 64 px; corner radii use 2 4 6 8 10 12 14 18 px, 99px for pills and 50% for circles */
 /* layout widths: @media rules use max-width 480 / 600 / 720 / 820 / 1000 / 1160 / 1280 px (and min-width one pixel above), plus 1760 for the side calendar */
 /* text sizes: use these steps rather than new px values (the motto lettering styles keep their own) */
---fs-10:10px;--fs-11:11px;--fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-15:15px;--fs-16:16px;--fs-18:18px;--fs-20:20px;--fs-22:22px;--fs-24:24px;--fs-26:26px;--fs-28:28px;--fs-30:30px;--fs-36:36px;--fs-44:44px;
+--fs-10:10px;--fs-11:11px;--fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-15:15px;--fs-16:16px;--fs-17:17px;--fs-18:18px;--fs-19:19px;--fs-20:20px;--fs-22:22px;--fs-24:24px;--fs-26:26px;--fs-28:28px;--fs-30:30px;--fs-36:36px;--fs-44:44px;
 --bg:light-dark(#cfd5c8,#0e0f12);--card:light-dark(#f0ece3,var(--dk-card));--ink:light-dark(#191c18,var(--dk-ink));
 --mute:light-dark(#4e554c,var(--dk-mute));--line:light-dark(#bfb8a8,var(--dk-line));--soft:light-dark(#e0dacd,var(--dk-soft));
 --pitch:#16803c;--pitch2:#1aa34c;--acc:light-dark(#cc1626,#e11d2e);--acc-hi:light-dark(#b81220,#ff5c6a);--acc-tx:light-dark(#cc1626,#ff5c6a);--red:light-dark(#b91c1c,#ef4444);--gold:light-dark(#9a4708,var(--dk-gold));--brass:light-dark(#b45309,#ca8a04);
