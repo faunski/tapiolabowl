@@ -111,9 +111,9 @@ tbody tr:has(a[href^="#"]):hover{background:var(--soft);cursor:pointer}
 :where(.sb-st,.livepill){font-size:var(--fs-11);letter-spacing:.06em;text-transform:uppercase}
 :where(.pill,.rbadge,.teamhead .tag,.racehead .tag){display:inline-block}   /* plain text labels: keep the spaces between words and bold parts */
 .pill{background:var(--soft);color:var(--mute)}
-.pill.red{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
-.pill.gold{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
-.pill.grn{background:color-mix(in srgb,var(--win) 15%,transparent);color:var(--win)}
+.pill.red{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red-ink)}
+.pill.gold{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold-ink)}
+.pill.grn{background:color-mix(in srgb,var(--win) 15%,transparent);color:var(--win-ink)}
 /* very long names (a 21-letter coach name without a space, a 50-letter team name) wrap or shorten instead of pushing the page sideways on a phone */
 .pill.opp{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .coachhd>.row{min-width:0;flex-wrap:nowrap}.coachhd>.row>div{min-width:0}.coachhd h2{max-width:100%;overflow-wrap:anywhere}
@@ -152,7 +152,7 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 .tlm.rW{border-color:var(--win)}.tlm.rL{border-color:var(--loss)}.tlm.rD{border-color:var(--draw)}.tlm.adv{border-color:var(--gold);background:var(--gold)}.tlm.hurt{border-color:var(--red)}.tlm.join{border-color:var(--acc);background:var(--acc)}
 .tlh{font-weight:600;text-decoration:none}.tlh:hover{text-decoration:underline}.tlr{font-size:var(--fs-12);font-weight:700;text-transform:uppercase;letter-spacing:.04em}.tlr.rW{color:var(--win)}.tlr.rL{color:var(--loss)}.tlr.rD{color:var(--draw)}
 .tlcs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.tlc{display:inline-block;font-size:var(--fs-13);font-weight:600;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
-.tlc.gold{border-color:var(--gold);color:var(--gold)}.tlc.bad{border-color:var(--red);color:var(--red)}.tlc.spp{color:var(--acc-tx)}
+.tlc.gold{border-color:var(--gold);color:var(--gold)}.tlc.bad{border-color:var(--red);color:var(--red)}.tlc.spp{color:var(--acc-ink)}
 .bknote{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:0 0 18px}.bknote>div:first-child{flex:1;min-width:240px}
 .calbtn{gap:6px}.calbtn svg{flex:none}.calopts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .h2bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:10px}.h2side{display:flex;align-items:center;gap:10px;text-decoration:none;padding:8px 10px;border-radius:10px;background:var(--soft)}.h2side.r{flex-direction:row-reverse;text-align:right}
@@ -239,7 +239,7 @@ button.cd{cursor:pointer;color:var(--ink);font-weight:700}button.cd.has{backgrou
 @media(max-width:600px){.ttabs{display:flex;width:100%;flex-wrap:nowrap}.ttabs a{flex:1 1 auto;justify-content:center;padding:8px 6px;font-size:var(--fs-14);white-space:nowrap}.ttabs .wide{display:none}}
 .ttabs .cnt{font-size:var(--fs-12);background:rgba(127,127,127,.18);border-radius:2px;padding:1px 6px}.ttabs a[aria-current] .cnt{background:rgba(0,0,0,.22);color:#fff}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.seg .btn{border:0;border-radius:0;box-shadow:none}.seg .btn[aria-pressed=true]{background:var(--soft);color:var(--ink)}
-.poschips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.poschip{background:var(--card);border:1px solid var(--line);color:var(--mute)}.poschip b{color:var(--ink)}.poschip.full{border-color:var(--acc)}.poschip.none{opacity:.78}.poschip.hire{cursor:pointer;transition:border-color .14s,background .14s,color .14s}.poschip.hire:hover,.poschip.hire:focus-visible{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card));color:var(--ink);opacity:1}
+.poschips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.poschip{background:var(--card);border:1px solid var(--line);color:var(--mute)}.poschip b{color:var(--ink)}.poschip.full{border-color:var(--acc)}.poschip.none{opacity:.78;color:light-dark(#3a4038,var(--mute))}.poschip.hire{cursor:pointer;transition:border-color .14s,background .14s,color .14s}.poschip.hire:hover,.poschip.hire:focus-visible{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card));color:var(--ink);opacity:1}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,295px),1fr));gap:12px}
 .pcard{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px;text-decoration:none;color:var(--ink);position:relative;overflow:hidden;transition:transform .12s,box-shadow .12s}
 .pcard::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--pri) 0 60%,var(--sec) 60%)}
@@ -485,9 +485,9 @@ table.stand-tbl tr.po-cut td{border-bottom:2px dashed var(--gold)}
 .h2h-chips{display:inline-flex;flex-wrap:wrap;gap:3px;justify-content:center}
 .h2h-c{display:inline-block;padding:2px 6px;border-radius:2px;font:700 var(--fs-12)/1.2 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;text-decoration:none;border:1px solid var(--line);white-space:nowrap;transition:filter .12s,border-color .12s}
 .h2h-c:hover,.h2h-c:focus-visible{text-decoration:none;filter:brightness(1.12);border-color:currentColor}
-.h2h-c.rW{background:color-mix(in srgb,var(--win) 18%,var(--card));color:var(--win);border-color:color-mix(in srgb,var(--win) 45%,var(--line))}
-.h2h-c.rD{background:color-mix(in srgb,var(--gold) 18%,var(--card));color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
-.h2h-c.rL{background:color-mix(in srgb,var(--red) 16%,var(--card));color:var(--red);border-color:color-mix(in srgb,var(--red) 42%,var(--line))}
+.h2h-c.rW{background:color-mix(in srgb,var(--win) 18%,var(--card));color:var(--win-ink);border-color:color-mix(in srgb,var(--win) 45%,var(--line))}
+.h2h-c.rD{background:color-mix(in srgb,var(--gold) 18%,var(--card));color:var(--gold-ink);border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.h2h-c.rL{background:color-mix(in srgb,var(--red) 16%,var(--card));color:var(--red-ink);border-color:color-mix(in srgb,var(--red) 42%,var(--line))}
 .h2h-c.up{background:var(--soft);color:var(--mute);border-style:dashed}
 
 /* Season Honours (#stats-awards) */
