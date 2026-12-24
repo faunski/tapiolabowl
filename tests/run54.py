@@ -174,7 +174,8 @@ with sync_playwright() as p:
     page.set_viewport_size({'width': 1280, 'height': 900}); page.wait_for_timeout(250)
     page.click('#app .lv [data-act=ev][data-k=surf][data-s=h]'); page.wait_for_timeout(150)
     page.locator('#surfCasChk').click(); page.wait_for_timeout(100)
-    page.click('#casRollBtn'); page.wait_for_timeout(150)
+    # fixed dice (D16: 1, Badly Hurt): a random 15 or 16 killed the Orcs' last player and left no MVP to roll in step 5
+    page.evaluate('window.__r=Math.random;Math.random=()=>0.0'); page.click('#casRollBtn'); page.evaluate('Math.random=window.__r'); page.wait_for_timeout(150)
     assert page.locator('#casRollBtn').is_disabled()
     assert page.locator('#dlgForm [name="out"]').is_disabled()
     assert page.locator('#surfCasChk').is_disabled()
