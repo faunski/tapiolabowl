@@ -42,7 +42,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
 
     # 1. Text-size tokens
-    sizes = page.evaluate("""() => ['10','11','12','13','14','15','16','18','20','22','24','26','28','30','36','44']
+    sizes = page.evaluate("""() => ['10','11','12','13','14','15','16','17','18','19','20','22','24','26','28','30','36','44']
         .map(n => getComputedStyle(document.documentElement).getPropertyValue('--fs-' + n).trim())""")
     assert all(s.endswith('px') for s in sizes), sizes
     css = ''.join(open(_os.path.join(REPO, 'src', 'styles', f)).read()
@@ -50,6 +50,12 @@ with sync_playwright() as p:
     # every px font size outside the motto lettering samples (.mf-*) must use a --fs-* token
     loose = [m for m in re.findall(r'([^{}]*)\{[^{}]*font-size:\s*\d+(?:\.\d+)?px', css) if 'mf' not in m]
     assert not loose, loose[:10]
+    # and every --fs-* token the stylesheet uses must exist. The browser drops a font-size line that names an
+    # unknown token, and the text quietly takes the size of whatever is around it.
+    used = sorted({int(n) for n in re.findall(r'var\(--fs-(\d+)\)', css)})
+    got = page.evaluate("ns => ns.map(n => getComputedStyle(document.documentElement).getPropertyValue('--fs-' + n).trim())", used)
+    unknown = [f'--fs-{n}' for n, v in zip(used, got) if v != f'{n}px']
+    assert not unknown, f'text sizes the styles use but 01-base.css does not define: {unknown}'
 
     # 2. Readable colours in both themes
     names = ['--win', '--draw', '--loss', '--gold', '--acc-tx', '--ink', '--mute']
