@@ -130,11 +130,12 @@ with sync_playwright() as p:
     put(page, 'players/jx', {**pl[jids[1]], 'status': 'active', 'jmMatch': 'm2'}); go(page, 'home'); page.wait_for_timeout(200)
     assert 'journeyman from a past game' in page.inner_text('.todo')
     go(page, 'player-jx'); page.click('[data-act=hireJm]'); page.wait_for_timeout(300); assert not store(page, 'players')['jx']['journeyman']
-    # ---------- home: Recent changes folds away and stays folded; space under the news
+    # ---------- home: Recent changes starts folded, opens on a click and stays as it was left; space under the news
     go(page, 'home'); page.wait_for_timeout(200)
-    assert page.evaluate("document.getElementById('rcFold').open"); page.click('#rcFold summary h3'); page.wait_for_timeout(150)
-    go(page, 'home'); page.wait_for_timeout(200); assert not page.evaluate("document.getElementById('rcFold').open")
-    page.click('#rcFold summary h3'); page.wait_for_timeout(150); assert page.evaluate("document.getElementById('rcFold').open")
+    assert not page.evaluate("document.getElementById('rcFold').open"); page.click('#rcFold summary h3'); page.wait_for_timeout(150)
+    go(page, 'standings'); go(page, 'home'); page.wait_for_timeout(200); assert page.evaluate("document.getElementById('rcFold').open")
+    page.click('#rcFold summary h3'); page.wait_for_timeout(150)
+    go(page, 'standings'); go(page, 'home'); page.wait_for_timeout(200); assert not page.evaluate("document.getElementById('rcFold').open")
     assert page.evaluate("(()=>{const b=document.querySelector('.newsbox').closest('.hblk');return b.nextElementSibling.getBoundingClientRect().top-b.getBoundingClientRect().bottom})()") >= 20   # room under the news
     b.close()
 print('ERRORS', errors)

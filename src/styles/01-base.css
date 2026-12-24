@@ -5,15 +5,17 @@
    LAYOUT: slim bar with brand, tabs and profile; one view at a time, max 1240px; tables scroll on phones. */
 :root{color-scheme:light dark;
 /* the always-dark palette: dark mode, and the surfaces that stay dark in both themes (match banners, match rows, the live bar) */
---dk-card:#17191e;--dk-soft:#20232a;--dk-line:#2a2e37;--dk-line2:#353a46;--dk-deep:#121418;--dk-well:#090a0c;--dk-ink:#f6f7f8;--dk-mute:#9399a6;
+--dk-card:#17191e;--dk-soft:#20232a;--dk-line:#2a2e37;--dk-line2:#353a46;--dk-deep:#121418;--dk-well:#090a0c;--dk-ink:#f6f7f8;--dk-mute:#9399a6;--dk-gold:#eab308;
 /* spacing (padding, margins, gaps) uses the steps 0 1 2 4 6 8 10 12 14 16 18 20 24 28 32 40 48 56 64 px; corner radii use 2 4 6 8 10 12 14 18 px, 99px for pills and 50% for circles */
 /* layout widths: @media rules use max-width 480 / 600 / 720 / 820 / 1000 / 1160 / 1280 px (and min-width one pixel above), plus 1760 for the side calendar */
 /* text sizes: use these steps rather than new px values (the motto lettering styles keep their own) */
 --fs-10:10px;--fs-11:11px;--fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-15:15px;--fs-16:16px;--fs-18:18px;--fs-20:20px;--fs-22:22px;--fs-24:24px;--fs-26:26px;--fs-28:28px;--fs-30:30px;--fs-36:36px;--fs-44:44px;
 --bg:light-dark(#cfd5c8,#0e0f12);--card:light-dark(#f0ece3,var(--dk-card));--ink:light-dark(#191c18,var(--dk-ink));
 --mute:light-dark(#4e554c,var(--dk-mute));--line:light-dark(#bfb8a8,var(--dk-line));--soft:light-dark(#e0dacd,var(--dk-soft));
---pitch:#16803c;--pitch2:#1aa34c;--acc:light-dark(#cc1626,#e11d2e);--acc-hi:light-dark(#b81220,#ff5c6a);--acc-tx:light-dark(#cc1626,#ff5c6a);--red:light-dark(#b91c1c,#ef4444);--gold:light-dark(#9a4708,#eab308);--brass:light-dark(#b45309,#ca8a04);
+--pitch:#16803c;--pitch2:#1aa34c;--acc:light-dark(#cc1626,#e11d2e);--acc-hi:light-dark(#b81220,#ff5c6a);--acc-tx:light-dark(#cc1626,#ff5c6a);--red:light-dark(#b91c1c,#ef4444);--gold:light-dark(#9a4708,var(--dk-gold));--brass:light-dark(#b45309,#ca8a04);
 --win:light-dark(#136c33,#22c55e);--draw:light-dark(#8a5306,#eab308);--loss:var(--red);
+/* text of a small coloured label that sits on a tint of its own colour: a darker shade in light mode, so it reads at 4.5:1 or better on every light surface (tests/run92.py). Dark mode keeps the plain colour. */
+--win-ink:light-dark(#0e5227,var(--win));--gold-ink:light-dark(#713406,var(--gold));--red-ink:light-dark(#8b1515,var(--red));--acc-ink:light-dark(#a2111e,var(--acc-tx));
 --shad:light-dark(rgba(20,24,18,.08),rgba(0,0,0,.32));--hi:transparent;
 --glass:var(--card);--glass-hi:light-dark(#e7e2d7,var(--dk-soft));--glass-soft:var(--soft);--glass-bd:var(--line);--pad:clamp(16px,2.5vw,24px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -98,7 +100,7 @@ tr.dragging{background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:
 .thumbs button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font:700 var(--fs-13)/1 Barlow,sans-serif;cursor:pointer}
 .lbimg{display:block;max-width:100%;max-height:75vh;margin:0 auto;border-radius:8px}
 ol.seeds{margin:0;padding-left:28px;columns:2 200px}ol.seeds li{padding:2px 0}
-#app .sk-add{font-style:italic}#app .sk-p{color:light-dark(#1f5fbf,#8ab6ff)}#app .sk-s{color:light-dark(#1d7a45,#5fd497)}
+#app .sk-add{font-style:italic}#app .sk-p{color:light-dark(#194d9b,#8ab6ff)}#app .sk-s{color:light-dark(#165b33,#5fd497)}
 .hr{display:flex;align-items:center;gap:8px;justify-self:end}.srch{padding:0 10px}@media(max-width:480px){.top-in{column-gap:6px}.hr,.who{gap:4px}.srch{padding:0 8px}.seasbtn{padding:0 4px}.brandlink{padding-right:2px}}
 dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(52vh,440px);overflow-y:auto;overscroll-behavior:contain;align-content:start}
 #srchRes a{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;border:1px solid transparent}#srchRes a:hover,#srchRes a:focus{border-color:var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--card))}#srchRes a span{color:var(--mute);font-size:var(--fs-13);text-align:right}
@@ -135,7 +137,7 @@ dialog.top{margin:min(10vh,90px) auto auto}#srchRes{margin-top:10px;height:min(5
 .stodo li:first-child{padding-top:2px}.stodo li:last-child{border-bottom:0;padding-bottom:0}.stodo li>span{flex:1;min-width:0;overflow-wrap:anywhere}.stodo li:has(.adv-todo){align-items:center}
 .adv-todo{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
 .adv-nm{font-weight:700;color:var(--ink);text-decoration:none}.adv-nm:hover{text-decoration:underline}
-.adv-spp{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font:700 var(--fs-12)/1.2 Barlow,sans-serif;font-variant-numeric:tabular-nums;color:light-dark(#9a6b06,#f2c641);background:color-mix(in srgb,var(--gold) 15%,transparent);border:1px solid color-mix(in srgb,var(--gold) 38%,var(--line));white-space:nowrap}
+.adv-spp{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font:700 var(--fs-12)/1.2 Barlow,sans-serif;font-variant-numeric:tabular-nums;color:light-dark(#674804,#f2c641);background:color-mix(in srgb,var(--gold) 15%,transparent);border:1px solid color-mix(in srgb,var(--gold) 38%,var(--line));white-space:nowrap}
 .sadvs{list-style:none;margin:0;padding:0}
 .sadvs li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,var(--card))}
 .sadvs li+li{margin-top:6px}

@@ -2463,10 +2463,9 @@ render();
       if(c==='matches'){const lf=new Map();for(const [k,v] of m)if(v.kind==='lists'){lf.set(k,v);m.delete(k)}S.lfx=lf}   // team-list friendlies stay out of the league's matches
       S.data[c]=m;S.ready.add(c);ver++;
       if(!snap.metadata?.fromCache&&S.ready.size===COLS.length&&!gotAll){gotAll=true;clearTimeout(timer);S.slow=false}
-      if(S.ready.size===COLS.length){syncPreBufTimers();syncMemberMetaSub();syncMyMeta()}
+      if(S.ready.size===COLS.length){syncPreBufTimers();syncMemberMetaSub();syncLogSub();syncMyMeta()}
       schedule();
     },err=>{console.error(c,err);S.ready.add(c);if(err&&err.code==='revoked'){S.ro=true}clearTimeout(timer);schedule()});
   }
   try{db.collection('news').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}S.news=m;S.newsOff=false;schedule()},()=>{S.newsOff=true;schedule()})}catch{S.newsOff=true}
-  try{db.collection('log').onSnapshot(snap=>{const m=new Map();for(const d of snap.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}S.log=m;S.logOff=false;schedule()},()=>{S.logOff=true;schedule()})}catch{S.logOff=true}
 })();

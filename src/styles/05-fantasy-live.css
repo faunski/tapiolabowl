@@ -48,6 +48,8 @@ html[data-lvskin="fantasy"] header.top nav.tabs a{
 }
 html[data-lvskin="fantasy"] header.top nav.tabs a[aria-current=page],
 html[data-lvskin="fantasy"] header.top nav.tabs a:hover{color:#ffe194;text-shadow:0 0 10px rgba(255,176,60,.45)}
+/* The bar is dark wood whatever the theme, so the profile chip and its role label take the dark colours when Light is picked too */
+html[data-lvskin="fantasy"] header.top .chip{color-scheme:dark}
 
 /* Top wooden tavern sign bar */
 html[data-lvskin="fantasy"] .lvtop{
