@@ -912,8 +912,7 @@ function vLive(id){
     ${liveResExtra(m,s,ed)}
     ${prayers.length?`<div class="lv-prayers">${prayers.map(p=>`<span class="lv-pray" title="${esc(p.desc||p.name)}${p.text?' · '+esc(p.text):''}">${ICO.pray} ${esc(p.name||'Prayer')}${p.text?` <span class="tiny mute">(${esc(p.text)})</span>`:''}</span>`).join('')}</div>`:''}
     <div class="evb">${[['td','Touchdown'],['cas','Casualty'],['cp','Completed pass'],['ttm','Throw team-mate'],['foul','Foul'],['surf','Crowd surf']].map(([k,l])=>{const dis=k==='ttm'&&!ttmOk;return `<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}"${dis?' disabled title="This team needs a player with Throw/Kick Team-mate and a player with Right Stuff"':''}>${evIcon(k)}<span>${l}</span></button>`}).join('')}</div>
-    ${curAct===s?`<div class="torow"><button class="btn tobtn" data-act="turnover" data-id="${esc(id)}" data-s="${s}">${evIcon('to')}<span>Turnover</span></button></div>`:''}
-    <div class="evb-sub">${[['inj','Own injury'],['sent','Sent off']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div>
+    <div class="lv-act-bot">${curAct===s?`<div class="torow"><button class="btn tobtn" data-act="turnover" data-id="${esc(id)}" data-s="${s}">${evIcon('to')}<span>Turnover</span></button></div>`:''}<div class="evb-sub">${[['inj','Own injury'],['sent','Sent off']].map(([k,l])=>`<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="${k}" data-s="${s}">${evIcon(k)}<span>${l}</span></button>`).join('')}</div></div>
     </section>
     <section class="card lv-opp" data-opp="${o}" style="--oc:${col(O.col,'#4a5b52')}">
       <div class="lv-opp-h">
@@ -958,7 +957,7 @@ function vLive(id){
   const endBtn=lfx?`<button class="btn pri" data-act="lfxEnd" data-id="${esc(id)}">End game</button>`:fullTime(m)?'':`<button class="btn sm ghost forf" data-act="forfeit" data-id="${esc(id)}" title="A team gives up before the 16 turns are played">Forfeit…</button>`;
   const topBar=ed?`<div class="row nofl lvtop lvtools">${backBtn}${isCoach()?`<button class="btn lv-tool-lore" data-act="loreAdd" data-id="${esc(id)}">${evIcon('lore')}<span>Lore &amp; photo</span></button>`:''}${undoBtn('btn sm lv-undo')}<button class="btn" data-act="ev" data-id="${esc(id)}" data-k="note" data-s="${actSide}">${evIcon('note')}<span>Add note</span></button><button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button>${lvClkHtml(id)}<span class="row dicebar">${['d3','d6','2d6','d8','d16'].map(k=>`<button class="btn sm" data-act="dice" data-id="${esc(id)}" data-k="${k}">${k.toUpperCase()}</button>`).join('')}<span id="diceOut" class="dice">${esc(diceLast[id]||'')}</span></span><span class="row lvtop-end">${skinBtn}${endBtn}</span></div>`:`<div class="row nofl lvtop">${backBtn}<button class="btn sm" data-act="passChart" title="Quick reference">${ICO.ball}Quick ref</button><button class="btn sm" data-act="oddsCalc">${ICO.dice}Odds</button><span class="row lvtop-end">${skinBtn}</span></div>`;
   const watchCtx=watch&&!lfx?(()=>{const tpCard=matchPreviewCard(m),h2=h2hCard(m);return tpCard||h2?`<details class="card sec scout-fold lv-ctx"><summary><span>Matchup, scouting &amp; head-to-head</span><span class="tiny mute">Expand</span></summary><div class="lv-ctx-in">${tpCard}${h2}</div></details>`:''})():'';
-  const feedLoreBlock=`<div class="${ed?'':'grid g2 sec '}feedlore${on?' lv-on':''}${watch?' lv-watch':''}"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
+  const feedLoreBlock=`<div class="grid g2 sec feedlore${on?' lv-on':''}${watch?' lv-watch':''}"><section><div class="row between"><h3>Match feed</h3>${ed?`<button class="btn sm dng" data-act="cancelLive" data-id="${esc(id)}">Cancel live match</button>`:''}</div>
   ${feedHtml}</section>
   ${loreSection(m,'live')}</div>`;
   return `${flowBar(m,'live',`${tot.hs}–${tot.as}`,fRight)}${topBar}
@@ -966,11 +965,11 @@ function vLive(id){
   <div class="meta row" style="justify-content:center;gap:8px">${mkTag(m)}${on?'<span class="livepill">Live</span>':''}<span>${int0(L.half)===2?'2nd half':'1st half'} · casualties ${tot.hcas}–${tot.acas}${on?'':' · Finished'}</span>${wxBadge(m.pre?.weather)}${stBadge(m.pre?.stadium)}${ed?`<button class="btn sm" data-act="wxChange" data-id="${esc(id)}">Change weather</button>`:''}</div></div>
   ${watch?liveMatchInfoStrip(m):''}
   ${ed?kickPrompt(m,allEv):''}${ed?turnPrompt(m):''}${tp}
-  ${ed?`<div class="sec lv-work"><div class="lv-main">${activeCockpit()}${rostersBar}</div><div class="lv-side">${feedLoreBlock}</div></div>`:''}
+  ${ed?`<div class="sec lv-work"><div class="lv-main">${activeCockpit()}${rostersBar}</div></div>`:''}
   ${watch?`<div class="grid g2 sec lvgrid lv-watch">${watchSide('h')}${watchSide('a')}</div>`:''}
   ${watch||(!on&&list.length)?matchTimelineCard(m,{live:true}):''}
   ${watch||(!on&&list.length)?liveStatsCard(m,list):''}
-  ${!ed?feedLoreBlock:''}
+  ${feedLoreBlock}
   ${watchCtx}
   ${!canAnyMatch(m)&&on?'<p class="tiny mute sec">You’re watching. This page updates by itself as the coaches log the game.</p>':''}${drawerHtml}`;
 }
