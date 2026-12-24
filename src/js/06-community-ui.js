@@ -283,7 +283,7 @@ function picView(id){const c=picCache.get(id);if(!(typeof c==='string'&&c.starts
 /* ---------- find a player, team, list, coach, news, skill or rule ---------- */
 function searchDlg(){
   openDlg('Search',`<label class="f full">Player, team, list, coach, news, skill, or rule<input id="srchQ" type="search" autocomplete="off" placeholder="Type to search…"></label><div id="srchRes"></div>`,{submit:'',top:true});
-  const q=$('#srchQ'),res=$('#srchRes'),norm=x=>String(x||'').toLowerCase();
+  const q=$('#srchQ'),res=$('#srchRes'),norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');   // lower case, dots and accents off: "hamara" finds Hämärä
   const run=()=>{const v=norm(q.value).trim();if(!v){res.innerHTML=`<p class="tiny mute" style="margin:0 0 6px">Jump straight to a tool:</p><div class="srch-quick"><button type="button" class="btn sm" data-act="passChart">${ICO.ball}<span>Quick reference</span><kbd>Q</kbd></button><button type="button" class="btn sm" data-act="oddsCalc">${ICO.dice}<span>Odds calculator</span><kbd>O</kbd></button><a class="btn sm" href="#skills">${ICO.book}<span>Skill glossary</span></a><a class="btn sm" href="#stars">${ICO.star}<span>Star Players</span></a><a class="btn sm" href="#training">${ICO.whistle}<span>Training pitch</span></a></div>`;return}
     const words=v.split(/\s+/),hit=txt=>words.every(w=>txt.includes(w));
     const tms=[...S.data.teams.values()].filter(t=>hit(norm(`${t.name} ${t.race} ${t.coach}`))).slice(0,5);
