@@ -412,14 +412,14 @@ html[data-flow] .reschip{min-height:34px;padding:4px 12px;font-size:var(--fs-13)
 .lv-turn{flex:1 1 auto;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:var(--fs-15);min-width:0}
 .lv-tbtns{flex:1 1 auto;display:flex;align-items:center;gap:8px!important;min-width:0}
 .lv-tbtns .btn{min-height:42px;min-width:42px;padding:0 12px;font-size:var(--fs-15);justify-content:center;flex:none}
-.lv-tbtns [data-act=endTurn]{flex:1 1 112px;max-width:196px;padding:0 18px;font-size:var(--fs-15);font-weight:700}
-.lv-hud .rrbox{flex:1 1 auto;max-width:300px;padding:4px 8px 4px 12px;gap:8px;border-radius:8px;margin-left:auto;flex-wrap:nowrap;justify-content:space-between}
+.lv-tbtns [data-act=endTurn]{flex:1 1 124px;max-width:240px;padding:0 18px;font-size:var(--fs-15);font-weight:700}
+.lv-hud .rrbox{flex:1 1 auto;max-width:360px;padding:4px 8px 4px 12px;gap:8px;border-radius:8px;margin-left:auto;flex-wrap:nowrap;justify-content:space-between}
 .lv.lv-watch .lv-hud .rrbox{flex:none;max-width:none}
 .lv-hud .rrnum{gap:4px}.lv-hud .rrnum b{font-size:var(--fs-24);line-height:1}.lv-hud .rrnum span{font-size:var(--fs-11);letter-spacing:.04em}
 .lv-hud .rrmeta{font-size:var(--fs-11);line-height:1.15;gap:1px}
 .lv-hud .rrbtns{flex:1 1 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:4px;flex-wrap:nowrap}
 .lv-hud .rrbtns .btn{min-height:42px;padding:0 14px;font-size:var(--fs-15);font-weight:700;justify-content:center}
-.lv-hud .rrbtns .rruse{flex:1 1 88px;max-width:144px;padding:0 18px}
+.lv-hud .rrbtns .rruse{flex:1 1 96px;max-width:168px;padding:0 18px}
 .lv-hud .rrbtns .rradd{flex:none;padding:0 10px;min-width:40px;justify-content:center}
 .resbar.lv-res-ex{padding:4px 8px;margin:0 0 6px;gap:4px 8px}
 .lv-res-ex .brbox{padding:4px 8px;gap:8px;border-radius:8px}
@@ -487,7 +487,7 @@ html[data-flow] .reschip{min-height:34px;padding:4px 12px;font-size:var(--fs-13)
   html[data-flow="live"] .lv-mtabs .btn[aria-pressed=true]{background:var(--card);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
   html[data-flow="live"] .lv-mtabs .lv-mt-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   html[data-flow="live"] .lv-mtabs .lv-dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
-  html[data-flow="live"] .lv.m-hide,html[data-flow="live"] .lv:not(.lv-watch) .plfold,html[data-flow="live"] .lv-rosters,html[data-flow="live"] .lv-side,html[data-flow="live"] .lvtools,html[data-flow="live"] .feedlore.lv-on:not(.lv-watch){display:none!important}
+  html[data-flow="live"] .lv.m-hide,html[data-flow="live"] .lv:not(.lv-watch) .plfold,html[data-flow="live"] .lv-rosters,html[data-flow="live"] .lvtools,html[data-flow="live"] .feedlore.lv-on:not(.lv-watch){display:none!important}
   html[data-flow="live"] .lv-work{margin-top:6px;gap:0}
   html[data-flow="live"] .lvgrid{margin-top:6px;gap:0}
   html[data-flow="live"] .lvgrid.lv-watch{gap:6px}
@@ -525,7 +525,12 @@ html[data-flow] .reschip{min-height:34px;padding:4px 12px;font-size:var(--fs-13)
   }
   html[data-flow="live"] .resbar.lv-res-ex{padding:4px 6px;margin:0 0 6px}
   html[data-flow="live"] .lv-res-ex .brbox .rrbtns .btn,html[data-flow="live"] .lv-res-ex .btn{min-height:44px;padding:0 12px;font-size:var(--fs-14)}
-  html[data-flow="live"] .evb-sub .btn{min-height:46px;font-size:var(--fs-14);padding:4px 6px}
+  html[data-flow="live"] .lv-act-bot,html[data-flow="live"] .lv-act-bot:has(.torow){grid-template-columns:minmax(0,1fr);gap:0;margin-top:0}
+  html[data-flow="live"] .lv-act-bot .torow{margin-top:6px;display:block}
+  html[data-flow="live"] .lv-act-bot .torow .btn.tobtn{min-height:48px;height:auto}
+  html[data-flow="live"] .lv-act-bot .evb-sub{margin-top:6px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent);gap:6px;height:auto}
+  html[data-flow="live"] .lv-act-bot .evb-sub .btn{min-height:46px;height:auto;font-size:var(--fs-14);padding:4px 6px;gap:4px}
+  html[data-flow="live"] .lv-act-bot .evb-sub .evi{width:17px;height:17px}
   html[data-flow="live"] .lv-main{gap:6px}
   html[data-flow="live"] .lv-switch{margin-bottom:6px;gap:4px}
   html[data-flow="live"] .lv-switch .btn{min-height:44px;font-size:var(--fs-14);padding:4px 6px}

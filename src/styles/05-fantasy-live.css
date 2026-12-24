@@ -371,9 +371,9 @@ html[data-lvskin="fantasy"] .evb{gap:8px}
 html[data-lvskin="fantasy"] .evb .btn{
   position:relative;
   font-family:var(--fn-sign)!important;
-  font-size:var(--fs-20)!important;
+  font-size:var(--fs-19)!important;
   letter-spacing:.03em;
-  min-height:72px!important;
+  min-height:82px!important;
   color:#faebc6!important;
   text-shadow:0 2px 3px rgba(0,0,0,.92);
   background:linear-gradient(180deg,rgba(82,50,24,.9),rgba(44,25,11,.96)),url('fantasy-wood.webp') center/cover!important;
@@ -401,7 +401,7 @@ html[data-lvskin="fantasy"] .evb .btn:active:not(:disabled){
   transform:translateY(2px);
   box-shadow:0 1px 0 #211106,0 3px 6px rgba(0,0,0,.45)!important;
 }
-html[data-lvskin="fantasy"] .evb .btn .evi{width:24px;height:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
+html[data-lvskin="fantasy"] .evb .btn .evi{width:25px;height:25px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
 /* Emerald Heraldic Touchdown Sign */
 html[data-lvskin="fantasy"] .evb .btn[data-k="td"]{
   background:linear-gradient(180deg,rgba(36,104,47,.9),rgba(18,58,25,.96)),url('fantasy-wood.webp') center/cover!important;
@@ -433,15 +433,20 @@ html[data-lvskin="fantasy"] .torow .btn.tobtn{
   box-shadow:0 4px 0 #2b0705,0 6px 14px rgba(0,0,0,.45)!important;
 }
 
-/* Goblin wooden slat secondary actions (Foul / Sent off / Crowd surf) */
+/* Goblin wooden slat secondary actions (Own injury / Sent off) */
 html[data-lvskin="fantasy"] .evb-sub{
   border-top:2px dashed rgba(94,58,24,.45)!important;
   margin-top:8px!important;
   padding-top:8px!important;
 }
+html[data-lvskin="fantasy"] .lv-act-bot .evb-sub{
+  border-top:0!important;
+  margin-top:0!important;
+  padding-top:0!important;
+}
 html[data-lvskin="fantasy"] .evb-sub .btn{
   font-family:var(--fn-sign)!important;
-  font-size:var(--fs-16)!important;
+  font-size:var(--fs-17)!important;
   letter-spacing:.03em;
   background:linear-gradient(180deg,rgba(70,45,22,.88),rgba(42,25,11,.94)),url('fantasy-wood.webp') center/cover!important;
   border:2px solid #79542b!important;
@@ -477,7 +482,7 @@ html[data-lvskin="fantasy"] .lv-opp-lbl b{font-family:var(--fn-head);color:#fce2
 html[data-lvskin="fantasy"] .lv-opp-res .pill{background:rgba(18,10,5,.72)!important;color:#f7e2b2!important;border-color:#8d6530!important;font-family:var(--fn-hand)}
 html[data-lvskin="fantasy"] .lv-opp-acts .lv-opp-btn{
   font-family:var(--fn-sign)!important;
-  font-size:var(--fs-15)!important;
+  font-size:var(--fs-16)!important;
   letter-spacing:.03em;
   background:linear-gradient(180deg,rgba(82,50,24,.9),rgba(44,25,11,.96)),url('fantasy-wood.webp') center/cover!important;
   border:2px solid #8a602c!important;
@@ -721,6 +726,9 @@ html[data-lvskin="fantasy"] dialog#dlg textarea{
     background:linear-gradient(180deg,rgba(42,24,11,.96),rgba(24,13,6,.98)),url('fantasy-wood.webp') center/cover!important;
     border-bottom:3px solid #8a602a!important;
   }
+  html[data-lvskin="fantasy"] .evb .btn{min-height:72px!important;font-size:var(--fs-17)!important}
+  html[data-lvskin="fantasy"] .lv-act-bot .evb-sub{border-top:2px dashed rgba(94,58,24,.45)!important;margin-top:8px!important;padding-top:8px!important}
+  html[data-lvskin="fantasy"] .lv-opp-acts .lv-opp-btn{font-size:var(--fs-15)!important}
   html[data-lvskin="fantasy"] .lvdraw-sec h4{font-family:var(--fn-head);color:#5c3416!important}
 }
 

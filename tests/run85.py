@@ -1,6 +1,6 @@
 # Active-team-only live match interface & integrated Crowd Surf casualty dialog:
 # 1. Only the active team's action buttons are rendered (.lv-active) alongside a compact Opponent Actions card (.lv-opp),
-#    saving space so Match Feed & Lore sit beside the cockpit on desktop.
+#    spanning full width with optimized single-row button bands while Match Feed & Lore sit below on desktop.
 # 2. Ending a turn or causing a turnover (manual Turnover or auto-turnover like Opponent intercepts / Own injury)
 #    automatically swaps the layout to the other team's buttons and updates Opponent Actions to the previous team.
 # 3. All opponent possible actions during an active turn work: Opponent intercepts (auto-turnover),
@@ -109,11 +109,24 @@ with sync_playwright() as p:
     assert page.locator('.lvtools .btn.ccas').count() == 0, 'Top-bar Crowd casualty button must be removed'
     assert page.locator('.lv-switch').count() == 0, 'Between-drives switcher should not show during an active turn'
 
-    # Feed sits beside the cockpit on desktop (same top band)
+    # Cockpit spans full width (matching scoreboard) and Match Feed & Lore sit BELOW it on desktop
+    sb_bb = page.locator('#app .big.mhead.live').bounding_box()
     cockpit_bb = page.locator('#app .lv-active').bounding_box()
-    feed_bb = page.locator('#app .lv-side').bounding_box()
-    assert feed_bb['x'] > cockpit_bb['x'] + cockpit_bb['width'] - 10, (cockpit_bb, feed_bb)
-    assert abs(feed_bb['y'] - cockpit_bb['y']) <= 8, (cockpit_bb, feed_bb)
+    opp_bb = page.locator('#app .lv-opp').bounding_box()
+    rosters_bb = page.locator('#app .lv-rosters').bounding_box()
+    feed_bb = page.locator('#app .feedlore').bounding_box()
+    assert abs(cockpit_bb['width'] - sb_bb['width']) <= 4, (cockpit_bb, sb_bb)
+    assert abs(opp_bb['width'] - sb_bb['width']) <= 4, (opp_bb, sb_bb)
+    assert feed_bb['y'] >= rosters_bb['y'] + rosters_bb['height'] - 2, (rosters_bb, feed_bb)
+    assert abs(feed_bb['width'] - sb_bb['width']) <= 4, (feed_bb, sb_bb)
+    # All 6 primary action buttons sit on one row; Turnover sits alongside Own injury & Sent off; all 5 opponent actions sit on one row
+    ev_ys = [round(b['y']) for b in page.eval_on_selector_all('#app .lv-active .evb .btn', 'es => es.map(e => e.getBoundingClientRect())')]
+    assert max(ev_ys) - min(ev_ys) <= 2, f'Expected 6 primary buttons on one desktop row, got ys={ev_ys}'
+    to_bb = page.locator('#app .lv-active .torow .tobtn').bounding_box()
+    sub_bb = page.locator('#app .lv-active .evb-sub').bounding_box()
+    assert abs(to_bb['y'] - sub_bb['y']) <= 2 and sub_bb['x'] > to_bb['x'] + to_bb['width'] - 2, (to_bb, sub_bb)
+    opp_ys = [round(b['y']) for b in page.eval_on_selector_all('#app .lv-opp .lv-opp-btn', 'es => es.map(e => e.getBoundingClientRect())')]
+    assert max(opp_ys) - min(opp_ys) <= 2, f'Expected 5 opponent buttons on one desktop row, got ys={opp_ys}'
 
     # Active team buttons vs Opponent actions
     act_keys = page.eval_on_selector_all('#app .lv-active [data-act=ev]', 'es => es.map(e => [e.dataset.k, e.dataset.s])')
